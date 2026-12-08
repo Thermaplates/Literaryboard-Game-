@@ -1,18 +1,8 @@
----
-title: Literary Board — Gothic Tactical Card Game
-emoji: ⚔️
-colorFrom: red
-colorTo: yellow
-sdk: docker
-app_port: 7860
-pinned: false
----
+
 
 <div align="center">
 
-<img src="./docs/readme-hero.jpg" alt="Literary Board — Gothic Tactical Card Game" width="100%" style="border-radius: 14px; border: 2px solid #D4A351;" />
 
-<br />
 
 # ⚔️ LITERARY BOARD ⚔️
 ### *Dark Gothic Tactical Card Duel • Perang Lord (Conquest) • Mode Campaign*
