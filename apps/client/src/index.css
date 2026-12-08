@@ -1,0 +1,1236 @@
+@import "tailwindcss";
+
+@theme {
+  --color-obsidian: #141313;
+  --color-rich-grey: #3C3C3C;
+  --color-dravit: #5F5F5F;
+  --color-sweet-grey: #D9D9D9;
+  --color-parchment: #FFFDF7;
+  --color-carmine: #7E2422;
+  --color-heath: #551414;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.font-gothic {
+  font-family: 'Pirata One', Georgia, serif;
+  letter-spacing: 0.025em;
+}
+
+.font-quill {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.bg-obsidian-grain {
+  background-color: #141313;
+  background-image:
+    radial-gradient(circle at 50% 18%, rgba(85, 20, 20, 0.22) 0%, rgba(20, 19, 19, 0) 56%),
+    repeating-linear-gradient(125deg,
+      rgba(255, 253, 247, 0.012) 0px,
+      rgba(255, 253, 247, 0.012) 1px,
+      transparent 1px,
+      transparent 28px);
+}
+
+.bg-parchment-paper {
+  background-color: #FFFDF7;
+  background-image:
+    radial-gradient(circle at 30% 20%, rgba(166, 131, 75, 0.06) 0%, transparent 65%),
+    linear-gradient(180deg, #FFFDF7 0%, #F7F3E7 100%);
+}
+
+.clip-lancet-arch {
+  clip-path: polygon(0% 100%,
+      0% 34%,
+      14% 16%,
+      32% 6%,
+      50% 0%,
+      68% 6%,
+      86% 16%,
+      100% 34%,
+      100% 100%);
+}
+
+@keyframes pulse-carmine {
+
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(126, 36, 34, 0.85);
+  }
+
+  50% {
+    box-shadow: 0 0 0 4px rgba(126, 36, 34, 0.25);
+  }
+}
+
+.animate-overload {
+  animation: pulse-carmine 1.4s ease-in-out infinite;
+}
+
+@keyframes card-reveal-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-reveal-pop {
+  animation: card-reveal-pop 0.22s ease-out forwards;
+}
+
+/* ============================================================
+   60 FPS Shader / 3D Hologram / Dribbble Reveal Choreography
+   ============================================================ */
+
+.card-3d-wrap {
+  perspective: 900px;
+  transform-style: preserve-3d;
+}
+
+.card-3d-inner {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+@keyframes holo-sweep {
+  0% {
+    background-position: 0% 50%;
+    opacity: 0.28;
+  }
+
+  50% {
+    background-position: 100% 50%;
+    opacity: 0.48;
+  }
+
+  100% {
+    background-position: 0% 50%;
+    opacity: 0.28;
+  }
+}
+
+.holo-foil-overlay {
+  background-image: linear-gradient(118deg,
+      transparent 20%,
+      rgba(56, 189, 248, 0.24) 36%,
+      rgba(212, 163, 81, 0.32) 48%,
+      rgba(217, 70, 239, 0.24) 60%,
+      rgba(255, 253, 247, 0.36) 66%,
+      transparent 80%);
+  background-size: 240% 240%;
+  mix-blend-mode: color-dodge;
+  pointer-events: none;
+}
+
+.holo-foil-idle {
+  animation: holo-sweep 4.6s ease-in-out infinite;
+}
+
+.holo-glare-overlay {
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 35%),
+      rgba(255, 253, 247, 0.34) 0%,
+      rgba(212, 163, 81, 0.14) 28%,
+      transparent 68%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+@keyframes arc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.rarity-arc-border {
+  background: conic-gradient(from 0deg,
+      transparent 0deg 45deg,
+      #D4A351 70deg 115deg,
+      #FFFDF7 125deg,
+      transparent 145deg 225deg,
+      #7E2422 250deg 295deg,
+      #38BDF8 305deg,
+      transparent 325deg 360deg);
+  animation: arc-spin 2.4s linear infinite;
+  will-change: transform;
+}
+
+.legendary-ring-mask {
+  padding: 2.5px;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+.legendary-ring-mask::before {
+  content: '';
+  position: absolute;
+  inset: -65%;
+  background: conic-gradient(from 0deg,
+      #B45309 0deg 40deg,
+      #FDE68A 70deg 115deg,
+      #FFFDF7 125deg,
+      #F59E0B 145deg 215deg,
+      #FDE68A 245deg 295deg,
+      #FFFDF7 305deg,
+      #B45309 325deg 360deg);
+  animation: arc-spin 3.2s linear infinite;
+  will-change: transform;
+}
+
+.mythic-ring-mask {
+  padding: 3px;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+.mythic-ring-mask::before {
+  content: '';
+  position: absolute;
+  inset: -70%;
+  background: conic-gradient(from 0deg,
+      #F43F5E 0deg 55deg,
+      #F59E0B 70deg 110deg,
+      #FFFDF7 120deg 132deg,
+      #A855F7 150deg 215deg,
+      #38BDF8 235deg 285deg,
+      #FFFDF7 295deg 308deg,
+      #F43F5E 325deg 360deg);
+  animation: arc-spin 1.85s linear infinite;
+  will-change: transform;
+}
+
+@keyframes rare-aura-pulse {
+
+  0%,
+  100% {
+    box-shadow: 0 0 6px rgba(56, 189, 248, 0.35);
+  }
+
+  50% {
+    box-shadow: 0 0 11px rgba(56, 189, 248, 0.6);
+  }
+}
+
+.rare-outer-aura {
+  border-radius: 0.5rem;
+  animation: rare-aura-pulse 3.2s ease-in-out infinite;
+}
+
+@keyframes epic-aura-breathe {
+
+  0%,
+  100% {
+    box-shadow:
+      0 0 7px rgba(168, 85, 247, 0.45),
+      0 0 15px rgba(126, 34, 206, 0.25);
+  }
+
+  50% {
+    box-shadow:
+      0 0 12px rgba(192, 132, 252, 0.72),
+      0 0 24px rgba(168, 85, 247, 0.42);
+  }
+}
+
+.epic-outer-aura {
+  border-radius: 0.5rem;
+  animation: epic-aura-breathe 2.8s ease-in-out infinite;
+}
+
+@keyframes legendary-aura-breathe {
+
+  0%,
+  100% {
+    box-shadow:
+      0 0 9px rgba(245, 158, 11, 0.58),
+      0 0 20px rgba(253, 230, 138, 0.32);
+  }
+
+  50% {
+    box-shadow:
+      0 0 16px rgba(245, 158, 11, 0.85),
+      0 0 32px rgba(253, 230, 138, 0.54);
+  }
+}
+
+.legendary-outer-aura {
+  border-radius: 0.5rem;
+  animation: legendary-aura-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes mythic-aura-breathe {
+
+  0%,
+  100% {
+    box-shadow:
+      0 0 12px rgba(244, 63, 94, 0.72),
+      0 0 26px rgba(168, 85, 247, 0.48),
+      0 0 36px rgba(56, 189, 248, 0.3);
+  }
+
+  50% {
+    box-shadow:
+      0 0 18px rgba(244, 63, 94, 0.92),
+      0 0 34px rgba(245, 158, 11, 0.58),
+      0 0 46px rgba(56, 189, 248, 0.45);
+  }
+}
+
+.mythic-outer-aura {
+  border-radius: 0.5rem;
+  animation: mythic-aura-breathe 2s ease-in-out infinite;
+}
+
+@keyframes taunt-pulse {
+
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75);
+  }
+
+  50% {
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.2);
+  }
+}
+
+.taunt-card-ring {
+  animation: taunt-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes mist-drift-a {
+
+  0%,
+  100% {
+    transform: translate3d(-4%, 2%, 0) scale(0.96) rotate(0deg);
+    opacity: 0.55;
+  }
+
+  50% {
+    transform: translate3d(5%, -4%, 0) scale(1.06) rotate(10deg);
+    opacity: 0.85;
+  }
+}
+
+@keyframes mist-drift-b {
+
+  0%,
+  100% {
+    transform: translate3d(4%, -2%, 0) scale(1.04) rotate(0deg);
+    opacity: 0.45;
+  }
+
+  50% {
+    transform: translate3d(-5%, 4%, 0) scale(0.95) rotate(-12deg);
+    opacity: 0.78;
+  }
+}
+
+.card-mist-outer {
+  position: absolute;
+  inset: -10px;
+  border-radius: 0.9rem;
+  pointer-events: none;
+  filter: blur(9px);
+  transform: translateZ(-4px);
+}
+
+.card-mist-outer-compact {
+  inset: -6px;
+  filter: blur(6px);
+}
+
+.card-mist-cloud-a {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse 68% 52% at 22% 84%, color-mix(in srgb, var(--aura-a, #D4A351) 62%, transparent), transparent 72%),
+    radial-gradient(ellipse 60% 45% at 78% 18%, color-mix(in srgb, var(--aura-b, #7E2422) 52%, transparent), transparent 70%);
+  animation: mist-drift-a 4.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.card-mist-cloud-b {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse 65% 48% at 76% 80%, color-mix(in srgb, var(--aura-b, #7E2422) 56%, transparent), transparent 72%),
+    radial-gradient(ellipse 58% 44% at 24% 22%, color-mix(in srgb, var(--aura-a, #D4A351) 48%, transparent), transparent 70%);
+  animation: mist-drift-b 5.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.card-mist-inner {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(ellipse 95% 32% at 50% 102%, color-mix(in srgb, var(--aura-a, #D4A351) 48%, transparent), transparent 70%),
+    radial-gradient(ellipse 95% 24% at 50% -4%, color-mix(in srgb, var(--aura-b, #7E2422) 38%, transparent), transparent 68%);
+  animation: mist-drift-a 5.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes card-land-3d {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px) scale(1.14) rotateX(18deg) rotateZ(-3deg);
+  }
+
+  65% {
+    opacity: 1;
+    transform: translateY(2px) scale(0.98) rotateX(-3deg) rotateZ(0.5deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotateX(0deg) rotateZ(0deg);
+  }
+}
+
+.animate-card-land-3d {
+  animation: card-land-3d 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes card-place-own {
+  0% {
+    opacity: 0.45;
+    transform: translateY(34px) scale(1.08);
+  }
+
+  75% {
+    opacity: 1;
+    transform: translateY(-2px) scale(0.99);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-card-place-own {
+  animation: card-place-own 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes card-place-enemy {
+  0% {
+    opacity: 0.45;
+    transform: translateY(-34px) scale(1.08);
+  }
+
+  75% {
+    opacity: 1;
+    transform: translateY(2px) scale(0.99);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-card-place-enemy {
+  animation: card-place-enemy 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mulligan-flip-3d {
+  0% {
+    transform: rotateY(180deg) scale(0.9);
+  }
+
+  48% {
+    transform: rotateY(90deg) scale(1.06);
+  }
+
+  78% {
+    transform: rotateY(-8deg) scale(1.02);
+  }
+
+  100% {
+    transform: rotateY(0deg) scale(1);
+  }
+}
+
+.animate-mulligan-flip-3d {
+  transform-style: preserve-3d;
+  animation: mulligan-flip-3d 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+@keyframes mulligan-laser-glint {
+
+  0%,
+  36% {
+    opacity: 0;
+    transform: scaleX(0.1);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scaleX(1.25);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scaleX(1.45);
+  }
+}
+
+.animate-mulligan-laser {
+  animation: mulligan-laser-glint 0.62s ease-out forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes mulligan-ring-pop {
+
+  0%,
+  42% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+
+  55% {
+    opacity: 0.8;
+    transform: scale(1.02);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.24);
+  }
+}
+
+.animate-mulligan-ring {
+  animation: mulligan-ring-pop 0.62s ease-out forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes card-reveal-flip {
+  0% {
+    transform: rotateY(180deg) scale(0.84) rotateX(8deg);
+  }
+
+  26% {
+    transform: rotateY(180deg) scale(0.96) rotateX(4deg);
+  }
+
+  50% {
+    transform: rotateY(90deg) scale(1.07) rotateX(0deg);
+  }
+
+  78% {
+    transform: rotateY(-10deg) scale(1.04) rotateX(-3deg);
+  }
+
+  100% {
+    transform: rotateY(0deg) scale(1) rotateX(0deg);
+  }
+}
+
+.animate-card-reveal-flip {
+  transform-style: preserve-3d;
+  animation: card-reveal-flip var(--reveal-duration, 1.35s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+.reveal-backface {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.reveal-back-pattern {
+  background-color: #141313;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(126, 36, 34, 0.28) 0%, transparent 65%),
+    repeating-linear-gradient(45deg,
+      rgba(212, 163, 81, 0.08) 0px,
+      rgba(212, 163, 81, 0.08) 2px,
+      transparent 2px,
+      transparent 10px),
+    repeating-linear-gradient(-45deg,
+      rgba(126, 36, 34, 0.1) 0px,
+      rgba(126, 36, 34, 0.1) 2px,
+      transparent 2px,
+      transparent 10px);
+}
+
+@keyframes anamorphic-laser {
+
+  0%,
+  36% {
+    opacity: 0;
+    transform: scaleX(0.05) scaleY(1);
+  }
+
+  48% {
+    opacity: 1;
+    transform: scaleX(1.1) scaleY(1.8);
+  }
+
+  65% {
+    opacity: 0.75;
+    transform: scaleX(1.2) scaleY(0.7);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scaleX(1.3) scaleY(0.1);
+  }
+}
+
+.animate-anamorphic-laser {
+  animation: anamorphic-laser var(--reveal-duration, 1.35s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes god-ray-pillar {
+
+  0%,
+  38% {
+    opacity: 0;
+    transform: scaleX(0.2) scaleY(0.6);
+  }
+
+  52% {
+    opacity: 0.9;
+    transform: scaleX(1.15) scaleY(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scaleX(1.6) scaleY(1.05);
+  }
+}
+
+.animate-god-ray-pillar {
+  animation: god-ray-pillar var(--reveal-duration, 1.35s) ease-out forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes shockwave-expand {
+
+  0%,
+  44% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+
+  52% {
+    opacity: 0.85;
+    transform: scale(1.02);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.58);
+  }
+}
+
+.animate-shockwave-ring {
+  animation: shockwave-expand var(--reveal-duration, 1.35s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes charge-streak {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--streak-rot, 0deg)) translateX(88px) scaleX(0.5);
+  }
+
+  45% {
+    opacity: 0.9;
+    transform: rotate(var(--streak-rot, 0deg)) translateX(26px) scaleX(1.2);
+  }
+
+  100% {
+    opacity: 0;
+    transform: rotate(var(--streak-rot, 0deg)) translateX(0px) scaleX(0.2);
+  }
+}
+
+.animate-charge-streak {
+  animation: charge-streak 0.52s ease-in forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes mulligan-card-enter {
+  0% {
+    opacity: 0;
+    transform: perspective(700px) rotateY(42deg) translateY(16px) scale(0.92);
+  }
+
+  100% {
+    opacity: 1;
+    transform: perspective(700px) rotateY(0deg) translateY(0) scale(1);
+  }
+}
+
+.animate-mulligan-enter {
+  animation: mulligan-card-enter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes unified-light-sweep {
+  0% {
+    transform: translateX(-120%) skewX(-22deg);
+    opacity: 0;
+  }
+
+  35% {
+    opacity: 0.42;
+  }
+
+  65% {
+    opacity: 0.42;
+  }
+
+  100% {
+    transform: translateX(220%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.animate-unified-sweep {
+  animation: unified-light-sweep 1.25s ease-in-out 0.35s 1 both;
+}
+
+@keyframes weather-shimmer {
+
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateX(-6%);
+  }
+
+  50% {
+    opacity: 0.55;
+    transform: translateX(6%);
+  }
+}
+
+.animate-weather-shimmer {
+  animation: weather-shimmer 3.8s ease-in-out infinite;
+}
+
+/* ============================================================
+   Height-Aware Board & Card Sizing + Sleek Scrollbars
+   ============================================================ */
+
+:root {
+  --board-card-w: 64px;
+  --hand-card-w: 60px;
+  --board-row-min-h: 118px;
+}
+
+@media (min-width: 1024px) and (min-height: 760px) {
+  :root {
+    --board-card-w: 80px;
+    --hand-card-w: 76px;
+    --board-row-min-h: 142px;
+  }
+}
+
+button,
+[role='button'] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (min-width: 640px) and (max-height: 759px) and (min-height: 541px) {
+  :root {
+    --board-card-w: clamp(54px, 11.2dvh, 65px);
+    --hand-card-w: clamp(52px, 10.8dvh, 63px);
+    --board-row-min-h: calc(var(--board-card-w) * 1.32 + 28px);
+  }
+}
+
+@media (max-height: 540px) {
+  :root {
+    --board-card-w: clamp(58px, 13.5dvh, 72px);
+    --hand-card-w: clamp(62px, 14.5dvh, 78px);
+    --board-row-min-h: calc(var(--board-card-w) * 1.24 + 14px);
+  }
+}
+
+@media (max-height: 430px) {
+  :root {
+    --board-card-w: clamp(54px, 13dvh, 66px);
+    --hand-card-w: clamp(58px, 14.2dvh, 72px);
+    --board-row-min-h: calc(var(--board-card-w) * 1.22 + 12px);
+  }
+}
+
+.board-card-size {
+  width: var(--board-card-w);
+}
+
+.hand-card-size {
+  width: var(--hand-card-w);
+}
+
+.board-row-lane {
+  min-height: var(--board-row-min-h);
+}
+
+@media (max-width: 639px) and (orientation: portrait) {
+  .conquest-map-node[data-map-side="left"] {
+    left: 4% !important;
+    transform: translateY(-50%) !important;
+  }
+
+  .conquest-map-node[data-map-side="right"] {
+    left: auto !important;
+    right: 4%;
+    transform: translateY(-50%) !important;
+  }
+
+  .board-row-lane.board-row-empty {
+    min-height: 56px;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+
+  .cq-row-empty .cq-row-cards {
+    min-height: 28px !important;
+  }
+
+  .cq-bottom-hand-bar {
+    padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+  }
+
+  .cq-hand-card-size {
+    width: clamp(44px, 12vw, 50px);
+  }
+}
+
+.compact-game-menu-panel {
+  width: min(15rem, calc(100vw - 1rem));
+}
+
+.slim-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #551414 transparent;
+}
+
+.slim-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.slim-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.slim-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(85, 20, 20, 0.75);
+  border-radius: 9999px;
+}
+
+.slim-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(126, 36, 34, 0.95);
+}
+
+@keyframes chain-pulse {
+
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.95);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.animate-chain-pulse {
+  animation: chain-pulse 2s ease-in-out infinite;
+}
+
+@keyframes float-combat-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.75);
+  }
+
+  18% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.12);
+  }
+
+  75% {
+    opacity: 1;
+    transform: translateY(-18px) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-28px) scale(0.92);
+  }
+}
+
+.animate-combat-pop {
+  animation: float-combat-pop 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes emote-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.9);
+  }
+
+  18% {
+    opacity: 1;
+    transform: translateY(0) scale(1.03);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-emote-pop {
+  animation: emote-pop 0.22s ease-out both;
+}
+
+@keyframes cosmic-shake {
+
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  15% {
+    transform: translate3d(-4px, 2px, 0) rotate(-0.3deg);
+  }
+
+  30% {
+    transform: translate3d(4px, -3px, 0) rotate(0.3deg);
+  }
+
+  45% {
+    transform: translate3d(-3px, -2px, 0) rotate(-0.2deg);
+  }
+
+  65% {
+    transform: translate3d(3px, 2px, 0) rotate(0.2deg);
+  }
+
+  82% {
+    transform: translate3d(-1px, 1px, 0);
+  }
+}
+
+.animate-cosmic-shake {
+  animation: cosmic-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes chaos-vignette-pulse {
+
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+.chaos-vignette-pulse {
+  animation: chaos-vignette-pulse 3.8s ease-in-out infinite;
+}
+
+@keyframes card-dissolve-melt {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: brightness(1) blur(0px);
+  }
+
+  22% {
+    opacity: 1;
+    transform: translate3d(0, -4px, 0) scale(1.05);
+    filter: brightness(1.55) saturate(1.4) blur(0px);
+    box-shadow: 0 0 22px rgba(245, 158, 11, 0.75);
+  }
+
+  65% {
+    opacity: 0.6;
+    transform: translate3d(0, -18px, 0) scale(0.92, 1.08);
+    filter: brightness(1.9) saturate(1.6) blur(2px);
+    box-shadow: 0 0 30px rgba(232, 121, 249, 0.7);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -34px, 0) scale(0.65, 1.15);
+    filter: brightness(2.4) blur(9px);
+  }
+}
+
+@keyframes card-dissolve-melt-void {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: brightness(1) blur(0px);
+  }
+
+  25% {
+    opacity: 1;
+    transform: translate3d(0, -5px, 0) scale(1.06);
+    filter: brightness(1.6) hue-rotate(-12deg) blur(0px);
+    box-shadow: 0 0 24px rgba(192, 132, 252, 0.9);
+  }
+
+  68% {
+    opacity: 0.55;
+    transform: translate3d(0, -20px, 0) scale(0.88, 1.12);
+    filter: brightness(2.1) contrast(1.25) blur(3px);
+    box-shadow: 0 0 34px rgba(56, 189, 248, 0.85);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -38px, 0) scale(0.55, 1.2);
+    filter: brightness(2.6) blur(10px);
+  }
+}
+
+.board-dissolving .board-card-size {
+  animation: card-dissolve-melt 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  pointer-events: none;
+  will-change: transform, opacity, filter;
+}
+
+.board-dissolving-void .board-card-size {
+  animation: card-dissolve-melt-void 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  pointer-events: none;
+  will-change: transform, opacity, filter;
+}
+
+.board-dissolving .board-card-size:nth-child(2n),
+.board-dissolving-void .board-card-size:nth-child(2n) {
+  animation-delay: 70ms;
+}
+
+.board-dissolving .board-card-size:nth-child(3n),
+.board-dissolving-void .board-card-size:nth-child(3n) {
+  animation-delay: 140ms;
+}
+
+.board-dissolving .board-card-size:nth-child(4n),
+.board-dissolving-void .board-card-size:nth-child(4n) {
+  animation-delay: 210ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .board-dissolving .board-card-size,
+  .board-dissolving-void .board-card-size,
+  .animate-card-land-3d,
+  .animate-card-place-own,
+  .animate-card-place-enemy,
+  .animate-mulligan-flip-3d,
+  .animate-mulligan-laser,
+  .animate-mulligan-ring,
+  .animate-card-reveal-flip,
+  .animate-anamorphic-laser,
+  .animate-god-ray-pillar,
+  .animate-shockwave-ring,
+  .animate-charge-streak,
+  .animate-mulligan-enter,
+  .animate-unified-sweep,
+  .holo-foil-idle,
+  .rarity-arc-border,
+  .legendary-ring-mask::before,
+  .mythic-ring-mask::before,
+  .legendary-outer-aura,
+  .card-mist-cloud-a,
+  .card-mist-cloud-b,
+  .card-mist-inner,
+  .animate-chain-pulse,
+  .animate-combat-pop,
+  .animate-emote-pop,
+  .animate-cosmic-shake,
+  .chaos-vignette-pulse,
+  .animate-weather-shimmer {
+    animation: none !important;
+  }
+
+  .card-3d-inner {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* Android / Touch device performance optimizations */
+@media (pointer: coarse) {
+  [class*="backdrop-blur"] {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  button,
+  [role="button"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Safe-area horizontal padding for notched / camera-cutout Android landscape devices */
+.safe-x-pad {
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+}
+
+/* Compact adaptations for short Android landscape viewports (~340px-500px height) */
+@media (orientation: landscape) and (max-height: 500px) {
+  .short-ls-hide {
+    display: none !important;
+  }
+
+  .short-ls-compact-py {
+    padding-top: 0.25rem !important;
+    padding-bottom: 0.25rem !important;
+  }
+
+  .short-ls-compact-card {
+    padding: 0.5rem 0.65rem !important;
+  }
+}
+
+/* Smooth Visual Novel transitions */
+@keyframes vn-sprite-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.vn-sprite-enter {
+  animation: vn-sprite-enter 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes vn-text-fade {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.vn-text-fade {
+  animation: vn-text-fade 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes vn-flash-burst {
+  0% {
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 0.72;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.vn-flash-burst {
+  animation: vn-flash-burst 0.52s ease-out forwards;
+}
+
+/* Mortal Kombat-style Conquest Ending Ken Burns Cinema Motion (subtle to preserve sharpness) */
+@keyframes mk-kenburns-zoom-in {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+
+  100% {
+    transform: scale(1.045) translate3d(0, -0.5%, 0);
+  }
+}
+
+@keyframes mk-kenburns-zoom-out {
+  0% {
+    transform: scale(1.045) translate3d(0, -0.5%, 0);
+  }
+
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mk-kenburns-pan-left {
+  0% {
+    transform: scale(1.04) translate3d(1.4%, 0, 0);
+  }
+
+  100% {
+    transform: scale(1.04) translate3d(-1.4%, 0, 0);
+  }
+}
+
+@keyframes mk-kenburns-pan-right {
+  0% {
+    transform: scale(1.04) translate3d(-1.4%, 0, 0);
+  }
+
+  100% {
+    transform: scale(1.04) translate3d(1.4%, 0, 0);
+  }
+}
+
+.mk-kenburns-zoom-in {
+  animation: mk-kenburns-zoom-in 14s ease-out forwards;
+}
+
+.mk-kenburns-zoom-out {
+  animation: mk-kenburns-zoom-out 14s ease-out forwards;
+}
+
+.mk-kenburns-pan-left {
+  animation: mk-kenburns-pan-left 14s linear forwards;
+}
+
+.mk-kenburns-pan-right {
+  animation: mk-kenburns-pan-right 14s linear forwards;
+}

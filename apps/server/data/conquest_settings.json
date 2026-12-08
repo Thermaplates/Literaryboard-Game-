@@ -1,0 +1,1191 @@
+{
+  "defaultMaxRounds": 6,
+  "neutralTerritoriesCount": 4,
+  "voteSeconds": 20,
+  "techDraftSeconds": 15,
+  "defenderBonus": 2,
+  "goblinEnabled": true,
+  "goblinBaseHp": 8,
+  "goblinThreatBase": 12,
+  "goblinRaidDamage": 2,
+  "techTreeEnabled": true,
+  "enabledEvents": [
+    "blizzard",
+    "tempest",
+    "rally_season",
+    "plague_mist",
+    "grand_eclipse",
+    "goblin_raid",
+    "clear_skies"
+  ],
+  "enabledTechs": [
+    "steal_enemy_card",
+    "wildcard_recruit",
+    "royal_armor",
+    "extra_supply",
+    "resonance_amp",
+    "capital_shield",
+    "sabotage_strike",
+    "goblin_hunter"
+  ],
+  "enabledLayouts": [
+    "compact_ring",
+    "dual_ring",
+    "hybrid_ring"
+  ],
+  "defaultLayout": "dual_ring",
+  "customBosses": [
+    {
+      "id": "boss_goblin_king",
+      "name": "Goblin Boss",
+      "title": "Musuh Bersama",
+      "element": "venom",
+      "artImageUrl": "/uploads/art/1796400120895_23d8452fde987fa81eaab00a40d52c5e.jpg",
+      "baseHp": 8,
+      "threatBase": 12,
+      "threatPerCycle": 2,
+      "raidDamage": 2,
+      "attackAbility": "damage_strongest",
+      "spoilsBuff": 3,
+      "spawnNpcId": "npc_goblin_raider",
+      "description": "Menyerang Lord acak tiap 1 putaran penuh & merebut wilayah jika ancaman melebihi semua Lord.",
+      "enabled": true
+    },
+    {
+      "id": "boss_void_leviathan",
+      "name": "Leviathan Hampa",
+      "title": "Ancaman Kosmik",
+      "element": "void",
+      "artImageUrl": "/uploads/art/1796400201860_4d0b3a6d8447f7c1de3fc697bcb4c73f.jpg",
+      "baseHp": 12,
+      "threatBase": 14,
+      "threatPerCycle": 2,
+      "raidDamage": 2,
+      "attackAbility": "drain_all",
+      "spoilsBuff": 4,
+      "spawnNpcId": "npc_void_parasite",
+      "description": "Mengirim gelombang serangan -1 ke seluruh Lord tiap putaran penuh. Jarahan lebih besar!",
+      "enabled": true
+    }
+  ],
+  "customNpcs": [
+    {
+      "id": "npc_goblin_raider",
+      "name": "Goblin Perampok",
+      "type": "unit",
+      "row": "front",
+      "power": -1,
+      "element": "venom",
+      "effect": "none",
+      "effectValue": 0,
+      "rarity": "common",
+      "armor": 0,
+      "shield": false,
+      "overloadImmune": false,
+      "tags": [
+        "Goblin",
+        "NPC"
+      ],
+      "artImageUrl": "/uploads/art/1796399971414_e2bb030be6ae3f5bb2530990754b2f12.jpg",
+      "borderImageUrl": "",
+      "description": "Pengganggu liar dari event Serbuan Goblin yang menempati slot baris Anda."
+    },
+    {
+      "id": "npc_void_parasite",
+      "name": "Parasit Jurang",
+      "type": "unit",
+      "row": "front",
+      "power": -2,
+      "element": "void",
+      "effect": "none",
+      "effectValue": 0,
+      "rarity": "rare",
+      "armor": 0,
+      "shield": false,
+      "overloadImmune": false,
+      "tags": [
+        "Void",
+        "NPC"
+      ],
+      "artImageUrl": "/uploads/art/1796400061245_819ae60c45d2512474455325cc26429b.jpg",
+      "borderImageUrl": "",
+      "description": "Entitas parasit dari dimensi hampa yang menguras poin baris depan."
+    }
+  ],
+  "customEvents": [
+    {
+      "id": "blizzard",
+      "name": "Badai Salju Global",
+      "description": "Frost (-2) menyelimuti Baris Depan seluruh Lord di awal ronde.",
+      "enabled": true,
+      "weight": 1,
+      "effectKind": "weather_front_frost",
+      "effectValue": 2,
+      "npcId": "npc_goblin_raider",
+      "baseReward": {
+        "title": "Adaptasi Lapisan Es",
+        "summary": "+1 Armor Unit Pertama",
+        "stats": {
+          "firstUnitArmor": 1
+        }
+      },
+      "enhancedReward": {
+        "title": "Jantung Badai Salju",
+        "summary": "+2 Armor Awal & +1 Unit Pertama",
+        "stats": {
+          "firstUnitPower": 1,
+          "firstUnitArmor": 2
+        }
+      }
+    },
+    {
+      "id": "tempest",
+      "name": "Hujan Badai Petir",
+      "description": "Badai Petir menyambar Baris Belakang seluruh Lord selama 2 giliran.",
+      "enabled": true,
+      "weight": 1,
+      "effectKind": "weather_back_storm",
+      "effectValue": 2,
+      "npcId": "npc_goblin_raider",
+      "baseReward": {
+        "title": "Konduktor Petir",
+        "summary": "+1 Unit Baris Belakang",
+        "stats": {
+          "firstBackPower": 1
+        }
+      },
+      "enhancedReward": {
+        "title": "Penguasa Halilitar",
+        "summary": "+2 Baris Belakang & Baris Belakang Kebal Overload",
+        "stats": {
+          "firstBackPower": 2,
+          "firstBackOverloadImmune": true
+        }
+      }
+    },
+    {
+      "id": "rally_season",
+      "name": "Musim Rally Membara",
+      "description": "Semangat perang! Rally (+2) menyala di Baris Depan seluruh Lord.",
+      "enabled": true,
+      "weight": 1,
+      "effectKind": "weather_front_rally",
+      "effectValue": 2,
+      "npcId": "npc_goblin_raider",
+      "baseReward": {
+        "title": "Gema Seruan Perang",
+        "summary": "+1 Unit Baris Depan",
+        "stats": {
+          "firstFrontPower": 1
+        }
+      },
+      "enhancedReward": {
+        "title": "Panji Penakluk Abadi",
+        "summary": "+2 Baris Depan & +1 Skor Dasar",
+        "stats": {
+          "flatRoundBonus": 1,
+          "firstFrontPower": 2
+        }
+      }
+    },
+    {
+      "id": "plague_mist",
+      "name": "Kabut Korosi",
+      "description": "Asam beracun menyerang Baris Depan seluruh Lord (-1/giliran).",
+      "enabled": true,
+      "weight": 1,
+      "effectKind": "weather_front_corrosion",
+      "effectValue": 2,
+      "npcId": "npc_goblin_raider",
+      "baseReward": {
+        "title": "Antibodi Kabut Asam",
+        "summary": "+1 Armor Awal & +1 Unit Pertama",
+        "stats": {
+          "firstUnitPower": 1,
+          "firstUnitArmor": 1
+        }
+      },
+      "enhancedReward": {
+        "title": "Imunitas Alkimia",
+        "summary": "Kebal Cuaca Negatif Awal & +1 Armor Awal",
+        "stats": {
+          "firstUnitArmor": 1,
+          "weatherImmunity": true
+        }
+      }
+    },
+    {
+      "id": "grand_eclipse",
+      "name": "Gerhana Agung",
+      "description": "Gerhana (Bayangan/Hampa/Darah/Psikis +2) aktif di Baris Belakang.",
+      "enabled": true,
+      "weight": 1,
+      "effectKind": "weather_back_eclipse",
+      "effectValue": 2,
+      "npcId": "npc_goblin_raider",
+      "baseReward": {
+        "title": "Resonansi Gerhana",
+        "summary": "+1 Bonus Rantai/Reaksi",
+        "stats": {
+          "linkExtra": 1
+        }
+      },
+      "enhancedReward": {
+        "title": "Relik Gerhana Agung",
+        "summary": "+1 Tarik Kartu Awal & +1 Bonus Rantai",
+        "stats": {
+          "linkExtra": 1,
+          "extraRoundDraw": 1
+        }
+      }
+    },
+    {
+      "id": "goblin_raid",
+      "name": "Serbuan Gerombolan Goblin!",
+      "description": "Goblin menjadi musuh bersama di tengah meja! Menyerang Lord acak tiap putaran penuh & merebut wilayah jika tidak dihentikan.",
+      "enabled": true,
+      "weight": 1,
+      "effectKind": "boss_raid",
+      "effectValue": 2,
+      "bossId": "boss_goblin_king",
+      "npcId": "npc_goblin_raider",
+      "baseReward": {
+        "title": "Taktik Anti-Goblin",
+        "summary": "+1 Damage Goblin Boss & +1 Unit Pertama",
+        "stats": {
+          "firstUnitPower": 1,
+          "goblinBonusDmg": 1
+        }
+      },
+      "enhancedReward": {
+        "title": "Mahkota Pembantai Goblin",
+        "summary": "+2 Damage Goblin Boss & +2 Skor Dasar/Ronde",
+        "stats": {
+          "flatRoundBonus": 2,
+          "goblinBonusDmg": 2
+        }
+      }
+    },
+    {
+      "id": "clear_skies",
+      "name": "Langit Cerah",
+      "description": "Tidak ada gangguan alam; pertempuran murni antar faksi.",
+      "enabled": true,
+      "weight": 1,
+      "effectKind": "none",
+      "effectValue": 2,
+      "npcId": "npc_goblin_raider",
+      "baseReward": {
+        "title": "Disiplin Langit Cerah",
+        "summary": "+1 Poin Riset & +1 Bonus Rantai",
+        "stats": {
+          "linkExtra": 1,
+          "bonusTechPoints": 1
+        }
+      },
+      "enhancedReward": {
+        "title": "Kemenangan Taktik Murni",
+        "summary": "+2 Skor Dasar/Ronde & +1 Rantai",
+        "stats": {
+          "flatRoundBonus": 2,
+          "linkExtra": 1
+        }
+      }
+    }
+  ],
+  "customMap": {
+    "enabled": true,
+    "backgroundImageUrl": "/uploads/maps/1796397044526_Vilia_2026-12-01-15-49.png",
+    "showTerritoryLabels": false,
+    "territories": [
+      {
+        "id": "custom_mx94f7hq_5jkuu",
+        "kind": "capital",
+        "factionId": "faction_lovecraft",
+        "name": "Cthulhu Mythos - Wilayah Utama",
+        "regionLabel": "Cthulhu Mythos",
+        "x": 45,
+        "y": 32,
+        "arena": "front_boost",
+        "passive": "armor_first",
+        "passiveLabel": "+1 Armor Awal",
+        "passiveDesc": "Unit pertama Anda tiap ronde mendapat +1 Armor.",
+        "colorHint": "#94A3B8"
+      },
+      {
+        "id": "custom_mx94f7ye_gfg2u",
+        "kind": "capital",
+        "factionId": "faction_kosemen",
+        "name": "All Tomorrows - Wilayah Utama",
+        "regionLabel": "All Tomorrows",
+        "x": 4,
+        "y": 5,
+        "arena": "neutral",
+        "passive": "extra_draw",
+        "passiveLabel": "+1 Kartu/Ronde",
+        "passiveDesc": "Tarik +1 kartu ekstra di awal fase pertempuran.",
+        "colorHint": "#D4A351"
+      },
+      {
+        "id": "custom_mx94f7ye_rech9",
+        "kind": "capital",
+        "factionId": "faction_1795711636775",
+        "name": "Another Damned Earth - Wilayah Utama",
+        "regionLabel": "Another Damned Earth",
+        "x": 77,
+        "y": 44,
+        "arena": "back_boost",
+        "passive": "link_boost",
+        "passiveLabel": "+1 Rantai",
+        "passiveDesc": "Unit yang memiliki Rantai/Reaksi mendapat +1 poin ekstra.",
+        "colorHint": "#38BDF8"
+      },
+      {
+        "id": "custom_mx94f7ye_qb56s",
+        "kind": "capital",
+        "factionId": "faction_1795805362447",
+        "name": "Arthurian Myth - Wilayah Utama",
+        "regionLabel": "Arthurian Myth",
+        "x": 22,
+        "y": 63,
+        "arena": "underdog",
+        "passive": "starting_bonus",
+        "passiveLabel": "+2 Skor Wilayah",
+        "passiveDesc": "Menambah +2 poin dasar ke total wilayah Anda saat pertempuran.",
+        "colorHint": "#FDE68A"
+      },
+      {
+        "id": "custom_mx94f7ye_k155c",
+        "kind": "capital",
+        "factionId": "faction_greek",
+        "name": "Olympus & Tartarus - Wilayah Utama",
+        "regionLabel": "Olympus & Tartarus",
+        "x": 5,
+        "y": 43,
+        "arena": "neutral",
+        "passive": "weather_shield",
+        "passiveLabel": "Kebal Cuaca",
+        "passiveDesc": "Baris Anda kebal terhadap cuaca negatif di awal ronde.",
+        "colorHint": "#A78BFA"
+      },
+      {
+        "id": "custom_mx94f7ye_7crsx",
+        "kind": "capital",
+        "factionId": "faction_norse",
+        "name": "Ragnarök & Yggdrasil - Wilayah Utama",
+        "regionLabel": "Ragnarök & Yggdrasil",
+        "x": 65,
+        "y": 83,
+        "arena": "front_boost",
+        "passive": "spy_bounty",
+        "passiveLabel": "+2 Unit Taktis",
+        "passiveDesc": "Unit dengan Order/Deathwish/Spy pertama mendapat +2.",
+        "colorHint": "#E06D6B"
+      },
+      {
+        "id": "custom_mx94f7ye_cvmll",
+        "kind": "capital",
+        "factionId": "faction_egypt",
+        "name": "Duat & Sands of Ra - Wilayah Utama",
+        "regionLabel": "Duat & Sands of Ra",
+        "x": 8,
+        "y": 72,
+        "arena": "underdog",
+        "passive": "armor_first",
+        "passiveLabel": "+1 Armor Alam",
+        "passiveDesc": "Unit pertama Anda tiap ronde mendapat +1 Armor.",
+        "colorHint": "#22C55E"
+      },
+      {
+        "id": "custom_mx94f7ye_usv5g",
+        "kind": "capital",
+        "factionId": "faction_maya",
+        "name": "Telpolca - Wilayah Utama",
+        "regionLabel": "Telpolca",
+        "x": 26,
+        "y": 82,
+        "arena": "back_boost",
+        "passive": "extra_draw",
+        "passiveLabel": "+1 Kartu Taktik",
+        "passiveDesc": "Tarik +1 kartu ekstra di awal fase pertempuran.",
+        "colorHint": "#FB923C"
+      },
+      {
+        "id": "custom_mx94f7ye_0h8ku",
+        "kind": "capital",
+        "factionId": "faction_japan",
+        "name": "Takamagahara & Hyakki Yagyō - Wilayah Utama",
+        "regionLabel": "Takamagahara & Hyakki Yagyō",
+        "x": 91,
+        "y": 17,
+        "arena": "front_boost",
+        "passive": "starting_bonus",
+        "passiveLabel": "+2 Skor Altar",
+        "passiveDesc": "Menambah +2 poin wilayah di akhir perhitungan ronde.",
+        "colorHint": "#EF4444",
+        "bgmUrl": "/uploads/audio/1796563465024_Sansa_Shigure_-_Epic_Music_of_Ja.mp3"
+      },
+      {
+        "id": "custom_mx94f7ye_8zgdf",
+        "kind": "capital",
+        "factionId": "faction_china",
+        "name": "Celestial Court & Shan Hai Jing - Wilayah Utama",
+        "regionLabel": "Celestial Court & Shan Hai Jing",
+        "x": 22,
+        "y": 93,
+        "arena": "neutral",
+        "passive": "link_boost",
+        "passiveLabel": "+1 Rantai Hampa",
+        "passiveDesc": "Unit yang memiliki Rantai/Reaksi mendapat +1 poin ekstra.",
+        "colorHint": "#67E8F9"
+      },
+      {
+        "id": "custom_mx94f7ye_j432v",
+        "kind": "capital",
+        "factionId": "faction_cosmic_gods",
+        "name": "Outer Void Pantheon - Wilayah Utama",
+        "regionLabel": "Outer Void Pantheon",
+        "x": 96,
+        "y": 94,
+        "arena": "back_boost",
+        "passive": "weather_shield",
+        "passiveLabel": "Perisai Badai",
+        "passiveDesc": "Baris Anda kebal terhadap cuaca negatif di awal ronde.",
+        "colorHint": "#E879F9"
+      },
+      {
+        "id": "custom_mx94f7ye_4dmo1",
+        "kind": "capital",
+        "factionId": "faction_disturbing",
+        "name": "Cryptid & Body Horror Bestiary - Wilayah Utama",
+        "regionLabel": "Cryptid & Body Horror Bestiary",
+        "x": 79,
+        "y": 37,
+        "arena": "underdog",
+        "passive": "spy_bounty",
+        "passiveLabel": "+2 Relik",
+        "passiveDesc": "Unit dengan Order/Deathwish/Spy pertama mendapat +2.",
+        "colorHint": "#A3E635"
+      },
+      {
+        "id": "custom_mx94f7ye_60skh",
+        "kind": "capital",
+        "factionId": "faction_nusantara",
+        "name": "Wayang & Penjaga Samudra - Wilayah Utama",
+        "regionLabel": "Wayang & Penjaga Samudra",
+        "x": 94,
+        "y": 35,
+        "arena": "front_boost",
+        "passive": "armor_first",
+        "passiveLabel": "+1 Armor Awal",
+        "passiveDesc": "Unit pertama Anda tiap ronde mendapat +1 Armor.",
+        "colorHint": "#94A3B8"
+      },
+      {
+        "id": "custom_mx94f7ye_ctsce",
+        "kind": "capital",
+        "factionId": "faction_orchestrator",
+        "name": "Kerajaan Rondon • Kontrak & Kuasa - Wilayah Utam",
+        "regionLabel": "Kerajaan Rondon • Kontrak & Kuas",
+        "x": 24,
+        "y": 53,
+        "arena": "neutral",
+        "passive": "extra_draw",
+        "passiveLabel": "+1 Kartu/Ronde",
+        "passiveDesc": "Tarik +1 kartu ekstra di awal fase pertempuran.",
+        "colorHint": "#D4A351"
+      },
+      {
+        "id": "custom_mx94h85j_upawq",
+        "kind": "neutral",
+        "name": "Kota Aurgha",
+        "regionLabel": "Region 15",
+        "x": 58,
+        "y": 87,
+        "arena": "back_boost",
+        "passive": "link_boost",
+        "passiveLabel": "+1 Rantai",
+        "passiveDesc": "Unit yang memiliki Rantai/Reaksi mendapat +1 poin ekstra.",
+        "colorHint": "#38BDF8"
+      },
+      {
+        "id": "custom_mx94h8af_j3i2v",
+        "kind": "neutral",
+        "name": "Kota Erndine",
+        "regionLabel": "Region 16",
+        "x": 13,
+        "y": 91,
+        "arena": "underdog",
+        "passive": "starting_bonus",
+        "passiveLabel": "+2 Skor Wilayah",
+        "passiveDesc": "Menambah +2 poin dasar ke total wilayah Anda saat pertempuran.",
+        "colorHint": "#FDE68A"
+      },
+      {
+        "id": "custom_mx94h8ew_a2608",
+        "kind": "neutral",
+        "name": "Kota Terbengkalai Yarue",
+        "regionLabel": "Takamagahara",
+        "x": 56,
+        "y": 6,
+        "arena": "neutral",
+        "passive": "weather_shield",
+        "passiveLabel": "Kebal Cuaca",
+        "passiveDesc": "Baris Anda kebal terhadap cuaca negatif di awal ronde.",
+        "colorHint": "#A78BFA"
+      },
+      {
+        "id": "custom_mx94h8jz_kh0qe",
+        "kind": "neutral",
+        "name": "Kota Akigama",
+        "regionLabel": "Takamagahara",
+        "x": 95,
+        "y": 20,
+        "arena": "front_boost",
+        "passive": "spy_bounty",
+        "passiveLabel": "+2 Unit Taktis",
+        "passiveDesc": "Unit dengan Order/Deathwish/Spy pertama mendapat +2.",
+        "colorHint": "#E06D6B",
+        "bgmUrl": "/uploads/audio/1796562991478_Japanese_Fantasy_Music_-_Hon___n.mp3"
+      },
+      {
+        "id": "custom_mx94h8tb_ocdom",
+        "kind": "neutral",
+        "name": "Kota Daisho",
+        "regionLabel": "Takamagahara",
+        "x": 94,
+        "y": 25,
+        "arena": "back_boost",
+        "passive": "extra_draw",
+        "passiveLabel": "+1 Kartu Taktik",
+        "passiveDesc": "Tarik +1 kartu ekstra di awal fase pertempuran.",
+        "colorHint": "#FB923C",
+        "bgmUrl": "/uploads/audio/1796563298582_The_Plight_of_the_Samurai_-_Trad.mp3"
+      },
+      {
+        "id": "custom_mx94imbc_95gij",
+        "kind": "neutral",
+        "name": "Kota Ederha",
+        "regionLabel": "Khamiet",
+        "x": 12,
+        "y": 33,
+        "arena": "front_boost",
+        "passive": "starting_bonus",
+        "passiveLabel": "+2 Skor Altar",
+        "passiveDesc": "Menambah +2 poin wilayah di akhir perhitungan ronde.",
+        "colorHint": "#EF4444"
+      },
+      {
+        "id": "custom_mx94ipgf_mn60h",
+        "kind": "neutral",
+        "name": "Kota Nueh",
+        "regionLabel": "Khamiet",
+        "x": 9,
+        "y": 59,
+        "arena": "neutral",
+        "passive": "link_boost",
+        "passiveLabel": "+1 Rantai Hampa",
+        "passiveDesc": "Unit yang memiliki Rantai/Reaksi mendapat +1 poin ekstra.",
+        "colorHint": "#67E8F9"
+      },
+      {
+        "id": "custom_mx94iu2g_lw5rx",
+        "kind": "neutral",
+        "name": "Kota mati Urn",
+        "regionLabel": "Asgard",
+        "x": 62,
+        "y": 71,
+        "arena": "underdog",
+        "passive": "spy_bounty",
+        "passiveLabel": "+2 Relik",
+        "passiveDesc": "Unit dengan Order/Deathwish/Spy pertama mendapat +2.",
+        "colorHint": "#A3E635"
+      },
+      {
+        "id": "custom_mxdii3vu_xm6ls",
+        "kind": "capital",
+        "factionId": "faction_rondina",
+        "name": "Iron & Soot Chronicles - Wilayah Utama",
+        "regionLabel": "Iron & Soot Chronicles",
+        "x": 28,
+        "y": 6,
+        "arena": "underdog",
+        "passive": "spy_bounty",
+        "passiveLabel": "+2 Relik",
+        "passiveDesc": "Unit dengan Order/Deathwish/Spy pertama mendapat +2.",
+        "colorHint": "#A3E635"
+      },
+      {
+        "id": "custom_mxdiih4i_b26pb",
+        "kind": "capital",
+        "factionId": "faction_legion_knights",
+        "name": "Oath of the Allied Realms - Wilayah Utama",
+        "regionLabel": "Oath of the Allied Realms",
+        "x": 21,
+        "y": 15,
+        "arena": "underdog",
+        "passive": "spy_bounty",
+        "passiveLabel": "+2 Relik",
+        "passiveDesc": "Unit dengan Order/Deathwish/Spy pertama mendapat +2.",
+        "colorHint": "#A3E635"
+      }
+    ]
+  },
+  "factionEndings": {
+    "faction_lovecraft": {
+      "factionId": "faction_lovecraft",
+      "title": "Ph'nglui Mglw'nafh Cthulhu R'lyeh",
+      "subtitle": "Ending Faksi • Cthulhu Mythos",
+      "bgmUrl": "/uploads/audio/1796560703480_If_You_Need_The_Most_Epic_Dark_B.mp3",
+      "bgmVolume": 0.1,
+      "voiceVolume": 0.9,
+      "slides": [
+        {
+          "id": "lovecraft_ending_1",
+          "artUrl": "/uploads/art/1796397343694_a3b6586880b1e63e0701cffcde511cb0.jpg",
+          "captionTitle": "I. Panggilan dari Dasar Samudra",
+          "speaker": "Narator",
+          "text": "Dari pesisir yang disapu pasang surut hitam, para Deep One dan pemuja Esoteric Order of Dagon menyanyikan litani terlarang secara serempak. Di bawah bayangan Nyarlathotep yang tertawa di antara reruntuhan kota, setiap benteng dan akal sehat para penantang hancur bahkan sebelum mereka sempat mengangkat senjata.",
+          "voiceUrl": "/uploads/audio/1796397320045_1.mp3",
+          "kenBurns": "zoom_in"
+        },
+        {
+          "id": "lovecraft_ending_2",
+          "artUrl": "/uploads/art/1796397347817_b6f6bdb1c99cb1d3675e4759aa5705b3.jpg",
+          "captionTitle": "II. Bangkitnya R'lyeh",
+          "speaker": "Narator",
+          "text": "Samudra terbelah dengan gemuruh yang memecahkan langit. Batu-batu raksasa bergeometri mustahil dari kota tenggelam R'lyeh menjulang ke permukaan. Ketika gerbang batu kolosal itu terbuka, sosok agung bersayap naga dan berwajah tentakel—Great Cthulhu—melangkah keluar dari tidurnya yang panjang.",
+          "voiceUrl": "/uploads/audio/1796397326513_2.mp3",
+          "kenBurns": "pan_right"
+        },
+        {
+          "id": "lovecraft_ending_3",
+          "artUrl": "/uploads/art/1796397351841_36c5f2d908341c8410c8ebef68e64abd.jpg",
+          "captionTitle": "III. Mimpi Sang Pendeta Agung",
+          "speaker": "Cthulhu / Narator",
+          "text": "Langit retak di bawah tatapan Yog-Sothoth, sementara alunan seruling gila dari istana Azathoth menggema di kepala setiap makhluk hidup yang tersisa. Dunia kini sepenuhnya milik para Great Old Ones. Ph'nglui mglw'nafh Cthulhu R'lyeh wgah'nagl fhtagn—yang mati bukanlah abadi, dan kini sang pemimpi telah terjaga.",
+          "voiceUrl": "/uploads/audio/1796397336478_3.mp3",
+          "kenBurns": "zoom_out"
+        }
+      ]
+    },
+    "faction_kosemen": {
+      "factionId": "faction_kosemen",
+      "title": "All Tomorrows: Kehendak The Qu",
+      "subtitle": "Ending Faksi • Rekayasa Genetika & Pasca-Manusia",
+      "bgmUrl": "/uploads/audio/1796558370131_Heresy_Part_1.mp3",
+      "bgmVolume": 0.1,
+      "voiceVolume": 0.9,
+      "slides": [
+        {
+          "id": "kosemen_ending_1",
+          "artUrl": "/uploads/art/1796558049931_becaf9644c762b9a16e5e5aef6bbd5c9.jpg",
+          "captionTitle": "I. Datangnya Para Pengubah Wujud",
+          "speaker": "Narator",
+          "text": "Langit dipenuhi siluet bersayap serangga bermata majemuk yang melayang tanpa suara. The Qu telah memutus perlawanan terakhir seluruh faksi di peta. Bagi mereka, para manusia, ksatria, dan monster bukanlah musuh yang pantas dibunuh—melainkan bahan mentah yang terlalu sombong mempertahankan bentuk aslinya.",
+          "voiceUrl": "/uploads/audio/1796558070711_1.mp3",
+          "kenBurns": "zoom_in"
+        },
+        {
+          "id": "kosemen_ending_2",
+          "artUrl": "/uploads/art/1796218944477_7fa9137e1a28c59a195e05a6fb84f5a5.jpg",
+          "captionTitle": "II. Hukuman Daging dan Gen",
+          "speaker": "Narator",
+          "text": "Dalam beberapa generasi yang kejam, anatomi para pecundang dibongkar total. Sebagian dipipihkan menjadi ubin daging hidup seperti para Colonials yang hanya bisa menatap langit dalam diam, sebagian lain diubah menjadi hewan ternak, pemburu buas, atau ornamen bernapas yang melupakan bahasa dan sejarah nenek moyangnya.",
+          "voiceUrl": "/uploads/audio/1796558077553_2.mp3",
+          "kenBurns": "pan_left"
+        },
+        {
+          "id": "kosemen_ending_3",
+          "artUrl": "/uploads/art/1796558055117_d1a3b794b89edbdf82679e4bce10c6d5.jpg",
+          "captionTitle": "III. Masa Depan di Luar Manusia",
+          "speaker": "Pengamat Sejarah (Author)",
+          "text": "Jutaan tahun kemudian, di atas puing peradaban lama yang telah lama dilupakan, hanya makhluk-makhluk pasca-manusia dan para Asteromorph di kehampaan yang masih mengingat bahwa spesies mereka pernah berdiri tegak. Segala kejayaan lama telah punah; yang abadi hanyalah evolusi yang tak kenal ampun.",
+          "voiceUrl": "/uploads/audio/1796558082050_3.mp3",
+          "kenBurns": "zoom_out"
+        }
+      ]
+    },
+    "faction_1795711636775": {
+      "factionId": "faction_1795711636775",
+      "title": "There is No God",
+      "subtitle": "Ending Faksi • Eternal Loop & Penyatuan Mutlak",
+      "bgmUrl": "/uploads/audio/1796561289564_First_Contact_-_Eerie_Dark_Ambie.mp3",
+      "bgmVolume": 0.1,
+      "voiceVolume": 0.9,
+      "slides": [
+        {
+          "id": "unity_ending_1",
+          "artUrl": "/uploads/art/1796397389379_bc95e9d9bf5a2cf3ebc2fc97ae4585de.jpg",
+          "captionTitle": "I. Gugurnya Seluruh Pantheon",
+          "speaker": "Narator",
+          "text": "Satu per satu dewa, raja, dan makhluk kosmik kehilangan wujudnya saat There is No God bergema ke seluruh penjuru wilayah. Doa tidak lagi dijawab, mukjizat berhenti bekerja, dan takhta-takhta suci hancur menjadi debu tanpa pemilik.",
+          "voiceUrl": "/uploads/audio/1796397404916_1.mp3",
+          "kenBurns": "zoom_in"
+        },
+        {
+          "id": "unity_ending_2",
+          "artUrl": "/uploads/art/1796397394876_581b1b310afe49e286cf9053ef254226.jpg",
+          "captionTitle": "II. Terkuncinya Eternal Loop",
+          "speaker": "Narator",
+          "text": "Waktu berhenti mengalir maju dan mulai melipat dirinya sendiri. Seluruh wilayah di peta terhisap ke dalam Eternal Loop—sebuah siklus tak berujung di mana tidak ada lagi kemenangan baru, tidak ada kekalahan baru, dan tidak ada satu pun kehendak individu yang tersisa di luar Unity.",
+          "voiceUrl": "/uploads/audio/1796397409079_2.mp3",
+          "kenBurns": "pan_right"
+        },
+        {
+          "id": "unity_ending_3",
+          "artUrl": "/uploads/art/1796397399874_a2743cf25bff7ded17e845291b8edbbf.jpg",
+          "captionTitle": "III. Hanya Satu, Tanpa Tuhan",
+          "speaker": "Unity",
+          "text": "Tidak ada surga di atas, tidak ada neraka di bawah, dan tidak ada pencipta yang berhak menghakimi. Seluruh eksistensi telah disatukan ke dalam satu kesadaran sunyi yang berputar selamanya. Di dunia ini, akhirnya terbukti satu kebenaran mutlak: tidak ada Tuhan.",
+          "voiceUrl": "/uploads/audio/1796397413534_3.mp3",
+          "kenBurns": "zoom_out"
+        }
+      ]
+    },
+    "faction_1795805362447": {
+      "factionId": "faction_1795805362447",
+      "title": "Kembalinya Sang Raja Masa Depan",
+      "subtitle": "Ending Faksi • Legenda Camelot & Excalibur",
+      "bgmUrl": "/uploads/audio/1796557865011_Victory_At_Last___Epic_Music___M.mp3",
+      "bgmVolume": 0.1,
+      "voiceVolume": 0.9,
+      "slides": [
+        {
+          "id": "camelot_ending_1",
+          "artUrl": "/uploads/art/1796397424546_b23eeb90d8255a7b759c66617ecff978.jpg",
+          "captionTitle": "I. Tebasan Cahaya Excalibur",
+          "speaker": "Narator",
+          "text": "Di puncak pertempuran paling kelam, kilatan emas Excalibur membelah kabut dan kegelapan yang menyelimuti medan perang. Dipimpin Raja Arthur bersama Lancelot, Gawain, dan para Ksatria Meja Bundar, setiap benteng lawan akhirnya berlutut di hadapan panji Naga Merah dan Emas.",
+          "voiceUrl": "/uploads/audio/1796397437399_1.mp3",
+          "kenBurns": "zoom_in"
+        },
+        {
+          "id": "camelot_ending_2",
+          "artUrl": "/uploads/art/1796397428424_5cbe7cbb8d21a50480a8df0bb1b107a4.jpg",
+          "captionTitle": "II. Sihir Merlin dan Benteng Damai",
+          "speaker": "Narator",
+          "text": "Atas petunjuk Merlin, segel-segel kuno dipasang di seluruh perbatasan untuk menahan kembalinya kekacauan. Dari pesisir laut hingga daratan pedalaman, hukum ksatria ditegakkan kembali, menyatukan seluruh kerajaan yang terpecah di bawah satu mahkota agung Camelot.",
+          "voiceUrl": "/uploads/audio/1796397441591_2.mp3",
+          "kenBurns": "pan_right"
+        },
+        {
+          "id": "camelot_ending_3",
+          "artUrl": "/uploads/art/1796397432686_57d00daf04bcae93234ac89fb55f332f.jpg",
+          "captionTitle": "III. Janji Avalon",
+          "speaker": "Raja Arthur",
+          "text": "\"Mereka mengira era para ksatria telah berakhir. Namun selama Meja Bundar masih berdiri dan Excalibur masih berpihak pada kebenaran, tidak ada monster maupun dewa kegelapan yang sanggup meruntuhkan tanah ini. Camelot akan berdiri abadi.\"",
+          "voiceUrl": "/uploads/audio/1796397445608_3.mp3",
+          "kenBurns": "zoom_out"
+        }
+      ]
+    },
+    "faction_greek": {
+      "factionId": "faction_greek",
+      "title": "Amarah dan Kemuliaan Olympus",
+      "subtitle": "Ending Faksi • Kekaisaran Dua Belas Dewa",
+      "bgmUrl": "/uploads/audio/1796558671718_Daemonia_Nymphe__-__Divine_Godde.mp3",
+      "bgmVolume": 0.1,
+      "voiceVolume": 0.9,
+      "slides": [
+        {
+          "id": "greek_ending_1",
+          "artUrl": "/uploads/art/1796562119896_3054c9506635871ab5708914f0af72f0.jpg",
+          "captionTitle": "I. Petir Zeus dan Trisula Samudra",
+          "speaker": "Narator",
+          "text": "Langit terbelah oleh kilatan petir Zeus, sementara gelombang pasang yang dibangkitkan Poseidon menghancurkan armada pertahanan terakhir musuh. Di bawah strategi dingin Athena dan kobaran amarah Ares, seluruh wilayah di peta takluk tanpa mampu membalas satu langkah pun.",
+          "voiceUrl": "/uploads/audio/1796397721188_1.mp3",
+          "kenBurns": "zoom_in"
+        },
+        {
+          "id": "greek_ending_2",
+          "artUrl": "/uploads/art/1796398234272_901737329683324a37232096ce2c97ba.jpg",
+          "captionTitle": "II. Gerbang Tartarus Terbuka",
+          "speaker": "Narator",
+          "text": "Jiwa para penantang yang sombong diseret turun oleh Hades dan Cerberus menuju kedalaman Tartarus, sementara kuil-kuil marmer putih mulai berdiri megah di setiap wilayah taklukan. Asap kurban dan nyanyian pujian kembali mengalir ke puncak Gunung Olympus.",
+          "voiceUrl": "/uploads/audio/1796397725352_2.mp3",
+          "kenBurns": "pan_left"
+        },
+        {
+          "id": "greek_ending_3",
+          "artUrl": "/uploads/art/1796562259282_016fedaf118acbbcf7d4dfeadd616949.jpg",
+          "captionTitle": "III. Titah Raja Para Dewa",
+          "speaker": "Narator",
+          "text": "\"Fana maupun monster asing—semuanya sama saja saat berani menantang langit. Benang takdir para Moirai telah ditenun ulang, dan mulai hari ini, setiap jengkal daratan serta lautan hanya bernapas atas izin Olympus.\"",
+          "voiceUrl": "/uploads/audio/1796397729492_3.mp3",
+          "kenBurns": "zoom_out"
+        }
+      ]
+    },
+    "faction_norse": {
+      "factionId": "faction_norse",
+      "title": "Takhta Odin di Atas Sembilan Alam",
+      "subtitle": "Ending Faksi • Kejayaan Asgard & Valhalla",
+      "bgmUrl": "/uploads/audio/1796559087004_Nordic_Medieval.mp3",
+      "bgmVolume": 0.1,
+      "voiceVolume": 0.9,
+      "slides": [
+        {
+          "id": "norse_ending_1",
+          "artUrl": "/uploads/art/1796398893179_84903fb4b90471f22517b4795fbb1e64.jpg",
+          "captionTitle": "I. Hantaman Mjölnir dan Lembing Gungnir",
+          "speaker": "Narator",
+          "text": "Guruh menggelegar saat Thor mengayunkan Mjölnir, meruntuhkan tembok benteng terakhir musuh menjadi serpihan batu. Di atas kuda berkaki delapan Sleipnir, Odin melemparkan tombak Gungnir yang tak pernah meleset, mengakhiri perlawanan seluruh faksi di hadapan pasukan Asgard.",
+          "voiceUrl": "/uploads/audio/1796399574567_1.mp3",
+          "kenBurns": "zoom_in"
+        },
+        {
+          "id": "norse_ending_2",
+          "artUrl": "/uploads/art/1796399053610_75168708f6370ceaada59b5743b61fea.jpg",
+          "captionTitle": "II. Nyanyian Para Valkyrie",
+          "speaker": "Narator",
+          "text": "Jembatan pelangi Bifröst memancar turun menyentuh medan perang yang tertutup salju dan darah. Para Valkyrie menjemput jiwa para Einherjar yang gugur dengan gagah menuju Valhalla, sementara Fenrir dan Jörmungandr dipaksa kembali ke rantai mereka di bawah akar Yggdrasil.",
+          "voiceUrl": "/uploads/audio/1796399579193_2.mp3",
+          "kenBurns": "pan_right"
+        },
+        {
+          "id": "norse_ending_3",
+          "artUrl": "/uploads/art/1796562476767_968752bb2f909380ec78690bae9ed2ce.jpg",
+          "captionTitle": "III. Kebijaksanaan Sang Bapa Segalanya",
+          "speaker": "Odin",
+          "text": "\"Ragnarök memang telah diramalkan, namun hari ini bukan hari kejatuhan kita. Huginn dan Muninn telah melaporkan kemenangan dari seluruh penjuru dunia—kini Sembilan Alam berdiri utuh di bawah genggaman Asgard.\"",
+          "voiceUrl": "/uploads/audio/1796399583846_3.mp3",
+          "kenBurns": "zoom_out"
+        }
+      ]
+    },
+    "faction_egypt": {
+      "factionId": "faction_egypt",
+      "title": "Kejayaan Bahtra Matahari Ra",
+      "subtitle": "Ending Faksi • Hukum Maat & Keabadian Duat",
+      "bgmUrl": "/uploads/audio/1796559217267_Ankha_Zone__Epic_Version__Animal.mp3",
+      "bgmVolume": 0.1,
+      "voiceVolume": 0.9,
+      "slides": [
+        {
+          "id": "egypt_ending_1",
+          "artUrl": "/uploads/art/1796409189882_31247de5501055c57f1fbe7d1a109205.jpg",
+          "captionTitle": "I. Api Sang Dewa Matahari",
+          "speaker": "Narator",
+          "text": "Di langit yang membara keemasan, perahu suci Ra melintas membakar habis bayang-bayang kekacauan yang menyerupai ular purba Apophis. Dipimpin sayap perang Horus dan pasukan penjaga gurun Khamiet, seluruh wilayah penantang jatuh bertekuk lutut di bawah terik surya.",
+          "voiceUrl": "/uploads/audio/1796554541250_1.mp3",
+          "kenBurns": "zoom_in"
+        },
+        {
+          "id": "egypt_ending_2",
+          "artUrl": "/uploads/art/1796409268919_a74edc8af7fe07e7b77e9deb477eec9b.jpg",
+          "captionTitle": "II. Timbangan Bulu Maat",
+          "speaker": "Narator",
+          "text": "Di aula bayangan Duat, Anubis menimbang jantung para penguasa yang kalah melawan bulu kebenaran Maat. Mereka yang dipenuhi keserakahan dan kekacauan dilahap Ammit hingga lenyap dari keabadian, sementara Osiris memulihkan kesuburan tanah-tanah yang telah dibersihkan.",
+          "voiceUrl": "/uploads/audio/1796554595659_2.mp3",
+          "kenBurns": "pan_left"
+        },
+        {
+          "id": "egypt_ending_3",
+          "artUrl": "/uploads/art/1796409304782_0353b3b725048b758e8c93c994aa3d77.jpg",
+          "captionTitle": "III. Dinasti Abadi di Bawah Mata Horus",
+          "speaker": "Ra / Horus",
+          "text": "Piramida dan obelisk emas kini menjulang di seluruh penjuru peta. Tidak ada kegelapan yang sanggup menelan fajar, sebab selama Mata Horus masih terjaga, dunia ini akan abadi dalam tatanan suci Khamiet.",
+          "voiceUrl": "/uploads/audio/1796554656150_3.mp3",
+          "kenBurns": "zoom_out"
+        }
+      ]
+    },
+    "faction_maya": {
+      "factionId": "faction_maya",
+      "title": "Kebangkitan Dewa-Dewa Xibalba",
+      "subtitle": "Ending Faksi • Ular Berbulu & Siklus Pengorbanan",
+      "bgmUrl": "/uploads/audio/1796559679742_Dark_Jungle_Music_-_Aztec_Temple.mp3",
+      "bgmVolume": 0.1,
+      "voiceVolume": 0.9,
+      "slides": [
+        {
+          "id": "maya_ending_1",
+          "artUrl": "/uploads/art/1796409449146_7b44a803c91bd179207562fc1cef1fce.jpg",
+          "captionTitle": "I. Sayap Kukulkan dan Teror Camazotz",
+          "speaker": "Narator",
+          "text": "Angin topan meluncur turun saat sang ular berbulu Kukulkan membelah langit gelap, sementara kawanan kelelawar maut pimpinan Camazotz menyapu bersih pasukan musuh di malam gerhana. Seluruh benteng di peta jatuh tepat saat hitungan kalender suci mencapai akhirnya.",
+          "voiceUrl": "/uploads/audio/1796554888595_1.mp3",
+          "kenBurns": "zoom_in"
+        },
+        {
+          "id": "maya_ending_2",
+          "artUrl": "/uploads/art/1796409600945_a63bf3f7ec1e4f97c9641308f66f5e82.jpg",
+          "captionTitle": "II. Pesta Para Penguasa Dunia Bawah",
+          "speaker": "Narator",
+          "text": "Pintu menuju Xibalba terbuka lebar di bawah piramida-piramida batu yang ditumbuhi rimba. Ah Puch, sang dewa kematian, beserta para penguasa dunia bawah mengumpulkan darah para pecundang sebagai persembahan resmi untuk memutar ulang roda zaman.",
+          "voiceUrl": "/uploads/audio/1796554892327_2.mp3",
+          "kenBurns": "pan_right"
+        },
+        {
+          "id": "maya_ending_3",
+          "artUrl": "/uploads/art/1796409686763_5559b9ca3613624e84897acd2541efd8.jpg",
+          "captionTitle": "III. Fajar Siklus Matahari Baru",
+          "speaker": "Penguasa Xibalba",
+          "text": "Zaman lama telah berakhir dan dibayar lunas dengan darah para penantang. Di puncak tangga piramida yang basah, matahari siklus baru akhirnya terbit—tunduk sepenuhnya pada kehendak Xibalba yang abadi.",
+          "voiceUrl": "/uploads/audio/1796554896595_3.mp3",
+          "kenBurns": "zoom_out"
+        }
+      ]
+    },
+    "faction_japan": {
+      "factionId": "faction_japan",
+      "title": "Cahaya Abadi Amaterasu",
+      "subtitle": "Ending Faksi • Kekaisaran Kami & Takamagahara",
+      "bgmUrl": "/uploads/audio/1796560436056_Epic_Japanese_Music____________S.mp3",
+      "bgmVolume": 0.1,
+      "voiceVolume": 0.9,
+      "slides": [
+        {
+          "id": "japan_ending_1",
+          "artUrl": "/uploads/art/1796409806212_d6b69f391bb75d468a65ee869e612cec.jpg",
+          "captionTitle": "I. Badai Kusanagi dan Cahaya Langit",
+          "speaker": "Narator",
+          "text": "Susanoo membelah barisan musuh dengan tebasan pedang legendaris Kusanagi-no-Tsurugi, sementara Tsukuyomi menenangkan malam yang dipenuhi roh liar dan Yokai. Di bawah panji Empire of Takamagahara, seluruh penjuru wilayah akhirnya dibersihkan dari kekacauan.",
+          "voiceUrl": "/uploads/audio/1796555240066_1.mp3",
+          "kenBurns": "zoom_in"
+        },
+        {
+          "id": "japan_ending_2",
+          "artUrl": "/uploads/art/1796409905619_30394512793ca69d2285e9aa0bcdb6be.jpg",
+          "captionTitle": "II. Berdirinya Kuil dan Gerbang Torii",
+          "speaker": "Narator",
+          "text": "Gerbang torii merah menjulang megah di setiap tanah dan pelabuhan yang ditaklukkan. Para Kami penjaga turun memulihkan keselarasan alam, sementara roh-roh jahat dan makhluk asing disegel jauh di kedalaman Yomi agar tak lagi mengotori dunia fana.",
+          "voiceUrl": "/uploads/audio/1796555244183_2.mp3",
+          "kenBurns": "pan_left"
+        },
+        {
+          "id": "japan_ending_3",
+          "artUrl": "/uploads/art/1796409959839_62f819a35d24bd851dd8a83d00df5403.jpg",
+          "captionTitle": "III. Sinar Dataran Tinggi Langit",
+          "speaker": "Amaterasu",
+          "text": "Dari balik cermin suci Yata-no-Kagami, sinar emas Amaterasu menyapu seluruh benua tanpa menyisakan satu pun sudut gelap. Fajar telah tiba—dan seluruh dunia kini bernaung dalam kedamaian mutlak Takamagahara.",
+          "voiceUrl": "/uploads/audio/1796555248456_3.mp3",
+          "kenBurns": "zoom_out"
+        }
+      ]
+    },
+    "faction_china": {
+      "factionId": "faction_china",
+      "title": "Titah Kaisar Giok & Naga Surgawi",
+      "subtitle": "Ending Faksi • Mandat Langit Tianlong",
+      "bgmUrl": "/uploads/audio/1796560449846_Epic_Chinese_Music_____Chinese_D.mp3",
+      "bgmVolume": 0.1,
+      "voiceVolume": 0.9,
+      "slides": [
+        {
+          "id": "china_ending_1",
+          "artUrl": "/uploads/art/1796410064381_cf0a1d515aaee9a98b79015b32828aae.jpg",
+          "captionTitle": "I. Serbuan Istana Langit",
+          "speaker": "Narator",
+          "text": "Awan perang tersibak saat Sun Wukong menerjang barisan depan dengan tongkat Ruyi Jingu Bang, diikuti kilatan tombak api Nezha dan gelora banjir naga laut Ao Guang. Tidak ada satu pun benteng yang mampu menahan amarah pasukan surgawi Tianlong Dynasty.",
+          "voiceUrl": "/uploads/audio/1796555489325_1.mp3",
+          "kenBurns": "zoom_in"
+        },
+        {
+          "id": "china_ending_2",
+          "artUrl": "/uploads/art/1796410747779_b4e0e83bdec8fa0bb4c1b6848117aba7.jpg",
+          "captionTitle": "II. Empat Penjaga Penjuru Dunia",
+          "speaker": "Narator",
+          "text": "Naga Biru di timur, Macan Putih di barat, Burung Vermilion di selatan, dan Kura-kura Hitam di utara mengambil posisi di batas-batas wilayah baru. Di bawah panji Mandat Langit, kekacauan yang merusak keseimbangan Yin dan Yang dibersihkan hingga ke akarnya.",
+          "voiceUrl": "/uploads/audio/1796555504948_2.mp3",
+          "kenBurns": "pan_right"
+        },
+        {
+          "id": "china_ending_3",
+          "artUrl": "/uploads/art/1796411377804_13b315e525ead1862b5e054fd6c1cd6e.jpg",
+          "captionTitle": "III. Dekrit Kaisar Giok",
+          "speaker": "Kaisar Giok (Jade Emperor)",
+          "text": "\"Langit dan bumi telah kembali pada porosnya. Seluruh kerajaan dan makhluk di bawah kolong langit kini bersatu dalam satu dinasti abadi—sebab tidak ada kekuatan mana pun yang sanggup menentang titah Tianlong.\"",
+          "voiceUrl": "/uploads/audio/1796555542379_3.mp3",
+          "kenBurns": "zoom_out"
+        }
+      ]
+    },
+    "faction_cosmic_gods": {
+      "factionId": "faction_cosmic_gods",
+      "title": "The Null: Akhir dari Segalanya",
+      "subtitle": "Ending Faksi • Outer Void Pantheon",
+      "bgmUrl": "/uploads/audio/1796561624646_The_Caretaker_-_B1_-_All_that_fo.mp3",
+      "bgmVolume": 0.1,
+      "voiceVolume": 0.9,
+      "slides": [
+        {
+          "id": "null_ending_1",
+          "artUrl": "/uploads/art/1796411623925_1a974f9770e18668b66c0d6dbe507f3e.jpg",
+          "captionTitle": "I. Kehadiran yang Tak Bernama",
+          "speaker": "Narator",
+          "text": "Tidak ada pasukan yang berbaris, tidak ada terompet perang, dan tidak ada pertumpahan darah. Begitu The Null dan entitas Outer Void Pantheon melangkah masuk ke dalam peta, seluruh hukum kekuatan, elemen, dan sihir seketika kehilangan nilainya.",
+          "voiceUrl": "/uploads/audio/1796555819884_1.mp3",
+          "kenBurns": "zoom_in"
+        },
+        {
+          "id": "null_ending_2",
+          "artUrl": "/uploads/art/1796411693951_9dade1acaf22a6bef8578ca6dbb5aceb.jpg",
+          "captionTitle": "II. Menghilangnya Wilayah demi Wilayah",
+          "speaker": "Narator",
+          "text": "Kota-kota, samudra, dewa-dewa, dan monster-monster terkuat tidak dihancurkan—melainkan dihapus seperti tinta yang disapu bersih dari kertas kosong. Tidak ada lagi waktu yang berdetak, tidak ada lagi warna, dan tidak ada lagi ingatan bahwa Vilia pernah ada.",
+          "voiceUrl": "/uploads/audio/1796555824467_2.mp3",
+          "kenBurns": "pan_left"
+        },
+        {
+          "id": "null_ending_3",
+          "artUrl": "/uploads/art/1796412055695_1e1beace543b8f8868054506400fedbc.jpg",
+          "captionTitle": "III. Nol Absolut",
+          "speaker": "Narator",
+          "text": "...Di luar segala angka, di luar segala cerita, dan di luar setiap dewa yang pernah disembah—hanya kehampaan murni yang tersisa. Semua kembali menjadi The Null.",
+          "voiceUrl": "/uploads/audio/1796555829011_3.mp3",
+          "kenBurns": "zoom_out"
+        }
+      ]
+    },
+    "faction_disturbing": {
+      "factionId": "faction_disturbing",
+      "title": "Pesta Parasit dan Horor Biologis",
+      "subtitle": "Ending Faksi • Evolusi Teror Tanpa Batas",
+      "bgmUrl": "/uploads/audio/1796561632874_Faceless_Beast__Epic__Intense__H.mp3",
+      "bgmVolume": 0.1,
+      "voiceVolume": 0.9,
+      "slides": [
+        {
+          "id": "terrifying_ending_1",
+          "artUrl": "/uploads/art/1796562059675_807f11b7e7961170804d89ada093edc8.jpg",
+          "captionTitle": "I. Wabah Crawling Symbiote",
+          "speaker": "Narator",
+          "text": "Dari hutan gelap hingga ruang takhta para raja, sulur daging merah menyala milik Crawling Symbiote merayap menelan batu dan baja. Setiap prajurit yang gugur tidak dibiarkan mati tenang—tubuh mereka langsung melebur, membelah diri, dan melahirkan kawanan parasit baru di tengah medan perang.",
+          "voiceUrl": "/uploads/audio/1796556163782_1.mp3",
+          "kenBurns": "zoom_in"
+        },
+        {
+          "id": "terrifying_ending_2",
+          "artUrl": "/uploads/art/1796413158523_aaf77f7c179dceff9df5e4b1d68f35cf.jpg",
+          "captionTitle": "II. Ekosistem Mimpi Buruk",
+          "speaker": "Narator",
+          "text": "Langit tertutup kabut spora kehijauan yang berpendar dingin. Makhluk-makhluk mengerikan tanpa mata, predator bermulut banyak, dan sarang daging berdenyut kini menggantikan seluruh kota besar. Tidak ada lagi raja yang memerintah—hanya insting lapar yang terus berburu di balik bayangan.",
+          "voiceUrl": "/uploads/audio/1796556160169_2.mp3",
+          "kenBurns": "pan_right"
+        },
+        {
+          "id": "terrifying_ending_3",
+          "artUrl": "/uploads/art/1796413504300_8b138fb9ab6c63dd5dc66d73b1f6c797.jpg",
+          "captionTitle": "III. Puncak Rantai Makanan",
+          "speaker": "Terrifying Creature",
+          "text": "Peradaban hanyalah sarang hangat yang terlalu lama menunggu untuk dimangsa. Di dunia yang baru ini, tidak ada diplomasi, tidak ada doa, dan tidak ada tempat bersembunyi—hanya daging, parasit, dan teror yang terus berevolusi selamanya.",
+          "voiceUrl": "/uploads/audio/1796556155985_3.mp3",
+          "kenBurns": "zoom_out"
+        }
+      ]
+    },
+    "faction_nusantara": {
+      "factionId": "faction_nusantara",
+      "title": "Sumpah Laut Selatan & Pusaka Nusantara",
+      "subtitle": "Ending Faksi • Kejayaan Samudraloka",
+      "bgmUrl": "/uploads/audio/1796560461464_Donkgedank_-_Akusara__Epic_Kolos.mp3",
+      "bgmVolume": 0.1,
+      "voiceVolume": 0.9,
+      "slides": [
+        {
+          "id": "nusantara_ending_1",
+          "artUrl": "/uploads/art/1796413641673_80b8209463bee7ffea8707667de075a0.jpg",
+          "captionTitle": "I. Gelombang Hijau Nyi Roro Kidul",
+          "speaker": "Narator",
+          "text": "Ombak hijau raksasa bangkit dari timur saat Nyi Roro Kidul mengerahkan pasukan samudra menyapu bersih armada perang lawan. Di daratan, kepakan sayap emas Garuda dan tarian sakral Barong mematahkan kutukan kegelapan, membuat seluruh wilayah musuh takluk di hadapan Kingdom of Samudraloka.",
+          "voiceUrl": "/uploads/audio/1796556419422_1.mp3",
+          "kenBurns": "zoom_in"
+        },
+        {
+          "id": "nusantara_ending_2",
+          "artUrl": "/uploads/art/1796414481924_e0f5cfa0af1b308129c95f1228f8aa81.jpg",
+          "captionTitle": "II. Berdirinya Sumpah Penyatuan",
+          "speaker": "Narator",
+          "text": "Diiringi gaung gamelan perang dan kilatan pusaka keris bertuah, para pendekar dan roh leluhur menegakkan kembali keseimbangan darat serta lautan. Seluruh pulau dan kerajaan besar yang dulu terpecah kini terikat dalam satu sumpah persatuan yang tak tergoyahkan.",
+          "voiceUrl": "/uploads/audio/1796556423782_2.mp3",
+          "kenBurns": "pan_left"
+        },
+        {
+          "id": "nusantara_ending_3",
+          "artUrl": "/uploads/art/1796414942203_12f685795bf770dd2443747bdb8565f4.jpg",
+          "captionTitle": "III. Kedaulatan Samudraloka",
+          "speaker": "Penguasa Samudraloka",
+          "text": "\"Lautan bukan pemisah, melainkan mahkota kita. Dari ujung timur hingga pesisir barat, selama pusaka leluhur masih terjaga dan ombak samudra masih berdebur, tak satu pun kekuatan asing mampu menundukkan Nusantara.\"",
+          "voiceUrl": "/uploads/audio/1796556428182_3.mp3",
+          "kenBurns": "zoom_out"
+        }
+      ]
+    },
+    "faction_rondina": {
+      "factionId": "faction_rondina",
+      "title": "Zaman Besi, Jelaga, dan Jarum Jam",
+      "subtitle": "Ending Faksi • Iron & Soot Chronicles",
+      "bgmUrl": "/uploads/audio/1796664912134_dmitri-shostakovich-waltz-no-2-1.mp3",
+      "bgmVolume": 0.1,
+      "voiceVolume": 0.9,
+      "slides": [
+        {
+          "id": "rondina_ending_1",
+          "artUrl": "/uploads/art/1796664070963_1.jpg",
+          "captionTitle": "I. Ketika Waktu Berbalik Melawan Musuh",
+          "speaker": "Narator",
+          "text": "Di tengah kepulan asap batu bara dan deru mesin uap, jarum jam raksasa di langit tiba-tiba berputar mundur. Dimitri Shostakovich memicu Chronobreak—menghapus seluruh kemenangan dan formasi faksi lawan kembali ke titik nol, sementara pasukan Rondina melangkah kebal menembus Temporal Stasis, menyerap gema kekuatan musuh yang membeku dalam waktu.",
+          "voiceUrl": "/uploads/audio/1796664084952_1.mp3",
+          "kenBurns": "zoom_in"
+        },
+        {
+          "id": "rondina_ending_2",
+          "artUrl": "/uploads/art/1796664074727_2.jpg",
+          "captionTitle": "II. Pembersihan dan Transmutasi Kota Baja",
+          "speaker": "Narator",
+          "text": "Sisa-sisa pertahanan yang masih berdiri disapu bersih tanpa jejak oleh Sister Helena Finch bersama para bayangan Syndicate. Di bawah deru Clockwork Overdrive, para Alchemist menjalankan Alchemical Transmute—melebur baja, benteng, dan kejayaan kerajaan lama menjadi energi murni bagi jutaan Automaton yang kini berbaris rapi menguasai setiap sudut peta.",
+          "voiceUrl": "/uploads/audio/1796664089361_2.mp3",
+          "kenBurns": "pan_left"
+        },
+        {
+          "id": "rondina_ending_3",
+          "artUrl": "/uploads/art/1796664078534_8cd92c7ce6b68b3f25c72e03eb6c8ce9.jpg",
+          "captionTitle": "III. Monolog Penguasa Jelaga",
+          "speaker": "Lord Archibald Vance",
+          "text": "\"Dewa, sihir kuno, dan mitologi hanyalah dongeng usang bagi mereka yang takut pada kemajuan. Di bawah asap cerobong, gigi roda, dan kendali mutlak atas waktu, seluruh dunia ini kini berdetak mengikuti satu irama: kehendak Rondina.\"",
+          "voiceUrl": "/uploads/audio/1796664094019_3.mp3",
+          "kenBurns": "zoom_out"
+        }
+      ]
+    },
+    "faction_legion_knights": {
+      "factionId": "faction_legion_knights",
+      "title": "Sumpah Baja Kerajaan Bersekutu",
+      "subtitle": "Ending Faksi • Oath of the Allied Realms",
+      "bgmUrl": "/uploads/audio/1796664903367_beethoven-moonlight-sonata-432-h.mp3",
+      "bgmVolume": 0.1,
+      "voiceVolume": 0.9,
+      "slides": [
+        {
+          "id": "legion_knights_ending_1",
+          "artUrl": "/uploads/art/1796664641246_1.jpg",
+          "captionTitle": "I. Tembok Perisai yang Tak Pernah Retak",
+          "speaker": "Narator",
+          "text": "Badai sihir, monster kosmik, hingga serangan terkuat para dewa menghantam barisan depan tanpa henti—namun tembok baja Legion of Knights tidak bergeming sedikit pun. Cathedral Templar mengunci setiap celah medan perang, Sir Magnus menghantam mundur formasi lawan hingga porak-poranda, sementara kereta perang Royal War-Chariot Lancer merobek pertahanan musuh lewat formasi Spatial Link yang tak terbendung.",
+          "voiceUrl": "/uploads/audio/1796664653877_1.mp3",
+          "kenBurns": "zoom_in"
+        },
+        {
+          "id": "legion_knights_ending_2",
+          "artUrl": "/uploads/art/1796664645108_2.jpg",
+          "captionTitle": "II. Api Pengorbanan di Garis Depan",
+          "speaker": "Narator",
+          "text": "Di saat pertahanan terakhir musuh nyaris membalikkan keadaan, Sir Aldric Ironcrown melangkah sendirian ke jantung barisan lawan dengan zirah yang nyaris hancur. Lewat Pengorbanan Terakhir, ia mengubah luka dan sisa hidupnya menjadi ledakan api suci yang menghanguskan satu garis depan musuh sekaligus—gugur sebagai martir agar panji aliansi dapat berdiri tegak di atas benteng terakhir.",
+          "voiceUrl": "/uploads/audio/1796664657290_2.mp3",
+          "kenBurns": "pan_right"
+        },
+        {
+          "id": "legion_knights_ending_3",
+          "artUrl": "/uploads/art/1796664648874_3.jpg",
+          "captionTitle": "III. Dekrit Sang High Marshal",
+          "speaker": "High Marshal Baldwin Greystone",
+          "text": "\"Kami tidak butuh tipu daya sihir terlarang maupun belas kasihan para dewa. Dengan perisai yang saling mengunci dan darah para ksatria yang gugur dengan terhormat, seluruh wilayah ini kini terlindungi di bawah satu sumpah baja yang tak akan pernah tumbang.\"",
+          "voiceUrl": "/uploads/audio/1796664661464_3.mp3",
+          "kenBurns": "zoom_out"
+        }
+      ]
+    }
+  }
+}

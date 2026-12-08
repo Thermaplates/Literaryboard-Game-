@@ -1,0 +1,2734 @@
+[
+  {
+    "id": "1796105504894-1-card-cgd_azathoth_pipers",
+    "timestamp": 1796105504894,
+    "factionId": "faction_cosmic_gods",
+    "factionName": "..",
+    "entityType": "card",
+    "entityId": "cgd_azathoth_pipers",
+    "entityName": "Azathoth",
+    "status": "buff",
+    "summary": "Power: 580 → 680",
+    "details": [
+      "Power: 580 → 680"
+    ]
+  },
+  {
+    "id": "1796105504894-2-faction-faction_cosmic_gods",
+    "timestamp": 1796105504894,
+    "factionId": "faction_cosmic_gods",
+    "factionName": "..",
+    "entityType": "faction",
+    "entityId": "faction_cosmic_gods",
+    "entityName": "..",
+    "status": "buff",
+    "summary": "1 buff",
+    "details": [
+      "Azathoth: Power: 580 → 680"
+    ]
+  },
+  {
+    "id": "1796105553582-3-card-nrs_odin_aspect",
+    "timestamp": 1796105553582,
+    "factionId": "faction_norse",
+    "factionName": "Mitologi Nordik",
+    "entityType": "card",
+    "entityId": "nrs_odin_aspect",
+    "entityName": "Odin",
+    "status": "buff",
+    "summary": "Power: 495 → 510",
+    "details": [
+      "Power: 495 → 510"
+    ]
+  },
+  {
+    "id": "1796105553582-4-faction-faction_norse",
+    "timestamp": 1796105553582,
+    "factionId": "faction_norse",
+    "factionName": "Mitologi Nordik",
+    "entityType": "faction",
+    "entityId": "faction_norse",
+    "entityName": "Mitologi Nordik",
+    "status": "buff",
+    "summary": "1 buff",
+    "details": [
+      "Odin: Power: 495 → 510"
+    ]
+  },
+  {
+    "id": "1796111502008-1-card-lov_deepone",
+    "timestamp": 1796111502008,
+    "factionId": "faction_lovecraft",
+    "factionName": "H.P. Lovecraft",
+    "entityType": "card",
+    "entityId": "lov_deepone",
+    "entityName": "Deep One",
+    "status": "buff",
+    "summary": "Power: 150 → 160",
+    "details": [
+      "Power: 150 → 160"
+    ]
+  },
+  {
+    "id": "1796111502008-2-card-lov_scholar",
+    "timestamp": 1796111502008,
+    "factionId": "faction_lovecraft",
+    "factionName": "H.P. Lovecraft",
+    "entityType": "card",
+    "entityId": "lov_scholar",
+    "entityName": "Miskatonic Scholar",
+    "status": "buff",
+    "summary": "Power: 130 → 140",
+    "details": [
+      "Power: 130 → 140"
+    ]
+  },
+  {
+    "id": "1796111502008-3-card-lov_ghoul",
+    "timestamp": 1796111502008,
+    "factionId": "faction_lovecraft",
+    "factionName": "H.P. Lovecraft",
+    "entityType": "card",
+    "entityId": "lov_ghoul",
+    "entityName": "Pickman's Ghoul",
+    "status": "buff",
+    "summary": "Power: 110 → 120",
+    "details": [
+      "Power: 110 → 120"
+    ]
+  },
+  {
+    "id": "1796111502008-4-faction-faction_lovecraft",
+    "timestamp": 1796111502008,
+    "factionId": "faction_lovecraft",
+    "factionName": "H.P. Lovecraft",
+    "entityType": "faction",
+    "entityId": "faction_lovecraft",
+    "entityName": "H.P. Lovecraft",
+    "status": "buff",
+    "summary": "3 buff",
+    "details": [
+      "Deep One: Power: 150 → 160",
+      "Miskatonic Scholar: Power: 130 → 140",
+      "Pickman's Ghoul: Power: 110 → 120"
+    ]
+  },
+  {
+    "id": "1796111502031-5-card-kos_colonial",
+    "timestamp": 1796111502031,
+    "factionId": "faction_kosemen",
+    "factionName": "C. M. Kösemen",
+    "entityType": "card",
+    "entityId": "kos_colonial",
+    "entityName": "Colonial Watcher",
+    "status": "buff",
+    "summary": "Power: 110 → 120",
+    "details": [
+      "Power: 110 → 120"
+    ]
+  },
+  {
+    "id": "1796111502031-6-faction-faction_kosemen",
+    "timestamp": 1796111502031,
+    "factionId": "faction_kosemen",
+    "factionName": "C. M. Kösemen",
+    "entityType": "faction",
+    "entityId": "faction_kosemen",
+    "entityName": "C. M. Kösemen",
+    "status": "buff",
+    "summary": "1 buff",
+    "details": [
+      "Colonial Watcher: Power: 110 → 120"
+    ]
+  },
+  {
+    "id": "1796111502046-7-card-card_1795807641163",
+    "timestamp": 1796111502046,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "card",
+    "entityId": "card_1795807641163",
+    "entityName": "The Questing Beast",
+    "status": "buff",
+    "summary": "Power: 115 → 125",
+    "details": [
+      "Power: 115 → 125"
+    ]
+  },
+  {
+    "id": "1796111502046-8-card-card_1795808550403",
+    "timestamp": 1796111502046,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "card",
+    "entityId": "card_1795808550403",
+    "entityName": "Sir Tristan",
+    "status": "buff",
+    "summary": "Power: 120 → 130",
+    "details": [
+      "Power: 120 → 130"
+    ]
+  },
+  {
+    "id": "1796111502046-9-card-card_1795808981240",
+    "timestamp": 1796111502046,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "card",
+    "entityId": "card_1795808981240",
+    "entityName": "Avalon Archer",
+    "status": "buff",
+    "summary": "Power: 145 → 155",
+    "details": [
+      "Power: 145 → 155"
+    ]
+  },
+  {
+    "id": "1796111502046-10-faction-faction_1795805362447",
+    "timestamp": 1796111502046,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "faction",
+    "entityId": "faction_1795805362447",
+    "entityName": "Geoffrey of Monmouth",
+    "status": "buff",
+    "summary": "3 buff",
+    "details": [
+      "The Questing Beast: Power: 115 → 125",
+      "Sir Tristan: Power: 120 → 130",
+      "Avalon Archer: Power: 145 → 155"
+    ]
+  },
+  {
+    "id": "1796111502058-11-card-grk_hermes",
+    "timestamp": 1796111502058,
+    "factionId": "faction_greek",
+    "factionName": "Mitologi Yunani",
+    "entityType": "card",
+    "entityId": "grk_hermes",
+    "entityName": "Hermes",
+    "status": "buff",
+    "summary": "Power: 115 → 125",
+    "details": [
+      "Power: 115 → 125"
+    ]
+  },
+  {
+    "id": "1796111502058-12-card-grk_hoplite",
+    "timestamp": 1796111502058,
+    "factionId": "faction_greek",
+    "factionName": "Mitologi Yunani",
+    "entityType": "card",
+    "entityId": "grk_hoplite",
+    "entityName": "Spartan Hoplite",
+    "status": "buff",
+    "summary": "Power: 175 → 185",
+    "details": [
+      "Power: 175 → 185"
+    ]
+  },
+  {
+    "id": "1796111502058-13-card-grk_oracle",
+    "timestamp": 1796111502058,
+    "factionId": "faction_greek",
+    "factionName": "Mitologi Yunani",
+    "entityType": "card",
+    "entityId": "grk_oracle",
+    "entityName": "Orakel Delphi",
+    "status": "buff",
+    "summary": "Power: 155 → 165",
+    "details": [
+      "Power: 155 → 165"
+    ]
+  },
+  {
+    "id": "1796111502058-14-faction-faction_greek",
+    "timestamp": 1796111502058,
+    "factionId": "faction_greek",
+    "factionName": "Mitologi Yunani",
+    "entityType": "faction",
+    "entityId": "faction_greek",
+    "entityName": "Mitologi Yunani",
+    "status": "buff",
+    "summary": "4 buff",
+    "details": [
+      "Hermes: Power: 115 → 125",
+      "Spartan Hoplite: Power: 175 → 185",
+      "Orakel Delphi: Power: 155 → 165",
+      "Pemimpin: Nilai skill pemimpin: 95 → 100"
+    ]
+  },
+  {
+    "id": "1796111502071-15-card-nrs_huginn",
+    "timestamp": 1796111502071,
+    "factionId": "faction_norse",
+    "factionName": "Mitologi Nordik",
+    "entityType": "card",
+    "entityId": "nrs_huginn",
+    "entityName": "Huginn & Muninn",
+    "status": "buff",
+    "summary": "Power: 105 → 115",
+    "details": [
+      "Power: 105 → 115"
+    ]
+  },
+  {
+    "id": "1796111502071-16-card-nrs_skald",
+    "timestamp": 1796111502071,
+    "factionId": "faction_norse",
+    "factionName": "Mitologi Nordik",
+    "entityType": "card",
+    "entityId": "nrs_skald",
+    "entityName": "Skald Asgard",
+    "status": "buff",
+    "summary": "Power: 165 → 175",
+    "details": [
+      "Power: 165 → 175"
+    ]
+  },
+  {
+    "id": "1796111502071-17-card-nrs_dvergr",
+    "timestamp": 1796111502071,
+    "factionId": "faction_norse",
+    "factionName": "Mitologi Nordik",
+    "entityType": "card",
+    "entityId": "nrs_dvergr",
+    "entityName": "Nidavellir Ironmaster",
+    "status": "buff",
+    "summary": "Power: 150 → 160",
+    "details": [
+      "Power: 150 → 160"
+    ]
+  },
+  {
+    "id": "1796111502071-18-faction-faction_norse",
+    "timestamp": 1796111502071,
+    "factionId": "faction_norse",
+    "factionName": "Mitologi Nordik",
+    "entityType": "faction",
+    "entityId": "faction_norse",
+    "entityName": "Mitologi Nordik",
+    "status": "buff",
+    "summary": "4 buff",
+    "details": [
+      "Huginn & Muninn: Power: 105 → 115",
+      "Skald Asgard: Power: 165 → 175",
+      "Nidavellir Ironmaster: Power: 150 → 160",
+      "Pemimpin: Nilai skill pemimpin: 130 → 140"
+    ]
+  },
+  {
+    "id": "1796111502085-19-card-egy_scarab",
+    "timestamp": 1796111502085,
+    "factionId": "faction_egypt",
+    "factionName": "Mitologi Mesir",
+    "entityType": "card",
+    "entityId": "egy_scarab",
+    "entityName": "Gold Swarm Skarab ",
+    "status": "buff",
+    "summary": "Power: 165 → 175",
+    "details": [
+      "Power: 165 → 175"
+    ]
+  },
+  {
+    "id": "1796111502085-20-card-egy_scribe",
+    "timestamp": 1796111502085,
+    "factionId": "faction_egypt",
+    "factionName": "Mitologi Mesir",
+    "entityType": "card",
+    "entityId": "egy_scribe",
+    "entityName": "Priest of Karnak Temple",
+    "status": "buff",
+    "summary": "Power: 145 → 155",
+    "details": [
+      "Power: 145 → 155"
+    ]
+  },
+  {
+    "id": "1796111502085-21-card-egy_spy",
+    "timestamp": 1796111502085,
+    "factionId": "faction_egypt",
+    "factionName": "Mitologi Mesir",
+    "entityType": "card",
+    "entityId": "egy_spy",
+    "entityName": "The Memphis Spy",
+    "status": "buff",
+    "summary": "Power: 110 → 120",
+    "details": [
+      "Power: 110 → 120"
+    ]
+  },
+  {
+    "id": "1796111502085-22-faction-faction_egypt",
+    "timestamp": 1796111502085,
+    "factionId": "faction_egypt",
+    "factionName": "Mitologi Mesir",
+    "entityType": "faction",
+    "entityId": "faction_egypt",
+    "entityName": "Mitologi Mesir",
+    "status": "buff",
+    "summary": "3 buff",
+    "details": [
+      "Gold Swarm Skarab : Power: 165 → 175",
+      "Priest of Karnak Temple: Power: 145 → 155",
+      "The Memphis Spy: Power: 110 → 120"
+    ]
+  },
+  {
+    "id": "1796111502100-23-card-may_kukulkan_avatar",
+    "timestamp": 1796111502100,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "card",
+    "entityId": "may_kukulkan_avatar",
+    "entityName": "Kukulkan",
+    "status": "buff",
+    "summary": "Nilai efek utama: 90 → 95",
+    "details": [
+      "Nilai efek utama: 90 → 95"
+    ]
+  },
+  {
+    "id": "1796111502100-24-card-may_ah_puch",
+    "timestamp": 1796111502100,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "card",
+    "entityId": "may_ah_puch",
+    "entityName": "Ah Puch",
+    "status": "nerf",
+    "summary": "Power: 425 → 415",
+    "details": [
+      "Power: 425 → 415"
+    ]
+  },
+  {
+    "id": "1796111502100-25-faction-faction_maya",
+    "timestamp": 1796111502100,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "faction",
+    "entityId": "faction_maya",
+    "entityName": "Mayan myth ",
+    "status": "adjust",
+    "summary": "1 buff, 1 nerf",
+    "details": [
+      "Kukulkan: Nilai efek utama: 90 → 95",
+      "Ah Puch: Power: 425 → 415"
+    ]
+  },
+  {
+    "id": "1796111502116-26-card-jpn_shinigami",
+    "timestamp": 1796111502116,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_shinigami",
+    "entityName": "Shinigami ",
+    "status": "buff",
+    "summary": "Power: 175 → 185",
+    "details": [
+      "Power: 175 → 185"
+    ]
+  },
+  {
+    "id": "1796111502116-27-card-jpn_samurai",
+    "timestamp": 1796111502116,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_samurai",
+    "entityName": "Kensei Takamagahara",
+    "status": "buff",
+    "summary": "Power: 160 → 170",
+    "details": [
+      "Power: 160 → 170"
+    ]
+  },
+  {
+    "id": "1796111502116-28-card-jpn_kitsune_spy",
+    "timestamp": 1796111502116,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_kitsune_spy",
+    "entityName": "Kitsune",
+    "status": "buff",
+    "summary": "Power: 105 → 115",
+    "details": [
+      "Power: 105 → 115"
+    ]
+  },
+  {
+    "id": "1796111502116-29-faction-faction_japan",
+    "timestamp": 1796111502116,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "faction",
+    "entityId": "faction_japan",
+    "entityName": "Mitologi Jepang",
+    "status": "buff",
+    "summary": "3 buff",
+    "details": [
+      "Shinigami : Power: 175 → 185",
+      "Kensei Takamagahara: Power: 160 → 170",
+      "Kitsune: Power: 105 → 115"
+    ]
+  },
+  {
+    "id": "1796111502140-30-card-chn_chang_e",
+    "timestamp": 1796111502140,
+    "factionId": "faction_china",
+    "factionName": "Mitologi Tiongkok",
+    "entityType": "card",
+    "entityId": "chn_chang_e",
+    "entityName": "Chang'e, the Moon Goddess",
+    "status": "buff",
+    "summary": "Power: 175 → 185",
+    "details": [
+      "Power: 175 → 185"
+    ]
+  },
+  {
+    "id": "1796111502140-31-card-chn_terracotta",
+    "timestamp": 1796111502140,
+    "factionId": "faction_china",
+    "factionName": "Mitologi Tiongkok",
+    "entityType": "card",
+    "entityId": "chn_terracotta",
+    "entityName": "Legion of Terracotta",
+    "status": "buff",
+    "summary": "Power: 165 → 175",
+    "details": [
+      "Power: 165 → 175"
+    ]
+  },
+  {
+    "id": "1796111502140-32-card-chn_ninja_shadow",
+    "timestamp": 1796111502140,
+    "factionId": "faction_china",
+    "factionName": "Mitologi Tiongkok",
+    "entityType": "card",
+    "entityId": "chn_ninja_shadow",
+    "entityName": "Messenger of the Devil",
+    "status": "buff",
+    "summary": "Power: 110 → 120",
+    "details": [
+      "Power: 110 → 120"
+    ]
+  },
+  {
+    "id": "1796111502140-33-faction-faction_china",
+    "timestamp": 1796111502140,
+    "factionId": "faction_china",
+    "factionName": "Mitologi Tiongkok",
+    "entityType": "faction",
+    "entityId": "faction_china",
+    "entityName": "Mitologi Tiongkok",
+    "status": "buff",
+    "summary": "3 buff",
+    "details": [
+      "Chang'e, the Moon Goddess: Power: 175 → 185",
+      "Legion of Terracotta: Power: 165 → 175",
+      "Messenger of the Devil: Power: 110 → 120"
+    ]
+  },
+  {
+    "id": "1796111502171-34-card-unity_deus_mortuus",
+    "timestamp": 1796111502171,
+    "factionId": "faction_1795711636775",
+    "factionName": "Unity",
+    "entityType": "card",
+    "entityId": "unity_deus_mortuus",
+    "entityName": "Deus Mortuus",
+    "status": "nerf",
+    "summary": "Power: 460 → 450",
+    "details": [
+      "Power: 460 → 450"
+    ]
+  },
+  {
+    "id": "1796111502171-35-card-unity_necro_archivist",
+    "timestamp": 1796111502171,
+    "factionId": "faction_1795711636775",
+    "factionName": "Unity",
+    "entityType": "card",
+    "entityId": "unity_necro_archivist",
+    "entityName": "Necro-Archivist",
+    "status": "nerf",
+    "summary": "Nilai efek utama: 380 → 350",
+    "details": [
+      "Nilai efek utama: 380 → 350"
+    ]
+  },
+  {
+    "id": "1796111502171-36-card-unity_pale_idol",
+    "timestamp": 1796111502171,
+    "factionId": "faction_1795711636775",
+    "factionName": "Unity",
+    "entityType": "card",
+    "entityId": "unity_pale_idol",
+    "entityName": "The Pale Idol",
+    "status": "nerf",
+    "summary": "Nilai efek utama: 75 → 65",
+    "details": [
+      "Nilai efek utama: 75 → 65"
+    ]
+  },
+  {
+    "id": "1796111502171-37-faction-faction_1795711636775",
+    "timestamp": 1796111502171,
+    "factionId": "faction_1795711636775",
+    "factionName": "Unity",
+    "entityType": "faction",
+    "entityId": "faction_1795711636775",
+    "entityName": "Unity",
+    "status": "nerf",
+    "summary": "4 nerf",
+    "details": [
+      "Deus Mortuus: Power: 460 → 450",
+      "Necro-Archivist: Nilai efek utama: 380 → 350",
+      "The Pale Idol: Nilai efek utama: 75 → 65",
+      "Pemimpin: Nilai skill pemimpin: 100 → 90"
+    ]
+  },
+  {
+    "id": "1796111502200-38-card-cgd_azathoth_pipers",
+    "timestamp": 1796111502200,
+    "factionId": "faction_cosmic_gods",
+    "factionName": "..",
+    "entityType": "card",
+    "entityId": "cgd_azathoth_pipers",
+    "entityName": "Azathoth",
+    "status": "nerf",
+    "summary": "Power: 680 → 650",
+    "details": [
+      "Power: 680 → 650"
+    ]
+  },
+  {
+    "id": "1796111502200-39-card-cgd_shub",
+    "timestamp": 1796111502200,
+    "factionId": "faction_cosmic_gods",
+    "factionName": "..",
+    "entityType": "card",
+    "entityId": "cgd_shub",
+    "entityName": "Shub-Niggurath",
+    "status": "nerf",
+    "summary": "Power: 490 → 475 · Nilai efek utama: 110 → 100",
+    "details": [
+      "Power: 490 → 475",
+      "Nilai efek utama: 110 → 100"
+    ]
+  },
+  {
+    "id": "1796111502200-40-card-cgd_hastur",
+    "timestamp": 1796111502200,
+    "factionId": "faction_cosmic_gods",
+    "factionName": "..",
+    "entityType": "card",
+    "entityId": "cgd_hastur",
+    "entityName": "Hastur, the Yellow Cloaked King",
+    "status": "nerf",
+    "summary": "Nilai efek utama: 360 → 330",
+    "details": [
+      "Nilai efek utama: 360 → 330"
+    ]
+  },
+  {
+    "id": "1796111502200-41-card-cgd_nyogtha",
+    "timestamp": 1796111502200,
+    "factionId": "faction_cosmic_gods",
+    "factionName": "..",
+    "entityType": "card",
+    "entityId": "cgd_nyogtha",
+    "entityName": "Nyogtha, the Darkness Below",
+    "status": "nerf",
+    "summary": "Power: 370 → 360",
+    "details": [
+      "Power: 370 → 360"
+    ]
+  },
+  {
+    "id": "1796111502200-42-faction-faction_cosmic_gods",
+    "timestamp": 1796111502200,
+    "factionId": "faction_cosmic_gods",
+    "factionName": "..",
+    "entityType": "faction",
+    "entityId": "faction_cosmic_gods",
+    "entityName": "..",
+    "status": "nerf",
+    "summary": "5 nerf",
+    "details": [
+      "Azathoth: Power: 680 → 650",
+      "Shub-Niggurath: Power: 490 → 475 · Nilai efek utama: 110 → 100",
+      "Hastur, the Yellow Cloaked King: Nilai efek utama: 360 → 330",
+      "Nyogtha, the Darkness Below: Power: 370 → 360",
+      "Pemimpin: Nilai skill pemimpin: 220 → 200"
+    ]
+  },
+  {
+    "id": "1796111502226-43-card-dst_flesh_leviathan",
+    "timestamp": 1796111502226,
+    "factionId": "faction_disturbing",
+    "factionName": "Terrifying Creature",
+    "entityType": "card",
+    "entityId": "dst_flesh_leviathan",
+    "entityName": "The Flesh Sovereign",
+    "status": "adjust",
+    "summary": "Power: 480 → 470 · Nilai efek utama: 90 → 100",
+    "details": [
+      "Power: 480 → 470",
+      "Nilai efek utama: 90 → 100"
+    ]
+  },
+  {
+    "id": "1796111502226-44-faction-faction_disturbing",
+    "timestamp": 1796111502226,
+    "factionId": "faction_disturbing",
+    "factionName": "Terrifying Creature",
+    "entityType": "faction",
+    "entityId": "faction_disturbing",
+    "entityName": "Terrifying Creature",
+    "status": "adjust",
+    "summary": "1 adjust",
+    "details": [
+      "The Flesh Sovereign: Power: 480 → 470 · Nilai efek utama: 90 → 100"
+    ]
+  },
+  {
+    "id": "1796111502247-45-card-nus_dalang",
+    "timestamp": 1796111502247,
+    "factionId": "faction_nusantara",
+    "factionName": "Mitologi Nusantara",
+    "entityType": "card",
+    "entityId": "nus_dalang",
+    "entityName": "Ki Dalang Wayang",
+    "status": "buff",
+    "summary": "Power: 165 → 175",
+    "details": [
+      "Power: 165 → 175"
+    ]
+  },
+  {
+    "id": "1796111502247-46-card-nus_prajurit_majapahit",
+    "timestamp": 1796111502247,
+    "factionId": "faction_nusantara",
+    "factionName": "Mitologi Nusantara",
+    "entityType": "card",
+    "entityId": "nus_prajurit_majapahit",
+    "entityName": "Bhayangkara Majapahit",
+    "status": "buff",
+    "summary": "Power: 175 → 185",
+    "details": [
+      "Power: 175 → 185"
+    ]
+  },
+  {
+    "id": "1796111502247-47-card-nus_kancil",
+    "timestamp": 1796111502247,
+    "factionId": "faction_nusantara",
+    "factionName": "Mitologi Nusantara",
+    "entityType": "card",
+    "entityId": "nus_kancil",
+    "entityName": "Pelikan Telik Sandi",
+    "status": "buff",
+    "summary": "Power: 105 → 115",
+    "details": [
+      "Power: 105 → 115"
+    ]
+  },
+  {
+    "id": "1796111502247-48-faction-faction_nusantara",
+    "timestamp": 1796111502247,
+    "factionId": "faction_nusantara",
+    "factionName": "Mitologi Nusantara",
+    "entityType": "faction",
+    "entityId": "faction_nusantara",
+    "entityName": "Mitologi Nusantara",
+    "status": "buff",
+    "summary": "3 buff",
+    "details": [
+      "Ki Dalang Wayang: Power: 165 → 175",
+      "Bhayangkara Majapahit: Power: 175 → 185",
+      "Pelikan Telik Sandi: Power: 105 → 115"
+    ]
+  },
+  {
+    "id": "1796112164111-1-card-lov_deepone",
+    "timestamp": 1796112164111,
+    "factionId": "faction_lovecraft",
+    "factionName": "H.P. Lovecraft",
+    "entityType": "card",
+    "entityId": "lov_deepone",
+    "entityName": "Deep One",
+    "status": "adjust",
+    "summary": "Efek utama: buff_row_all → clone_self · Efek Order: — → clone_self",
+    "details": [
+      "Efek utama: buff_row_all → clone_self",
+      "Efek Order: — → clone_self"
+    ]
+  },
+  {
+    "id": "1796112164111-2-card-lov_nyarla",
+    "timestamp": 1796112164111,
+    "factionId": "faction_lovecraft",
+    "factionName": "H.P. Lovecraft",
+    "entityType": "card",
+    "entityId": "lov_nyarla",
+    "entityName": "Nyarlathotep",
+    "status": "adjust",
+    "summary": "Efek utama: steal_hand_card → scorch_highest",
+    "details": [
+      "Efek utama: steal_hand_card → scorch_highest"
+    ]
+  },
+  {
+    "id": "1796112164111-3-card-lov_nightgaunt",
+    "timestamp": 1796112164111,
+    "factionId": "faction_lovecraft",
+    "factionName": "H.P. Lovecraft",
+    "entityType": "card",
+    "entityId": "lov_nightgaunt",
+    "entityName": "Night-Gaunt",
+    "status": "adjust",
+    "summary": "Efek utama: none → move_enemy_row",
+    "details": [
+      "Efek utama: none → move_enemy_row"
+    ]
+  },
+  {
+    "id": "1796112164111-4-card-lov_tindalos",
+    "timestamp": 1796112164111,
+    "factionId": "faction_lovecraft",
+    "factionName": "H.P. Lovecraft",
+    "entityType": "card",
+    "entityId": "lov_tindalos",
+    "entityName": "Hound of Tindalos",
+    "status": "adjust",
+    "summary": "Efek utama: damage_enemy_top → damage_row_all",
+    "details": [
+      "Efek utama: damage_enemy_top → damage_row_all"
+    ]
+  },
+  {
+    "id": "1796112164111-5-card-lov_dagon",
+    "timestamp": 1796112164111,
+    "factionId": "faction_lovecraft",
+    "factionName": "H.P. Lovecraft",
+    "entityType": "card",
+    "entityId": "lov_dagon",
+    "entityName": "Father Dagon",
+    "status": "adjust",
+    "summary": "Efek Order: none → grant_tp_ally",
+    "details": [
+      "Efek Order: none → grant_tp_ally"
+    ]
+  },
+  {
+    "id": "1796112164111-6-card-lov_yog",
+    "timestamp": 1796112164111,
+    "factionId": "faction_lovecraft",
+    "factionName": "H.P. Lovecraft",
+    "entityType": "card",
+    "entityId": "lov_yog",
+    "entityName": "Yog-Sothoth",
+    "status": "adjust",
+    "summary": "Efek Deathwish: none → summon_graveyard",
+    "details": [
+      "Efek Deathwish: none → summon_graveyard"
+    ]
+  },
+  {
+    "id": "1796112164111-7-faction-faction_lovecraft",
+    "timestamp": 1796112164111,
+    "factionId": "faction_lovecraft",
+    "factionName": "H.P. Lovecraft",
+    "entityType": "faction",
+    "entityId": "faction_lovecraft",
+    "entityName": "H.P. Lovecraft",
+    "status": "adjust",
+    "summary": "6 adjust",
+    "details": [
+      "Deep One: Efek utama: buff_row_all → clone_self · Efek Order: — → clone_self",
+      "Nyarlathotep: Efek utama: steal_hand_card → scorch_highest",
+      "Night-Gaunt: Efek utama: none → move_enemy_row",
+      "Hound of Tindalos: Efek utama: damage_enemy_top → damage_row_all",
+      "Father Dagon: Efek Order: none → grant_tp_ally",
+      "Yog-Sothoth: Efek Deathwish: none → summon_graveyard"
+    ]
+  },
+  {
+    "id": "1796119371138-1-card-chn_jade_emperor",
+    "timestamp": 1796119371138,
+    "factionId": "faction_china",
+    "factionName": "Mitologi Tiongkok",
+    "entityType": "card",
+    "entityId": "chn_jade_emperor",
+    "entityName": "Jade Emperor",
+    "status": "adjust",
+    "summary": "Baris: back → front · Power: 390 → 420",
+    "details": [
+      "Baris: back → front",
+      "Power: 390 → 420"
+    ]
+  },
+  {
+    "id": "1796119371138-2-faction-faction_china",
+    "timestamp": 1796119371138,
+    "factionId": "faction_china",
+    "factionName": "Mitologi Tiongkok",
+    "entityType": "faction",
+    "entityId": "faction_china",
+    "entityName": "Mitologi Tiongkok",
+    "status": "adjust",
+    "summary": "1 adjust",
+    "details": [
+      "Jade Emperor: Baris: back → front · Power: 390 → 420"
+    ]
+  },
+  {
+    "id": "1796143030989-1-card-card_1795711636775",
+    "timestamp": 1796143030989,
+    "factionId": "faction_1795711636775",
+    "factionName": "Unity",
+    "entityType": "card",
+    "entityId": "card_1795711636775",
+    "entityName": "There is No God",
+    "status": "adjust",
+    "summary": "Baris: front → any · Efek Order: clone_self → none · Power: 10000 → 1e+99 · Armor: 0 → 999",
+    "details": [
+      "Baris: front → any",
+      "Efek Order: clone_self → none",
+      "Power: 10000 → 1e+99",
+      "Armor: 0 → 999"
+    ]
+  },
+  {
+    "id": "1796143030989-2-faction-faction_1795711636775",
+    "timestamp": 1796143030989,
+    "factionId": "faction_1795711636775",
+    "factionName": "Unity",
+    "entityType": "faction",
+    "entityId": "faction_1795711636775",
+    "entityName": "Unity",
+    "status": "adjust",
+    "summary": "1 adjust",
+    "details": [
+      "There is No God: Baris: front → any · Efek Order: clone_self → none · Power: 10000 → 1e+99 · Armor: 0 → 999"
+    ]
+  },
+  {
+    "id": "1796210956406-1-card-chn_qin_shi_huang",
+    "timestamp": 1796210956406,
+    "factionId": "faction_china",
+    "factionName": "Mitologi Tiongkok",
+    "entityType": "card",
+    "entityId": "chn_qin_shi_huang",
+    "entityName": "Qin Shi Huang",
+    "status": "adjust",
+    "summary": "Efek utama: boost_per_tag → damage_row_all",
+    "details": [
+      "Efek utama: boost_per_tag → damage_row_all"
+    ]
+  },
+  {
+    "id": "1796210956406-2-faction-faction_china",
+    "timestamp": 1796210956406,
+    "factionId": "faction_china",
+    "factionName": "Mitologi Tiongkok",
+    "entityType": "faction",
+    "entityId": "faction_china",
+    "entityName": "Mitologi Tiongkok",
+    "status": "adjust",
+    "summary": "1 adjust",
+    "details": [
+      "Qin Shi Huang: Efek utama: boost_per_tag → damage_row_all"
+    ]
+  },
+  {
+    "id": "1796380043012-1-card-orch_pwr_scorch_1",
+    "timestamp": 1796380043012,
+    "factionId": "faction_orchestrator",
+    "factionName": "Orchestrator",
+    "entityType": "card",
+    "entityId": "orch_pwr_scorch_1",
+    "entityName": "Power: Scorch Rondon",
+    "status": "adjust",
+    "summary": "Rarity: epic → legendary · Nilai efek utama: 220 → 5000",
+    "details": [
+      "Rarity: epic → legendary",
+      "Nilai efek utama: 220 → 5000"
+    ]
+  },
+  {
+    "id": "1796380043012-2-card-orch_pwr_scorch_2",
+    "timestamp": 1796380043012,
+    "factionId": "faction_orchestrator",
+    "factionName": "Orchestrator",
+    "entityType": "card",
+    "entityId": "orch_pwr_scorch_2",
+    "entityName": "Power: Api Kontrak",
+    "status": "buff",
+    "summary": "Nilai efek utama: 220 → 500",
+    "details": [
+      "Nilai efek utama: 220 → 500"
+    ]
+  },
+  {
+    "id": "1796380043012-3-card-orch_pwr_aoe_1",
+    "timestamp": 1796380043012,
+    "factionId": "faction_orchestrator",
+    "factionName": "Orchestrator",
+    "entityType": "card",
+    "entityId": "orch_pwr_aoe_1",
+    "entityName": "Power: Gelombang Tekanan",
+    "status": "buff",
+    "summary": "Nilai efek utama: 95 → 206",
+    "details": [
+      "Nilai efek utama: 95 → 206"
+    ]
+  },
+  {
+    "id": "1796380043012-4-card-orch_pwr_aoe_2",
+    "timestamp": 1796380043012,
+    "factionId": "faction_orchestrator",
+    "factionName": "Orchestrator",
+    "entityType": "card",
+    "entityId": "orch_pwr_aoe_2",
+    "entityName": "Power: Hujan Bintang",
+    "status": "buff",
+    "summary": "Nilai efek utama: 95 → 190",
+    "details": [
+      "Nilai efek utama: 95 → 190"
+    ]
+  },
+  {
+    "id": "1796380043012-5-card-orch_pwr_snipe_1",
+    "timestamp": 1796380043012,
+    "factionId": "faction_orchestrator",
+    "factionName": "Orchestrator",
+    "entityType": "card",
+    "entityId": "orch_pwr_snipe_1",
+    "entityName": "Power: Tombak Astral",
+    "status": "adjust",
+    "summary": "Efek utama: damage_enemy_top → damage_choose",
+    "details": [
+      "Efek utama: damage_enemy_top → damage_choose"
+    ]
+  },
+  {
+    "id": "1796380043012-6-card-orch_pwr_snipe_2",
+    "timestamp": 1796380043012,
+    "factionId": "faction_orchestrator",
+    "factionName": "Orchestrator",
+    "entityType": "card",
+    "entityId": "orch_pwr_snipe_2",
+    "entityName": "Power: Panah Kontrak",
+    "status": "buff",
+    "summary": "Nilai efek utama: 180 → 290",
+    "details": [
+      "Nilai efek utama: 180 → 290"
+    ]
+  },
+  {
+    "id": "1796380043012-7-faction-faction_orchestrator",
+    "timestamp": 1796380043012,
+    "factionId": "faction_orchestrator",
+    "factionName": "Orchestrator",
+    "entityType": "faction",
+    "entityId": "faction_orchestrator",
+    "entityName": "Orchestrator",
+    "status": "adjust",
+    "summary": "4 buff, 2 adjust",
+    "details": [
+      "Power: Scorch Rondon: Rarity: epic → legendary · Nilai efek utama: 220 → 5000",
+      "Power: Api Kontrak: Nilai efek utama: 220 → 500",
+      "Power: Gelombang Tekanan: Nilai efek utama: 95 → 206",
+      "Power: Hujan Bintang: Nilai efek utama: 95 → 190",
+      "Power: Tombak Astral: Efek utama: damage_enemy_top → damage_choose",
+      "Power: Panah Kontrak: Nilai efek utama: 180 → 290"
+    ]
+  },
+  {
+    "id": "1796381270850-1-card-orch_luna",
+    "timestamp": 1796381270850,
+    "factionId": "faction_orchestrator",
+    "factionName": "Orchestrator",
+    "entityType": "card",
+    "entityId": "orch_luna",
+    "entityName": "Luna",
+    "status": "adjust",
+    "summary": "Efek Order: — → grant_tp_ally · Efek Deathwish: — → draw_card · Armor: 0 → 60 · Shield: Tidak → Ya · Immune: Tidak → Ya · Kebal Overload: Tidak → Ya",
+    "details": [
+      "Efek Order: — → grant_tp_ally",
+      "Efek Deathwish: — → draw_card",
+      "Armor: 0 → 60",
+      "Shield: Tidak → Ya",
+      "Immune: Tidak → Ya",
+      "Kebal Overload: Tidak → Ya"
+    ]
+  },
+  {
+    "id": "1796381270850-2-card-orch_astra",
+    "timestamp": 1796381270850,
+    "factionId": "faction_orchestrator",
+    "factionName": "Orchestrator",
+    "entityType": "card",
+    "entityId": "orch_astra",
+    "entityName": "Astra",
+    "status": "adjust",
+    "summary": "Efek Order: — → clone_self · Shield: Tidak → Ya · Immune: Tidak → Ya · Kebal Overload: Tidak → Ya",
+    "details": [
+      "Efek Order: — → clone_self",
+      "Shield: Tidak → Ya",
+      "Immune: Tidak → Ya",
+      "Kebal Overload: Tidak → Ya"
+    ]
+  },
+  {
+    "id": "1796381270850-3-faction-faction_orchestrator",
+    "timestamp": 1796381270850,
+    "factionId": "faction_orchestrator",
+    "factionName": "Orchestrator",
+    "entityType": "faction",
+    "entityId": "faction_orchestrator",
+    "entityName": "Orchestrator",
+    "status": "adjust",
+    "summary": "2 adjust",
+    "details": [
+      "Luna: Efek Order: — → grant_tp_ally · Efek Deathwish: — → draw_card · Armor: 0 → 60 · Shield: Tidak → Ya · Immune: Tidak → Ya · Kebal Overload: Tidak → Ya",
+      "Astra: Efek Order: — → clone_self · Shield: Tidak → Ya · Immune: Tidak → Ya · Kebal Overload: Tidak → Ya"
+    ]
+  },
+  {
+    "id": "1796396078151-1-card-orch_pwr_cleaner",
+    "timestamp": 1796396078151,
+    "factionId": "faction_orchestrator",
+    "factionName": "Orchestrator",
+    "entityType": "card",
+    "entityId": "orch_pwr_cleaner",
+    "entityName": "Power: Cleaner",
+    "status": "buff",
+    "summary": "Peluang kemunculan: 0.22 → 1",
+    "details": [
+      "Peluang kemunculan: 0.22 → 1"
+    ]
+  },
+  {
+    "id": "1796396078151-2-faction-faction_orchestrator",
+    "timestamp": 1796396078151,
+    "factionId": "faction_orchestrator",
+    "factionName": "Orchestrator",
+    "entityType": "faction",
+    "entityId": "faction_orchestrator",
+    "entityName": "Orchestrator",
+    "status": "buff",
+    "summary": "1 buff",
+    "details": [
+      "Power: Cleaner: Peluang kemunculan: 0.22 → 1"
+    ]
+  },
+  {
+    "id": "1796527646818-1-card-jpn_amaterasu_avatar",
+    "timestamp": 1796527646818,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_amaterasu_avatar",
+    "entityName": "Amaterasu",
+    "status": "buff",
+    "summary": "Power: 500 → 670",
+    "details": [
+      "Power: 500 → 670"
+    ]
+  },
+  {
+    "id": "1796527646818-2-faction-faction_japan",
+    "timestamp": 1796527646818,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "faction",
+    "entityId": "faction_japan",
+    "entityName": "Mitologi Jepang",
+    "status": "buff",
+    "summary": "1 buff",
+    "details": [
+      "Amaterasu: Power: 500 → 670"
+    ]
+  },
+  {
+    "id": "1796529872075-1-card-jpn_shuten",
+    "timestamp": 1796529872075,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_shuten",
+    "entityName": "Shuten-dōji",
+    "status": "adjust",
+    "summary": "Efek utama: berserk_self → execute_choose",
+    "details": [
+      "Efek utama: berserk_self → execute_choose"
+    ]
+  },
+  {
+    "id": "1796529872075-2-faction-faction_japan",
+    "timestamp": 1796529872075,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "faction",
+    "entityId": "faction_japan",
+    "entityName": "Mitologi Jepang",
+    "status": "adjust",
+    "summary": "1 adjust",
+    "details": [
+      "Shuten-dōji: Efek utama: berserk_self → execute_choose"
+    ]
+  },
+  {
+    "id": "1796530429098-1-card-kos_qu",
+    "timestamp": 1796530429098,
+    "factionId": "faction_kosemen",
+    "factionName": "C. M. Kösemen",
+    "entityType": "card",
+    "entityId": "kos_qu",
+    "entityName": "The Qu",
+    "status": "nerf",
+    "summary": "Power: 490 → 450 · Armor: 130 → 110 · Nilai efek utama: 75 → 65",
+    "details": [
+      "Power: 490 → 450",
+      "Armor: 130 → 110",
+      "Nilai efek utama: 75 → 65"
+    ]
+  },
+  {
+    "id": "1796530429098-2-card-kos_sauro",
+    "timestamp": 1796530429098,
+    "factionId": "faction_kosemen",
+    "factionName": "C. M. Kösemen",
+    "entityType": "card",
+    "entityId": "kos_sauro",
+    "entityName": "Saurosapient Rider",
+    "status": "nerf",
+    "summary": "Power: 375 → 345 · Nilai efek utama: 260 → 220",
+    "details": [
+      "Power: 375 → 345",
+      "Nilai efek utama: 260 → 220"
+    ]
+  },
+  {
+    "id": "1796530429098-3-card-kos_gravital",
+    "timestamp": 1796530429098,
+    "factionId": "faction_kosemen",
+    "factionName": "C. M. Kösemen",
+    "entityType": "card",
+    "entityId": "kos_gravital",
+    "entityName": "Gravital Sphere",
+    "status": "nerf",
+    "summary": "Power: 350 → 330 · Armor: 125 → 110 · Nilai Order: 90 → 75",
+    "details": [
+      "Power: 350 → 330",
+      "Armor: 125 → 110",
+      "Nilai Order: 90 → 75"
+    ]
+  },
+  {
+    "id": "1796530429098-4-card-kos_astero",
+    "timestamp": 1796530429098,
+    "factionId": "faction_kosemen",
+    "factionName": "C. M. Kösemen",
+    "entityType": "card",
+    "entityId": "kos_astero",
+    "entityName": "Asteromorph",
+    "status": "nerf",
+    "summary": "Power: 420 → 390 · Nilai efek utama: 110 → 95 · Nilai Order: 100 → 85",
+    "details": [
+      "Power: 420 → 390",
+      "Nilai efek utama: 110 → 95",
+      "Nilai Order: 100 → 85"
+    ]
+  },
+  {
+    "id": "1796530429098-5-card-kos_ruinhaunter",
+    "timestamp": 1796530429098,
+    "factionId": "faction_kosemen",
+    "factionName": "C. M. Kösemen",
+    "entityType": "card",
+    "entityId": "kos_ruinhaunter",
+    "entityName": "Ruin Haunter",
+    "status": "nerf",
+    "summary": "Power: 325 → 300 · Nilai efek utama: 150 → 190",
+    "details": [
+      "Power: 325 → 300",
+      "Nilai efek utama: 150 → 190"
+    ]
+  },
+  {
+    "id": "1796530429098-6-card-kos_modular",
+    "timestamp": 1796530429098,
+    "factionId": "faction_kosemen",
+    "factionName": "C. M. Kösemen",
+    "entityType": "card",
+    "entityId": "kos_modular",
+    "entityName": "Modular Colony",
+    "status": "nerf",
+    "summary": "Power: 250 → 220 · Nilai efek utama: 190 → 160",
+    "details": [
+      "Power: 250 → 220",
+      "Nilai efek utama: 190 → 160"
+    ]
+  },
+  {
+    "id": "1796530429098-7-card-kos_snake",
+    "timestamp": 1796530429098,
+    "factionId": "faction_kosemen",
+    "factionName": "C. M. Kösemen",
+    "entityType": "card",
+    "entityId": "kos_snake",
+    "entityName": "Snake Person",
+    "status": "nerf",
+    "summary": "Power: 205 → 195 · Nilai efek utama: 260 → 230",
+    "details": [
+      "Power: 205 → 195",
+      "Nilai efek utama: 260 → 230"
+    ]
+  },
+  {
+    "id": "1796530429098-8-card-kos_temptors",
+    "timestamp": 1796530429098,
+    "factionId": "faction_kosemen",
+    "factionName": "C. M. Kösemen",
+    "entityType": "card",
+    "entityId": "kos_temptors",
+    "entityName": "Qu Nanoforge",
+    "status": "nerf",
+    "summary": "Power: 310 → 285 · Nilai efek utama: 320 → 280 · Nilai Order: 85 → 75",
+    "details": [
+      "Power: 310 → 285",
+      "Nilai efek utama: 320 → 280",
+      "Nilai Order: 85 → 75"
+    ]
+  },
+  {
+    "id": "1796530429098-9-faction-faction_kosemen",
+    "timestamp": 1796530429098,
+    "factionId": "faction_kosemen",
+    "factionName": "C. M. Kösemen",
+    "entityType": "faction",
+    "entityId": "faction_kosemen",
+    "entityName": "C. M. Kösemen",
+    "status": "nerf",
+    "summary": "8 nerf",
+    "details": [
+      "The Qu: Power: 490 → 450 · Armor: 130 → 110 · Nilai efek utama: 75 → 65",
+      "Saurosapient Rider: Power: 375 → 345 · Nilai efek utama: 260 → 220",
+      "Gravital Sphere: Power: 350 → 330 · Armor: 125 → 110 · Nilai Order: 90 → 75",
+      "Asteromorph: Power: 420 → 390 · Nilai efek utama: 110 → 95 · Nilai Order: 100 → 85",
+      "Ruin Haunter: Power: 325 → 300 · Nilai efek utama: 150 → 190",
+      "Modular Colony: Power: 250 → 220 · Nilai efek utama: 190 → 160",
+      "Snake Person: Power: 205 → 195 · Nilai efek utama: 260 → 230",
+      "Qu Nanoforge: Power: 310 → 285 · Nilai efek utama: 320 → 280 · Nilai Order: 85 → 75"
+    ]
+  },
+  {
+    "id": "1796530429099-10-card-unity_ash_messiah",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795711636775",
+    "factionName": "Unity",
+    "entityType": "card",
+    "entityId": "unity_ash_messiah",
+    "entityName": "Ash Messiah",
+    "status": "nerf",
+    "summary": "Nilai efek utama: 1 → 180",
+    "details": [
+      "Nilai efek utama: 1 → 180"
+    ]
+  },
+  {
+    "id": "1796530429099-11-card-unity_red_witness",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795711636775",
+    "factionName": "Unity",
+    "entityType": "card",
+    "entityId": "unity_red_witness",
+    "entityName": "The Red Witness",
+    "status": "buff",
+    "summary": "Power: 215 → 225",
+    "details": [
+      "Power: 215 → 225"
+    ]
+  },
+  {
+    "id": "1796530429099-12-card-unity_flesh_tide_prophet",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795711636775",
+    "factionName": "Unity",
+    "entityType": "card",
+    "entityId": "unity_flesh_tide_prophet",
+    "entityName": "Flesh-Tide Prophet",
+    "status": "buff",
+    "summary": "Power: 220 → 230 · Nilai efek utama: 65 → 75",
+    "details": [
+      "Power: 220 → 230",
+      "Nilai efek utama: 65 → 75"
+    ]
+  },
+  {
+    "id": "1796530429099-13-card-unity_static_parasite",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795711636775",
+    "factionName": "Unity",
+    "entityType": "card",
+    "entityId": "unity_static_parasite",
+    "entityName": "Static Parasite",
+    "status": "nerf",
+    "summary": "Power: 100 → 115",
+    "details": [
+      "Power: 100 → 115"
+    ]
+  },
+  {
+    "id": "1796530429099-14-faction-faction_1795711636775",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795711636775",
+    "factionName": "Unity",
+    "entityType": "faction",
+    "entityId": "faction_1795711636775",
+    "entityName": "Unity",
+    "status": "adjust",
+    "summary": "2 buff, 2 nerf",
+    "details": [
+      "Ash Messiah: Nilai efek utama: 1 → 180",
+      "The Red Witness: Power: 215 → 225",
+      "Flesh-Tide Prophet: Power: 220 → 230 · Nilai efek utama: 65 → 75",
+      "Static Parasite: Power: 100 → 115"
+    ]
+  },
+  {
+    "id": "1796530429099-15-card-card_1795805362447",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "card",
+    "entityId": "card_1795805362447",
+    "entityName": "Merlin",
+    "status": "buff",
+    "summary": "Power: 345 → 355",
+    "details": [
+      "Power: 345 → 355"
+    ]
+  },
+  {
+    "id": "1796530429099-16-card-card_1795806633416",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "card",
+    "entityId": "card_1795806633416",
+    "entityName": "Sir Lancelot",
+    "status": "buff",
+    "summary": "Power: 385 → 395",
+    "details": [
+      "Power: 385 → 395"
+    ]
+  },
+  {
+    "id": "1796530429099-17-card-card_1795807093510",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "card",
+    "entityId": "card_1795807093510",
+    "entityName": "Mordred",
+    "status": "buff",
+    "summary": "Power: 355 → 365",
+    "details": [
+      "Power: 355 → 365"
+    ]
+  },
+  {
+    "id": "1796530429099-18-card-card_1795807376408",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "card",
+    "entityId": "card_1795807376408",
+    "entityName": "The Green Knight",
+    "status": "buff",
+    "summary": "Power: 290 → 300",
+    "details": [
+      "Power: 290 → 300"
+    ]
+  },
+  {
+    "id": "1796530429099-19-card-card_1795807641163",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "card",
+    "entityId": "card_1795807641163",
+    "entityName": "The Questing Beast",
+    "status": "nerf",
+    "summary": "Power: 125 → 135",
+    "details": [
+      "Power: 125 → 135"
+    ]
+  },
+  {
+    "id": "1796530429099-20-card-card_1795807939940",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "card",
+    "entityId": "card_1795807939940",
+    "entityName": "Lady of the Lake",
+    "status": "buff",
+    "summary": "Power: 205 → 215",
+    "details": [
+      "Power: 205 → 215"
+    ]
+  },
+  {
+    "id": "1796530429099-21-card-card_1795808198755",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "card",
+    "entityId": "card_1795808198755",
+    "entityName": "Morgan le Fay",
+    "status": "buff",
+    "summary": "Power: 210 → 220",
+    "details": [
+      "Power: 210 → 220"
+    ]
+  },
+  {
+    "id": "1796530429099-22-card-card_1795808361859",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "card",
+    "entityId": "card_1795808361859",
+    "entityName": "Sir Galahad",
+    "status": "buff",
+    "summary": "Power: 255 → 265",
+    "details": [
+      "Power: 255 → 265"
+    ]
+  },
+  {
+    "id": "1796530429099-23-card-card_1795808550403",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "card",
+    "entityId": "card_1795808550403",
+    "entityName": "Sir Tristan",
+    "status": "nerf",
+    "summary": "Power: 130 → 140",
+    "details": [
+      "Power: 130 → 140"
+    ]
+  },
+  {
+    "id": "1796530429099-24-card-card_1795808774699",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "card",
+    "entityId": "card_1795808774699",
+    "entityName": "Camelot Halberdier",
+    "status": "buff",
+    "summary": "Power: 195 → 205",
+    "details": [
+      "Power: 195 → 205"
+    ]
+  },
+  {
+    "id": "1796530429099-25-card-card_1795808981240",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "card",
+    "entityId": "card_1795808981240",
+    "entityName": "Avalon Archer",
+    "status": "buff",
+    "summary": "Power: 155 → 165",
+    "details": [
+      "Power: 155 → 165"
+    ]
+  },
+  {
+    "id": "1796530429099-26-card-card_1795809324968",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "card",
+    "entityId": "card_1795809324968",
+    "entityName": "Banner of Camelot",
+    "status": "buff",
+    "summary": "Nilai efek utama: 55 → 60",
+    "details": [
+      "Nilai efek utama: 55 → 60"
+    ]
+  },
+  {
+    "id": "1796530429099-27-card-art_percival",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "card",
+    "entityId": "art_percival",
+    "entityName": "Sir Percival",
+    "status": "buff",
+    "summary": "Power: 260 → 270",
+    "details": [
+      "Power: 260 → 270"
+    ]
+  },
+  {
+    "id": "1796530429099-28-card-art_gawain",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "card",
+    "entityId": "art_gawain",
+    "entityName": "Sir Gawain",
+    "status": "buff",
+    "summary": "Power: 245 → 255",
+    "details": [
+      "Power: 245 → 255"
+    ]
+  },
+  {
+    "id": "1796530429099-29-card-art_excalibur_spirit",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "card",
+    "entityId": "art_excalibur_spirit",
+    "entityName": "Spirit of Excalibur",
+    "status": "buff",
+    "summary": "Power: 315 → 325",
+    "details": [
+      "Power: 315 → 325"
+    ]
+  },
+  {
+    "id": "1796530429099-30-card-art_nimue",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "card",
+    "entityId": "art_nimue",
+    "entityName": "Nimue of the Mist",
+    "status": "buff",
+    "summary": "Power: 190 → 200",
+    "details": [
+      "Power: 190 → 200"
+    ]
+  },
+  {
+    "id": "1796530429099-31-card-art_crimson_grail",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "card",
+    "entityId": "art_crimson_grail",
+    "entityName": "The Holy Grail Eclipse",
+    "status": "buff",
+    "summary": "Nilai efek utama: 70 → 75",
+    "details": [
+      "Nilai efek utama: 70 → 75"
+    ]
+  },
+  {
+    "id": "1796530429099-32-faction-faction_1795805362447",
+    "timestamp": 1796530429099,
+    "factionId": "faction_1795805362447",
+    "factionName": "Geoffrey of Monmouth",
+    "entityType": "faction",
+    "entityId": "faction_1795805362447",
+    "entityName": "Geoffrey of Monmouth",
+    "status": "adjust",
+    "summary": "15 buff, 2 nerf",
+    "details": [
+      "Merlin: Power: 345 → 355",
+      "Sir Lancelot: Power: 385 → 395",
+      "Mordred: Power: 355 → 365",
+      "The Green Knight: Power: 290 → 300",
+      "The Questing Beast: Power: 125 → 135",
+      "Lady of the Lake: Power: 205 → 215",
+      "Morgan le Fay: Power: 210 → 220",
+      "Sir Galahad: Power: 255 → 265",
+      "Sir Tristan: Power: 130 → 140",
+      "Camelot Halberdier: Power: 195 → 205",
+      "Avalon Archer: Power: 155 → 165",
+      "Banner of Camelot: Nilai efek utama: 55 → 60",
+      "Sir Percival: Power: 260 → 270",
+      "Sir Gawain: Power: 245 → 255",
+      "Spirit of Excalibur: Power: 315 → 325",
+      "Nimue of the Mist: Power: 190 → 200",
+      "The Holy Grail Eclipse: Nilai efek utama: 70 → 75"
+    ]
+  },
+  {
+    "id": "1796530429099-33-card-may_huracan",
+    "timestamp": 1796530429099,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "card",
+    "entityId": "may_huracan",
+    "entityName": "Huracán",
+    "status": "buff",
+    "summary": "Power: 360 → 370",
+    "details": [
+      "Power: 360 → 370"
+    ]
+  },
+  {
+    "id": "1796530429099-34-card-may_chaac",
+    "timestamp": 1796530429099,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "card",
+    "entityId": "may_chaac",
+    "entityName": "Chaac",
+    "status": "buff",
+    "summary": "Power: 325 → 335",
+    "details": [
+      "Power: 325 → 335"
+    ]
+  },
+  {
+    "id": "1796530429099-35-card-may_camazotz",
+    "timestamp": 1796530429099,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "card",
+    "entityId": "may_camazotz",
+    "entityName": "Camazotz ",
+    "status": "buff",
+    "summary": "Power: 295 → 305",
+    "details": [
+      "Power: 295 → 305"
+    ]
+  },
+  {
+    "id": "1796530429099-36-card-may_zipacna",
+    "timestamp": 1796530429099,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "card",
+    "entityId": "may_zipacna",
+    "entityName": "Zipacna",
+    "status": "buff",
+    "summary": "Power: 310 → 320",
+    "details": [
+      "Power: 310 → 320"
+    ]
+  },
+  {
+    "id": "1796530429099-37-card-may_ixchel",
+    "timestamp": 1796530429099,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "card",
+    "entityId": "may_ixchel",
+    "entityName": "Ixchel",
+    "status": "buff",
+    "summary": "Power: 265 → 275",
+    "details": [
+      "Power: 265 → 275"
+    ]
+  },
+  {
+    "id": "1796530429099-38-card-may_xbalanque",
+    "timestamp": 1796530429099,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "card",
+    "entityId": "may_xbalanque",
+    "entityName": "Xbalanque",
+    "status": "buff",
+    "summary": "Power: 240 → 250",
+    "details": [
+      "Power: 240 → 250"
+    ]
+  },
+  {
+    "id": "1796530429099-39-card-may_hunahpu",
+    "timestamp": 1796530429099,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "card",
+    "entityId": "may_hunahpu",
+    "entityName": "Hunahpu",
+    "status": "buff",
+    "summary": "Power: 235 → 245",
+    "details": [
+      "Power: 235 → 245"
+    ]
+  },
+  {
+    "id": "1796530429099-40-card-may_cabracan",
+    "timestamp": 1796530429099,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "card",
+    "entityId": "may_cabracan",
+    "entityName": "Cabracan ",
+    "status": "buff",
+    "summary": "Power: 250 → 260",
+    "details": [
+      "Power: 250 → 260"
+    ]
+  },
+  {
+    "id": "1796530429099-41-card-may_kinnich",
+    "timestamp": 1796530429099,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "card",
+    "entityId": "may_kinnich",
+    "entityName": "Kinich Ahau",
+    "status": "buff",
+    "summary": "Power: 275 → 285",
+    "details": [
+      "Power: 275 → 285"
+    ]
+  },
+  {
+    "id": "1796530429099-42-card-may_balam",
+    "timestamp": 1796530429099,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "card",
+    "entityId": "may_balam",
+    "entityName": "The Jaguar Balam Warrior",
+    "status": "buff",
+    "summary": "Power: 205 → 215",
+    "details": [
+      "Power: 205 → 215"
+    ]
+  },
+  {
+    "id": "1796530429099-43-card-may_shaman",
+    "timestamp": 1796530429099,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "card",
+    "entityId": "may_shaman",
+    "entityName": "Pastor Cenote",
+    "status": "buff",
+    "summary": "Power: 165 → 175",
+    "details": [
+      "Power: 165 → 175"
+    ]
+  },
+  {
+    "id": "1796530429099-44-card-may_astronomer",
+    "timestamp": 1796530429099,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "card",
+    "entityId": "may_astronomer",
+    "entityName": "Chichén Star Expert",
+    "status": "buff",
+    "summary": "Power: 150 → 160",
+    "details": [
+      "Power: 150 → 160"
+    ]
+  },
+  {
+    "id": "1796530429099-45-card-may_alux",
+    "timestamp": 1796530429099,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "card",
+    "entityId": "may_alux",
+    "entityName": "The Spirit of the Alux Forest",
+    "status": "buff",
+    "summary": "Power: 140 → 150",
+    "details": [
+      "Power: 140 → 150"
+    ]
+  },
+  {
+    "id": "1796530429099-46-card-may_nagual",
+    "timestamp": 1796530429099,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "card",
+    "entityId": "may_nagual",
+    "entityName": "The Nagual Intruder",
+    "status": "nerf",
+    "summary": "Power: 105 → 115",
+    "details": [
+      "Power: 105 → 115"
+    ]
+  },
+  {
+    "id": "1796530429099-47-card-may_eclipse_calendar",
+    "timestamp": 1796530429099,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "card",
+    "entityId": "may_eclipse_calendar",
+    "entityName": "Eclipses in the Long Count Calendar",
+    "status": "buff",
+    "summary": "Nilai efek utama: 70 → 75",
+    "details": [
+      "Nilai efek utama: 70 → 75"
+    ]
+  },
+  {
+    "id": "1796530429099-48-card-may_blood_ritual",
+    "timestamp": 1796530429099,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "card",
+    "entityId": "may_blood_ritual",
+    "entityName": "Xibalba Blood Eclipse",
+    "status": "buff",
+    "summary": "Nilai efek utama: 85 → 90",
+    "details": [
+      "Nilai efek utama: 85 → 90"
+    ]
+  },
+  {
+    "id": "1796530429099-49-card-may_jade_sun",
+    "timestamp": 1796530429099,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "card",
+    "entityId": "may_jade_sun",
+    "entityName": "Sunrise at the Pyramid",
+    "status": "buff",
+    "summary": "Nilai efek utama: 55 → 60",
+    "details": [
+      "Nilai efek utama: 55 → 60"
+    ]
+  },
+  {
+    "id": "1796530429099-50-faction-faction_maya",
+    "timestamp": 1796530429099,
+    "factionId": "faction_maya",
+    "factionName": "Mayan myth ",
+    "entityType": "faction",
+    "entityId": "faction_maya",
+    "entityName": "Mayan myth ",
+    "status": "adjust",
+    "summary": "16 buff, 1 nerf",
+    "details": [
+      "Huracán: Power: 360 → 370",
+      "Chaac: Power: 325 → 335",
+      "Camazotz : Power: 295 → 305",
+      "Zipacna: Power: 310 → 320",
+      "Ixchel: Power: 265 → 275",
+      "Xbalanque: Power: 240 → 250",
+      "Hunahpu: Power: 235 → 245",
+      "Cabracan : Power: 250 → 260",
+      "Kinich Ahau: Power: 275 → 285",
+      "The Jaguar Balam Warrior: Power: 205 → 215",
+      "Pastor Cenote: Power: 165 → 175",
+      "Chichén Star Expert: Power: 150 → 160",
+      "The Spirit of the Alux Forest: Power: 140 → 150",
+      "The Nagual Intruder: Power: 105 → 115",
+      "Eclipses in the Long Count Calendar: Nilai efek utama: 70 → 75",
+      "Xibalba Blood Eclipse: Nilai efek utama: 85 → 90",
+      "Sunrise at the Pyramid: Nilai efek utama: 55 → 60"
+    ]
+  },
+  {
+    "id": "1796530429099-51-card-jpn_tsukuyomi",
+    "timestamp": 1796530429099,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_tsukuyomi",
+    "entityName": "Tsukuyomi",
+    "status": "buff",
+    "summary": "Power: 360 → 370",
+    "details": [
+      "Power: 360 → 370"
+    ]
+  },
+  {
+    "id": "1796530429099-52-card-jpn_raijin",
+    "timestamp": 1796530429099,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_raijin",
+    "entityName": "Raijin",
+    "status": "buff",
+    "summary": "Power: 335 → 345",
+    "details": [
+      "Power: 335 → 345"
+    ]
+  },
+  {
+    "id": "1796530429099-53-card-jpn_orochi",
+    "timestamp": 1796530429099,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_orochi",
+    "entityName": "Yamata-no-Orochi",
+    "status": "buff",
+    "summary": "Power: 345 → 355",
+    "details": [
+      "Power: 345 → 355"
+    ]
+  },
+  {
+    "id": "1796530429099-54-card-jpn_tamamo",
+    "timestamp": 1796530429099,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_tamamo",
+    "entityName": "Tamamo-no-Mae",
+    "status": "buff",
+    "summary": "Power: 280 → 290",
+    "details": [
+      "Power: 280 → 290"
+    ]
+  },
+  {
+    "id": "1796530429099-55-card-jpn_shuten",
+    "timestamp": 1796530429099,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_shuten",
+    "entityName": "Shuten-dōji",
+    "status": "buff",
+    "summary": "Power: 290 → 300",
+    "details": [
+      "Power: 290 → 300"
+    ]
+  },
+  {
+    "id": "1796530429099-56-card-jpn_fujin",
+    "timestamp": 1796530429099,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_fujin",
+    "entityName": "Fujin",
+    "status": "buff",
+    "summary": "Power: 245 → 255",
+    "details": [
+      "Power: 245 → 255"
+    ]
+  },
+  {
+    "id": "1796530429099-57-card-jpn_yokai_army",
+    "timestamp": 1796530429099,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_yokai_army",
+    "entityName": "Izanagi-no-Mikoto",
+    "status": "buff",
+    "summary": "Power: 280 → 290",
+    "details": [
+      "Power: 280 → 290"
+    ]
+  },
+  {
+    "id": "1796530429099-58-card-jpn_yuki_onna",
+    "timestamp": 1796530429099,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_yuki_onna",
+    "entityName": "Yuki-onna",
+    "status": "buff",
+    "summary": "Power: 215 → 225",
+    "details": [
+      "Power: 215 → 225"
+    ]
+  },
+  {
+    "id": "1796530429099-59-card-jpn_izanami",
+    "timestamp": 1796530429099,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_izanami",
+    "entityName": "Izanami-no-Mikoto",
+    "status": "buff",
+    "summary": "Power: 270 → 280",
+    "details": [
+      "Power: 270 → 280"
+    ]
+  },
+  {
+    "id": "1796530429099-60-card-jpn_tengu",
+    "timestamp": 1796530429099,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_tengu",
+    "entityName": "Daitengu Kurama",
+    "status": "buff",
+    "summary": "Power: 200 → 210",
+    "details": [
+      "Power: 200 → 210"
+    ]
+  },
+  {
+    "id": "1796530429099-61-card-jpn_onmyoji",
+    "timestamp": 1796530429099,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_onmyoji",
+    "entityName": "Onmyōji Abe no Seimei",
+    "status": "buff",
+    "summary": "Power: 185 → 195",
+    "details": [
+      "Power: 185 → 195"
+    ]
+  },
+  {
+    "id": "1796530429099-62-card-jpn_shinigami",
+    "timestamp": 1796530429099,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_shinigami",
+    "entityName": "Shinigami ",
+    "status": "buff",
+    "summary": "Power: 185 → 195",
+    "details": [
+      "Power: 185 → 195"
+    ]
+  },
+  {
+    "id": "1796530429099-63-card-jpn_samurai",
+    "timestamp": 1796530429099,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_samurai",
+    "entityName": "Kensei Takamagahara",
+    "status": "buff",
+    "summary": "Power: 170 → 180",
+    "details": [
+      "Power: 170 → 180"
+    ]
+  },
+  {
+    "id": "1796530429099-64-card-jpn_kitsune_spy",
+    "timestamp": 1796530429099,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_kitsune_spy",
+    "entityName": "Kitsune",
+    "status": "nerf",
+    "summary": "Power: 115 → 125",
+    "details": [
+      "Power: 115 → 125"
+    ]
+  },
+  {
+    "id": "1796530429099-65-card-jpn_winter_yomi",
+    "timestamp": 1796530429099,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_winter_yomi",
+    "entityName": "Yomi's Eternal Snow",
+    "status": "buff",
+    "summary": "Nilai efek utama: 55 → 60",
+    "details": [
+      "Nilai efek utama: 55 → 60"
+    ]
+  },
+  {
+    "id": "1796530429099-66-card-jpn_yata_mirror",
+    "timestamp": 1796530429099,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "card",
+    "entityId": "jpn_yata_mirror",
+    "entityName": "The Ame-no-Uzume Dance",
+    "status": "buff",
+    "summary": "Nilai efek utama: 55 → 60",
+    "details": [
+      "Nilai efek utama: 55 → 60"
+    ]
+  },
+  {
+    "id": "1796530429099-67-faction-faction_japan",
+    "timestamp": 1796530429099,
+    "factionId": "faction_japan",
+    "factionName": "Mitologi Jepang",
+    "entityType": "faction",
+    "entityId": "faction_japan",
+    "entityName": "Mitologi Jepang",
+    "status": "adjust",
+    "summary": "15 buff, 1 nerf",
+    "details": [
+      "Tsukuyomi: Power: 360 → 370",
+      "Raijin: Power: 335 → 345",
+      "Yamata-no-Orochi: Power: 345 → 355",
+      "Tamamo-no-Mae: Power: 280 → 290",
+      "Shuten-dōji: Power: 290 → 300",
+      "Fujin: Power: 245 → 255",
+      "Izanagi-no-Mikoto: Power: 280 → 290",
+      "Yuki-onna: Power: 215 → 225",
+      "Izanami-no-Mikoto: Power: 270 → 280",
+      "Daitengu Kurama: Power: 200 → 210",
+      "Onmyōji Abe no Seimei: Power: 185 → 195",
+      "Shinigami : Power: 185 → 195",
+      "Kensei Takamagahara: Power: 170 → 180",
+      "Kitsune: Power: 115 → 125",
+      "Yomi's Eternal Snow: Nilai efek utama: 55 → 60",
+      "The Ame-no-Uzume Dance: Nilai efek utama: 55 → 60"
+    ]
+  },
+  {
+    "id": "1796530429099-68-card-dst_skinwalker",
+    "timestamp": 1796530429099,
+    "factionId": "faction_disturbing",
+    "factionName": "Terrifying Creature",
+    "entityType": "card",
+    "entityId": "dst_skinwalker",
+    "entityName": "The Mimic Swarm",
+    "status": "nerf",
+    "summary": "Power: 405 → 350 · Nilai efek utama: 240 → 190",
+    "details": [
+      "Power: 405 → 350",
+      "Nilai efek utama: 240 → 190"
+    ]
+  },
+  {
+    "id": "1796530429099-69-card-dst_whispering_husk",
+    "timestamp": 1796530429099,
+    "factionId": "faction_disturbing",
+    "factionName": "Terrifying Creature",
+    "entityType": "card",
+    "entityId": "dst_whispering_husk",
+    "entityName": "The Hollow Husk",
+    "status": "buff",
+    "summary": "Power: 195 → 205",
+    "details": [
+      "Power: 195 → 205"
+    ]
+  },
+  {
+    "id": "1796530429099-70-card-dst_nerve_weaver",
+    "timestamp": 1796530429099,
+    "factionId": "faction_disturbing",
+    "factionName": "Terrifying Creature",
+    "entityType": "card",
+    "entityId": "dst_nerve_weaver",
+    "entityName": "Nerve-Cord Weaver",
+    "status": "buff",
+    "summary": "Power: 180 → 190 · Nilai efek utama: 70 → 80",
+    "details": [
+      "Power: 180 → 190",
+      "Nilai efek utama: 70 → 80"
+    ]
+  },
+  {
+    "id": "1796530429099-71-card-dst_larva_pod",
+    "timestamp": 1796530429099,
+    "factionId": "faction_disturbing",
+    "factionName": "Terrifying Creature",
+    "entityType": "card",
+    "entityId": "dst_larva_pod",
+    "entityName": "Spore Pod Swarm",
+    "status": "buff",
+    "summary": "Power: 155 → 165",
+    "details": [
+      "Power: 155 → 165"
+    ]
+  },
+  {
+    "id": "1796530429099-72-card-dst_crawling_hand",
+    "timestamp": 1796530429099,
+    "factionId": "faction_disturbing",
+    "factionName": "Terrifying Creature",
+    "entityType": "card",
+    "entityId": "dst_crawling_hand",
+    "entityName": "Crawling Symbiote",
+    "status": "buff",
+    "summary": "Power: 145 → 155",
+    "details": [
+      "Power: 145 → 155"
+    ]
+  },
+  {
+    "id": "1796530429099-73-card-dst_host_parasite",
+    "timestamp": 1796530429099,
+    "factionId": "faction_disturbing",
+    "factionName": "Terrifying Creature",
+    "entityType": "card",
+    "entityId": "dst_host_parasite",
+    "entityName": "Subdermal Parasite",
+    "status": "nerf",
+    "summary": "Power: 100 → 110",
+    "details": [
+      "Power: 100 → 110"
+    ]
+  },
+  {
+    "id": "1796530429099-74-faction-faction_disturbing",
+    "timestamp": 1796530429099,
+    "factionId": "faction_disturbing",
+    "factionName": "Terrifying Creature",
+    "entityType": "faction",
+    "entityId": "faction_disturbing",
+    "entityName": "Terrifying Creature",
+    "status": "adjust",
+    "summary": "4 buff, 2 nerf",
+    "details": [
+      "The Mimic Swarm: Power: 405 → 350 · Nilai efek utama: 240 → 190",
+      "The Hollow Husk: Power: 195 → 205",
+      "Nerve-Cord Weaver: Power: 180 → 190 · Nilai efek utama: 70 → 80",
+      "Spore Pod Swarm: Power: 155 → 165",
+      "Crawling Symbiote: Power: 145 → 155",
+      "Subdermal Parasite: Power: 100 → 110"
+    ]
+  },
+  {
+    "id": "1796638308438-1-card-ron_dimitri",
+    "timestamp": 1796638308438,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "card",
+    "entityId": "ron_dimitri",
+    "entityName": "Dimitri Shostakovich, The Steam Colossus",
+    "status": "buff",
+    "summary": "Power: 460 → 520",
+    "details": [
+      "Power: 460 → 520"
+    ]
+  },
+  {
+    "id": "1796638308438-2-faction-faction_rondina",
+    "timestamp": 1796638308438,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "faction",
+    "entityId": "faction_rondina",
+    "entityName": "Rondina",
+    "status": "buff",
+    "summary": "1 buff",
+    "details": [
+      "Dimitri Shostakovich, The Steam Colossus: Power: 460 → 520"
+    ]
+  },
+  {
+    "id": "1796650596288-1-card-ron_helena",
+    "timestamp": 1796650596288,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "card",
+    "entityId": "ron_helena",
+    "entityName": "Sister Helena Finch",
+    "status": "adjust",
+    "summary": "Rarity: common → mythic · Efek utama: purify_row → cleaner_row_execute · Power: 230 → 430 · Armor: 0 → 200 · Temporary Power: 0 → 200 · Shield: Tidak → Ya · Resilient: Tidak → Ya · Immune: Tidak → Ya · Kebal Overload: Tidak → Ya · Taunt: Tidak → Ya",
+    "details": [
+      "Rarity: common → mythic",
+      "Efek utama: purify_row → cleaner_row_execute",
+      "Power: 230 → 430",
+      "Armor: 0 → 200",
+      "Temporary Power: 0 → 200",
+      "Shield: Tidak → Ya",
+      "Resilient: Tidak → Ya",
+      "Immune: Tidak → Ya",
+      "Kebal Overload: Tidak → Ya",
+      "Taunt: Tidak → Ya"
+    ]
+  },
+  {
+    "id": "1796650596288-2-faction-faction_rondina",
+    "timestamp": 1796650596288,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "faction",
+    "entityId": "faction_rondina",
+    "entityName": "Rondina",
+    "status": "adjust",
+    "summary": "1 adjust",
+    "details": [
+      "Sister Helena Finch: Rarity: common → mythic · Efek utama: purify_row → cleaner_row_execute · Power: 230 → 430 · Armor: 0 → 200 · Temporary Power: 0 → 200 · Shield: Tidak → Ya · Resilient: Tidak → Ya · Immune: Tidak → Ya · Kebal Overload: Tidak → Ya · Taunt: Tidak → Ya"
+    ]
+  },
+  {
+    "id": "1796651125884-1-card-ron_dimitri",
+    "timestamp": 1796651125884,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "card",
+    "entityId": "ron_dimitri",
+    "entityName": "Dimitri Shostakovich, The Steam Colossus",
+    "status": "nerf",
+    "summary": "Power: 530 → 520 · Armor: 160 → 140 · Nilai efek utama: 140 → 120",
+    "details": [
+      "Power: 530 → 520",
+      "Armor: 160 → 140",
+      "Nilai efek utama: 140 → 120"
+    ]
+  },
+  {
+    "id": "1796651125884-2-card-ron_viktor",
+    "timestamp": 1796651125884,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "card",
+    "entityId": "ron_viktor",
+    "entityName": "Magistrate Viktor Crowne",
+    "status": "nerf",
+    "summary": "Power: 390 → 380 · Nilai efek utama: 380 → 340 · Nilai Order: 175 → 160",
+    "details": [
+      "Power: 390 → 380",
+      "Nilai efek utama: 380 → 340",
+      "Nilai Order: 175 → 160"
+    ]
+  },
+  {
+    "id": "1796651125884-3-card-ron_evelyn",
+    "timestamp": 1796651125884,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "card",
+    "entityId": "ron_evelyn",
+    "entityName": "Doctor Evelyn Ashworth",
+    "status": "nerf",
+    "summary": "Power: 365 → 350 · Nilai efek utama: 195 → 180",
+    "details": [
+      "Power: 365 → 350",
+      "Nilai efek utama: 195 → 180"
+    ]
+  },
+  {
+    "id": "1796651125884-4-card-ron_gideon",
+    "timestamp": 1796651125884,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "card",
+    "entityId": "ron_gideon",
+    "entityName": "Captain Gideon Blackwood",
+    "status": "nerf",
+    "summary": "Power: 385 → 370 · Armor: 140 → 120 · Nilai efek utama: 125 → 110",
+    "details": [
+      "Power: 385 → 370",
+      "Armor: 140 → 120",
+      "Nilai efek utama: 125 → 110"
+    ]
+  },
+  {
+    "id": "1796651125884-5-card-ron_clara",
+    "timestamp": 1796651125884,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "card",
+    "entityId": "ron_clara",
+    "entityName": "Mortician Clara Holloway",
+    "status": "nerf",
+    "summary": "Power: 300 → 290 · Nilai efek utama: 385 → 360",
+    "details": [
+      "Power: 300 → 290",
+      "Nilai efek utama: 385 → 360"
+    ]
+  },
+  {
+    "id": "1796651125884-6-card-ron_percival",
+    "timestamp": 1796651125884,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "card",
+    "entityId": "ron_percival",
+    "entityName": "Engineer Aletskey Litvitskov",
+    "status": "nerf",
+    "summary": "Power: 280 → 265 · Armor: 80 → 0 · Nilai efek utama: 105 → 90 · Nilai Order: 140 → 120",
+    "details": [
+      "Power: 280 → 265",
+      "Armor: 80 → 0",
+      "Nilai efek utama: 105 → 90",
+      "Nilai Order: 140 → 120"
+    ]
+  },
+  {
+    "id": "1796651125884-7-card-ron_roland",
+    "timestamp": 1796651125884,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "card",
+    "entityId": "ron_roland",
+    "entityName": "Commander Roland Sterling",
+    "status": "nerf",
+    "summary": "Power: 295 → 285 · Armor: 110 → 100 · Nilai efek utama: 95 → 85",
+    "details": [
+      "Power: 295 → 285",
+      "Armor: 110 → 100",
+      "Nilai efek utama: 95 → 85"
+    ]
+  },
+  {
+    "id": "1796651125884-8-card-ron_lydia",
+    "timestamp": 1796651125884,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "card",
+    "entityId": "ron_lydia",
+    "entityName": "Lydia Rook, Chimney Whisperer",
+    "status": "nerf",
+    "summary": "Power: 140 → 160 · Nilai efek utama: 2 → 1",
+    "details": [
+      "Power: 140 → 160",
+      "Nilai efek utama: 2 → 1"
+    ]
+  },
+  {
+    "id": "1796651125884-9-card-ron_smog",
+    "timestamp": 1796651125884,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "card",
+    "entityId": "ron_smog",
+    "entityName": "Ashworth's Acidic Smog",
+    "status": "nerf",
+    "summary": "Nilai efek utama: 100 → 85",
+    "details": [
+      "Nilai efek utama: 100 → 85"
+    ]
+  },
+  {
+    "id": "1796651125884-10-card-ron_dynamo",
+    "timestamp": 1796651125884,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "card",
+    "entityId": "ron_dynamo",
+    "entityName": "Mercer's Dynamo Tempest",
+    "status": "nerf",
+    "summary": "Nilai efek utama: 100 → 90",
+    "details": [
+      "Nilai efek utama: 100 → 90"
+    ]
+  },
+  {
+    "id": "1796651125884-11-faction-faction_rondina",
+    "timestamp": 1796651125884,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "faction",
+    "entityId": "faction_rondina",
+    "entityName": "Rondina",
+    "status": "nerf",
+    "summary": "11 nerf",
+    "details": [
+      "Dimitri Shostakovich, The Steam Colossus: Power: 530 → 520 · Armor: 160 → 140 · Nilai efek utama: 140 → 120",
+      "Magistrate Viktor Crowne: Power: 390 → 380 · Nilai efek utama: 380 → 340 · Nilai Order: 175 → 160",
+      "Doctor Evelyn Ashworth: Power: 365 → 350 · Nilai efek utama: 195 → 180",
+      "Captain Gideon Blackwood: Power: 385 → 370 · Armor: 140 → 120 · Nilai efek utama: 125 → 110",
+      "Mortician Clara Holloway: Power: 300 → 290 · Nilai efek utama: 385 → 360",
+      "Engineer Aletskey Litvitskov: Power: 280 → 265 · Armor: 80 → 0 · Nilai efek utama: 105 → 90 · Nilai Order: 140 → 120",
+      "Commander Roland Sterling: Power: 295 → 285 · Armor: 110 → 100 · Nilai efek utama: 95 → 85",
+      "Lydia Rook, Chimney Whisperer: Power: 140 → 160 · Nilai efek utama: 2 → 1",
+      "Ashworth's Acidic Smog: Nilai efek utama: 100 → 85",
+      "Mercer's Dynamo Tempest: Nilai efek utama: 100 → 90",
+      "Pemimpin: Nilai skill pemimpin: 220 → 180"
+    ]
+  },
+  {
+    "id": "1796656761240-1-card-ron_dimitri",
+    "timestamp": 1796656761240,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "card",
+    "entityId": "ron_dimitri",
+    "entityName": "Dimitri Shostakovich, The Steam Colossus",
+    "status": "adjust",
+    "summary": "Efek Order: temporal_stasis → — · Power: 530 → 520 · Armor: 160 → 140 · Nilai efek utama: 140 → 120",
+    "details": [
+      "Efek Order: temporal_stasis → —",
+      "Power: 530 → 520",
+      "Armor: 160 → 140",
+      "Nilai efek utama: 140 → 120"
+    ]
+  },
+  {
+    "id": "1796656761240-2-card-ron_helena",
+    "timestamp": 1796656761240,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "card",
+    "entityId": "ron_helena",
+    "entityName": "Sister Helena Finch",
+    "status": "nerf",
+    "summary": "Power: 510 → 430 · Armor: 220 → 200 · Nilai efek utama: 700 → 80 · Nilai Order: 160 → 120",
+    "details": [
+      "Power: 510 → 430",
+      "Armor: 220 → 200",
+      "Nilai efek utama: 700 → 80",
+      "Nilai Order: 160 → 120"
+    ]
+  },
+  {
+    "id": "1796656761240-3-faction-faction_rondina",
+    "timestamp": 1796656761240,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "faction",
+    "entityId": "faction_rondina",
+    "entityName": "Rondina",
+    "status": "adjust",
+    "summary": "1 nerf, 1 adjust",
+    "details": [
+      "Dimitri Shostakovich, The Steam Colossus: Efek Order: temporal_stasis → — · Power: 530 → 520 · Armor: 160 → 140 · Nilai efek utama: 140 → 120",
+      "Sister Helena Finch: Power: 510 → 430 · Armor: 220 → 200 · Nilai efek utama: 700 → 80 · Nilai Order: 160 → 120"
+    ]
+  },
+  {
+    "id": "1796659435467-1-card-ron_helena",
+    "timestamp": 1796659435467,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "card",
+    "entityId": "ron_helena",
+    "entityName": "Sister Helena Finch",
+    "status": "adjust",
+    "summary": "Baris: back → any",
+    "details": [
+      "Baris: back → any"
+    ]
+  },
+  {
+    "id": "1796659435467-2-faction-faction_rondina",
+    "timestamp": 1796659435467,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "faction",
+    "entityId": "faction_rondina",
+    "entityName": "Rondina",
+    "status": "adjust",
+    "summary": "1 adjust",
+    "details": [
+      "Sister Helena Finch: Baris: back → any"
+    ]
+  },
+  {
+    "id": "1796659453797-3-card-ron_helena",
+    "timestamp": 1796659453797,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "card",
+    "entityId": "ron_helena",
+    "entityName": "Sister Helena Finch",
+    "status": "adjust",
+    "summary": "Elemen: sound → chaos",
+    "details": [
+      "Elemen: sound → chaos"
+    ]
+  },
+  {
+    "id": "1796659453797-4-faction-faction_rondina",
+    "timestamp": 1796659453797,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "faction",
+    "entityId": "faction_rondina",
+    "entityName": "Rondina",
+    "status": "adjust",
+    "summary": "1 adjust",
+    "details": [
+      "Sister Helena Finch: Elemen: sound → chaos"
+    ]
+  },
+  {
+    "id": "1796661206495-5-card-ron_helena",
+    "timestamp": 1796661206495,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "card",
+    "entityId": "ron_helena",
+    "entityName": "Sister Helena Finch",
+    "status": "adjust",
+    "summary": "Tag: Alchemist, Rondina → Rondina, Troublemaker",
+    "details": [
+      "Tag: Alchemist, Rondina → Rondina, Troublemaker"
+    ]
+  },
+  {
+    "id": "1796661206495-6-faction-faction_rondina",
+    "timestamp": 1796661206495,
+    "factionId": "faction_rondina",
+    "factionName": "Rondina",
+    "entityType": "faction",
+    "entityId": "faction_rondina",
+    "entityName": "Rondina",
+    "status": "adjust",
+    "summary": "1 adjust",
+    "details": [
+      "Sister Helena Finch: Tag: Alchemist, Rondina → Rondina, Troublemaker"
+    ]
+  },
+  {
+    "id": "1796666429220-1-card-lok_isolde",
+    "timestamp": 1796666429220,
+    "factionId": "faction_legion_knights",
+    "factionName": "Legion of Knights",
+    "entityType": "card",
+    "entityId": "lok_isolde",
+    "entityName": "Lady Isolde of the Dawnspire",
+    "status": "adjust",
+    "summary": "Efek utama: shield_row_all → destroy_enemy_row",
+    "details": [
+      "Efek utama: shield_row_all → destroy_enemy_row"
+    ]
+  },
+  {
+    "id": "1796666429220-2-faction-faction_legion_knights",
+    "timestamp": 1796666429220,
+    "factionId": "faction_legion_knights",
+    "factionName": "Legion of Knights",
+    "entityType": "faction",
+    "entityId": "faction_legion_knights",
+    "entityName": "Legion of Knights",
+    "status": "adjust",
+    "summary": "1 adjust",
+    "details": [
+      "Lady Isolde of the Dawnspire: Efek utama: shield_row_all → destroy_enemy_row"
+    ]
+  },
+  {
+    "id": "1796666439030-3-card-lok_isolde",
+    "timestamp": 1796666439030,
+    "factionId": "faction_legion_knights",
+    "factionName": "Legion of Knights",
+    "entityType": "card",
+    "entityId": "lok_isolde",
+    "entityName": "Lady Isolde of the Dawnspire",
+    "status": "buff",
+    "summary": "Power: 390 → 490",
+    "details": [
+      "Power: 390 → 490"
+    ]
+  },
+  {
+    "id": "1796666439030-4-faction-faction_legion_knights",
+    "timestamp": 1796666439030,
+    "factionId": "faction_legion_knights",
+    "factionName": "Legion of Knights",
+    "entityType": "faction",
+    "entityId": "faction_legion_knights",
+    "entityName": "Legion of Knights",
+    "status": "buff",
+    "summary": "1 buff",
+    "details": [
+      "Lady Isolde of the Dawnspire: Power: 390 → 490"
+    ]
+  }
+]

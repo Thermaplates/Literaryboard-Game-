@@ -1,0 +1,41 @@
+{
+  "bgmVolume": 0.2,
+  "sfxVolume": 0.49,
+  "buttonVolume": 0.5,
+  "enableGlobalButtonSfx": true,
+  "bgm": {
+    "lobby": "/uploads/audio/1796287208064_REPULSIVE_-_Yugen.mp3",
+    "battle": "/uploads/audio/1795969917499_The_Void_Between_Stars.mp3",
+    "council": "/uploads/audio/1795969931086_The_Council_s_Silence.mp3",
+    "victory": "/uploads/audio/1795969939365_The_Lurching_Void__1_.mp3"
+  },
+  "sfx": {
+    "buttonClick": "/uploads/audio/1795969960727_button.mp3",
+    "cardSelect": "/uploads/audio/1795969990803_card1.mp3",
+    "cardHover": "/uploads/audio/1795970018858_highlightcard.mp3",
+    "modalOpen": "/uploads/audio/1795970044893_panel.mp3",
+    "cardPlace": "/uploads/audio/1795970064382_card_down.mp3",
+    "cardLegendary": "/uploads/audio/1795970115565_mytihc.mp3",
+    "buff": "/uploads/audio/1795970161833_buff.mp3",
+    "damage": "/uploads/audio/1795970070601_attack.mp3",
+    "shieldBlock": "/uploads/audio/1795970118862_armor.mp3",
+    "weather": "/uploads/audio/1795970169430_weather.mp3",
+    "phantom": "/uploads/audio/1795970084058_phantom_card.mp3",
+    "challengeWin": "/uploads/audio/1795970127051_phantom_card_succes.mp3",
+    "leaderSkill": "/uploads/audio/1795970091619_leaderskill.mp3",
+    "overclock": "/uploads/audio/1795970132966_overclock.mp3",
+    "orderSkill": "/uploads/audio/1795970296258_order_skill.mp3",
+    "deathwish": "/uploads/audio/1795970098907_deathwhish.mp3",
+    "bountyClaim": "/uploads/audio/1795970316533_hunt.mp3",
+    "pass": "/uploads/audio/1795970220918_pass.mp3",
+    "emote": "/uploads/audio/1795970103693_emote.mp3",
+    "councilVote": "/uploads/audio/1795970227384_vote.mp3",
+    "territoryCapture": "/uploads/audio/1795970379991_captured.mp3",
+    "goblinRaid": "/uploads/audio/1795970373575_raidgoblin.mp3",
+    "techUnlock": "/uploads/audio/1795970231308_riset.mp3",
+    "roundEnd": "/uploads/audio/1795970389478_end.mp3",
+    "victory": "/uploads/audio/1795970268507_win.mp3",
+    "defeat": "/uploads/audio/1795970276463_lose.mp3"
+  },
+  "elementSfx": {}
+}

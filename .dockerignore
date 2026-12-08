@@ -1,0 +1,23 @@
+# Dependencies & build artifacts (rebuilt inside Docker)
+node_modules
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+
+# Git & local secrets (NEVER bake .env into Docker image)
+.git
+.gitignore
+.env
+**/.env
+*.log
+
+# Raw local asset folders outside apps/ (already served from apps/server/data/uploads)
+Card/
+Ending/
+Prolog/
+sound/
+icon/
+docs/
+183438.jpg
+antigravity_prompt.md
+*.bak

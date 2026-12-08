@@ -1,0 +1,118 @@
+{
+  "totalMatches": 15,
+  "totalRounds": 4,
+  "avgRoundDurationSec": 7,
+  "avgMatchDurationSec": 75,
+  "factions": {
+    "faction_kosemen": {
+      "matches": 11,
+      "wins": 1,
+      "losses": 0,
+      "draws": 0,
+      "winRate": 100
+    },
+    "faction_greek": {
+      "matches": 4,
+      "wins": 0,
+      "losses": 1,
+      "draws": 0,
+      "winRate": 0
+    },
+    "faction_1795711636775": {
+      "matches": 2,
+      "wins": 0,
+      "losses": 0,
+      "draws": 0,
+      "winRate": 0
+    },
+    "faction_lovecraft": {
+      "matches": 9,
+      "wins": 0,
+      "losses": 0,
+      "draws": 0,
+      "winRate": 0
+    },
+    "faction_mirror_single_mythic": {
+      "matches": 1,
+      "wins": 0,
+      "losses": 0,
+      "draws": 0,
+      "winRate": 0
+    },
+    "faction_orchestrator": {
+      "matches": 1,
+      "wins": 0,
+      "losses": 0,
+      "draws": 0,
+      "winRate": 0
+    },
+    "faction_rondina": {
+      "matches": 1,
+      "wins": 0,
+      "losses": 0,
+      "draws": 0,
+      "winRate": 0
+    },
+    "faction_legion_knights": {
+      "matches": 1,
+      "wins": 0,
+      "losses": 0,
+      "draws": 0,
+      "winRate": 0
+    },
+    "faction_1795805362447": {
+      "matches": 1,
+      "wins": 0,
+      "losses": 0,
+      "draws": 0,
+      "winRate": 0
+    }
+  },
+  "bannedCards": {
+    "test_banned_card": 1,
+    "kos_qu": 1
+  },
+  "playedCards": {
+    "kos_modular": 1,
+    "card_1795711636775": 3,
+    "test_seize_high": 1,
+    "unity_ash_messiah": 1,
+    "t_exec_tng": 1,
+    "t_ban_tng": 1,
+    "t_dmg_tng": 1,
+    "t_lock_tng": 1,
+    "t_drow_tng": 1,
+    "lov_cthulhu": 1,
+    "kos_sauro": 1,
+    "orch_luna": 1,
+    "orch_pwr_buff_1": 1,
+    "orch_pwr_seize": 1,
+    "orch_pwr_scorch_1": 1,
+    "kos_ptero": 2,
+    "ron_samuel": 1,
+    "ron_gideon": 1,
+    "kos_astero": 1,
+    "ron_barnaby": 1,
+    "ron_dimitri": 1,
+    "ron_evelyn": 1,
+    "ron_helena": 1,
+    "lok_templar": 1,
+    "lok_magnus": 1,
+    "lok_chariot": 1,
+    "lok_aldric": 1,
+    "card_1795807093510": 1
+  },
+  "modes": {
+    "duel": 9,
+    "conquest": 6,
+    "allOfOne": 0
+  },
+  "highestRoundScore": {
+    "score": 2655,
+    "seatId": "seat_0",
+    "factionId": "faction_rondina",
+    "round": 1,
+    "timestamp": 1796658317495
+  },
+  "lastUpdated": 1796658317503
+}
