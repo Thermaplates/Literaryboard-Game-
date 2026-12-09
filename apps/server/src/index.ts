@@ -104,28 +104,69 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
-app.use(
-  '/uploads',
-  express.static(UPLOADS_DIR, {
-    maxAge: '7d',
-    immutable: true,
-    setHeaders: (res, filePath) => {
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      const lower = filePath.toLowerCase();
-      if (lower.endsWith('.webp')) {
-        res.setHeader('Content-Type', 'image/webp');
-      } else if (lower.endsWith('.ogg')) {
-        res.setHeader('Content-Type', 'audio/ogg');
-      } else if (lower.endsWith('.m4a')) {
-        res.setHeader('Content-Type', 'audio/mp4');
-      } else if (lower.endsWith('.mp3')) {
-        res.setHeader('Content-Type', 'audio/mpeg');
-      } else if (lower.endsWith('.wav')) {
-        res.setHeader('Content-Type', 'audio/wav');
+const UPLOAD_MIME_BY_EXT: Record<string, string> = {
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.avif': 'image/avif',
+  '.svg': 'image/svg+xml',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.m4a': 'audio/mp4',
+  '.wav': 'audio/wav',
+};
+
+const RESOLVED_UPLOADS_ROOT = path.resolve(UPLOADS_DIR);
+
+app.get('/uploads/*', (req, res) => {
+  const rawSubPath = req.path.replace(/^\/uploads\/?/, '');
+  let decoded = '';
+  try {
+    decoded = decodeURIComponent(rawSubPath);
+  } catch {
+    res.status(400).send('Invalid path');
+    return;
+  }
+
+  const targetPath = path.resolve(RESOLVED_UPLOADS_ROOT, decoded);
+  if (
+    targetPath !== RESOLVED_UPLOADS_ROOT &&
+    !targetPath.startsWith(RESOLVED_UPLOADS_ROOT + path.sep)
+  ) {
+    res.status(403).send('Forbidden');
+    return;
+  }
+
+  fs.stat(targetPath, (err, stat) => {
+    if (err || !stat.isFile()) {
+      console.error(
+        `[Uploads 404] url=${req.originalUrl} target=${targetPath} code=${err?.code ?? 'not_file'}`
+      );
+      res.status(404).send(`Cannot GET ${req.originalUrl}`);
+      return;
+    }
+
+    const ext = path.extname(targetPath).toLowerCase();
+    const mime = UPLOAD_MIME_BY_EXT[ext] ?? 'application/octet-stream';
+    res.setHeader('Content-Type', mime);
+    res.setHeader('Content-Length', String(stat.size));
+    res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+
+    const stream = fs.createReadStream(targetPath);
+    stream.on('error', (streamErr) => {
+      console.error(`[Uploads stream error] target=${targetPath}`, streamErr);
+      if (!res.headersSent) {
+        res.status(500).send('Failed to read upload file');
+      } else {
+        res.destroy();
       }
-    },
-  })
-);
+    });
+    stream.pipe(res);
+  });
+});
 app.use(factionsRouter);
 
 // Guard Creator Studio UI route before static SPA fallback
