@@ -1,0 +1,52 @@
+[
+  {
+    "id": "patch-1-02-0812-226",
+    "patchNumber": 1,
+    "version": "1.02.0812.226",
+    "title": "Update Besar: Rondina, Legion of Knights, Mythic 2-Skill & Codex",
+    "summary": "Rilis perdana sistem Patch Note (format: Patch.Hari.DDMM.Tahun). Menghadirkan dua faksi baru, sistem Multi-Skill & Lore untuk 30 kartu Mythic, rework Helena Finch, combo Lady Isolde & Sir Aldric, upgrade Amaterasu & Shuten-dōji, Codex lengkap, dan optimasi performa mobile.",
+    "publishedAt": "2026-12-08T08:00:00.000Z",
+    "items": [
+      {
+        "category": "new",
+        "target": "Faksi Baru: Rondina & Legion of Knights",
+        "summary": "Dua faksi baru hadir dengan mekanik unik, keseimbangan power rata-rata 314, serta masing-masing 3 slide cerita Conquest Ending."
+      },
+      {
+        "category": "new",
+        "target": "Sistem Multi-Skill & Lore (30 Kartu Mythic)",
+        "summary": "Kartu kini mendukung lebih dari 1 skill Deploy (extraSkills) dan deskripsi latar belakang karakter (Lore). Seluruh 30 kartu Mythic dan Lady Isolde telah di-upgrade."
+      },
+      {
+        "category": "buff",
+        "target": "Helena Finch, The Demi-God of Chaos (Rondina)",
+        "summary": "Rework identitas & art baru. Kini memiliki efek Immortal (tidak bisa disingkirkan bahkan ke ronde berikutnya, kebal Scorch/Execute), Repeat Order (Order bisa dipakai berulang), Adaptive (terus menambah power), serta Cleaner Execute (< 700) + Row Shield."
+      },
+      {
+        "category": "buff",
+        "target": "Lady Isolde & Sir Aldric (Legion of Knights)",
+        "summary": "Lady Isolde mendapat Skill 2 Siphon Ally (menguras seluruh power rekan di barisnya ke dirinya sendiri tanpa memakan kartu). Memicu combo dengan Sir Aldric: saat damage Order Last Stand Scorch melampaui 2000, ledakan juga menyapu baris belakang musuh."
+      },
+      {
+        "category": "buff",
+        "target": "Amaterasu & Shuten-dōji (Mitologi Jepang)",
+        "summary": "Amaterasu mendapat skill Sunclair yang menghanguskan hingga 6 kartu lurus depan-belakang musuh menjadi Power 1 (atau 50 untuk Legend/Mythic) kecuali elemen Api atau memiliki Shield/Armor > 100. Shuten-dōji kini mengeksekusi 4 kartu lalu memasang Bounty pada sisa baris, dengan Order Execute lanjutan."
+      },
+      {
+        "category": "buff",
+        "target": "Chronobreak (Rondina)",
+        "summary": "Rewind diperluas hingga 5 giliran dengan reset penuh unit non-Rondina, Echo +50/+50, bonus aksi ekstra, dan Order Temporal Stasis."
+      },
+      {
+        "category": "new",
+        "target": "Codex Ensiklopedia Lengkap",
+        "summary": "Tersedia di Player Panel (Home & Lobby) serta Admin Studio — memuat seluruh istilah mekanik (Order, Deathwish, Bounty, Lock, Immortal, dll.), elemen, dan efek kartu."
+      },
+      {
+        "category": "adjust",
+        "target": "Optimasi Mobile & Kompresi Aset",
+        "summary": "Lazy-loading modal berat (bundle utama turun dari 700 kB ke ~400 kB), menonaktifkan WebGL/3D berat pada layar sentuh, serta kompresi aset gambar ke WebP otomatis."
+      }
+    ]
+  }
+]

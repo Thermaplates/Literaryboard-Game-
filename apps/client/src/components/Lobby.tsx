@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Ban,
@@ -9,6 +9,7 @@ import {
   Check,
   Copy,
   Crown,
+  FileText,
   Flame,
   GraduationCap,
   HelpCircle,
@@ -46,18 +47,39 @@ import {
   type UiSettings,
 } from '@aetherboard/shared';
 import { CrimsonStar } from './GothicOrnaments';
-import { BanCardsModal } from './BanCardsModal';
-import { HowToPlayModal } from './HowToPlayModal';
-import { TutorialOverlay } from './TutorialOverlay';
-import { PlayerProfileModal } from './PlayerProfileModal';
 import { PlayerRankBadge } from './PlayerRankBadge';
-import { VaultCardModal } from './VaultCardModal';
 import { CardRelationGraph } from './CardRelationGraph';
 import { CardStatsRadar } from './CardStatsRadar';
-import { FactionBuffModal } from './FactionBuffModal';
-import { PracticeDeckModal } from './PracticeDeckModal';
 import { BalanceStatusBadge } from './BalanceStatusBadge';
 import { ScreenOrientationControl } from './ScreenOrientationControl';
+
+const BanCardsModal = lazy(() =>
+  import('./BanCardsModal').then((m) => ({ default: m.BanCardsModal }))
+);
+const HowToPlayModal = lazy(() =>
+  import('./HowToPlayModal').then((m) => ({ default: m.HowToPlayModal }))
+);
+const TutorialOverlay = lazy(() =>
+  import('./TutorialOverlay').then((m) => ({ default: m.TutorialOverlay }))
+);
+const PlayerProfileModal = lazy(() =>
+  import('./PlayerProfileModal').then((m) => ({ default: m.PlayerProfileModal }))
+);
+const VaultCardModal = lazy(() =>
+  import('./VaultCardModal').then((m) => ({ default: m.VaultCardModal }))
+);
+const FactionBuffModal = lazy(() =>
+  import('./FactionBuffModal').then((m) => ({ default: m.FactionBuffModal }))
+);
+const PracticeDeckModal = lazy(() =>
+  import('./PracticeDeckModal').then((m) => ({ default: m.PracticeDeckModal }))
+);
+const CodexModal = lazy(() =>
+  import('./CodexModal').then((m) => ({ default: m.CodexModal }))
+);
+const PatchNotesModal = lazy(() =>
+  import('./PatchNotesModal').then((m) => ({ default: m.PatchNotesModal }))
+);
 import {
   DEFAULT_CAMPAIGN_CONFIG,
   isCampaignCompleted,
@@ -147,6 +169,7 @@ export function Lobby({
   const [vaultFactionId, setVaultFactionId] = useState<string | null>(null);
   const [buffFactionId, setBuffFactionId] = useState<string | null>(null);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
+  const [showCodex, setShowCodex] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [banModalOpen, setBanModalOpen] = useState(false);
@@ -177,6 +200,8 @@ export function Lobby({
   const [balanceStatuses, setBalanceStatuses] = useState<
     Record<string, FactionBalanceStatus>
   >({});
+  const [showPatchNotes, setShowPatchNotes] = useState(false);
+  const [latestPatchVersion, setLatestPatchVersion] = useState<string>('1.02.0812.226');
 
   const fetchFactions = useCallback(async () => {
     try {
@@ -238,6 +263,14 @@ export function Lobby({
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { campaign?: CampaignConfig } | null) => {
         if (data?.campaign) setCampaignConfig(sanitizeCampaignConfig(data.campaign));
+      })
+      .catch(() => {});
+    fetch('/api/patch-notes')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { patchNotes?: Array<{ version: string }> } | null) => {
+        if (Array.isArray(data?.patchNotes) && data.patchNotes.length > 0) {
+          setLatestPatchVersion(data.patchNotes[0].version);
+        }
       })
       .catch(() => {});
   }, [fetchFactions]);
@@ -534,6 +567,24 @@ export function Lobby({
             >
               <GraduationCap className="w-3.5 h-3.5 text-[#D4A351]" />
               <span className="hidden sm:inline">Tutorial</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowPatchNotes(true)}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#1E1314] hover:bg-[#2B191B] border border-[#7E2422] hover:border-[#D4A351] px-2 py-1 text-[11px] font-medium text-[#FDE68A] cursor-pointer"
+              title={`Patch Notes v${latestPatchVersion}`}
+            >
+              <FileText className="w-3.5 h-3.5 text-[#D4A351]" />
+              <span className="hidden xl:inline font-mono">v{latestPatchVersion}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowCodex(true)}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#231914] hover:bg-[#312219] border border-[#D4A351]/70 px-2 py-1 text-[11px] font-medium text-[#FDE68A] cursor-pointer"
+              title="Codex Elemen & Efek"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">Codex</span>
             </button>
             <button
               type="button"
@@ -1707,60 +1758,85 @@ export function Lobby({
         )}
       </footer>
 
-      {vaultFactionId && (
-        <VaultCardModal
-          factions={availableFactions}
-          initialFactionId={vaultFactionId}
-          onClose={() => setVaultFactionId(null)}
-        />
-      )}
-      {buffFactionId && (
-        <FactionBuffModal
-          factionId={buffFactionId}
-          factionName={
-            availableFactions.find((faction) => faction.id === buffFactionId)?.authorName ??
-            state.factionsSnapshot[buffFactionId]?.authorName ??
-            'Faksi'
-          }
-          onClose={() => setBuffFactionId(null)}
-        />
-      )}
+      <Suspense fallback={null}>
+        {vaultFactionId && (
+          <VaultCardModal
+            factions={availableFactions}
+            initialFactionId={vaultFactionId}
+            onClose={() => setVaultFactionId(null)}
+          />
+        )}
+        {buffFactionId && (
+          <FactionBuffModal
+            factionId={buffFactionId}
+            factionName={
+              availableFactions.find((faction) => faction.id === buffFactionId)?.authorName ??
+              state.factionsSnapshot[buffFactionId]?.authorName ??
+              'Faksi'
+            }
+            onClose={() => setBuffFactionId(null)}
+          />
+        )}
 
-      <HowToPlayModal
-        open={showHowToPlay}
-        onClose={() => setShowHowToPlay(false)}
-      />
+        {showHowToPlay && (
+          <HowToPlayModal
+            open={showHowToPlay}
+            onClose={() => setShowHowToPlay(false)}
+          />
+        )}
 
-      <TutorialOverlay
-        open={showTutorial}
-        onClose={() => setShowTutorial(false)}
-      />
+        {showTutorial && (
+          <TutorialOverlay
+            open={showTutorial}
+            onClose={() => setShowTutorial(false)}
+          />
+        )}
 
-      <PlayerProfileModal
-        open={showProfile}
-        playerName={me?.name ?? 'Pemain'}
-        onClose={() => setShowProfile(false)}
-      />
+        {showProfile && (
+          <PlayerProfileModal
+            open={showProfile}
+            playerName={me?.name ?? 'Pemain'}
+            onClose={() => setShowProfile(false)}
+          />
+        )}
 
-      <BanCardsModal
-        open={banModalOpen}
-        factions={availableFactions}
-        bannedCardIds={state.config.bannedCardIds ?? []}
-        isHost={Boolean(isHost)}
-        onUpdateBanned={updateBannedCards}
-        onClose={() => setBanModalOpen(false)}
-      />
+        {banModalOpen && (
+          <BanCardsModal
+            open={banModalOpen}
+            factions={availableFactions}
+            bannedCardIds={state.config.bannedCardIds ?? []}
+            isHost={Boolean(isHost)}
+            onUpdateBanned={updateBannedCards}
+            onClose={() => setBanModalOpen(false)}
+          />
+        )}
 
-      {showPracticeModal && (
-        <PracticeDeckModal
-          open={showPracticeModal}
-          state={state}
-          onClose={() => setShowPracticeModal(false)}
-          onApplyConfig={(cfg) => {
-            updateConfig(cfg);
-          }}
-        />
-      )}
+        {showPracticeModal && (
+          <PracticeDeckModal
+            open={showPracticeModal}
+            state={state}
+            onClose={() => setShowPracticeModal(false)}
+            onApplyConfig={(cfg) => {
+              updateConfig(cfg);
+            }}
+          />
+        )}
+
+        {showCodex && (
+          <CodexModal
+            open={showCodex}
+            onClose={() => setShowCodex(false)}
+            contextLabel="Player Codex"
+          />
+        )}
+
+        {showPatchNotes && (
+          <PatchNotesModal
+            open={showPatchNotes}
+            onClose={() => setShowPatchNotes(false)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

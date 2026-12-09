@@ -538,7 +538,7 @@ const DEFAULT_FACTION_ENDINGS: Record<
         id: 'rondina_ending_2',
         captionTitle: 'II. Pembersihan dan Transmutasi Kota Baja',
         speaker: 'Narator',
-        text: 'Sisa-sisa pertahanan yang masih berdiri disapu bersih tanpa jejak oleh Sister Helena Finch bersama para bayangan Syndicate. Di bawah deru Clockwork Overdrive, para Alchemist menjalankan Alchemical Transmute—melebur baja, benteng, dan kejayaan kerajaan lama menjadi energi murni bagi jutaan Automaton yang kini berbaris rapi menguasai setiap sudut peta.',
+        text: 'Sisa-sisa pertahanan yang masih berdiri disapu bersih tanpa jejak oleh rantai emas Helena Finch, The Demi-God of Chaos bersama para bayangan Syndicate. Di bawah deru Clockwork Overdrive, para Alchemist menjalankan Alchemical Transmute—melebur baja, benteng, dan kejayaan kerajaan lama menjadi energi murni bagi jutaan Automaton yang kini berbaris rapi menguasai setiap sudut peta.',
         kenBurns: 'pan_left',
       },
       {

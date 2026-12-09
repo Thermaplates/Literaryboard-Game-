@@ -6007,3 +6007,404 @@ test('Legion of Knights skills (lock_row_all, swap_ally_row, push_enemy_row, las
     assert.equal(state.board.seat_0.front.length, 0);
   }
 });
+
+test('Multi-Skill Deploy (extraSkills) executes all skills and Bot AI plays Rondina/Legion smartly', () => {
+  const factions = factionStore.getFactions().map((f) => structuredClone(f));
+  const legion = factions.find((f) => f.id === 'faction_legion_knights')!;
+  const footman = legion.cards.find((c) => c.id === 'lok_footman')!;
+  // Give footman 2 extraSkills on top of primary buff_row_all
+  footman.extraSkills = [
+    { effect: 'shield_row_all', effectValue: 50 },
+    { effect: 'grant_tp_row', effectValue: 80 },
+  ];
+
+  const state = createInitialState(
+    'MULTISK1',
+    {
+      maxSeats: 2,
+      vsBot: true,
+      preset: 'classic',
+      mechanics: { ...PRESETS.classic },
+      botDifficulty: 'tactical',
+    },
+    factions
+  );
+  addPlayer(state, 'seat_0', 's0', 'BotRondina', true, true, 'faction_rondina');
+  addPlayer(state, 'seat_1', 's1', 'KnightPlayer', false, false, 'faction_legion_knights');
+  toggleReady(state, 'seat_0');
+  toggleReady(state, 'seat_1');
+  startMatch(state, () => 0.5);
+  mulliganConfirm(state, 'seat_0');
+  mulliganConfirm(state, 'seat_1');
+
+  // 1. Bot AI (Rondina): when opponent board is empty on Turn 1, Bot holds Dimitri (chronobreak) and plays Samuel instead!
+  state.players.seat_0.hand = [
+    { uid: 'b_dimitri', cardId: 'ron_dimitri' },
+    { uid: 'b_samuel', cardId: 'ron_samuel' },
+  ];
+  state.activeSeatId = 'seat_0';
+  runBotTurnStep(state, 'seat_0');
+  assert.ok(
+    state.board.seat_0.front.some((c) => c.uid === 'b_samuel'),
+    'Bot should play regular unit instead of wasting Chronobreak on empty enemy board'
+  );
+  assert.ok(
+    state.players.seat_0.hand.some((c) => c.uid === 'b_dimitri'),
+    'Bot should keep Dimitri in hand for later'
+  );
+
+  // 2. Multi-Skill Deploy: playing lok_footman triggers primary buff_row_all + shield_row_all (50) + grant_tp_row (80)!
+  state.players.seat_1.hand = [
+    { uid: 'k_gate', cardId: 'lok_gatekeeper' },
+    { uid: 'k_multi', cardId: 'lok_footman' },
+  ];
+  state.activeSeatId = 'seat_1';
+  assert.equal(
+    playCard(state, 'seat_1', { cardUid: 'k_gate', targetSeatId: 'seat_1', targetRow: 'front' }).ok,
+    true
+  );
+  const gateBeforeBonus = state.board.seat_1.front[0].permanentBonus;
+  const gateBeforeArmor = state.board.seat_1.front[0].armor ?? 0;
+  const gateBeforeTp = state.board.seat_1.front[0].tempPower ?? 0;
+
+  state.activeSeatId = 'seat_1';
+  assert.equal(
+    playCard(state, 'seat_1', { cardUid: 'k_multi', targetSeatId: 'seat_1', targetRow: 'front' }).ok,
+    true
+  );
+  const gateAfter = state.board.seat_1.front.find((c) => c.uid === 'k_gate')!;
+  assert.ok(gateAfter.permanentBonus >= gateBeforeBonus + footman.effectValue);
+  assert.equal(gateAfter.shield, true);
+  assert.ok((gateAfter.armor ?? 0) >= gateBeforeArmor + 50);
+  assert.ok((gateAfter.tempPower ?? 0) >= gateBeforeTp + 80);
+
+  // 3. Sister Helena Finch: Immortal (immune to Mordred piercing_row_scorch & carries over across rounds), Adaptive (+Power), and Repeat Order!
+  const geoffrey = factions.find((f) => f.id === 'faction_1795805362447');
+  const mordredDef = geoffrey?.cards.find(
+    (c) => c.id === 'card_1795807093510' || c.name.trim().toLowerCase() === 'mordred'
+  );
+  const helenaState = createInitialState(
+    'HELENA99',
+    {
+      maxSeats: 2,
+      vsBot: false,
+      preset: 'classic',
+      mechanics: { ...PRESETS.classic },
+    },
+    factions
+  );
+  addPlayer(helenaState, 'seat_0', 's0', 'RondinaP', true, false, 'faction_rondina');
+  addPlayer(
+    helenaState,
+    'seat_1',
+    's1',
+    'ArthurP',
+    false,
+    false,
+    geoffrey?.id ?? 'faction_legion_knights'
+  );
+  toggleReady(helenaState, 'seat_0');
+  toggleReady(helenaState, 'seat_1');
+  startMatch(helenaState, () => 0.5);
+  mulliganConfirm(helenaState, 'seat_0');
+  mulliganConfirm(helenaState, 'seat_1');
+
+  helenaState.players.seat_0.hand = [
+    { uid: 'h_helena', cardId: 'ron_helena' },
+    { uid: 'h_sam', cardId: 'ron_samuel' },
+  ];
+  helenaState.activeSeatId = 'seat_0';
+  assert.equal(
+    playCard(helenaState, 'seat_0', { cardUid: 'h_helena', targetSeatId: 'seat_0', targetRow: 'back' }).ok,
+    true
+  );
+  const helena = helenaState.board.seat_0.back.find((c) => c.uid === 'h_helena')!;
+  assert.equal(helena.immortal, true);
+  assert.equal(helena.repeatOrder, true);
+  assert.equal(helena.adaptive, true);
+  // Turn-end Adaptation & Repeat Order ready immediately after her turn ends!
+  assert.ok(helena.permanentBonus >= 60);
+  assert.equal(helena.orderReady, true);
+  assert.equal(helena.orderUsed, false);
+
+  // Mordred tries piercing_row_scorch on Helena's row -> Helena SURVIVES (Immortal)!
+  if (mordredDef) {
+    helenaState.players.seat_1.hand = [{ uid: 'e_mordred', cardId: mordredDef.id }];
+    helenaState.activeSeatId = 'seat_1';
+    assert.equal(
+      playCard(helenaState, 'seat_1', {
+        cardUid: 'e_mordred',
+        targetSeatId: 'seat_1',
+        targetRow: 'front',
+        targetUnitSeatId: 'seat_0',
+        targetUnitRow: 'back',
+      }).ok,
+      true
+    );
+    assert.ok(
+      helenaState.board.seat_0.back.some((c) => c.uid === 'h_helena'),
+      'Immortal Helena must survive Mordred piercing_row_scorch!'
+    );
+  }
+
+  // Repeat Order: activate Order on seat_0 turn, orderUsed stays false so next turn refreshes it!
+  helenaState.activeSeatId = 'seat_0';
+  assert.equal(
+    activateUnitOrder(helenaState, 'seat_0', { cardUid: 'h_helena' }).ok,
+    true
+  );
+  assert.equal(helena.orderUsed, false);
+  // Play another card to end turn -> Adaptation ticks again & Repeat Order becomes ready again!
+  const bonusBeforeTurnEnd = helena.permanentBonus;
+  assert.equal(
+    playCard(helenaState, 'seat_0', { cardUid: 'h_sam', targetSeatId: 'seat_0', targetRow: 'front' }).ok,
+    true
+  );
+  assert.ok(helena.permanentBonus >= bonusBeforeTurnEnd + 60);
+  assert.equal(helena.orderReady, true);
+
+  // Round transition: Immortal Helena stays on her back row in Round 2 keeping her Adaptation power!
+  const bonusBeforeRound2 = helena.permanentBonus;
+  passTurn(helenaState, 'seat_1');
+  passTurn(helenaState, 'seat_0');
+  if (helenaState.phase === 'round_summary') {
+    continueNextRound(helenaState, () => 0.5);
+    const helenaR2 = helenaState.board.seat_0.back.find((c) => c.uid === 'h_helena');
+    assert.ok(helenaR2, 'Immortal Helena must stay on board in Round 2!');
+    assert.equal(helenaR2!.immortal, true);
+    assert.equal(helenaR2!.permanentBonus, bonusBeforeRound2);
+  }
+});
+
+test('Lady Isolde siphon_ally_to_one drains Sir Aldric to 1 Power and unlocks Aldric >2000 dual-row Last Stand Scorch', () => {
+  const factions = factionStore.getFactions().map((f) => structuredClone(f));
+  const state = createInitialState(
+    'ISOLDE1',
+    {
+      maxSeats: 2,
+      vsBot: false,
+      preset: 'classic',
+      mechanics: { ...PRESETS.classic },
+    },
+    factions
+  );
+  addPlayer(state, 'seat_0', 's0', 'Knights', true, false, 'faction_legion_knights');
+  addPlayer(state, 'seat_1', 's1', 'Foe', false, false, 'faction_kosemen');
+  toggleReady(state, 'seat_0');
+  toggleReady(state, 'seat_1');
+  startMatch(state, () => 0.5);
+  mulliganConfirm(state, 'seat_0');
+  mulliganConfirm(state, 'seat_1');
+
+  // Enemy populates BOTH front and back rows!
+  state.players.seat_1.hand = [
+    { uid: 'e_front', cardId: 'kos_ptero' },
+    { uid: 'e_back', cardId: 'kos_ptero' },
+  ];
+  state.activeSeatId = 'seat_1';
+  assert.equal(
+    playCard(state, 'seat_1', { cardUid: 'e_front', targetSeatId: 'seat_1', targetRow: 'front' }).ok,
+    true
+  );
+  state.activeSeatId = 'seat_1';
+  assert.equal(
+    playCard(state, 'seat_1', { cardUid: 'e_back', targetSeatId: 'seat_1', targetRow: 'back' }).ok,
+    true
+  );
+  assert.equal(state.board.seat_1.front.length, 1);
+  assert.equal(state.board.seat_1.back.length, 1);
+
+  // Seat 0 plays Sir Aldric Ironcrown (520 base + buffed to 800!)
+  state.players.seat_0.hand = [
+    { uid: 'k_aldric', cardId: 'lok_aldric' },
+    { uid: 'k_isolde', cardId: 'lok_isolde' },
+    { uid: 'k_extra', cardId: 'lok_footman' },
+  ];
+  state.activeSeatId = 'seat_0';
+  assert.equal(
+    playCard(state, 'seat_0', { cardUid: 'k_aldric', targetSeatId: 'seat_0', targetRow: 'front' }).ok,
+    true
+  );
+  const aldric = state.board.seat_0.front.find((c) => c.uid === 'k_aldric')!;
+  aldric.permanentBonus = 280; // Effective power = 520 + 280 = 800
+
+  // Seat 0 plays Lady Isolde -> extraSkill siphon_ally_to_one drains 799 from Aldric (leaving Aldric alive at 1 Power!) and adds +799 to Isolde!
+  state.activeSeatId = 'seat_0';
+  assert.equal(
+    playCard(state, 'seat_0', { cardUid: 'k_isolde', targetSeatId: 'seat_0', targetRow: 'front' }).ok,
+    true
+  );
+  const isolde = state.board.seat_0.front.find((c) => c.uid === 'k_isolde')!;
+  assert.equal(aldric.power + aldric.permanentBonus, 1);
+  assert.ok((aldric.absorbedHitsValue ?? 0) >= 799);
+  assert.ok(isolde.permanentBonus >= 799);
+
+  // Now Aldric triggers Order last_stand_scorch: threshold = 520*4 + 799 = 2879 (> 2000!) -> WIPES BOTH ENEMY FRONT AND BACK ROWS!
+  aldric.orderReady = true;
+  state.activeSeatId = 'seat_0';
+  assert.equal(
+    activateUnitOrder(state, 'seat_0', { cardUid: 'k_aldric', targetUnitSeatId: 'seat_1' }).ok,
+    true
+  );
+  assert.equal(state.board.seat_1.front.length, 0);
+  assert.equal(state.board.seat_1.back.length, 0);
+  assert.equal(
+    state.board.seat_0.front.some((c) => c.uid === 'k_aldric'),
+    false
+  );
+});
+
+test('Mitologi Jepang: Amaterasu Sunclair (front+back max 6 -> 1 / 50, Fire & >100 shield resist) and Shuten-doji mass execute + Bounty + Order execute_enemy', () => {
+  const factions = factionStore.getFactions().map((f) => structuredClone(f));
+  const state = createInitialState(
+    'JAPAN99',
+    {
+      maxSeats: 2,
+      vsBot: false,
+      preset: 'classic',
+      mechanics: { ...PRESETS.classic },
+    },
+    factions
+  );
+  addPlayer(state, 'seat_0', 's0', 'JapanP', true, false, 'faction_japan');
+  addPlayer(state, 'seat_1', 's1', 'Foe', false, false, 'faction_legion_knights');
+  toggleReady(state, 'seat_0');
+  toggleReady(state, 'seat_1');
+  startMatch(state, () => 0.5);
+  mulliganConfirm(state, 'seat_0');
+  mulliganConfirm(state, 'seat_1');
+
+  // Populate enemy front & back with 4 distinct test cases for Sunclair:
+  // 1. Common non-fire low armor -> drops to 1!
+  // 2. Mythic non-fire low armor -> drops to 50 (puluhan)!
+  // 3. Fire element unit -> RESISTS Sunclair!
+  // 4. High armor (> 100) unit -> RESISTS Sunclair!
+  state.board.seat_1.front = [
+    {
+      uid: 't_common',
+      cardId: 'lok_footman',
+      factionId: 'faction_legion_knights',
+      ownerSeatId: 'seat_1',
+      faceDown: false,
+      claim: null,
+      power: 255,
+      element: 'steel',
+      armor: 50,
+      shield: false,
+      permanentBonus: 0,
+      revealBonus: 0,
+      bonusHistory: [],
+    },
+    {
+      uid: 't_mythic',
+      cardId: 'lok_aldric',
+      factionId: 'faction_legion_knights',
+      ownerSeatId: 'seat_1',
+      faceDown: false,
+      claim: null,
+      power: 520,
+      element: 'steel',
+      armor: 80,
+      shield: false,
+      permanentBonus: 0,
+      revealBonus: 0,
+      bonusHistory: [],
+    },
+  ];
+  state.board.seat_1.back = [
+    {
+      uid: 't_fire',
+      cardId: 'lok_siegebreaker',
+      factionId: 'faction_legion_knights',
+      ownerSeatId: 'seat_1',
+      faceDown: false,
+      claim: null,
+      power: 325,
+      element: 'fire',
+      armor: 50,
+      shield: false,
+      permanentBonus: 0,
+      revealBonus: 0,
+      bonusHistory: [],
+    },
+    {
+      uid: 't_high_shield',
+      cardId: 'lok_ironwall',
+      factionId: 'faction_legion_knights',
+      ownerSeatId: 'seat_1',
+      faceDown: false,
+      claim: null,
+      power: 290,
+      element: 'steel',
+      armor: 150,
+      shield: false,
+      permanentBonus: 0,
+      revealBonus: 0,
+      bonusHistory: [],
+    },
+  ];
+
+  // 1. Amaterasu deploys Sunclair!
+  state.players.seat_0.hand = [
+    { uid: 'j_ama', cardId: 'jpn_amaterasu_avatar' },
+    { uid: 'j_shuten', cardId: 'jpn_shuten' },
+    { uid: 'j_extra', cardId: 'jpn_samurai' },
+  ];
+  state.activeSeatId = 'seat_0';
+  assert.equal(
+    playCard(state, 'seat_0', { cardUid: 'j_ama', targetSeatId: 'seat_0', targetRow: 'back' }).ok,
+    true
+  );
+  const cCommon = state.board.seat_1.front.find((c) => c.uid === 't_common')!;
+  const cMythic = state.board.seat_1.front.find((c) => c.uid === 't_mythic')!;
+  const cFire = state.board.seat_1.back.find((c) => c.uid === 't_fire')!;
+  const cHighShield = state.board.seat_1.back.find((c) => c.uid === 't_high_shield')!;
+  assert.equal(cCommon.power + cCommon.permanentBonus, 1);
+  assert.equal(cMythic.power + cMythic.permanentBonus, 50);
+  assert.equal(cFire.power + cFire.permanentBonus, 325);
+  assert.equal(cHighShield.power + cHighShield.permanentBonus, 290);
+
+  // 2. Shuten-doji deploys shuten_mass_execute on a 5-card enemy front row -> executes 4, marks remaining 1 with Bounty!
+  state.board.seat_1.front = [1, 2, 3, 4, 5].map((n) => ({
+    uid: `foe_${n}`,
+    cardId: 'lok_footman',
+    factionId: 'faction_legion_knights',
+    ownerSeatId: 'seat_1',
+    faceDown: false,
+    claim: null,
+    power: 100 + n * 20,
+    element: 'steel' as const,
+    armor: 0,
+    shield: false,
+    permanentBonus: 0,
+    revealBonus: 0,
+    bonusHistory: [],
+  }));
+  state.activeSeatId = 'seat_0';
+  assert.equal(
+    playCard(state, 'seat_0', {
+      cardUid: 'j_shuten',
+      targetSeatId: 'seat_0',
+      targetRow: 'front',
+      targetUnitSeatId: 'seat_1',
+      targetUnitRow: 'front',
+    }).ok,
+    true
+  );
+  assert.equal(state.board.seat_1.front.length, 1);
+  assert.equal(state.board.seat_1.front[0].bounty, true);
+
+  // 3. Shuten-doji activates Order execute_enemy -> executes the last remaining bountied unit!
+  const shuten = state.board.seat_0.front.find((c) => c.uid === 'j_shuten')!;
+  shuten.orderReady = true;
+  state.activeSeatId = 'seat_0';
+  assert.equal(
+    activateUnitOrder(state, 'seat_0', {
+      cardUid: 'j_shuten',
+      targetUnitSeatId: 'seat_1',
+      targetCardUid: state.board.seat_1.front[0].uid,
+    }).ok,
+    true
+  );
+  assert.equal(state.board.seat_1.front.length, 0);
+});

@@ -308,11 +308,16 @@ export function Hologram3DCanvas({
   showGrid = false,
   className = '',
 }: Hologram3DCanvasProps) {
+  const isMobileOrReduced =
+    typeof window !== 'undefined' &&
+    (window.matchMedia?.('(pointer: coarse)').matches ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const cfgRef = useRef({ element, rarity, size, showGrid });
   cfgRef.current = { element, rarity, size, showGrid };
 
   useEffect(() => {
+    if (isMobileOrReduced) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -320,15 +325,18 @@ export function Hologram3DCanvas({
 
     let rafId = 0;
     let disposed = false;
+    let lastFrameMs = 0;
     const startMs = performance.now();
 
     const render = (now: number) => {
       if (disposed) return;
       rafId = requestAnimationFrame(render);
       if (document.hidden) return;
+      if (now - lastFrameMs < 32) return; // Cap ~30fps to save CPU/battery
+      lastFrameMs = now;
 
       const { element: curEl, rarity: curRarity, size: curSize, showGrid: grid } = cfgRef.current;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       const baseW = curSize === 'lg' ? 240 : curSize === 'md' ? 168 : 90;
       const baseH = curSize === 'lg' ? 320 : curSize === 'md' ? 224 : 120;
       const w = Math.round(baseW * dpr);

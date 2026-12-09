@@ -40,7 +40,7 @@
       "name": "Goblin Boss",
       "title": "Musuh Bersama",
       "element": "venom",
-      "artImageUrl": "/uploads/art/1796400120895_23d8452fde987fa81eaab00a40d52c5e.jpg",
+      "artImageUrl": "/uploads/art/1796400120895_23d8452fde987fa81eaab00a40d52c5e.webp",
       "baseHp": 8,
       "threatBase": 12,
       "threatPerCycle": 2,
@@ -56,7 +56,7 @@
       "name": "Leviathan Hampa",
       "title": "Ancaman Kosmik",
       "element": "void",
-      "artImageUrl": "/uploads/art/1796400201860_4d0b3a6d8447f7c1de3fc697bcb4c73f.jpg",
+      "artImageUrl": "/uploads/art/1796400201860_4d0b3a6d8447f7c1de3fc697bcb4c73f.webp",
       "baseHp": 12,
       "threatBase": 14,
       "threatPerCycle": 2,
@@ -86,7 +86,7 @@
         "Goblin",
         "NPC"
       ],
-      "artImageUrl": "/uploads/art/1796399971414_e2bb030be6ae3f5bb2530990754b2f12.jpg",
+      "artImageUrl": "/uploads/art/1796399971414_e2bb030be6ae3f5bb2530990754b2f12.webp",
       "borderImageUrl": "",
       "description": "Pengganggu liar dari event Serbuan Goblin yang menempati slot baris Anda."
     },
@@ -107,7 +107,7 @@
         "Void",
         "NPC"
       ],
-      "artImageUrl": "/uploads/art/1796400061245_819ae60c45d2512474455325cc26429b.jpg",
+      "artImageUrl": "/uploads/art/1796400061245_819ae60c45d2512474455325cc26429b.webp",
       "borderImageUrl": "",
       "description": "Entitas parasit dari dimensi hampa yang menguras poin baris depan."
     }
@@ -295,7 +295,7 @@
   ],
   "customMap": {
     "enabled": true,
-    "backgroundImageUrl": "/uploads/maps/1796397044526_Vilia_2026-12-01-15-49.png",
+    "backgroundImageUrl": "/uploads/maps/1796397044526_Vilia_2026-12-01-15-49.webp",
     "showTerritoryLabels": false,
     "territories": [
       {
@@ -642,7 +642,7 @@
       "slides": [
         {
           "id": "lovecraft_ending_1",
-          "artUrl": "/uploads/art/1796397343694_a3b6586880b1e63e0701cffcde511cb0.jpg",
+          "artUrl": "/uploads/art/1796397343694_a3b6586880b1e63e0701cffcde511cb0.webp",
           "captionTitle": "I. Panggilan dari Dasar Samudra",
           "speaker": "Narator",
           "text": "Dari pesisir yang disapu pasang surut hitam, para Deep One dan pemuja Esoteric Order of Dagon menyanyikan litani terlarang secara serempak. Di bawah bayangan Nyarlathotep yang tertawa di antara reruntuhan kota, setiap benteng dan akal sehat para penantang hancur bahkan sebelum mereka sempat mengangkat senjata.",
@@ -651,7 +651,7 @@
         },
         {
           "id": "lovecraft_ending_2",
-          "artUrl": "/uploads/art/1796397347817_b6f6bdb1c99cb1d3675e4759aa5705b3.jpg",
+          "artUrl": "/uploads/art/1796397347817_b6f6bdb1c99cb1d3675e4759aa5705b3.webp",
           "captionTitle": "II. Bangkitnya R'lyeh",
           "speaker": "Narator",
           "text": "Samudra terbelah dengan gemuruh yang memecahkan langit. Batu-batu raksasa bergeometri mustahil dari kota tenggelam R'lyeh menjulang ke permukaan. Ketika gerbang batu kolosal itu terbuka, sosok agung bersayap naga dan berwajah tentakel—Great Cthulhu—melangkah keluar dari tidurnya yang panjang.",
@@ -660,7 +660,7 @@
         },
         {
           "id": "lovecraft_ending_3",
-          "artUrl": "/uploads/art/1796397351841_36c5f2d908341c8410c8ebef68e64abd.jpg",
+          "artUrl": "/uploads/art/1796397351841_36c5f2d908341c8410c8ebef68e64abd.webp",
           "captionTitle": "III. Mimpi Sang Pendeta Agung",
           "speaker": "Cthulhu / Narator",
           "text": "Langit retak di bawah tatapan Yog-Sothoth, sementara alunan seruling gila dari istana Azathoth menggema di kepala setiap makhluk hidup yang tersisa. Dunia kini sepenuhnya milik para Great Old Ones. Ph'nglui mglw'nafh Cthulhu R'lyeh wgah'nagl fhtagn—yang mati bukanlah abadi, dan kini sang pemimpi telah terjaga.",
@@ -679,7 +679,7 @@
       "slides": [
         {
           "id": "kosemen_ending_1",
-          "artUrl": "/uploads/art/1796558049931_becaf9644c762b9a16e5e5aef6bbd5c9.jpg",
+          "artUrl": "/uploads/art/1796558049931_becaf9644c762b9a16e5e5aef6bbd5c9.webp",
           "captionTitle": "I. Datangnya Para Pengubah Wujud",
           "speaker": "Narator",
           "text": "Langit dipenuhi siluet bersayap serangga bermata majemuk yang melayang tanpa suara. The Qu telah memutus perlawanan terakhir seluruh faksi di peta. Bagi mereka, para manusia, ksatria, dan monster bukanlah musuh yang pantas dibunuh—melainkan bahan mentah yang terlalu sombong mempertahankan bentuk aslinya.",
@@ -688,7 +688,7 @@
         },
         {
           "id": "kosemen_ending_2",
-          "artUrl": "/uploads/art/1796218944477_7fa9137e1a28c59a195e05a6fb84f5a5.jpg",
+          "artUrl": "/uploads/art/1796218944477_7fa9137e1a28c59a195e05a6fb84f5a5.webp",
           "captionTitle": "II. Hukuman Daging dan Gen",
           "speaker": "Narator",
           "text": "Dalam beberapa generasi yang kejam, anatomi para pecundang dibongkar total. Sebagian dipipihkan menjadi ubin daging hidup seperti para Colonials yang hanya bisa menatap langit dalam diam, sebagian lain diubah menjadi hewan ternak, pemburu buas, atau ornamen bernapas yang melupakan bahasa dan sejarah nenek moyangnya.",
@@ -716,7 +716,7 @@
       "slides": [
         {
           "id": "unity_ending_1",
-          "artUrl": "/uploads/art/1796397389379_bc95e9d9bf5a2cf3ebc2fc97ae4585de.jpg",
+          "artUrl": "/uploads/art/1796397389379_bc95e9d9bf5a2cf3ebc2fc97ae4585de.webp",
           "captionTitle": "I. Gugurnya Seluruh Pantheon",
           "speaker": "Narator",
           "text": "Satu per satu dewa, raja, dan makhluk kosmik kehilangan wujudnya saat There is No God bergema ke seluruh penjuru wilayah. Doa tidak lagi dijawab, mukjizat berhenti bekerja, dan takhta-takhta suci hancur menjadi debu tanpa pemilik.",
@@ -725,7 +725,7 @@
         },
         {
           "id": "unity_ending_2",
-          "artUrl": "/uploads/art/1796397394876_581b1b310afe49e286cf9053ef254226.jpg",
+          "artUrl": "/uploads/art/1796397394876_581b1b310afe49e286cf9053ef254226.webp",
           "captionTitle": "II. Terkuncinya Eternal Loop",
           "speaker": "Narator",
           "text": "Waktu berhenti mengalir maju dan mulai melipat dirinya sendiri. Seluruh wilayah di peta terhisap ke dalam Eternal Loop—sebuah siklus tak berujung di mana tidak ada lagi kemenangan baru, tidak ada kekalahan baru, dan tidak ada satu pun kehendak individu yang tersisa di luar Unity.",
@@ -734,7 +734,7 @@
         },
         {
           "id": "unity_ending_3",
-          "artUrl": "/uploads/art/1796397399874_a2743cf25bff7ded17e845291b8edbbf.jpg",
+          "artUrl": "/uploads/art/1796397399874_a2743cf25bff7ded17e845291b8edbbf.webp",
           "captionTitle": "III. Hanya Satu, Tanpa Tuhan",
           "speaker": "Unity",
           "text": "Tidak ada surga di atas, tidak ada neraka di bawah, dan tidak ada pencipta yang berhak menghakimi. Seluruh eksistensi telah disatukan ke dalam satu kesadaran sunyi yang berputar selamanya. Di dunia ini, akhirnya terbukti satu kebenaran mutlak: tidak ada Tuhan.",
@@ -753,7 +753,7 @@
       "slides": [
         {
           "id": "camelot_ending_1",
-          "artUrl": "/uploads/art/1796397424546_b23eeb90d8255a7b759c66617ecff978.jpg",
+          "artUrl": "/uploads/art/1796397424546_b23eeb90d8255a7b759c66617ecff978.webp",
           "captionTitle": "I. Tebasan Cahaya Excalibur",
           "speaker": "Narator",
           "text": "Di puncak pertempuran paling kelam, kilatan emas Excalibur membelah kabut dan kegelapan yang menyelimuti medan perang. Dipimpin Raja Arthur bersama Lancelot, Gawain, dan para Ksatria Meja Bundar, setiap benteng lawan akhirnya berlutut di hadapan panji Naga Merah dan Emas.",
@@ -762,7 +762,7 @@
         },
         {
           "id": "camelot_ending_2",
-          "artUrl": "/uploads/art/1796397428424_5cbe7cbb8d21a50480a8df0bb1b107a4.jpg",
+          "artUrl": "/uploads/art/1796397428424_5cbe7cbb8d21a50480a8df0bb1b107a4.webp",
           "captionTitle": "II. Sihir Merlin dan Benteng Damai",
           "speaker": "Narator",
           "text": "Atas petunjuk Merlin, segel-segel kuno dipasang di seluruh perbatasan untuk menahan kembalinya kekacauan. Dari pesisir laut hingga daratan pedalaman, hukum ksatria ditegakkan kembali, menyatukan seluruh kerajaan yang terpecah di bawah satu mahkota agung Camelot.",
@@ -771,7 +771,7 @@
         },
         {
           "id": "camelot_ending_3",
-          "artUrl": "/uploads/art/1796397432686_57d00daf04bcae93234ac89fb55f332f.jpg",
+          "artUrl": "/uploads/art/1796397432686_57d00daf04bcae93234ac89fb55f332f.webp",
           "captionTitle": "III. Janji Avalon",
           "speaker": "Raja Arthur",
           "text": "\"Mereka mengira era para ksatria telah berakhir. Namun selama Meja Bundar masih berdiri dan Excalibur masih berpihak pada kebenaran, tidak ada monster maupun dewa kegelapan yang sanggup meruntuhkan tanah ini. Camelot akan berdiri abadi.\"",
@@ -790,7 +790,7 @@
       "slides": [
         {
           "id": "greek_ending_1",
-          "artUrl": "/uploads/art/1796562119896_3054c9506635871ab5708914f0af72f0.jpg",
+          "artUrl": "/uploads/art/1796562119896_3054c9506635871ab5708914f0af72f0.webp",
           "captionTitle": "I. Petir Zeus dan Trisula Samudra",
           "speaker": "Narator",
           "text": "Langit terbelah oleh kilatan petir Zeus, sementara gelombang pasang yang dibangkitkan Poseidon menghancurkan armada pertahanan terakhir musuh. Di bawah strategi dingin Athena dan kobaran amarah Ares, seluruh wilayah di peta takluk tanpa mampu membalas satu langkah pun.",
@@ -799,7 +799,7 @@
         },
         {
           "id": "greek_ending_2",
-          "artUrl": "/uploads/art/1796398234272_901737329683324a37232096ce2c97ba.jpg",
+          "artUrl": "/uploads/art/1796398234272_901737329683324a37232096ce2c97ba.webp",
           "captionTitle": "II. Gerbang Tartarus Terbuka",
           "speaker": "Narator",
           "text": "Jiwa para penantang yang sombong diseret turun oleh Hades dan Cerberus menuju kedalaman Tartarus, sementara kuil-kuil marmer putih mulai berdiri megah di setiap wilayah taklukan. Asap kurban dan nyanyian pujian kembali mengalir ke puncak Gunung Olympus.",
@@ -827,7 +827,7 @@
       "slides": [
         {
           "id": "norse_ending_1",
-          "artUrl": "/uploads/art/1796398893179_84903fb4b90471f22517b4795fbb1e64.jpg",
+          "artUrl": "/uploads/art/1796398893179_84903fb4b90471f22517b4795fbb1e64.webp",
           "captionTitle": "I. Hantaman Mjölnir dan Lembing Gungnir",
           "speaker": "Narator",
           "text": "Guruh menggelegar saat Thor mengayunkan Mjölnir, meruntuhkan tembok benteng terakhir musuh menjadi serpihan batu. Di atas kuda berkaki delapan Sleipnir, Odin melemparkan tombak Gungnir yang tak pernah meleset, mengakhiri perlawanan seluruh faksi di hadapan pasukan Asgard.",
@@ -836,7 +836,7 @@
         },
         {
           "id": "norse_ending_2",
-          "artUrl": "/uploads/art/1796399053610_75168708f6370ceaada59b5743b61fea.jpg",
+          "artUrl": "/uploads/art/1796399053610_75168708f6370ceaada59b5743b61fea.webp",
           "captionTitle": "II. Nyanyian Para Valkyrie",
           "speaker": "Narator",
           "text": "Jembatan pelangi Bifröst memancar turun menyentuh medan perang yang tertutup salju dan darah. Para Valkyrie menjemput jiwa para Einherjar yang gugur dengan gagah menuju Valhalla, sementara Fenrir dan Jörmungandr dipaksa kembali ke rantai mereka di bawah akar Yggdrasil.",
@@ -845,7 +845,7 @@
         },
         {
           "id": "norse_ending_3",
-          "artUrl": "/uploads/art/1796562476767_968752bb2f909380ec78690bae9ed2ce.jpg",
+          "artUrl": "/uploads/art/1796562476767_968752bb2f909380ec78690bae9ed2ce.webp",
           "captionTitle": "III. Kebijaksanaan Sang Bapa Segalanya",
           "speaker": "Odin",
           "text": "\"Ragnarök memang telah diramalkan, namun hari ini bukan hari kejatuhan kita. Huginn dan Muninn telah melaporkan kemenangan dari seluruh penjuru dunia—kini Sembilan Alam berdiri utuh di bawah genggaman Asgard.\"",
@@ -864,7 +864,7 @@
       "slides": [
         {
           "id": "egypt_ending_1",
-          "artUrl": "/uploads/art/1796409189882_31247de5501055c57f1fbe7d1a109205.jpg",
+          "artUrl": "/uploads/art/1796409189882_31247de5501055c57f1fbe7d1a109205.webp",
           "captionTitle": "I. Api Sang Dewa Matahari",
           "speaker": "Narator",
           "text": "Di langit yang membara keemasan, perahu suci Ra melintas membakar habis bayang-bayang kekacauan yang menyerupai ular purba Apophis. Dipimpin sayap perang Horus dan pasukan penjaga gurun Khamiet, seluruh wilayah penantang jatuh bertekuk lutut di bawah terik surya.",
@@ -873,7 +873,7 @@
         },
         {
           "id": "egypt_ending_2",
-          "artUrl": "/uploads/art/1796409268919_a74edc8af7fe07e7b77e9deb477eec9b.jpg",
+          "artUrl": "/uploads/art/1796409268919_a74edc8af7fe07e7b77e9deb477eec9b.webp",
           "captionTitle": "II. Timbangan Bulu Maat",
           "speaker": "Narator",
           "text": "Di aula bayangan Duat, Anubis menimbang jantung para penguasa yang kalah melawan bulu kebenaran Maat. Mereka yang dipenuhi keserakahan dan kekacauan dilahap Ammit hingga lenyap dari keabadian, sementara Osiris memulihkan kesuburan tanah-tanah yang telah dibersihkan.",
@@ -882,7 +882,7 @@
         },
         {
           "id": "egypt_ending_3",
-          "artUrl": "/uploads/art/1796409304782_0353b3b725048b758e8c93c994aa3d77.jpg",
+          "artUrl": "/uploads/art/1796409304782_0353b3b725048b758e8c93c994aa3d77.webp",
           "captionTitle": "III. Dinasti Abadi di Bawah Mata Horus",
           "speaker": "Ra / Horus",
           "text": "Piramida dan obelisk emas kini menjulang di seluruh penjuru peta. Tidak ada kegelapan yang sanggup menelan fajar, sebab selama Mata Horus masih terjaga, dunia ini akan abadi dalam tatanan suci Khamiet.",
@@ -901,7 +901,7 @@
       "slides": [
         {
           "id": "maya_ending_1",
-          "artUrl": "/uploads/art/1796409449146_7b44a803c91bd179207562fc1cef1fce.jpg",
+          "artUrl": "/uploads/art/1796409449146_7b44a803c91bd179207562fc1cef1fce.webp",
           "captionTitle": "I. Sayap Kukulkan dan Teror Camazotz",
           "speaker": "Narator",
           "text": "Angin topan meluncur turun saat sang ular berbulu Kukulkan membelah langit gelap, sementara kawanan kelelawar maut pimpinan Camazotz menyapu bersih pasukan musuh di malam gerhana. Seluruh benteng di peta jatuh tepat saat hitungan kalender suci mencapai akhirnya.",
@@ -910,7 +910,7 @@
         },
         {
           "id": "maya_ending_2",
-          "artUrl": "/uploads/art/1796409600945_a63bf3f7ec1e4f97c9641308f66f5e82.jpg",
+          "artUrl": "/uploads/art/1796409600945_a63bf3f7ec1e4f97c9641308f66f5e82.webp",
           "captionTitle": "II. Pesta Para Penguasa Dunia Bawah",
           "speaker": "Narator",
           "text": "Pintu menuju Xibalba terbuka lebar di bawah piramida-piramida batu yang ditumbuhi rimba. Ah Puch, sang dewa kematian, beserta para penguasa dunia bawah mengumpulkan darah para pecundang sebagai persembahan resmi untuk memutar ulang roda zaman.",
@@ -919,7 +919,7 @@
         },
         {
           "id": "maya_ending_3",
-          "artUrl": "/uploads/art/1796409686763_5559b9ca3613624e84897acd2541efd8.jpg",
+          "artUrl": "/uploads/art/1796409686763_5559b9ca3613624e84897acd2541efd8.webp",
           "captionTitle": "III. Fajar Siklus Matahari Baru",
           "speaker": "Penguasa Xibalba",
           "text": "Zaman lama telah berakhir dan dibayar lunas dengan darah para penantang. Di puncak tangga piramida yang basah, matahari siklus baru akhirnya terbit—tunduk sepenuhnya pada kehendak Xibalba yang abadi.",
@@ -938,7 +938,7 @@
       "slides": [
         {
           "id": "japan_ending_1",
-          "artUrl": "/uploads/art/1796409806212_d6b69f391bb75d468a65ee869e612cec.jpg",
+          "artUrl": "/uploads/art/1796409806212_d6b69f391bb75d468a65ee869e612cec.webp",
           "captionTitle": "I. Badai Kusanagi dan Cahaya Langit",
           "speaker": "Narator",
           "text": "Susanoo membelah barisan musuh dengan tebasan pedang legendaris Kusanagi-no-Tsurugi, sementara Tsukuyomi menenangkan malam yang dipenuhi roh liar dan Yokai. Di bawah panji Empire of Takamagahara, seluruh penjuru wilayah akhirnya dibersihkan dari kekacauan.",
@@ -947,7 +947,7 @@
         },
         {
           "id": "japan_ending_2",
-          "artUrl": "/uploads/art/1796409905619_30394512793ca69d2285e9aa0bcdb6be.jpg",
+          "artUrl": "/uploads/art/1796409905619_30394512793ca69d2285e9aa0bcdb6be.webp",
           "captionTitle": "II. Berdirinya Kuil dan Gerbang Torii",
           "speaker": "Narator",
           "text": "Gerbang torii merah menjulang megah di setiap tanah dan pelabuhan yang ditaklukkan. Para Kami penjaga turun memulihkan keselarasan alam, sementara roh-roh jahat dan makhluk asing disegel jauh di kedalaman Yomi agar tak lagi mengotori dunia fana.",
@@ -956,7 +956,7 @@
         },
         {
           "id": "japan_ending_3",
-          "artUrl": "/uploads/art/1796409959839_62f819a35d24bd851dd8a83d00df5403.jpg",
+          "artUrl": "/uploads/art/1796409959839_62f819a35d24bd851dd8a83d00df5403.webp",
           "captionTitle": "III. Sinar Dataran Tinggi Langit",
           "speaker": "Amaterasu",
           "text": "Dari balik cermin suci Yata-no-Kagami, sinar emas Amaterasu menyapu seluruh benua tanpa menyisakan satu pun sudut gelap. Fajar telah tiba—dan seluruh dunia kini bernaung dalam kedamaian mutlak Takamagahara.",
@@ -975,7 +975,7 @@
       "slides": [
         {
           "id": "china_ending_1",
-          "artUrl": "/uploads/art/1796410064381_cf0a1d515aaee9a98b79015b32828aae.jpg",
+          "artUrl": "/uploads/art/1796410064381_cf0a1d515aaee9a98b79015b32828aae.webp",
           "captionTitle": "I. Serbuan Istana Langit",
           "speaker": "Narator",
           "text": "Awan perang tersibak saat Sun Wukong menerjang barisan depan dengan tongkat Ruyi Jingu Bang, diikuti kilatan tombak api Nezha dan gelora banjir naga laut Ao Guang. Tidak ada satu pun benteng yang mampu menahan amarah pasukan surgawi Tianlong Dynasty.",
@@ -984,7 +984,7 @@
         },
         {
           "id": "china_ending_2",
-          "artUrl": "/uploads/art/1796410747779_b4e0e83bdec8fa0bb4c1b6848117aba7.jpg",
+          "artUrl": "/uploads/art/1796410747779_b4e0e83bdec8fa0bb4c1b6848117aba7.webp",
           "captionTitle": "II. Empat Penjaga Penjuru Dunia",
           "speaker": "Narator",
           "text": "Naga Biru di timur, Macan Putih di barat, Burung Vermilion di selatan, dan Kura-kura Hitam di utara mengambil posisi di batas-batas wilayah baru. Di bawah panji Mandat Langit, kekacauan yang merusak keseimbangan Yin dan Yang dibersihkan hingga ke akarnya.",
@@ -993,7 +993,7 @@
         },
         {
           "id": "china_ending_3",
-          "artUrl": "/uploads/art/1796411377804_13b315e525ead1862b5e054fd6c1cd6e.jpg",
+          "artUrl": "/uploads/art/1796411377804_13b315e525ead1862b5e054fd6c1cd6e.webp",
           "captionTitle": "III. Dekrit Kaisar Giok",
           "speaker": "Kaisar Giok (Jade Emperor)",
           "text": "\"Langit dan bumi telah kembali pada porosnya. Seluruh kerajaan dan makhluk di bawah kolong langit kini bersatu dalam satu dinasti abadi—sebab tidak ada kekuatan mana pun yang sanggup menentang titah Tianlong.\"",
@@ -1012,7 +1012,7 @@
       "slides": [
         {
           "id": "null_ending_1",
-          "artUrl": "/uploads/art/1796411623925_1a974f9770e18668b66c0d6dbe507f3e.jpg",
+          "artUrl": "/uploads/art/1796411623925_1a974f9770e18668b66c0d6dbe507f3e.webp",
           "captionTitle": "I. Kehadiran yang Tak Bernama",
           "speaker": "Narator",
           "text": "Tidak ada pasukan yang berbaris, tidak ada terompet perang, dan tidak ada pertumpahan darah. Begitu The Null dan entitas Outer Void Pantheon melangkah masuk ke dalam peta, seluruh hukum kekuatan, elemen, dan sihir seketika kehilangan nilainya.",
@@ -1021,7 +1021,7 @@
         },
         {
           "id": "null_ending_2",
-          "artUrl": "/uploads/art/1796411693951_9dade1acaf22a6bef8578ca6dbb5aceb.jpg",
+          "artUrl": "/uploads/art/1796411693951_9dade1acaf22a6bef8578ca6dbb5aceb.webp",
           "captionTitle": "II. Menghilangnya Wilayah demi Wilayah",
           "speaker": "Narator",
           "text": "Kota-kota, samudra, dewa-dewa, dan monster-monster terkuat tidak dihancurkan—melainkan dihapus seperti tinta yang disapu bersih dari kertas kosong. Tidak ada lagi waktu yang berdetak, tidak ada lagi warna, dan tidak ada lagi ingatan bahwa Vilia pernah ada.",
@@ -1030,7 +1030,7 @@
         },
         {
           "id": "null_ending_3",
-          "artUrl": "/uploads/art/1796412055695_1e1beace543b8f8868054506400fedbc.jpg",
+          "artUrl": "/uploads/art/1796412055695_1e1beace543b8f8868054506400fedbc.webp",
           "captionTitle": "III. Nol Absolut",
           "speaker": "Narator",
           "text": "...Di luar segala angka, di luar segala cerita, dan di luar setiap dewa yang pernah disembah—hanya kehampaan murni yang tersisa. Semua kembali menjadi The Null.",
@@ -1049,7 +1049,7 @@
       "slides": [
         {
           "id": "terrifying_ending_1",
-          "artUrl": "/uploads/art/1796562059675_807f11b7e7961170804d89ada093edc8.jpg",
+          "artUrl": "/uploads/art/1796562059675_807f11b7e7961170804d89ada093edc8.webp",
           "captionTitle": "I. Wabah Crawling Symbiote",
           "speaker": "Narator",
           "text": "Dari hutan gelap hingga ruang takhta para raja, sulur daging merah menyala milik Crawling Symbiote merayap menelan batu dan baja. Setiap prajurit yang gugur tidak dibiarkan mati tenang—tubuh mereka langsung melebur, membelah diri, dan melahirkan kawanan parasit baru di tengah medan perang.",
@@ -1058,7 +1058,7 @@
         },
         {
           "id": "terrifying_ending_2",
-          "artUrl": "/uploads/art/1796413158523_aaf77f7c179dceff9df5e4b1d68f35cf.jpg",
+          "artUrl": "/uploads/art/1796413158523_aaf77f7c179dceff9df5e4b1d68f35cf.webp",
           "captionTitle": "II. Ekosistem Mimpi Buruk",
           "speaker": "Narator",
           "text": "Langit tertutup kabut spora kehijauan yang berpendar dingin. Makhluk-makhluk mengerikan tanpa mata, predator bermulut banyak, dan sarang daging berdenyut kini menggantikan seluruh kota besar. Tidak ada lagi raja yang memerintah—hanya insting lapar yang terus berburu di balik bayangan.",
@@ -1067,7 +1067,7 @@
         },
         {
           "id": "terrifying_ending_3",
-          "artUrl": "/uploads/art/1796413504300_8b138fb9ab6c63dd5dc66d73b1f6c797.jpg",
+          "artUrl": "/uploads/art/1796413504300_8b138fb9ab6c63dd5dc66d73b1f6c797.webp",
           "captionTitle": "III. Puncak Rantai Makanan",
           "speaker": "Terrifying Creature",
           "text": "Peradaban hanyalah sarang hangat yang terlalu lama menunggu untuk dimangsa. Di dunia yang baru ini, tidak ada diplomasi, tidak ada doa, dan tidak ada tempat bersembunyi—hanya daging, parasit, dan teror yang terus berevolusi selamanya.",
@@ -1086,7 +1086,7 @@
       "slides": [
         {
           "id": "nusantara_ending_1",
-          "artUrl": "/uploads/art/1796413641673_80b8209463bee7ffea8707667de075a0.jpg",
+          "artUrl": "/uploads/art/1796413641673_80b8209463bee7ffea8707667de075a0.webp",
           "captionTitle": "I. Gelombang Hijau Nyi Roro Kidul",
           "speaker": "Narator",
           "text": "Ombak hijau raksasa bangkit dari timur saat Nyi Roro Kidul mengerahkan pasukan samudra menyapu bersih armada perang lawan. Di daratan, kepakan sayap emas Garuda dan tarian sakral Barong mematahkan kutukan kegelapan, membuat seluruh wilayah musuh takluk di hadapan Kingdom of Samudraloka.",
@@ -1095,7 +1095,7 @@
         },
         {
           "id": "nusantara_ending_2",
-          "artUrl": "/uploads/art/1796414481924_e0f5cfa0af1b308129c95f1228f8aa81.jpg",
+          "artUrl": "/uploads/art/1796414481924_e0f5cfa0af1b308129c95f1228f8aa81.webp",
           "captionTitle": "II. Berdirinya Sumpah Penyatuan",
           "speaker": "Narator",
           "text": "Diiringi gaung gamelan perang dan kilatan pusaka keris bertuah, para pendekar dan roh leluhur menegakkan kembali keseimbangan darat serta lautan. Seluruh pulau dan kerajaan besar yang dulu terpecah kini terikat dalam satu sumpah persatuan yang tak tergoyahkan.",
@@ -1104,7 +1104,7 @@
         },
         {
           "id": "nusantara_ending_3",
-          "artUrl": "/uploads/art/1796414942203_12f685795bf770dd2443747bdb8565f4.jpg",
+          "artUrl": "/uploads/art/1796414942203_12f685795bf770dd2443747bdb8565f4.webp",
           "captionTitle": "III. Kedaulatan Samudraloka",
           "speaker": "Penguasa Samudraloka",
           "text": "\"Lautan bukan pemisah, melainkan mahkota kita. Dari ujung timur hingga pesisir barat, selama pusaka leluhur masih terjaga dan ombak samudra masih berdebur, tak satu pun kekuatan asing mampu menundukkan Nusantara.\"",
@@ -1123,7 +1123,7 @@
       "slides": [
         {
           "id": "rondina_ending_1",
-          "artUrl": "/uploads/art/1796664070963_1.jpg",
+          "artUrl": "/uploads/art/1796664070963_1.webp",
           "captionTitle": "I. Ketika Waktu Berbalik Melawan Musuh",
           "speaker": "Narator",
           "text": "Di tengah kepulan asap batu bara dan deru mesin uap, jarum jam raksasa di langit tiba-tiba berputar mundur. Dimitri Shostakovich memicu Chronobreak—menghapus seluruh kemenangan dan formasi faksi lawan kembali ke titik nol, sementara pasukan Rondina melangkah kebal menembus Temporal Stasis, menyerap gema kekuatan musuh yang membeku dalam waktu.",
@@ -1132,16 +1132,16 @@
         },
         {
           "id": "rondina_ending_2",
-          "artUrl": "/uploads/art/1796664074727_2.jpg",
+          "artUrl": "/uploads/art/1796664074727_2.webp",
           "captionTitle": "II. Pembersihan dan Transmutasi Kota Baja",
           "speaker": "Narator",
-          "text": "Sisa-sisa pertahanan yang masih berdiri disapu bersih tanpa jejak oleh Sister Helena Finch bersama para bayangan Syndicate. Di bawah deru Clockwork Overdrive, para Alchemist menjalankan Alchemical Transmute—melebur baja, benteng, dan kejayaan kerajaan lama menjadi energi murni bagi jutaan Automaton yang kini berbaris rapi menguasai setiap sudut peta.",
+          "text": "Sisa-sisa pertahanan yang masih berdiri disapu bersih tanpa jejak oleh Helena Finch, The Demi-God of Chaos bersama para bayangan Syndicate. Di bawah deru Clockwork Overdrive, para Alchemist menjalankan Alchemical Transmute—melebur baja, benteng, dan kejayaan kerajaan lama menjadi energi murni bagi jutaan Automaton yang kini berbaris rapi menguasai setiap sudut peta.",
           "voiceUrl": "/uploads/audio/1796664089361_2.mp3",
           "kenBurns": "pan_left"
         },
         {
           "id": "rondina_ending_3",
-          "artUrl": "/uploads/art/1796664078534_8cd92c7ce6b68b3f25c72e03eb6c8ce9.jpg",
+          "artUrl": "/uploads/art/1796664078534_8cd92c7ce6b68b3f25c72e03eb6c8ce9.webp",
           "captionTitle": "III. Monolog Penguasa Jelaga",
           "speaker": "Lord Archibald Vance",
           "text": "\"Dewa, sihir kuno, dan mitologi hanyalah dongeng usang bagi mereka yang takut pada kemajuan. Di bawah asap cerobong, gigi roda, dan kendali mutlak atas waktu, seluruh dunia ini kini berdetak mengikuti satu irama: kehendak Rondina.\"",
@@ -1160,7 +1160,7 @@
       "slides": [
         {
           "id": "legion_knights_ending_1",
-          "artUrl": "/uploads/art/1796664641246_1.jpg",
+          "artUrl": "/uploads/art/1796664641246_1.webp",
           "captionTitle": "I. Tembok Perisai yang Tak Pernah Retak",
           "speaker": "Narator",
           "text": "Badai sihir, monster kosmik, hingga serangan terkuat para dewa menghantam barisan depan tanpa henti—namun tembok baja Legion of Knights tidak bergeming sedikit pun. Cathedral Templar mengunci setiap celah medan perang, Sir Magnus menghantam mundur formasi lawan hingga porak-poranda, sementara kereta perang Royal War-Chariot Lancer merobek pertahanan musuh lewat formasi Spatial Link yang tak terbendung.",
@@ -1169,7 +1169,7 @@
         },
         {
           "id": "legion_knights_ending_2",
-          "artUrl": "/uploads/art/1796664645108_2.jpg",
+          "artUrl": "/uploads/art/1796664645108_2.webp",
           "captionTitle": "II. Api Pengorbanan di Garis Depan",
           "speaker": "Narator",
           "text": "Di saat pertahanan terakhir musuh nyaris membalikkan keadaan, Sir Aldric Ironcrown melangkah sendirian ke jantung barisan lawan dengan zirah yang nyaris hancur. Lewat Pengorbanan Terakhir, ia mengubah luka dan sisa hidupnya menjadi ledakan api suci yang menghanguskan satu garis depan musuh sekaligus—gugur sebagai martir agar panji aliansi dapat berdiri tegak di atas benteng terakhir.",
@@ -1178,7 +1178,7 @@
         },
         {
           "id": "legion_knights_ending_3",
-          "artUrl": "/uploads/art/1796664648874_3.jpg",
+          "artUrl": "/uploads/art/1796664648874_3.webp",
           "captionTitle": "III. Dekrit Sang High Marshal",
           "speaker": "High Marshal Baldwin Greystone",
           "text": "\"Kami tidak butuh tipu daya sihir terlarang maupun belas kasihan para dewa. Dengan perisai yang saling mengunci dan darah para ksatria yang gugur dengan terhormat, seluruh wilayah ini kini terlindungi di bawah satu sumpah baja yang tak akan pernah tumbang.\"",

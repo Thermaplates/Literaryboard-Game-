@@ -44,7 +44,10 @@ class SfxEngine {
   private currentBgmUrl: string | null = null;
   private previewAudio: HTMLAudioElement | null = null;
   private cardVoiceAudio: HTMLAudioElement | null = null;
-  private pendingCardVoiceUrl: string | null = null;
+  private activeSfxAudio: HTMLAudioElement | null = null;
+  private uiSfxAudio: HTMLAudioElement | null = null;
+  private lastPlayedUrlAt = new Map<string, number>();
+  private lastSynthSlotAt = new Map<SfxSlotId, number>();
   private globalButtonBound: boolean = false;
   private unlockBound: boolean = false;
   private lastHoverAt: number = 0;
@@ -209,6 +212,7 @@ class SfxEngine {
       this.stopBgmPlayback();
       this.stopPreview();
       this.stopCardVoiceover();
+      this.stopActiveSfx();
     } else if (this.bgmEnabled) {
       this.syncBgmPlayback();
     }
@@ -463,15 +467,62 @@ class SfxEngine {
     void audio.play().catch(() => undefined);
   }
 
-  public playUrl(url: string, volumeScale = 1): boolean {
+  private stopAudioElement(audio: HTMLAudioElement | null): void {
+    if (!audio) return;
+    audio.onended = null;
+    audio.onerror = null;
+    audio.pause();
+    audio.src = '';
+  }
+
+  private stopActiveSfx(): void {
+    this.stopAudioElement(this.activeSfxAudio);
+    this.activeSfxAudio = null;
+    this.stopAudioElement(this.uiSfxAudio);
+    this.uiSfxAudio = null;
+  }
+
+  public playUrl(
+    url: string,
+    volumeScale = 1,
+    channel: 'sfx' | 'ui' = 'sfx'
+  ): boolean {
     if (this.muted || typeof window === 'undefined' || !url) return false;
+    const now = Date.now();
+    const minGapMs = channel === 'ui' ? 80 : 220;
+    const prevAt = this.lastPlayedUrlAt.get(url) ?? 0;
+    if (now - prevAt < minGapMs) return true;
+    this.lastPlayedUrlAt.set(url, now);
+
     try {
       const audio = new Audio(url);
       audio.volume = Math.max(
         0,
         Math.min(1, this.getEffectiveSfxVolume() * volumeScale)
       );
-      void audio.play().catch(() => undefined);
+      if (channel === 'ui') {
+        this.stopAudioElement(this.uiSfxAudio);
+        this.uiSfxAudio = audio;
+        audio.onended = () => {
+          if (this.uiSfxAudio === audio) this.uiSfxAudio = null;
+        };
+        audio.onerror = () => {
+          if (this.uiSfxAudio === audio) this.uiSfxAudio = null;
+        };
+      } else {
+        this.stopAudioElement(this.activeSfxAudio);
+        this.activeSfxAudio = audio;
+        audio.onended = () => {
+          if (this.activeSfxAudio === audio) this.activeSfxAudio = null;
+        };
+        audio.onerror = () => {
+          if (this.activeSfxAudio === audio) this.activeSfxAudio = null;
+        };
+      }
+      void audio.play().catch(() => {
+        if (this.activeSfxAudio === audio) this.activeSfxAudio = null;
+        if (this.uiSfxAudio === audio) this.uiSfxAudio = null;
+      });
       return true;
     } catch {
       return false;
@@ -488,12 +539,21 @@ class SfxEngine {
     }
   ): void {
     if (this.muted) return;
+    const isUiSlot =
+      slot === 'buttonClick' ||
+      slot === 'cardHover' ||
+      slot === 'cardSelect' ||
+      slot === 'modalOpen';
+    const channel: 'sfx' | 'ui' = isUiSlot ? 'ui' : 'sfx';
     const scale =
       slot === 'buttonClick'
         ? this.settings.buttonVolume / Math.max(0.1, this.settings.sfxVolume)
         : opts?.volumeScale ?? 1;
 
-    if (opts?.overrideUrl && this.playUrl(opts.overrideUrl, opts.volumeScale ?? 1)) {
+    if (
+      opts?.overrideUrl &&
+      this.playUrl(opts.overrideUrl, opts.volumeScale ?? 1, channel)
+    ) {
       return;
     }
 
@@ -502,18 +562,29 @@ class SfxEngine {
       (opts?.rarity === 'legendary' || opts?.rarity === 'mythic') &&
       this.settings.sfx.cardLegendary
     ) {
-      if (this.playUrl(this.settings.sfx.cardLegendary, 1)) return;
+      if (this.playUrl(this.settings.sfx.cardLegendary, 1, 'sfx')) return;
     }
 
-    if (opts?.element && this.settings.elementSfx[opts.element]) {
+    if (
+      opts?.element &&
+      slot !== 'orderSkill' &&
+      slot !== 'deathwish' &&
+      this.settings.elementSfx[opts.element]
+    ) {
       const elUrl = this.settings.elementSfx[opts.element];
-      if (elUrl && this.playUrl(elUrl, 0.9)) return;
+      if (elUrl && this.playUrl(elUrl, 0.9, 'sfx')) return;
     }
 
     const slotUrl = this.settings.sfx[slot];
-    if (slotUrl && this.playUrl(slotUrl, scale)) {
+    if (slotUrl && this.playUrl(slotUrl, scale, channel)) {
       return;
     }
+
+    const now = Date.now();
+    const prevSynth = this.lastSynthSlotAt.get(slot) ?? 0;
+    const minSynthGap = isUiSlot ? 65 : 140;
+    if (now - prevSynth < minSynthGap) return;
+    this.lastSynthSlotAt.set(slot, now);
 
     this.synthSlot(slot, opts?.rarity);
   }
@@ -688,15 +759,21 @@ class SfxEngine {
 
   private playCardVoiceover(url: string): void {
     if (this.muted || typeof window === 'undefined' || !url) return;
-    if (this.cardVoiceAudio && !this.cardVoiceAudio.ended) {
-      this.pendingCardVoiceUrl = url;
-      return;
-    }
+    const now = Date.now();
+    const prevAt = this.lastPlayedUrlAt.get(url) ?? 0;
+    if (now - prevAt < 450) return;
+    this.lastPlayedUrlAt.set(url, now);
+
+    // Preempt any currently playing voiceover or gameplay SFX so voices never overlap or repeat late
+    this.stopCardVoiceover();
+    this.stopAudioElement(this.activeSfxAudio);
+    this.activeSfxAudio = null;
     this.startCardVoiceover(url);
   }
 
   private startCardVoiceover(url: string): void {
     const audio = new Audio(url);
+    audio.preload = 'auto';
     audio.volume = Math.max(
       0,
       Math.min(1, this.settings.sfxVolume * this.mixer.voice)
@@ -704,44 +781,49 @@ class SfxEngine {
     audio.onended = () => this.finishCardVoiceover(audio);
     audio.onerror = () => this.finishCardVoiceover(audio);
     this.cardVoiceAudio = audio;
-    void audio.play().catch(() => this.finishCardVoiceover(audio));
+    void audio.play().catch(() => {
+      this.bindUnlockOnce();
+      this.finishCardVoiceover(audio);
+    });
   }
 
   private finishCardVoiceover(audio: HTMLAudioElement): void {
     if (this.cardVoiceAudio !== audio) return;
     this.cardVoiceAudio = null;
-    const nextUrl = this.pendingCardVoiceUrl;
-    this.pendingCardVoiceUrl = null;
-    if (nextUrl && !this.muted) this.startCardVoiceover(nextUrl);
   }
 
   private stopCardVoiceover(): void {
-    this.pendingCardVoiceUrl = null;
     if (!this.cardVoiceAudio) return;
     const audio = this.cardVoiceAudio;
     this.cardVoiceAudio = null;
-    audio.onended = null;
-    audio.onerror = null;
-    audio.pause();
-    audio.src = '';
+    this.stopAudioElement(audio);
   }
 
   public playLeaderSkill(leader?: Pick<LeaderDefinition, 'skillSfxUrl'>): void {
-    this.playSlot('leaderSkill', { overrideUrl: leader?.skillSfxUrl });
+    if (leader?.skillSfxUrl) {
+      this.playCardVoiceover(leader.skillSfxUrl);
+      return;
+    }
+    this.playSlot('leaderSkill');
   }
 
-  public playOrderSkill(card?: Pick<CardDefinition, 'orderSfxUrl' | 'playSfxUrl' | 'element'>): void {
-    this.playSlot('orderSkill', {
-      overrideUrl: card?.orderSfxUrl ?? card?.playSfxUrl,
-      element: card?.element,
-    });
+  public playOrderSkill(card?: Pick<CardDefinition, 'orderSfxUrl' | 'element'>): void {
+    if (card?.orderSfxUrl) {
+      this.playCardVoiceover(card.orderSfxUrl);
+      return;
+    }
+    // Stop any lingering Deploy voiceover and play distinct Order SFX (never replay Deploy playSfxUrl)
+    this.stopCardVoiceover();
+    this.playSlot('orderSkill');
   }
 
-  public playDeathwish(card?: Pick<CardDefinition, 'deathwishSfxUrl' | 'playSfxUrl' | 'element'>): void {
-    this.playSlot('deathwish', {
-      overrideUrl: card?.deathwishSfxUrl ?? card?.playSfxUrl,
-      element: card?.element,
-    });
+  public playDeathwish(card?: Pick<CardDefinition, 'deathwishSfxUrl' | 'element'>): void {
+    if (card?.deathwishSfxUrl) {
+      this.playCardVoiceover(card.deathwishSfxUrl);
+      return;
+    }
+    // Never fall back to card.playSfxUrl (Deploy voice/SFX) on Deathwish trigger
+    this.playSlot('deathwish');
   }
 
   public playOverclock(): void {
@@ -771,8 +853,11 @@ class SfxEngine {
   }
 
   public playWeather(card?: Pick<CardDefinition, 'playSfxUrl' | 'element'>): void {
+    if (card?.playSfxUrl) {
+      this.playCardVoiceover(card.playSfxUrl);
+      return;
+    }
     this.playSlot('weather', {
-      overrideUrl: card?.playSfxUrl,
       element: card?.element,
     });
   }

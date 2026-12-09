@@ -484,6 +484,7 @@ export function ConquestBoard({
     selectedCardDef?.effect === 'destroy_enemy_row' ||
     selectedCardDef?.effect === 'piercing_row_scorch' ||
     selectedCardDef?.effect === 'cleaner_row_execute' ||
+    selectedCardDef?.effect === 'shuten_mass_execute' ||
     selectedCardDef?.effect === 'lock_row_all' ||
     selectedCardDef?.effect === 'push_enemy_row' ||
     selectedCardDef?.effect === 'scorch_highest';
@@ -1120,6 +1121,7 @@ export function ConquestBoard({
         def.effect === 'destroy_enemy_row' ||
         def.effect === 'piercing_row_scorch' ||
         def.effect === 'cleaner_row_execute' ||
+        def.effect === 'shuten_mass_execute' ||
         def.effect === 'lock_row_all' ||
         def.effect === 'push_enemy_row') &&
         (anyEnemyScorchable || goblinActive)) ||
@@ -1473,6 +1475,7 @@ export function ConquestBoard({
             selectedCardDef?.effect === 'destroy_enemy_row' ||
             selectedCardDef?.effect === 'piercing_row_scorch' ||
             selectedCardDef?.effect === 'cleaner_row_execute' ||
+            selectedCardDef?.effect === 'shuten_mass_execute' ||
             selectedCardDef?.effect === 'lock_row_all' ||
             selectedCardDef?.effect === 'push_enemy_row'
           ) {

@@ -1314,21 +1314,93 @@ export class MatchRoom extends Room {
     }
   }
 
+  private getEventBroadcastPriority(kind: string): number {
+    switch (kind) {
+      case 'play_card':
+      case 'order_skill':
+      case 'leader_skill':
+      case 'play_phantom':
+      case 'null_summon':
+      case 'eternal_loop':
+      case 'goblin_raid':
+      case 'env_event':
+        return 4;
+      case 'round_end':
+      case 'challenge_win':
+      case 'challenge_fail':
+      case 'overclock':
+      case 'deathwish':
+      case 'bounty_claim':
+      case 'territory_capture':
+      case 'council_vote':
+      case 'tech_pick':
+      case 'card_share':
+      case 'shop_buy':
+      case 'pass':
+      case 'auto_pass':
+        return 2;
+      case 'engine_tick':
+      case 'weather_tick':
+        return 1;
+      default:
+        return 0;
+    }
+  }
+
+  private pickBroadcastEventId(): { latestId: string | null; chosenId: string | null } {
+    const log = this.gameState.actionLog;
+    const latestEvent = this.gameState.lastEvent;
+    const latestId = latestEvent?.id ?? (log.length > 0 ? log[log.length - 1].id : null);
+    if (!latestId || latestId === this.lastBroadcastEventId) {
+      return { latestId, chosenId: null };
+    }
+
+    const prevIdx = this.lastBroadcastEventId
+      ? log.findIndex((e) => e.id === this.lastBroadcastEventId)
+      : -1;
+    const newEvents =
+      prevIdx >= 0
+        ? log.slice(prevIdx + 1)
+        : latestEvent
+          ? [latestEvent]
+          : [];
+
+    if (newEvents.length === 0) {
+      return { latestId, chosenId: latestId };
+    }
+
+    // Prefer primary actions (play_card, order_skill, leader_skill, etc.) over
+    // trailing passive ticks (engine_tick / weather_tick) pushed during the same turn
+    let best = newEvents[0];
+    let bestPrio = this.getEventBroadcastPriority(best.kind);
+    for (let i = 1; i < newEvents.length; i++) {
+      const candidate = newEvents[i];
+      const prio = this.getEventBroadcastPriority(candidate.kind);
+      if (prio >= bestPrio) {
+        best = candidate;
+        bestPrio = prio;
+      }
+    }
+    return { latestId, chosenId: best.id };
+  }
+
   private syncAll(): void {
     this.refreshListingMetadata();
-    const newEventId = this.gameState.lastEvent?.id ?? null;
-    const shouldEmitEvent =
-      newEventId !== null && newEventId !== this.lastBroadcastEventId;
-    if (shouldEmitEvent) {
-      this.lastBroadcastEventId = newEventId;
+    const { latestId, chosenId } = this.pickBroadcastEventId();
+    const shouldEmitEvent = chosenId !== null;
+    if (shouldEmitEvent && latestId) {
+      this.lastBroadcastEventId = latestId;
     }
 
     for (const client of this.clients) {
       if (this.spectatorSessions.has(client.sessionId)) {
         const projected = projectStateForSeat(this.gameState, 'spectator');
         client.send('state_sync', projected);
-        if (shouldEmitEvent && projected.lastEvent) {
-          client.send('game_event', projected.lastEvent);
+        if (shouldEmitEvent) {
+          const evt =
+            projected.actionLog.find((e) => e.id === chosenId) ??
+            projected.lastEvent;
+          if (evt) client.send('game_event', evt);
         }
         continue;
       }
@@ -1336,8 +1408,11 @@ export class MatchRoom extends Room {
       if (!seatId) continue;
       const projected = projectStateForSeat(this.gameState, seatId);
       client.send('state_sync', projected);
-      if (shouldEmitEvent && projected.lastEvent) {
-        client.send('game_event', projected.lastEvent);
+      if (shouldEmitEvent) {
+        const evt =
+          projected.actionLog.find((e) => e.id === chosenId) ??
+          projected.lastEvent;
+        if (evt) client.send('game_event', evt);
       }
     }
   }

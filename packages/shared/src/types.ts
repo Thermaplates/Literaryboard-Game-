@@ -122,6 +122,9 @@ export type CardEffectType =
   | 'swap_ally_row'
   | 'push_enemy_row'
   | 'piercing_row_scorch'
+  | 'siphon_ally_to_one'
+  | 'sunclair'
+  | 'shuten_mass_execute'
   | 'nullify_eternal_loop'
   | 'weather_frost'
   | 'weather_rally'
@@ -139,7 +142,8 @@ export type OrderEffectType =
   | 'grant_tp_ally'
   | 'clone_self'
   | 'last_stand_scorch'
-  | 'temporal_stasis';
+  | 'temporal_stasis'
+  | 'execute_enemy';
 
 export type DeathwishEffectType =
   | 'none'
@@ -161,6 +165,11 @@ export interface LeaderDefinition {
   description: string;
 }
 
+export interface ExtraCardSkill {
+  effect: CardEffectType;
+  effectValue: number;
+}
+
 export interface CardDefinition {
   id: string;
   name: string;
@@ -170,6 +179,7 @@ export interface CardDefinition {
   element: ElementType;
   effect: CardEffectType;
   effectValue: number;
+  extraSkills?: ExtraCardSkill[];
   orderEffect?: OrderEffectType;
   orderValue?: number;
   deathwishEffect?: DeathwishEffectType;
@@ -181,6 +191,9 @@ export interface CardDefinition {
   immune?: boolean;
   overloadImmune?: boolean;
   chronoImmune?: boolean;
+  immortal?: boolean;
+  repeatOrder?: boolean;
+  adaptive?: boolean;
   taunt?: boolean;
   tempPower?: number;
   ritualOnly?: boolean;
@@ -196,6 +209,7 @@ export interface CardDefinition {
   orderSfxUrl?: string;
   deathwishSfxUrl?: string;
   description: string;
+  lore?: string;
 }
 
 export interface FactionDefinition {
@@ -670,6 +684,9 @@ export interface BoardCard {
   immune?: boolean;
   overloadImmune?: boolean;
   chronoImmune?: boolean;
+  immortal?: boolean;
+  repeatOrder?: boolean;
+  adaptive?: boolean;
   taunt?: boolean;
   tempPower?: number;
   absorbedHitsValue?: number;
@@ -1187,4 +1204,22 @@ export function sanitizeUiSettings(raw: unknown): UiSettings {
     }
   }
   return cleaned;
+}
+
+export type PatchNoteCategory = 'new' | 'buff' | 'nerf' | 'adjust';
+
+export interface PatchNoteItem {
+  category: PatchNoteCategory;
+  target: string;
+  summary: string;
+}
+
+export interface PatchNoteEntry {
+  id: string;
+  patchNumber: number;
+  version: string;
+  title: string;
+  summary: string;
+  publishedAt: string;
+  items: PatchNoteItem[];
 }

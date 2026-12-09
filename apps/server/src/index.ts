@@ -12,6 +12,7 @@ import { UPLOADS_DIR, factionStore } from './data/FactionStore.js';
 import { audioSettingsStore } from './data/AudioSettingsStore.js';
 import { localhostGuard } from './middleware/adminAuth.js';
 import { createRateLimiter } from './middleware/rateLimit.js';
+import { requestLogger } from './middleware/requestLogger.js';
 import { factionsRouter } from './routes/factionsRoutes.js';
 import { MatchRoom } from './rooms/MatchRoom.js';
 import { toPublicRoomListings } from './rooms/roomListing.js';
@@ -46,6 +47,10 @@ const roomListLimiter = createRateLimiter({
 
 const app = express();
 app.disable('x-powered-by');
+if (env.TRUST_PROXY) {
+  app.set('trust proxy', 1);
+}
+app.use(requestLogger);
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');

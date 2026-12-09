@@ -511,6 +511,7 @@ export function GameBoard({
     selectedCardDef?.effect === 'destroy_enemy_row' ||
     selectedCardDef?.effect === 'piercing_row_scorch' ||
     selectedCardDef?.effect === 'cleaner_row_execute' ||
+    selectedCardDef?.effect === 'shuten_mass_execute' ||
     selectedCardDef?.effect === 'lock_row_all' ||
     selectedCardDef?.effect === 'push_enemy_row' ||
     selectedCardDef?.effect === 'scorch_highest';
@@ -1181,6 +1182,7 @@ export function GameBoard({
           cardDef.effect === 'destroy_enemy_row' ||
           cardDef.effect === 'piercing_row_scorch' ||
           cardDef.effect === 'cleaner_row_execute' ||
+          cardDef.effect === 'shuten_mass_execute' ||
           cardDef.effect === 'lock_row_all' ||
           cardDef.effect === 'push_enemy_row') &&
           oppHasScorchableUnits) ||
@@ -1735,6 +1737,7 @@ export function GameBoard({
                       selectedCardDef?.effect === 'destroy_enemy_row' ||
                       selectedCardDef?.effect === 'piercing_row_scorch' ||
                       selectedCardDef?.effect === 'cleaner_row_execute' ||
+                      selectedCardDef?.effect === 'shuten_mass_execute' ||
                       selectedCardDef?.effect === 'lock_row_all' ||
                       selectedCardDef?.effect === 'push_enemy_row'
                     ) {

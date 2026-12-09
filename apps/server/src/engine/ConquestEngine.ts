@@ -1636,11 +1636,12 @@ export function startTechDraftPhase(
       const prev = state.board[seatId]?.[rowKey] ?? [];
       const eligible = prev.filter(
         (c) =>
-          !c.faceDown &&
-          c.resilient &&
-          !c.locked &&
-          !isThereIsNoGodCard(c.cardId) &&
-          c.cardId !== THE_NULL_CARD_ID
+          (!c.faceDown && c.immortal) ||
+          (!c.faceDown &&
+            c.resilient &&
+            !c.locked &&
+            !isThereIsNoGodCard(c.cardId) &&
+            c.cardId !== THE_NULL_CARD_ID)
       );
       const carriedSet = new Set(eligible.slice(0, MAX_ROW_CARDS).map((c) => c.uid));
       for (const c of prev) {
@@ -1658,6 +1659,30 @@ export function startTechDraftPhase(
           c.cardId,
           c.factionId
         );
+        if (c.immortal) {
+          return {
+            ...c,
+            revealBonus: 0,
+            locked: false,
+            orderReady: Boolean(defRes?.card.orderEffect && defRes.card.orderEffect !== 'none'),
+            orderUsed: false,
+            bounty: false,
+            deathwishTriggered: false,
+            armor: Math.max(c.armor ?? 0, Math.floor(defRes?.card.armor ?? 0)),
+            shield: Boolean(defRes?.card.shield),
+            overloadImmune: Boolean(defRes?.card.overloadImmune),
+            chronoImmune: Boolean(defRes?.card.chronoImmune),
+            immortal: true,
+            repeatOrder: Boolean(c.repeatOrder || defRes?.card.repeatOrder),
+            adaptive: Boolean(c.adaptive || defRes?.card.adaptive),
+            taunt: Boolean(defRes?.card.taunt),
+            tempPower: Math.max(c.tempPower ?? 0, Math.floor(defRes?.card.tempPower ?? 0)),
+            bonusHistory: [
+              ...c.bonusHistory,
+              { label: 'Abadi (Immortal — Lintas Ronde)', delta: 0 },
+            ],
+          };
+        }
         return {
           ...c,
           permanentBonus: 0,
@@ -1671,6 +1696,7 @@ export function startTechDraftPhase(
           armor: Math.max(0, Math.floor(defRes?.card.armor ?? 0)),
           shield: Boolean(defRes?.card.shield),
           overloadImmune: Boolean(defRes?.card.overloadImmune),
+          chronoImmune: Boolean(defRes?.card.chronoImmune),
           taunt: Boolean(defRes?.card.taunt),
           tempPower: Math.max(0, Math.floor(defRes?.card.tempPower ?? 0)),
           bonusHistory: [{ label: 'Bertahan (Resilient)', delta: 0 }],

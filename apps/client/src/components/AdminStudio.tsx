@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   ArrowLeft,
   BarChart3,
@@ -58,6 +58,9 @@ import {
   type UiSettings,
 } from '@aetherboard/shared';
 import { CardBackView } from './CardBackView';
+const CodexModal = lazy(() =>
+  import('./CodexModal').then((m) => ({ default: m.CodexModal }))
+);
 import { CardView } from './CardView';
 import { CrimsonStar } from './GothicOrnaments';
 import { AudioStudioPanel } from './AudioStudioPanel';
@@ -122,6 +125,9 @@ const CARD_EFFECT_OPTIONS: Array<{ value: CardEffectType; label: string }> = [
   { value: 'swap_ally_row', label: 'Swap Formasi Link (Legion): Pindahkan sekutu mendampingi unit ini untuk Spatial Link (+Value Armor)' },
   { value: 'push_enemy_row', label: 'Dorong Baris Musuh (Legion): Mundurkan seluruh unit di 1 baris musuh ke baris seberangnya (-Value dmg)' },
   { value: 'piercing_row_scorch', label: 'Scorch Sebaris Penembus (Mordred): Hanguskan 1 baris musuh tanpa pandang poin & menembus Shield!' },
+  { value: 'siphon_ally_to_one', label: 'Kuras Poin Sekutu ke 1 (Isolde): Kuras poin 1 sekutu hingga tersisa 1 (bukan dimakan) untuk dipakai sendiri!' },
+  { value: 'sunclair', label: 'Sunclair (Amaterasu): Hanguskan lurus depan-belakang maks 6 kartu → 1 (Legend/Mitik → 50), kecuali Api / Shield > 100!' },
+  { value: 'shuten_mass_execute', label: 'Pembantaian Shuten (Shuten-dōji): Eksekusi maks 4 kartu di 1 baris lawan & pasang Bounty ke sisanya!' },
   { value: 'nullify_eternal_loop', label: 'The Null: Putus Loop Abadi & Seri Kehampaan (∞)' },
   { value: 'spy_draw', label: 'Spy: Masuk tengah baris lawan & tarik +Value kartu' },
   { value: 'weather_frost', label: 'Cuaca Frost (-55 / -2 baris lawan)' },
@@ -225,6 +231,7 @@ export function AdminStudio() {
   const [loadingBalanceHistory, setLoadingBalanceHistory] = useState<boolean>(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
+  const [showCodex, setShowCodex] = useState<boolean>(false);
   const [factionSearch, setFactionSearch] = useState<string>('');
 
   const selectedFaction = factions.find((f) => f.id === selectedFactionId);
@@ -821,6 +828,20 @@ export function AdminStudio() {
 
       {/* Sidebar Footer Utility */}
       <div className="shrink-0 p-2.5 border-t border-[#551414] bg-[#141112] space-y-1.5">
+        <button
+          type="button"
+          onClick={() => {
+            setShowCodex(true);
+            setMobileNavOpen(false);
+          }}
+          title="Codex Elemen, Efek, Order & Kata Kunci"
+          className={`w-full inline-flex items-center gap-2 rounded-lg bg-[#241B14] hover:bg-[#33241A] border border-[#D4A351]/70 px-3 py-2 text-xs font-semibold text-[#FDE68A] cursor-pointer transition ${
+            collapsed ? 'justify-center' : ''
+          }`}
+        >
+          <BookOpen className="w-3.5 h-3.5 shrink-0" />
+          {!collapsed && <span>Codex Efek &amp; Elemen</span>}
+        </button>
         <a
           href="/"
           title="Kembali ke Game"
@@ -965,6 +986,7 @@ export function AdminStudio() {
             entries={balanceHistory}
             loading={loadingBalanceHistory}
             onRefresh={() => void fetchBalanceHistory()}
+            adminHeaders={headers}
           />
         ) : tab === 'storytelling' ? (
           <StorytellingStudioPanel
@@ -2396,6 +2418,63 @@ export function AdminStudio() {
                             />
                             <span>Kebal Chronobreak</span>
                           </label>
+                          <label className="inline-flex items-center gap-1.5 text-[#F472B6] cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(selectedCard.immortal)}
+                              onChange={(e) => {
+                                const next = [...selectedFaction.cards];
+                                next[selectedCardIdx] = {
+                                  ...selectedCard,
+                                  immortal: e.target.checked,
+                                };
+                                updateFactionLocal({
+                                  ...selectedFaction,
+                                  cards: next,
+                                });
+                              }}
+                              className="accent-[#F472B6]"
+                            />
+                            <span>Immortal (Abadi)</span>
+                          </label>
+                          <label className="inline-flex items-center gap-1.5 text-[#C084FC] cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(selectedCard.repeatOrder)}
+                              onChange={(e) => {
+                                const next = [...selectedFaction.cards];
+                                next[selectedCardIdx] = {
+                                  ...selectedCard,
+                                  repeatOrder: e.target.checked,
+                                };
+                                updateFactionLocal({
+                                  ...selectedFaction,
+                                  cards: next,
+                                });
+                              }}
+                              className="accent-[#C084FC]"
+                            />
+                            <span>Repeat Order</span>
+                          </label>
+                          <label className="inline-flex items-center gap-1.5 text-[#34D399] cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(selectedCard.adaptive)}
+                              onChange={(e) => {
+                                const next = [...selectedFaction.cards];
+                                next[selectedCardIdx] = {
+                                  ...selectedCard,
+                                  adaptive: e.target.checked,
+                                };
+                                updateFactionLocal({
+                                  ...selectedFaction,
+                                  cards: next,
+                                });
+                              }}
+                              className="accent-[#34D399]"
+                            />
+                            <span>Adaptasi (+Power)</span>
+                          </label>
                           <label className="inline-flex items-center gap-1.5 text-[#FDE68A] cursor-pointer">
                             <input
                               type="checkbox"
@@ -2610,6 +2689,124 @@ export function AdminStudio() {
                           </div>
                         </div>
 
+                        {/* Multi-Skill Deploy Editor */}
+                        <div className="rounded border border-[#A6834B]/50 bg-[#181616] p-2 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-semibold text-[#FDE68A]">
+                              Skill Tambahan (Multi-Skill Deploy • maks 3)
+                            </span>
+                            {(selectedCard.extraSkills?.length ?? 0) < 3 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next = [...selectedFaction.cards];
+                                  const existing = selectedCard.extraSkills ?? [];
+                                  next[selectedCardIdx] = {
+                                    ...selectedCard,
+                                    extraSkills: [
+                                      ...existing,
+                                      { effect: 'buff_row_all', effectValue: 60 },
+                                    ],
+                                  };
+                                  updateFactionLocal({
+                                    ...selectedFaction,
+                                    cards: next,
+                                  });
+                                }}
+                                className="rounded border border-[#D4A351]/70 bg-[#261E16] hover:bg-[#33271B] px-2 py-0.5 text-[10px] font-bold text-[#FDE68A] cursor-pointer"
+                              >
+                                + Tambah Skill
+                              </button>
+                            )}
+                          </div>
+                          {(selectedCard.extraSkills ?? []).length === 0 ? (
+                            <p className="text-[10px] text-[#D9D9D9]/55">
+                              Belum ada skill tambahan. Klik &quot;+ Tambah Skill&quot; agar kartu memicu beberapa efek sekaligus saat turun!
+                            </p>
+                          ) : (
+                            <div className="space-y-1.5">
+                              {(selectedCard.extraSkills ?? []).map((sk, skIdx) => (
+                                <div
+                                  key={skIdx}
+                                  className="flex items-center gap-1.5 min-w-0"
+                                >
+                                  <span className="text-[10px] font-bold text-[#A6834B] shrink-0">
+                                    #{skIdx + 2}
+                                  </span>
+                                  <select
+                                    value={sk.effect}
+                                    onChange={(e) => {
+                                      const next = [...selectedFaction.cards];
+                                      const skills = [...(selectedCard.extraSkills ?? [])];
+                                      skills[skIdx] = {
+                                        ...skills[skIdx],
+                                        effect: e.target.value as CardEffectType,
+                                      };
+                                      next[selectedCardIdx] = {
+                                        ...selectedCard,
+                                        extraSkills: skills,
+                                      };
+                                      updateFactionLocal({
+                                        ...selectedFaction,
+                                        cards: next,
+                                      });
+                                    }}
+                                    className="min-w-0 flex-1 rounded bg-[#FFFDF7] text-[#141313] px-1.5 py-1 text-[11px]"
+                                  >
+                                    {CARD_EFFECT_OPTIONS.map((o) => (
+                                      <option key={o.value} value={o.value}>
+                                        {o.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <input
+                                    type="number"
+                                    value={sk.effectValue}
+                                    onChange={(e) => {
+                                      const next = [...selectedFaction.cards];
+                                      const skills = [...(selectedCard.extraSkills ?? [])];
+                                      skills[skIdx] = {
+                                        ...skills[skIdx],
+                                        effectValue: Number(e.target.value) || 0,
+                                      };
+                                      next[selectedCardIdx] = {
+                                        ...selectedCard,
+                                        extraSkills: skills,
+                                      };
+                                      updateFactionLocal({
+                                        ...selectedFaction,
+                                        cards: next,
+                                      });
+                                    }}
+                                    className="w-16 shrink-0 rounded bg-[#FFFDF7] text-[#141313] px-1.5 py-1 text-[11px]"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const next = [...selectedFaction.cards];
+                                      const skills = (selectedCard.extraSkills ?? []).filter(
+                                        (_, i) => i !== skIdx
+                                      );
+                                      next[selectedCardIdx] = {
+                                        ...selectedCard,
+                                        extraSkills: skills.length > 0 ? skills : undefined,
+                                      };
+                                      updateFactionLocal({
+                                        ...selectedFaction,
+                                        cards: next,
+                                      });
+                                    }}
+                                    className="rounded border border-[#7E2422] bg-[#2D1414] hover:bg-[#451818] px-1.5 py-1 text-[10px] font-bold text-[#FCA5A5] shrink-0 cursor-pointer"
+                                    title="Hapus skill tambahan"
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded border border-[#3C3C3C] bg-[#181616] p-2">
                           <div className="min-w-0 space-y-1">
                             <label className="block text-[#D4A351] font-semibold truncate">
@@ -2639,6 +2836,7 @@ export function AdminStudio() {
                                 <option value="clone_self">Klon Diri (Power Val)</option>
                                 <option value="last_stand_scorch">Pengorbanan Terakhir (Scorch Area Sekarat)</option>
                                 <option value="temporal_stasis">Temporal Stasis (Bekukan & Kunci 1 Baris Lawan)</option>
+                                <option value="execute_enemy">Eksekusi Langsung 1 Unit Lawan (Shuten-dōji)</option>
                               </select>
                               <input
                                 type="number"
@@ -2900,6 +3098,29 @@ export function AdminStudio() {
                             className="w-full rounded bg-[#FFFDF7] text-[#141313] px-2.5 py-1.5"
                           />
                         </div>
+
+                        <div>
+                          <label className="block text-[#FDE68A]/90 mb-1">
+                            Latar Belakang Karakter (Lore)
+                          </label>
+                          <textarea
+                            rows={3}
+                            value={selectedCard.lore ?? ''}
+                            onChange={(e) => {
+                              const next = [...selectedFaction.cards];
+                              next[selectedCardIdx] = {
+                                ...selectedCard,
+                                lore: e.target.value || undefined,
+                              };
+                              updateFactionLocal({
+                                ...selectedFaction,
+                                cards: next,
+                              });
+                            }}
+                            placeholder="Kisah latar belakang karakter, hubungan dengan tokoh lain, atau sejarahnya di semesta ini..."
+                            className="w-full rounded bg-[#FFFDF7] text-[#141313] px-2.5 py-1.5"
+                          />
+                        </div>
                       </div>
 
                       {/* Live Card Preview */}
@@ -2931,6 +3152,15 @@ export function AdminStudio() {
         )}
         </main>
       </div>
+      <Suspense fallback={null}>
+        {showCodex && (
+          <CodexModal
+            open={showCodex}
+            onClose={() => setShowCodex(false)}
+            contextLabel="Admin Codex"
+          />
+        )}
+      </Suspense>
     </div>
   );
 }
