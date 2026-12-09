@@ -1,0 +1,59 @@
+# ==============================================================================
+# Literaryboard — Docker Compose untuk VPS + Cloudflare Tunnel
+#
+# Arsitektur:
+#   Internet (HTTPS/WSS) -> Cloudflare Edge -> [cloudflared] --(Docker DNS)--> [app:7860]
+#
+# Cara pakai di VPS:
+#   1. cp .env.vps.example .env
+#   2. Isi TUNNEL_TOKEN & ADMIN_PIN di file .env
+#   3. docker compose up -d --build
+#   4. Di Cloudflare Zero Trust Dashboard, arahkan Public Hostname ke: http://app:7860
+# ==============================================================================
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: literaryboard-app
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 7860
+      TRUST_PROXY: "true"
+      ADMIN_PIN: ${ADMIN_PIN:-240899}
+      ADMIN_LOCALHOST_ONLY: ${ADMIN_LOCALHOST_ONLY:-true}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+    # Bind ke 127.0.0.1 saja agar port 7860 tidak terekspos langsung ke internet VPS.
+    # Publik masuk lewat Cloudflare Tunnel; kamu tetap bisa akses /admin via SSH Tunnel!
+    ports:
+      - "127.0.0.1:7860:7860"
+    # Volume mount: data faksi, patch notes, telemetry & uploads tetap aman saat rebuild
+    volumes:
+      - ./apps/server/data:/app/apps/server/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:7860/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - literary_net
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: literaryboard-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - literary_net
+
+networks:
+  literary_net:
+    driver: bridge

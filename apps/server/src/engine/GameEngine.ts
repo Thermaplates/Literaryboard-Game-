@@ -1209,6 +1209,9 @@ function createBoardCard(
     immune: Boolean(cardDef.immune),
     overloadImmune: Boolean(cardDef.overloadImmune),
     chronoImmune: Boolean(cardDef.chronoImmune),
+    immortal: Boolean(cardDef.immortal),
+    repeatOrder: Boolean(cardDef.repeatOrder),
+    adaptive: Boolean(cardDef.adaptive),
     taunt: Boolean(cardDef.taunt),
     tempPower: Math.max(0, Math.floor(cardDef.tempPower ?? 0)),
     infinitePower: Boolean(cardDef.infinitePower),
@@ -1546,8 +1549,17 @@ function refillHandInEternalLoop(
   return drawn;
 }
 
-function isCosmicIndestructible(cardId: string): boolean {
-  return isThereIsNoGodCard(cardId) || cardId === THE_NULL_CARD_ID;
+function isCosmicIndestructible(
+  cardOrId: string | { cardId: string; immortal?: boolean }
+): boolean {
+  if (typeof cardOrId === 'string') {
+    return isThereIsNoGodCard(cardOrId) || cardOrId === THE_NULL_CARD_ID;
+  }
+  return (
+    Boolean(cardOrId.immortal) ||
+    isThereIsNoGodCard(cardOrId.cardId) ||
+    cardOrId.cardId === THE_NULL_CARD_ID
+  );
 }
 
 function banishAllThereIsNoGod(state: ServerGameState): number {
@@ -1613,7 +1625,7 @@ function tryConsumeTpForDebuff(
   debuffCost: number,
   label: string
 ): { blocked: boolean; spent: number } {
-  if (isCosmicIndestructible(card.cardId)) {
+  if (isCosmicIndestructible(card)) {
     return { blocked: true, spent: 0 };
   }
   const currentTp = Math.max(0, card.tempPower ?? 0);
@@ -1649,13 +1661,27 @@ function applyDamageToUnit(
       summary: 'tanpa damage',
     };
   }
-  if (isCosmicIndestructible(card.cardId)) {
+  if (isCosmicIndestructible(card)) {
     return {
       blockedByShield: false,
       tpAbsorbed: 0,
       armorAbsorbed: 0,
       powerLost: 0,
       summary: 'kebal mutlak (Entitas Kosmik)!',
+    };
+  }
+  if (card.immortal) {
+    const adaptGain = card.adaptive ? (card.power >= 50 ? 50 : 2) : 0;
+    if (adaptGain > 0) {
+      card.permanentBonus += adaptGain;
+      card.bonusHistory.push({ label: `Adaptasi (${label})`, delta: adaptGain });
+    }
+    return {
+      blockedByShield: false,
+      tpAbsorbed: 0,
+      armorAbsorbed: 0,
+      powerLost: 0,
+      summary: adaptGain > 0 ? `IMMORTAL! Kebal & Adaptasi +${adaptGain} Power!` : 'IMMORTAL! Kebal dari kerusakan!',
     };
   }
   if (card.shield) {
@@ -1766,7 +1792,7 @@ function findStrongestFaceUpUnit(
       const card = seatBoard[r][idx];
       if (card.faceDown || card.uid === excludeUid) continue;
       if (excludeImmune && card.immune) continue;
-      if (excludeCosmicIndestructible && isCosmicIndestructible(card.cardId)) continue;
+      if (excludeCosmicIndestructible && isCosmicIndestructible(card)) continue;
       const score = breakdown.units[card.uid]?.total ?? card.power;
       if (!best || score > best.effectiveScore) {
         best = { card, row: r, index: idx, effectiveScore: score };
@@ -2203,7 +2229,7 @@ function checkPostDamageTriggers(
   index: number,
   powerLost: number
 ): void {
-  if (isCosmicIndestructible(card.cardId)) return;
+  if (isCosmicIndestructible(card)) return;
   if (powerLost <= 0 || card.faceDown) return;
   const seatBoard = state.board[victimSeatId];
   if (!seatBoard) return;
@@ -2328,6 +2354,30 @@ function triggerTurnEndEngines(state: ServerGameState, seatId: string): void {
             dmg.powerLost
           );
         }
+      }
+
+      // Adaptive passive: permanently gains power at the end of every turn!
+      if (unit.adaptive) {
+        const adaptGain = isCosmicMatch(state) ? 60 : 2;
+        unit.permanentBonus += adaptGain;
+        unit.bonusHistory.push({ label: 'Adaptasi (Tiap Giliran)', delta: adaptGain });
+        pushEvent(state, {
+          id: nextEventId(),
+          timestamp: Date.now(),
+          actorSeatId: seatId,
+          kind: 'engine_tick',
+          title: `Adaptasi: ${resolved.card.name}`,
+          subtitle: `Terus beradaptasi — memperoleh +${adaptGain} Power permanen!`,
+          cardId: resolved.card.id,
+          highlightCardUid: unit.uid,
+          targetRow: { seatId, row },
+        });
+      }
+
+      // Repeat Order passive: refreshes Order so it can be used again next turn!
+      if (unit.repeatOrder && resolved.card.orderEffect && resolved.card.orderEffect !== 'none') {
+        unit.orderUsed = false;
+        unit.orderReady = true;
       }
     }
   }
@@ -2478,7 +2528,7 @@ function triggerElementalChaosSurge(
         seatId,
         findStrongestOpponentUnit(state, seatId, oppSeat, true, true)
       );
-      if (target && !isCosmicIndestructible(target.card.cardId)) {
+      if (target && !isCosmicIndestructible(target.card)) {
         const dest: BoardRowKey = target.row === 'front' ? 'back' : 'front';
         const d = applyDamageToUnit(target.card, 35, label);
         let finalRow = target.row;
@@ -2535,7 +2585,7 @@ function triggerElementalChaosSurge(
         seatId,
         findStrongestOpponentUnit(state, seatId, oppSeat, false, true)
       );
-      if (target && !isCosmicIndestructible(target.card.cardId)) {
+      if (target && !isCosmicIndestructible(target.card)) {
         target.card.armor = Math.max(0, (target.card.armor ?? 0) - 20);
         const d = applyDamageToUnit(target.card, 35, label);
         checkPostDamageTriggers(state, seatId, target.seatId, target.row, target.card, target.index, d.powerLost);
@@ -2832,8 +2882,12 @@ export function playCard(
 
   telemetryStore.recordCardPlay(cardInst.cardId);
 
-  const prePlayBoardSnap =
-    cardDef.effect !== 'chronobreak' ? structuredClone(state.board) : null;
+  const hasChronobreakSkill =
+    cardDef.effect === 'chronobreak' ||
+    (cardDef.extraSkills ?? []).some((s) => s.effect === 'chronobreak');
+  const prePlayBoardSnap = !hasChronobreakSkill
+    ? structuredClone(state.board)
+    : null;
 
   // 1. Weather cards
   if (cardDef.type === 'weather') {
@@ -3031,7 +3085,7 @@ export function playCard(
               let eligibleCount = 0;
               let eligibleSum = 0;
               for (const c of rowCards) {
-                if (c.faceDown || isCosmicIndestructible(c.cardId)) continue;
+                if (c.faceDown || isCosmicIndestructible(c)) continue;
                 const sc = bd.units[c.uid]?.total ?? c.power + c.permanentBonus;
                 if (sc < threshold) {
                   eligibleCount += 1;
@@ -3073,7 +3127,7 @@ export function playCard(
               surviving.push(c);
               return;
             }
-            if (isCosmicIndestructible(c.cardId)) {
+            if (isCosmicIndestructible(c)) {
               protectedImmune += 1;
               c.bonusHistory.push({
                 label: 'Kebal Mutlak (Entitas Kosmik)',
@@ -3173,7 +3227,7 @@ export function playCard(
             targetEnemy.card.cardId,
             targetEnemy.card.factionId
           );
-          if (isCosmicIndestructible(targetEnemy.card.cardId)) {
+          if (isCosmicIndestructible(targetEnemy.card)) {
             powerSubtitle = `Kebal Mutlak! ${enemyResolved?.card.name ?? 'Entitas Kosmik'} tidak bisa dieksekusi.`;
           } else if (threshold <= 1 || targetEnemy.effectiveScore >= threshold) {
             state.board[oppSeat][targetEnemy.row].splice(targetEnemy.index, 1);
@@ -3252,7 +3306,7 @@ export function playCard(
             oppRowCards.forEach((c, idx) => {
               const eff = rowBreakdown.units[c.uid]?.total ?? c.power + c.permanentBonus;
               if (!c.faceDown && eff >= highestScore) {
-                if (isCosmicIndestructible(c.cardId)) {
+                if (isCosmicIndestructible(c)) {
                   protectedCosmic += 1;
                   surviving.push(c);
                 } else {
@@ -3364,7 +3418,7 @@ export function playCard(
           findStrongestOpponentUnit(state, seatId, preferredSeat, false, true),
           preferredSeat
         );
-        if (targetEnemy && !isCosmicIndestructible(targetEnemy.card.cardId)) {
+        if (targetEnemy && !isCosmicIndestructible(targetEnemy.card)) {
           const dmg = applyDamageToUnit(targetEnemy.card, dmgVal, cardDef.name);
           const enemyResolved = findCardInFactions(
             state.factionsSnapshot,
@@ -3450,7 +3504,7 @@ export function playCard(
             targetEnemy.card.cardId,
             targetEnemy.card.factionId
           );
-          if (isCosmicIndestructible(targetEnemy.card.cardId)) {
+          if (isCosmicIndestructible(targetEnemy.card)) {
             powerSubtitle = `Kebal Mutlak! ${enemyResolved?.card.name ?? 'Entitas Kosmik'} tidak dapat diserap.`;
           } else {
             const dmg = applyDamageToUnit(targetEnemy.card, drainVal, cardDef.name);
@@ -3517,7 +3571,7 @@ export function playCard(
             targetEnemy.card.cardId,
             targetEnemy.card.factionId
           );
-          const isCosmicTarget = isCosmicIndestructible(targetEnemy.card.cardId);
+          const isCosmicTarget = isCosmicIndestructible(targetEnemy.card);
           const isImmune = Boolean(targetEnemy.card.immune);
           const hasShield = Boolean(targetEnemy.card.shield);
           const isUniqueUnseizable =
@@ -3865,7 +3919,27 @@ export function playCard(
       }
     }
 
-    const val = Math.max(0, cardDef.effectValue || 0);
+    const origCardDef = cardDef;
+    const deploySkills = [
+      { effect: origCardDef.effect, effectValue: origCardDef.effectValue },
+      ...(origCardDef.extraSkills ?? []).filter(
+        (s) => s && s.effect && s.effect !== 'none'
+      ),
+    ];
+    const effectSubtitles: string[] = [];
+
+    for (const activeSkill of deploySkills) {
+      const cardDef =
+        activeSkill.effect === origCardDef.effect &&
+        activeSkill.effectValue === origCardDef.effectValue
+          ? origCardDef
+          : {
+              ...origCardDef,
+              effect: activeSkill.effect,
+              effectValue: activeSkill.effectValue,
+            };
+      const val = Math.max(0, activeSkill.effectValue || 0);
+      effectSubtitle = '';
 
     if (cardDef.effect === 'buff_row_all' && val > 0) {
       let buffed = 0;
@@ -3948,7 +4022,7 @@ export function playCard(
         );
 
         if (targetEnemy) {
-          if (isCosmicIndestructible(targetEnemy.card.cardId)) {
+          if (isCosmicIndestructible(targetEnemy.card)) {
             const enemyResolved = findCardInFactions(
               state.factionsSnapshot,
               targetEnemy.card.cardId,
@@ -4007,7 +4081,7 @@ export function playCard(
           targetEnemy.card.cardId,
           targetEnemy.card.factionId
         );
-        if (isCosmicIndestructible(targetEnemy.card.cardId)) {
+        if (isCosmicIndestructible(targetEnemy.card)) {
           effectSubtitle = `Kebal Mutlak! ${enemyResolved?.card.name ?? 'Entitas Kosmik'} tidak dapat dipindahkan atau dilukai.`;
         } else {
           const debuffBlocked = tryConsumeTpForDebuff(
@@ -4075,7 +4149,7 @@ export function playCard(
           targetEnemy.card.cardId,
           targetEnemy.card.factionId
         );
-        if (isCosmicIndestructible(targetEnemy.card.cardId)) {
+        if (isCosmicIndestructible(targetEnemy.card)) {
           effectSubtitle = `Kebal Mutlak! ${enemyResolved?.card.name ?? 'Entitas Kosmik'} tidak dapat dikunci atau dilukai.`;
         } else {
           const debuffBlocked = tryConsumeTpForDebuff(
@@ -4187,7 +4261,7 @@ export function playCard(
           );
           const rowLabel = targetEnemy.row === 'front' ? 'Baris Depan' : 'Baris Belakang';
           const oppName = state.players[oppSeat]?.name ?? 'lawan';
-          if (isCosmicIndestructible(targetEnemy.card.cardId)) {
+          if (isCosmicIndestructible(targetEnemy.card)) {
             effectSubtitle = `Kebal Mutlak! ${enemyResolved?.card.name ?? 'Entitas Kosmik'} tidak bisa di-Scorch — hanya bisa dilenyapkan oleh The Null.`;
           } else if (targetEnemy.effectiveScore >= threshold) {
             const oppRowCards = state.board[oppSeat][targetEnemy.row];
@@ -4203,7 +4277,7 @@ export function playCard(
             const burned: Array<{ card: BoardCard; index: number }> = [];
             oppRowCards.forEach((c, idx) => {
               const eff = rowBreakdown.units[c.uid]?.total ?? c.power + c.permanentBonus;
-              if (!c.faceDown && eff >= highestScore && !isCosmicIndestructible(c.cardId)) {
+              if (!c.faceDown && eff >= highestScore && !isCosmicIndestructible(c)) {
                 burned.push({ card: c, index: idx });
               } else {
                 surviving.push(c);
@@ -4253,7 +4327,7 @@ export function playCard(
           }
         } else {
           effectSubtitle =
-            chosenProbe && isCosmicIndestructible(chosenProbe.card.cardId)
+            chosenProbe && isCosmicIndestructible(chosenProbe.card)
               ? 'Kebal Mutlak! Entitas Kosmik tidak bisa di-Scorch — hanya bisa dilenyapkan oleh The Null.'
               : 'Tidak ada unit terbuka lawan untuk dieksekusi.';
         }
@@ -4301,7 +4375,7 @@ export function playCard(
             targetEnemy.card.cardId,
             targetEnemy.card.factionId
           );
-          if (isCosmicIndestructible(targetEnemy.card.cardId)) {
+          if (isCosmicIndestructible(targetEnemy.card)) {
             effectSubtitle = `Kebal Mutlak! ${enemyResolved?.card.name ?? 'Entitas Kosmik'} tidak bisa dieksekusi — hanya bisa dilenyapkan oleh The Null.`;
           } else if (threshold <= 1 || targetEnemy.effectiveScore >= threshold) {
             state.board[oppSeat][targetEnemy.row].splice(targetEnemy.index, 1);
@@ -4467,7 +4541,7 @@ export function playCard(
             targetEnemy.card.cardId,
             targetEnemy.card.factionId
           );
-          if (isCosmicIndestructible(targetEnemy.card.cardId)) {
+          if (isCosmicIndestructible(targetEnemy.card)) {
             effectSubtitle = `Kebal Mutlak! ${enemyResolved?.card.name ?? 'Entitas Kosmik'} tidak dapat diserap.`;
           } else {
             const dmg = applyDamageToUnit(targetEnemy.card, drainVal, cardDef.name);
@@ -4975,7 +5049,7 @@ export function playCard(
           targetEnemy.card.cardId,
           targetEnemy.card.factionId
         );
-        if (isCosmicIndestructible(targetEnemy.card.cardId)) {
+        if (isCosmicIndestructible(targetEnemy.card)) {
           effectSubtitle = `Kebal Mutlak! Poin ${enemyResolved?.card.name ?? 'Entitas Kosmik'} tidak dapat ditukar.`;
         } else {
           const debuffBlocked = tryConsumeTpForDebuff(
@@ -5043,7 +5117,7 @@ export function playCard(
           targetEnemy.card.cardId,
           targetEnemy.card.factionId
         );
-        if (isCosmicIndestructible(targetEnemy.card.cardId)) {
+        if (isCosmicIndestructible(targetEnemy.card)) {
           effectSubtitle = `Kebal Mutlak! ${enemyResolved?.card.name ?? 'Entitas Kosmik'} tidak mempan dicuri buff-nya.`;
         } else {
           const debuffBlocked = tryConsumeTpForDebuff(
@@ -5147,7 +5221,7 @@ export function playCard(
           targetEnemy.card.cardId,
           targetEnemy.card.factionId
         );
-        if (isCosmicIndestructible(targetEnemy.card.cardId)) {
+        if (isCosmicIndestructible(targetEnemy.card)) {
           effectSubtitle = `Kebal Mutlak! ${enemyResolved?.card.name ?? 'Entitas Kosmik'} tidak bisa di-Banish — hanya The Null yang dapat melenyapkannya.`;
         } else if (!(threshold <= 1 || targetEnemy.effectiveScore <= threshold)) {
           const fallbackDmg = cosmic ? Math.max(80, Math.round(val / 2)) : Math.max(2, val);
@@ -5266,7 +5340,7 @@ export function playCard(
           targetEnemy.card.cardId,
           targetEnemy.card.factionId
         );
-        const isCosmicTarget = isCosmicIndestructible(targetEnemy.card.cardId);
+        const isCosmicTarget = isCosmicIndestructible(targetEnemy.card);
         const isImmune = Boolean(targetEnemy.card.immune);
         const hasShield = Boolean(targetEnemy.card.shield);
         const isUniqueUnseizable =
@@ -5524,7 +5598,7 @@ export function playCard(
               !c.faceDown &&
               c.uid === payload.targetCardUid &&
               c.uid !== boardCard.uid &&
-              !isCosmicIndestructible(c.cardId)
+              !isCosmicIndestructible(c)
           );
           if (idx !== -1) {
             allyRowKey = rk;
@@ -5545,7 +5619,7 @@ export function playCard(
             state.config.mechanics
           );
           list.forEach((c, idx) => {
-            if (!c.faceDown && c.uid !== boardCard.uid && !isCosmicIndestructible(c.cardId)) {
+            if (!c.faceDown && c.uid !== boardCard.uid && !isCosmicIndestructible(c)) {
               const sc = bd.units[c.uid]?.total ?? c.power;
               if (sc > bestScore) {
                 bestScore = sc;
@@ -5743,7 +5817,7 @@ export function playCard(
           let protectedImmune = 0;
 
           oppRow.forEach((c, idx) => {
-            if (isCosmicIndestructible(c.cardId)) {
+            if (isCosmicIndestructible(c)) {
               protectedImmune++;
               c.bonusHistory.push({
                 label: 'Kebal Mutlak (Entitas Kosmik)',
@@ -5823,7 +5897,7 @@ export function playCard(
         c.uid === boardCard.uid ||
         c.factionId === 'faction_rondina' ||
         Boolean(c.chronoImmune) ||
-        isCosmicIndestructible(c.cardId);
+        isCosmicIndestructible(c);
 
       const stepsBack = Math.min(5, roundTimeline.length);
       const targetSnap =
@@ -5998,7 +6072,7 @@ export function playCard(
         preferredSeat
       );
       let drainedText = '';
-      if (targetEnemy && !isCosmicIndestructible(targetEnemy.card.cardId)) {
+      if (targetEnemy && !isCosmicIndestructible(targetEnemy.card)) {
         const dmg = applyDamageToUnit(targetEnemy.card, drainVal, cardDef.name);
         const enemyRes = findCardInFactions(
           state.factionsSnapshot,
@@ -6042,7 +6116,7 @@ export function playCard(
           if (isSeatEliminated(state, sId) || !state.board[sId]) continue;
           for (const rk of ['front', 'back'] as BoardRowKey[]) {
             const cnt = state.board[sId][rk].filter(
-              (c) => !c.faceDown && !c.immune && !isCosmicIndestructible(c.cardId)
+              (c) => !c.faceDown && !c.immune && !isCosmicIndestructible(c)
             ).length;
             if (cnt > bestCount) {
               bestCount = cnt;
@@ -6057,7 +6131,7 @@ export function playCard(
         let lockedCount = 0;
         const hitList: Array<{ c: BoardCard; lost: number }> = [];
         for (const c of oppRow) {
-          if (c.faceDown || c.immune || isCosmicIndestructible(c.cardId)) continue;
+          if (c.faceDown || c.immune || isCosmicIndestructible(c)) continue;
           c.locked = true;
           c.taunt = false;
           c.overloadImmune = false;
@@ -6140,7 +6214,7 @@ export function playCard(
           if (isSeatEliminated(state, sId) || !state.board[sId]) continue;
           for (const rk of ['front', 'back'] as BoardRowKey[]) {
             const cnt = state.board[sId][rk].filter(
-              (c) => !c.faceDown && !c.immune && !isCosmicIndestructible(c.cardId)
+              (c) => !c.faceDown && !c.immune && !isCosmicIndestructible(c)
             ).length;
             if (cnt > bestCount) {
               bestCount = cnt;
@@ -6160,7 +6234,7 @@ export function playCard(
           if (
             !c.faceDown &&
             !c.immune &&
-            !isCosmicIndestructible(c.cardId) &&
+            !isCosmicIndestructible(c) &&
             destRow.length + pushed.length < rowLimit
           ) {
             pushed.push(c);
@@ -6205,7 +6279,7 @@ export function playCard(
           if (isSeatEliminated(state, sId) || !state.board[sId]) continue;
           for (const rk of ['front', 'back'] as BoardRowKey[]) {
             const units = state.board[sId][rk].filter(
-              (c) => !c.faceDown && !isCosmicIndestructible(c.cardId)
+              (c) => !c.faceDown && !isCosmicIndestructible(c)
             );
             if (units.length === 0) continue;
             const sum = units.reduce((acc, c) => acc + c.power + c.permanentBonus, 0);
@@ -6222,7 +6296,7 @@ export function playCard(
         const surviving: BoardCard[] = [];
         const burned: Array<{ card: BoardCard; index: number }> = [];
         oppRow.forEach((c, idx) => {
-          if (c.faceDown || isCosmicIndestructible(c.cardId)) {
+          if (c.faceDown || isCosmicIndestructible(c)) {
             surviving.push(c);
           } else {
             // Pierces Shield & ignores power threshold!
@@ -6275,7 +6349,7 @@ export function playCard(
             let cnt = 0;
             let sum = 0;
             for (const c of rCards) {
-              if (c.faceDown || isCosmicIndestructible(c.cardId)) continue;
+              if (c.faceDown || isCosmicIndestructible(c)) continue;
               const sc = bd.units[c.uid]?.total ?? c.power + c.permanentBonus;
               if (sc < threshold) {
                 cnt += 1;
@@ -6304,7 +6378,7 @@ export function playCard(
         const surviving: BoardCard[] = [];
         const executed: Array<{ card: BoardCard; index: number }> = [];
         oppRow.forEach((c, idx) => {
-          if (c.faceDown || isCosmicIndestructible(c.cardId)) {
+          if (c.faceDown || isCosmicIndestructible(c)) {
             surviving.push(c);
           } else {
             const sc = bd.units[c.uid]?.total ?? c.power + c.permanentBonus;
@@ -6333,6 +6407,245 @@ export function playCard(
             : `Cleaner aktif di ${rowLabel} lawan, namun tidak ada unit lawan dengan poin < ${threshold}.`;
       } else {
         effectSubtitle = 'Tidak ada baris lawan untuk dibersihkan oleh Cleaner.';
+      }
+    } else if (cardDef.effect === 'siphon_ally_to_one') {
+      // Drain all power from 1 ally down to 1 (without consuming/killing them) and absorb it into self!
+      // Prioritizes explicit targetCardUid, then allies with last_stand_scorch (e.g. Sir Aldric!), else strongest ally.
+      let chosenAlly: { card: BoardCard; row: BoardRowKey } | null = null;
+      if (payload.targetCardUid) {
+        for (const rk of ['front', 'back'] as BoardRowKey[]) {
+          const hit = state.board[seatId][rk].find(
+            (c) =>
+              c.uid === payload.targetCardUid &&
+              c.uid !== boardCard.uid &&
+              !c.faceDown &&
+              !isCosmicIndestructible(c)
+          );
+          if (hit) {
+            chosenAlly = { card: hit, row: rk };
+            break;
+          }
+        }
+      }
+      if (!chosenAlly) {
+        let bestCandidate: { card: BoardCard; row: BoardRowKey; priority: number } | null = null;
+        for (const rk of ['front', 'back'] as BoardRowKey[]) {
+          for (const c of state.board[seatId][rk]) {
+            if (c.uid === boardCard.uid || c.faceDown || isCosmicIndestructible(c)) continue;
+            const eff = Math.max(1, c.power + c.permanentBonus);
+            if (eff <= 1) continue;
+            const res = findCardInFactions(state.factionsSnapshot, c.cardId, c.factionId);
+            const hasLastStand = res?.card.orderEffect === 'last_stand_scorch';
+            const priority = eff + (hasLastStand ? 10000 : 0);
+            if (!bestCandidate || priority > bestCandidate.priority) {
+              bestCandidate = { card: c, row: rk, priority };
+            }
+          }
+        }
+        if (bestCandidate) {
+          chosenAlly = { card: bestCandidate.card, row: bestCandidate.row };
+        }
+      }
+
+      if (chosenAlly) {
+        const ally = chosenAlly.card;
+        const allyEff = Math.max(1, ally.power + ally.permanentBonus);
+        const drained = Math.max(0, allyEff - 1);
+        if (drained > 0) {
+          ally.permanentBonus -= drained;
+          ally.absorbedHitsValue = (ally.absorbedHitsValue ?? 0) + drained;
+          ally.bonusHistory.push({
+            label: `Dikuras ke 1 (${cardDef.name})`,
+            delta: -drained,
+          });
+          boardCard.permanentBonus += drained;
+          boardCard.bonusHistory.push({
+            label: `Kuras Poin Sekutu (+${drained})`,
+            delta: drained,
+          });
+          const allyRes = findCardInFactions(
+            state.factionsSnapshot,
+            ally.cardId,
+            ally.factionId
+          );
+          effectSubtitle = `KURAS SEKUTU! Menguras ${drained} Power dari ${allyRes?.card.name ?? 'sekutu'} (tersisa 1 Power, tidak gugur) dan diserap oleh ${cardDef.name}!`;
+        } else {
+          effectSubtitle = 'Sekutu sudah berada di 1 Power — tidak ada poin yang bisa dikuras.';
+        }
+      } else {
+        effectSubtitle = 'Tidak ada sekutu lain di papan untuk dikuras poinnya.';
+      }
+    } else if (cardDef.effect === 'sunclair') {
+      // Amaterasu Sunclair: straight beam across enemy Front + Back rows (max 6 cards total).
+      // Non-Fire units without >100 Armor/TP shield drop to 1 Power (Common/Rare/Epic) or 50 (Legendary/Mythic)!
+      const maxHits = val > 0 ? Math.min(6, val) : 6;
+      const preferredSeat =
+        payload.targetUnitSeatId &&
+        payload.targetUnitSeatId !== seatId &&
+        state.board[payload.targetUnitSeatId]
+          ? payload.targetUnitSeatId
+          : defaultOpponent;
+      const oppSeat =
+        preferredSeat && !isSeatEliminated(state, preferredSeat)
+          ? preferredSeat
+          : opponents.find((sId) => !isSeatEliminated(state, sId));
+
+      if (oppSeat && state.board[oppSeat]) {
+        const frontTargets = state.board[oppSeat].front.filter(
+          (c) => !c.faceDown && !isCosmicIndestructible(c)
+        );
+        const backTargets = state.board[oppSeat].back.filter(
+          (c) => !c.faceDown && !isCosmicIndestructible(c)
+        );
+        // Take balanced straight line across Front & Back up to maxHits (6)
+        const half = Math.ceil(maxHits / 2);
+        const selected: BoardCard[] = [
+          ...frontTargets.slice(0, half),
+          ...backTargets.slice(0, half),
+        ];
+        if (selected.length < maxHits) {
+          const seen = new Set(selected.map((c) => c.uid));
+          for (const extra of [...frontTargets, ...backTargets]) {
+            if (selected.length >= maxHits) break;
+            if (!seen.has(extra.uid)) {
+              selected.push(extra);
+              seen.add(extra.uid);
+            }
+          }
+        }
+
+        let burnedToOne = 0;
+        let burnedToTens = 0;
+        let resisted = 0;
+        for (const target of selected) {
+          const isFire = target.element === 'fire';
+          const hasHighShield =
+            (target.armor ?? 0) > 100 || (target.tempPower ?? 0) > 100;
+          if (isFire || hasHighShield) {
+            resisted += 1;
+            if (target.shield) {
+              target.shield = false;
+              target.bonusHistory.push({ label: 'Sunclair (Ditahan Api/Perisai >100)', delta: 0 });
+            }
+            continue;
+          }
+          const tRes = findCardInFactions(
+            state.factionsSnapshot,
+            target.cardId,
+            target.factionId
+          );
+          const rarity = tRes?.card.rarity ?? 'common';
+          const isHighRarity = rarity === 'legendary' || rarity === 'mythic';
+          const targetPower = isHighRarity ? 50 : 1;
+          const curEff = target.power + target.permanentBonus;
+          target.shield = false;
+          target.tempPower = 0;
+          if (curEff > targetPower) {
+            const drop = curEff - targetPower;
+            target.permanentBonus -= drop;
+            target.absorbedHitsValue = (target.absorbedHitsValue ?? 0) + drop;
+            target.bonusHistory.push({
+              label: `Sunclair (${cardDef.name})`,
+              delta: -drop,
+            });
+          }
+          if (isHighRarity) {
+            burnedToTens += 1;
+          } else {
+            burnedToOne += 1;
+          }
+        }
+        effectSubtitle = `SUNCLAIR! Sinar matahari lurus depan-belakang menghanguskan ${selected.length} kartu (${burnedToOne} turun ke 1, ${burnedToTens} Legend/Mitik turun ke 50${resisted > 0 ? `, ${resisted} bertahan karena Api/Shield >100` : ''})!`;
+      } else {
+        effectSubtitle = 'Sunclair aktif, namun tidak ada lawan di medan perang.';
+      }
+    } else if (cardDef.effect === 'shuten_mass_execute') {
+      // Shuten-dōji: executes up to 4 units in targeted/best enemy row, then marks ALL remaining units in that row with Bounty!
+      const execLimit = val > 0 ? val : 4;
+      const preferredSeat =
+        payload.targetUnitSeatId &&
+        payload.targetUnitSeatId !== seatId &&
+        state.board[payload.targetUnitSeatId]
+          ? payload.targetUnitSeatId
+          : undefined;
+      let oppSeat: string | undefined = preferredSeat;
+      let targetRowKey: BoardRowKey | undefined =
+        preferredSeat && payload.targetUnitRow ? payload.targetUnitRow : undefined;
+
+      if (!oppSeat || !targetRowKey || !state.board[oppSeat]) {
+        let bestCount = -1;
+        let bestSum = -1;
+        for (const sId of opponents) {
+          if (isSeatEliminated(state, sId) || !state.board[sId]) continue;
+          for (const rk of ['front', 'back'] as BoardRowKey[]) {
+            const units = state.board[sId][rk].filter(
+              (c) => !c.faceDown && !isCosmicIndestructible(c)
+            );
+            const sum = units.reduce((acc, c) => acc + c.power + c.permanentBonus, 0);
+            if (units.length > bestCount || (units.length === bestCount && sum > bestSum)) {
+              bestCount = units.length;
+              bestSum = sum;
+              oppSeat = sId;
+              targetRowKey = rk;
+            }
+          }
+        }
+      }
+
+      if (oppSeat && targetRowKey && state.board[oppSeat]) {
+        const oppRow = state.board[oppSeat][targetRowKey];
+        // Pick up to execLimit strongest face-up non-immortal units to execute
+        const candidates = oppRow
+          .map((c, idx) => ({ c, idx, score: c.power + c.permanentBonus }))
+          .filter(({ c }) => !c.faceDown && !isCosmicIndestructible(c))
+          .sort((a, b) => b.score - a.score)
+          .slice(0, execLimit);
+        const execUids = new Set(candidates.map((x) => x.c.uid));
+
+        const surviving: BoardCard[] = [];
+        const executed: Array<{ card: BoardCard; index: number }> = [];
+        let shielded = 0;
+
+        oppRow.forEach((c, idx) => {
+          if (execUids.has(c.uid)) {
+            if (c.shield) {
+              c.shield = false;
+              c.bonusHistory.push({ label: `Perisai Pecah (${cardDef.name})`, delta: 0 });
+              shielded += 1;
+              surviving.push(c);
+            } else {
+              executed.push({ card: c, index: idx });
+            }
+          } else {
+            surviving.push(c);
+          }
+        });
+
+        // Mark ALL remaining face-up units in that row with Bounty!
+        let bountied = 0;
+        for (const rem of surviving) {
+          if (!rem.faceDown && !isCosmicIndestructible(rem)) {
+            rem.bounty = true;
+            rem.bonusHistory.push({ label: `Bounty (${cardDef.name})`, delta: 0 });
+            bountied += 1;
+          }
+        }
+
+        const survivingSet = new Set(surviving.map((s) => s.uid));
+        state.board[oppSeat][targetRowKey] = surviving;
+        for (const entry of executed) {
+          recordDiscard(state.players[oppSeat], entry.card);
+          const mappedIdx = oppRow
+            .slice(0, entry.index)
+            .filter((c) => survivingSet.has(c.uid)).length;
+          triggerDeathwish(state, oppSeat, targetRowKey, entry.card, mappedIdx, true);
+          claimBountyIfMarked(state, seatId, oppSeat, entry.card);
+        }
+        if (executed.length > 0) applyBloodEclipseTide(state, seatId);
+        const rowLabel = targetRowKey === 'front' ? 'Baris Depan' : 'Baris Belakang';
+        effectSubtitle = `PEMBANTAIAN SHUTEN! Mengeksekusi ${executed.length} unit di ${rowLabel} lawan${shielded > 0 ? ` (${shielded} pecah Shield)` : ''}${bountied > 0 ? ` & memasang Bounty ke ${bountied} unit tersisa` : ''}!`;
+      } else {
+        effectSubtitle = 'Tidak ada baris lawan untuk dieksekusi oleh Shuten-dōji.';
       }
     } else if (cardDef.effect.startsWith('weather_')) {
       const oppSeat =
@@ -6369,6 +6682,12 @@ export function playCard(
         effectSubtitle = 'Membersihkan seluruh efek cuaca aktif di papan!';
       }
     }
+
+      if (effectSubtitle) {
+        effectSubtitles.push(effectSubtitle);
+      }
+    }
+    effectSubtitle = effectSubtitles.join(' • ');
 
     if (cosmic) {
       const preferredSurgeOpp =
@@ -6840,7 +7159,7 @@ export function useLeaderSkill(
         enemy.card.cardId,
         enemy.card.factionId
       );
-      if (isCosmicIndestructible(enemy.card.cardId)) {
+      if (isCosmicIndestructible(enemy.card)) {
         subtitle = `Gerhana menyelimuti lawan, namun ${enemyResolved?.card.name ?? 'Entitas Kosmik'} kebal mutlak!`;
       } else if (val <= 1 || enemy.effectiveScore >= val) {
         state.board[oppSeat][enemy.row].splice(enemy.index, 1);
@@ -7012,7 +7331,7 @@ export function useLeaderSkill(
         enemy.card.cardId,
         enemy.card.factionId
       );
-      if (isCosmicIndestructible(enemy.card.cardId)) {
+      if (isCosmicIndestructible(enemy.card)) {
         enemyMsg = `${enemyResolved?.card.name ?? 'Entitas Kosmik'} kebal mutlak`;
       } else {
         const debuffCost = isCosmicMatch(state) ? 50 : 2;
@@ -7227,8 +7546,14 @@ export function activateUnitOrder(
     }
   }
 
-  unit.orderUsed = true;
-  unit.orderReady = false;
+  if (unit.repeatOrder) {
+    // Repeat Order: can be used once per turn continuously (refreshed on turn end!)
+    unit.orderUsed = false;
+    unit.orderReady = false;
+  } else {
+    unit.orderUsed = true;
+    unit.orderReady = false;
+  }
   const rawOrderVal = resolved.card.orderValue ?? 0;
   const val = Math.max(1, rawOrderVal || 2);
   let subtitle = '';
@@ -7282,7 +7607,7 @@ export function activateUnitOrder(
           targetEnemy.card.cardId,
           targetEnemy.card.factionId
         );
-        if (isCosmicIndestructible(targetEnemy.card.cardId)) {
+        if (isCosmicIndestructible(targetEnemy.card)) {
           subtitle = `Kebal Mutlak! ${enemyResolved?.card.name ?? 'Entitas Kosmik'} tidak mempan Order.`;
         } else {
           const dmg = applyDamageToUnit(targetEnemy.card, val, `Order: ${resolved.card.name}`);
@@ -7424,7 +7749,7 @@ export function activateUnitOrder(
         let cnt = 0;
         let sum = 0;
         for (const c of rCards) {
-          if (c.faceDown || isCosmicIndestructible(c.cardId)) continue;
+          if (c.faceDown || isCosmicIndestructible(c)) continue;
           const sc = bd.units[c.uid]?.total ?? c.power + c.permanentBonus;
           if (sc <= scorchThreshold) {
             cnt += 1;
@@ -7441,46 +7766,54 @@ export function activateUnitOrder(
     }
 
     let burnedCount = 0;
+    const isDualRowExplosion = scorchThreshold > 2000;
+    const targetRows: BoardRowKey[] = isDualRowExplosion
+      ? ['front', 'back']
+      : [bestRowKey];
+
     if (oppSeat && state.board[oppSeat]) {
-      const oppRow = state.board[oppSeat][bestRowKey];
-      const bd = computeRowBreakdown(
-        oppRow,
-        bestRowKey,
-        state.board[oppSeat].weather[bestRowKey],
-        state.arena,
-        state.config.mechanics
-      );
-      const surviving: BoardCard[] = [];
-      const burned: Array<{ card: BoardCard; index: number }> = [];
-      oppRow.forEach((c, idx) => {
-        if (c.faceDown || isCosmicIndestructible(c.cardId)) {
-          surviving.push(c);
-          return;
-        }
-        const sc = bd.units[c.uid]?.total ?? c.power + c.permanentBonus;
-        if (sc <= scorchThreshold) {
-          if (c.shield && !isCriticalOne) {
-            c.shield = false;
-            c.bonusHistory.push({ label: 'Perisai Pecah (Pengorbanan Terakhir)', delta: 0 });
+      for (const rk of targetRows) {
+        const oppRow = state.board[oppSeat][rk];
+        if (oppRow.length === 0) continue;
+        const bd = computeRowBreakdown(
+          oppRow,
+          rk,
+          state.board[oppSeat].weather[rk],
+          state.arena,
+          state.config.mechanics
+        );
+        const surviving: BoardCard[] = [];
+        const burned: Array<{ card: BoardCard; index: number }> = [];
+        oppRow.forEach((c, idx) => {
+          if (c.faceDown || isCosmicIndestructible(c)) {
             surviving.push(c);
-          } else {
-            burned.push({ card: c, index: idx });
+            return;
           }
-        } else {
-          surviving.push(c);
+          const sc = bd.units[c.uid]?.total ?? c.power + c.permanentBonus;
+          if (sc <= scorchThreshold) {
+            if (c.shield && !isCriticalOne) {
+              c.shield = false;
+              c.bonusHistory.push({ label: 'Perisai Pecah (Pengorbanan Terakhir)', delta: 0 });
+              surviving.push(c);
+            } else {
+              burned.push({ card: c, index: idx });
+            }
+          } else {
+            surviving.push(c);
+          }
+        });
+        const survivingSet = new Set(surviving.map((s) => s.uid));
+        state.board[oppSeat][rk] = surviving;
+        for (const entry of burned) {
+          recordDiscard(state.players[oppSeat], entry.card);
+          const mappedIdx = oppRow
+            .slice(0, entry.index)
+            .filter((c) => survivingSet.has(c.uid)).length;
+          triggerDeathwish(state, oppSeat, rk, entry.card, mappedIdx, true);
+          claimBountyIfMarked(state, seatId, oppSeat, entry.card);
         }
-      });
-      const survivingSet = new Set(surviving.map((s) => s.uid));
-      state.board[oppSeat][bestRowKey] = surviving;
-      for (const entry of burned) {
-        recordDiscard(state.players[oppSeat], entry.card);
-        const mappedIdx = oppRow
-          .slice(0, entry.index)
-          .filter((c) => survivingSet.has(c.uid)).length;
-        triggerDeathwish(state, oppSeat, bestRowKey, entry.card, mappedIdx, true);
-        claimBountyIfMarked(state, seatId, oppSeat, entry.card);
+        burnedCount += burned.length;
       }
-      burnedCount = burned.length;
       if (burnedCount > 0) applyBloodEclipseTide(state, seatId);
     }
 
@@ -7492,8 +7825,12 @@ export function activateUnitOrder(
       triggerDeathwish(state, seatId, found.row, unit, selfIdx, true);
     }
 
-    const rowLabel = bestRowKey === 'front' ? 'Baris Depan' : 'Baris Belakang';
-    subtitle = `PENGORBANAN TERAKHIR! ${resolved.card.name} meledakkan Scorch Area (batas ≤ ${scorchThreshold} poin${isCriticalOne ? ' • KRITIS 1 POIN!' : ''}), menghanguskan ${burnedCount} unit di ${rowLabel} lawan, lalu gugur!`;
+    const rowLabel = isDualRowExplosion
+      ? 'BARIS DEPAN & BELAKANG'
+      : bestRowKey === 'front'
+        ? 'Baris Depan'
+        : 'Baris Belakang';
+    subtitle = `PENGORBANAN TERAKHIR! ${resolved.card.name} meledakkan Scorch Area (batas ≤ ${scorchThreshold} poin${isCriticalOne ? ' • KRITIS 1 POIN!' : ''}${isDualRowExplosion ? ' • LEDAKAN > 2000 DUAL-BARIS!' : ''}), menghanguskan ${burnedCount} unit di ${rowLabel} lawan, lalu gugur!`;
   } else if (orderEffect === 'temporal_stasis') {
     const opponents = getOpponentSeatIds(state, seatId);
     const preferredSeat =
@@ -7511,7 +7848,7 @@ export function activateUnitOrder(
       if (isSeatEliminated(state, sId) || !state.board[sId]) continue;
       for (const rk of ['front', 'back'] as BoardRowKey[]) {
         const rCards = state.board[sId][rk].filter(
-          (c) => !c.faceDown && !c.immune && !isCosmicIndestructible(c.cardId)
+          (c) => !c.faceDown && !c.immune && !isCosmicIndestructible(c)
         );
         if (rCards.length === 0) continue;
         const sum = rCards.reduce((acc, c) => acc + c.power + c.permanentBonus + (c.tempPower ?? 0), 0);
@@ -7530,7 +7867,7 @@ export function activateUnitOrder(
       let strippedTp = 0;
       const hitList: Array<{ c: BoardCard; lost: number }> = [];
       for (const c of oppRow) {
-        if (c.faceDown || c.immune || isCosmicIndestructible(c.cardId)) continue;
+        if (c.faceDown || c.immune || isCosmicIndestructible(c)) continue;
         c.locked = true;
         c.taunt = false;
         c.orderReady = false;
@@ -7556,6 +7893,57 @@ export function activateUnitOrder(
       subtitle = `TEMPORAL STASIS! Membekukan & mengunci ${frozenCount} unit di ${rowLabel} lawan${strippedTp > 0 ? ` (-${strippedTp} TP lenyap)` : ''}${val > 0 ? ` & -${val} kerusakan` : ''}!`;
     } else {
       subtitle = 'Temporal Stasis aktif, namun tidak ada unit lawan untuk dibekukan.';
+    }
+  } else if (orderEffect === 'execute_enemy') {
+    const preferredSeat =
+      payload.targetUnitSeatId && payload.targetUnitSeatId !== seatId
+        ? payload.targetUnitSeatId
+        : undefined;
+    const chosen = payload.targetCardUid
+      ? findEnemyUnitByUidAcrossOpponents(
+          state,
+          seatId,
+          payload.targetCardUid,
+          preferredSeat,
+          false
+        )
+      : null;
+    const targetEnemy = resolveEnemyTargetWithTaunt(
+      state,
+      seatId,
+      chosen ??
+        findStrongestOpponentUnit(state, seatId, preferredSeat, false, true)
+    );
+    if (targetEnemy) {
+      const targetRes = findCardInFactions(
+        state.factionsSnapshot,
+        targetEnemy.card.cardId,
+        targetEnemy.card.factionId
+      );
+      if (isCosmicIndestructible(targetEnemy.card)) {
+        subtitle = `Order Eksekusi gagal! ${targetRes?.card.name ?? 'Target'} kebal mutlak (Immortal/Kosmik).`;
+      } else if (targetEnemy.card.shield) {
+        targetEnemy.card.shield = false;
+        targetEnemy.card.bonusHistory.push({
+          label: `Order: Perisai Pecah (${resolved.card.name})`,
+          delta: 0,
+        });
+        highlightUid = targetEnemy.card.uid;
+        subtitle = `Order Eksekusi memecahkan Shield milik ${targetRes?.card.name ?? 'lawan'}!`;
+      } else {
+        const oppRow = state.board[targetEnemy.seatId][targetEnemy.row];
+        const idx = oppRow.findIndex((c) => c.uid === targetEnemy.card.uid);
+        if (idx !== -1) {
+          oppRow.splice(idx, 1);
+          recordDiscard(state.players[targetEnemy.seatId], targetEnemy.card);
+          triggerDeathwish(state, targetEnemy.seatId, targetEnemy.row, targetEnemy.card, idx, true);
+          claimBountyIfMarked(state, seatId, targetEnemy.seatId, targetEnemy.card);
+          applyBloodEclipseTide(state, seatId);
+        }
+        subtitle = `ORDER EKSEKUSI! ${resolved.card.name} mengeksekusi langsung ${targetRes?.card.name ?? 'unit lawan'}!`;
+      }
+    } else {
+      subtitle = 'Order Eksekusi aktif, namun tidak ada target lawan di papan.';
     }
   }
 
@@ -8259,11 +8647,12 @@ export function continueNextRound(
       const prev = state.board[seatId]?.[rowKey] ?? [];
       const eligible = prev.filter(
         (c) =>
-          !c.faceDown &&
-          c.resilient &&
-          !c.locked &&
-          !isThereIsNoGodCard(c.cardId) &&
-          c.cardId !== THE_NULL_CARD_ID
+          (!c.faceDown && c.immortal) ||
+          (!c.faceDown &&
+            c.resilient &&
+            !c.locked &&
+            !isThereIsNoGodCard(c.cardId) &&
+            c.cardId !== THE_NULL_CARD_ID)
       );
       const carriedSet = new Set(eligible.slice(0, MAX_ROW_CARDS).map((c) => c.uid));
       for (const c of prev) {
@@ -8279,6 +8668,30 @@ export function continueNextRound(
             c.cardId,
             c.factionId
           );
+          if (c.immortal) {
+            return {
+              ...c,
+              revealBonus: 0,
+              locked: false,
+              orderReady: Boolean(defRes?.card.orderEffect && defRes.card.orderEffect !== 'none'),
+              orderUsed: false,
+              bounty: false,
+              deathwishTriggered: false,
+              armor: Math.max(c.armor ?? 0, Math.floor(defRes?.card.armor ?? 0)),
+              shield: Boolean(defRes?.card.shield),
+              overloadImmune: Boolean(defRes?.card.overloadImmune),
+              chronoImmune: Boolean(defRes?.card.chronoImmune),
+              immortal: true,
+              repeatOrder: Boolean(c.repeatOrder || defRes?.card.repeatOrder),
+              adaptive: Boolean(c.adaptive || defRes?.card.adaptive),
+              taunt: Boolean(defRes?.card.taunt),
+              tempPower: Math.max(c.tempPower ?? 0, Math.floor(defRes?.card.tempPower ?? 0)),
+              bonusHistory: [
+                ...c.bonusHistory,
+                { label: 'Abadi (Immortal — Lintas Ronde)', delta: 0 },
+              ],
+            };
+          }
           return {
             ...c,
             permanentBonus: 0,

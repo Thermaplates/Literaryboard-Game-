@@ -24,11 +24,19 @@ import {
   colyseusService,
   type SavedRoomSession,
 } from './services/colyseusClient';
-import { BanDraftModal } from './components/BanDraftModal';
 import { GuestEntry } from './components/GuestEntry';
-import { Lobby } from './components/Lobby';
+import { IntroLoadingScene } from './components/IntroLoadingScene';
 import { sfx } from './audio/sfx';
 import { UiSettingsProvider } from './contexts/UiSettingsContext';
+
+const Lobby = lazy(() =>
+  import('./components/Lobby').then((m) => ({ default: m.Lobby }))
+);
+const BanDraftModal = lazy(() =>
+  import('./components/BanDraftModal').then((m) => ({
+    default: m.BanDraftModal,
+  }))
+);
 
 const GameBoard = lazy(() =>
   import('./components/GameBoard').then((m) => ({ default: m.GameBoard }))
@@ -51,9 +59,28 @@ function ScreenFallback() {
 }
 
 export default function App() {
+  const [introDone, setIntroDone] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    if (window.location.pathname.startsWith('/admin')) return true;
+    try {
+      return window.sessionStorage.getItem('aetherboard_intro_loaded') === '1';
+    } catch {
+      return false;
+    }
+  });
+
   useEffect(() => {
     void sfx.loadSettings();
     sfx.installGlobalButtonSfx();
+  }, []);
+
+  const handleIntroComplete = useCallback(() => {
+    try {
+      window.sessionStorage.setItem('aetherboard_intro_loaded', '1');
+    } catch {
+      // Ignore storage quota / private mode errors.
+    }
+    setIntroDone(true);
   }, []);
 
   const isAdminRoute =
@@ -73,6 +100,7 @@ export default function App() {
   return (
     <UiSettingsProvider>
       <GameApp />
+      {!introDone && <IntroLoadingScene onComplete={handleIntroComplete} />}
     </UiSettingsProvider>
   );
 }
@@ -625,7 +653,7 @@ function GameApp() {
 
   if (gameState.phase === 'lobby') {
     return (
-      <>
+      <Suspense fallback={<ScreenFallback />}>
         <Lobby
           state={gameState}
           actionError={actionError}
@@ -646,13 +674,13 @@ function GameApp() {
           onLeave={handleLeave}
         />
         {reconnectOverlay}
-      </>
+      </Suspense>
     );
   }
 
   if (gameState.phase === 'ban_draft') {
     return (
-      <>
+      <Suspense fallback={<ScreenFallback />}>
         <BanDraftModal
           state={gameState}
           actionError={actionError}
@@ -662,7 +690,7 @@ function GameApp() {
           onLeave={handleLeave}
         />
         {reconnectOverlay}
-      </>
+      </Suspense>
     );
   }
 

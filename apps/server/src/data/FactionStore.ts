@@ -92,6 +92,20 @@ function validateFaction(f: unknown): f is FactionDefinition {
         return false;
       }
     }
+    if (c.extraSkills !== undefined) {
+      if (!Array.isArray(c.extraSkills)) return false;
+      for (const sk of c.extraSkills as unknown[]) {
+        if (!sk || typeof sk !== 'object') return false;
+        const s = sk as Record<string, unknown>;
+        if (
+          typeof s.effect !== 'string' ||
+          typeof s.effectValue !== 'number' ||
+          !Number.isFinite(s.effectValue)
+        ) {
+          return false;
+        }
+      }
+    }
   }
   return true;
 }

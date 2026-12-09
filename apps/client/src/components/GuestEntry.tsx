@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   BookOpen,
   Bot,
   ChevronRight,
   Eye,
+  FileText,
   Flame,
   GraduationCap,
   LockKeyhole,
@@ -33,11 +34,27 @@ import {
 } from '../utils/fullscreen';
 import { loadPlayerProfile, getPlayerRankProgress } from '../utils/playerProfile';
 import { useUiSettings } from '../contexts/UiSettingsContext';
-import { TutorialOverlay } from './TutorialOverlay';
-import { PlayerProfileModal } from './PlayerProfileModal';
-import { CampaignModal, type CampaignBattleLaunchOptions } from './CampaignModal';
-import { VaultCardModal } from './VaultCardModal';
+import type { CampaignBattleLaunchOptions } from './CampaignModal';
 import { loadCampaignProgress } from '../data/campaign';
+
+const TutorialOverlay = lazy(() =>
+  import('./TutorialOverlay').then((m) => ({ default: m.TutorialOverlay }))
+);
+const PlayerProfileModal = lazy(() =>
+  import('./PlayerProfileModal').then((m) => ({ default: m.PlayerProfileModal }))
+);
+const CampaignModal = lazy(() =>
+  import('./CampaignModal').then((m) => ({ default: m.CampaignModal }))
+);
+const VaultCardModal = lazy(() =>
+  import('./VaultCardModal').then((m) => ({ default: m.VaultCardModal }))
+);
+const CodexModal = lazy(() =>
+  import('./CodexModal').then((m) => ({ default: m.CodexModal }))
+);
+const PatchNotesModal = lazy(() =>
+  import('./PatchNotesModal').then((m) => ({ default: m.PatchNotesModal }))
+);
 
 interface ListedRoom {
   roomCode: string;
@@ -143,6 +160,9 @@ export function GuestEntry({
       Boolean(loadCampaignProgress().pendingVictoryChapterId)
   );
   const [showVault, setShowVault] = useState(false);
+  const [showCodex, setShowCodex] = useState(false);
+  const [showPatchNotes, setShowPatchNotes] = useState(false);
+  const [latestPatchVersion, setLatestPatchVersion] = useState<string>('1.02.0812.226');
   const [roomModeFilter, setRoomModeFilter] = useState<'all' | 'duel' | 'conquest'>('all');
   const joinPasswordInput = useRef<HTMLInputElement>(null);
 
@@ -202,6 +222,13 @@ export function GuestEntry({
       .then((data: { settings?: UiSettings } | null) => {
         if (!active || !data?.settings) return;
         setUiSettings(data.settings);
+      })
+      .catch(() => {});
+    fetch('/api/patch-notes')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { patchNotes?: Array<{ version: string }> } | null) => {
+        if (!active || !Array.isArray(data?.patchNotes) || data.patchNotes.length === 0) return;
+        setLatestPatchVersion(data.patchNotes[0].version);
       })
       .catch(() => {});
     return () => {
@@ -338,6 +365,25 @@ export function GuestEntry({
               <span className="hidden sm:inline">Vault</span>
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setShowPatchNotes(true)}
+            className="inline-flex items-center gap-1 rounded-full border border-[#7E2422] bg-[#1E1314]/95 hover:border-[#D4A351] hover:bg-[#2B191B] px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-[#FDE68A] cursor-pointer"
+            title={`Lihat Patch Notes terbaru (v${latestPatchVersion})`}
+          >
+            <FileText className="w-3.5 h-3.5 text-[#D4A351]" />
+            <span className="hidden md:inline font-mono">v{latestPatchVersion}</span>
+            <span className="md:hidden">Patch</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowCodex(true)}
+            className="inline-flex items-center gap-1 rounded-full border border-[#D4A351]/70 bg-[#231914]/95 hover:bg-[#322219] px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-[#FDE68A] cursor-pointer"
+            title="Buka Codex Elemen, Efek, Order & Kata Kunci"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-[#D4A351]" />
+            <span>Codex</span>
+          </button>
           <button
             type="button"
             onClick={() => setShowTutorial(true)}
@@ -1088,53 +1134,76 @@ export function GuestEntry({
         </div>
       )}
 
-      <TutorialOverlay
-        open={showTutorial}
-        onClose={() => setShowTutorial(false)}
-        onStartBeginnerMatch={() => {
-          autoMobileFullscreen();
-          if (onStartBeginnerMatch) {
-            onStartBeginnerMatch(cleanName);
-          } else {
-            onCreateVsBot(cleanName, 2, false, false);
-          }
-        }}
-      />
+      <Suspense fallback={null}>
+        {showTutorial && (
+          <TutorialOverlay
+            open={showTutorial}
+            onClose={() => setShowTutorial(false)}
+            onStartBeginnerMatch={() => {
+              autoMobileFullscreen();
+              if (onStartBeginnerMatch) {
+                onStartBeginnerMatch(cleanName);
+              } else {
+                onCreateVsBot(cleanName, 2, false, false);
+              }
+            }}
+          />
+        )}
 
-      <PlayerProfileModal
-        open={showProfile}
-        playerName={cleanName}
-        onClose={() => setShowProfile(false)}
-      />
+        {showProfile && (
+          <PlayerProfileModal
+            open={showProfile}
+            playerName={cleanName}
+            onClose={() => setShowProfile(false)}
+          />
+        )}
 
-      <CampaignModal
-        open={showPuzzles}
-        playerName={cleanName}
-        onClose={() => setShowPuzzles(false)}
-        onStartChapterBattle={(opts: CampaignBattleLaunchOptions) => {
-          autoMobileFullscreen();
-          if (onStartCampaignBattle) {
-            onStartCampaignBattle({
-              chapterId: opts.chapter.id,
-              orchestratorName: opts.orchestratorName,
-              orchestratorFactionId: opts.orchestratorFactionId,
-              botFactionId: opts.botFactionId,
-              botName: opts.botName,
-              botDifficulty: opts.botDifficulty,
-            });
-          } else {
-            onCreateVsBot(opts.orchestratorName, 2, false, false);
-          }
-        }}
-      />
+        {showPuzzles && (
+          <CampaignModal
+            open={showPuzzles}
+            playerName={cleanName}
+            onClose={() => setShowPuzzles(false)}
+            onStartChapterBattle={(opts: CampaignBattleLaunchOptions) => {
+              autoMobileFullscreen();
+              if (onStartCampaignBattle) {
+                onStartCampaignBattle({
+                  chapterId: opts.chapter.id,
+                  orchestratorName: opts.orchestratorName,
+                  orchestratorFactionId: opts.orchestratorFactionId,
+                  botFactionId: opts.botFactionId,
+                  botName: opts.botName,
+                  botDifficulty: opts.botDifficulty,
+                });
+              } else {
+                onCreateVsBot(opts.orchestratorName, 2, false, false);
+              }
+            }}
+          />
+        )}
 
-      {showVault && featuredFactions.length > 0 && (
-        <VaultCardModal
-          factions={featuredFactions}
-          initialFactionId={spotlightFaction?.id ?? featuredFactions[0].id}
-          onClose={() => setShowVault(false)}
-        />
-      )}
+        {showVault && featuredFactions.length > 0 && (
+          <VaultCardModal
+            factions={featuredFactions}
+            initialFactionId={spotlightFaction?.id ?? featuredFactions[0].id}
+            onClose={() => setShowVault(false)}
+          />
+        )}
+
+        {showCodex && (
+          <CodexModal
+            open={showCodex}
+            onClose={() => setShowCodex(false)}
+            contextLabel="Player Codex"
+          />
+        )}
+
+        {showPatchNotes && (
+          <PatchNotesModal
+            open={showPatchNotes}
+            onClose={() => setShowPatchNotes(false)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

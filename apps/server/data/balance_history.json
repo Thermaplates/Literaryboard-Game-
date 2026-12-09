@@ -2730,5 +2730,33 @@
     "details": [
       "Lady Isolde of the Dawnspire: Power: 390 → 490"
     ]
+  },
+  {
+    "id": "1796716690524-1-card-kos_modular",
+    "timestamp": 1796716690524,
+    "factionId": "faction_kosemen",
+    "factionName": "C. M. Kösemen",
+    "entityType": "card",
+    "entityId": "kos_modular",
+    "entityName": "Modular Colony",
+    "status": "buff",
+    "summary": "Power: 220 → 350",
+    "details": [
+      "Power: 220 → 350"
+    ]
+  },
+  {
+    "id": "1796716690524-2-faction-faction_kosemen",
+    "timestamp": 1796716690524,
+    "factionId": "faction_kosemen",
+    "factionName": "C. M. Kösemen",
+    "entityType": "faction",
+    "entityId": "faction_kosemen",
+    "entityName": "C. M. Kösemen",
+    "status": "buff",
+    "summary": "1 buff",
+    "details": [
+      "Modular Colony: Power: 220 → 350"
+    ]
   }
 ]

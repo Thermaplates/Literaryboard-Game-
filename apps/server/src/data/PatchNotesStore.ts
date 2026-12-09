@@ -1,0 +1,208 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  formatPatchVersion,
+  type PatchNoteCategory,
+  type PatchNoteEntry,
+  type PatchNoteItem,
+} from '@aetherboard/shared';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DATA_DIR = path.resolve(__dirname, '../../data');
+export const PATCH_NOTES_FILE = path.join(DATA_DIR, 'patch_notes.json');
+
+const VALID_CATEGORIES = new Set<PatchNoteCategory>(['new', 'buff', 'nerf', 'adjust']);
+
+function isPatchNoteItem(value: unknown): value is PatchNoteItem {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Record<string, unknown>;
+  return (
+    typeof item.category === 'string' &&
+    VALID_CATEGORIES.has(item.category as PatchNoteCategory) &&
+    typeof item.target === 'string' &&
+    typeof item.summary === 'string'
+  );
+}
+
+function isPatchNoteEntry(value: unknown): value is PatchNoteEntry {
+  if (!value || typeof value !== 'object') return false;
+  const entry = value as Record<string, unknown>;
+  return (
+    typeof entry.id === 'string' &&
+    typeof entry.patchNumber === 'number' &&
+    typeof entry.version === 'string' &&
+    typeof entry.title === 'string' &&
+    typeof entry.summary === 'string' &&
+    typeof entry.publishedAt === 'string' &&
+    Array.isArray(entry.items) &&
+    entry.items.every(isPatchNoteItem)
+  );
+}
+
+export const INITIAL_PATCH_NOTES: PatchNoteEntry[] = [
+  {
+    id: 'patch-1-02-0812-226',
+    patchNumber: 1,
+    version: '1.02.0812.226',
+    title: 'Update Besar: Rondina, Legion of Knights, Mythic 2-Skill & Codex',
+    summary:
+      'Rilis perdana sistem Patch Note (format: Patch.Hari.DDMM.Tahun). Menghadirkan dua faksi baru, sistem Multi-Skill & Lore untuk 30 kartu Mythic, rework Helena Finch, combo Lady Isolde & Sir Aldric, upgrade Amaterasu & Shuten-dōji, Codex lengkap, dan optimasi performa mobile.',
+    publishedAt: '2026-12-08T08:00:00.000Z',
+    items: [
+      {
+        category: 'new',
+        target: 'Faksi Baru: Rondina & Legion of Knights',
+        summary:
+          'Dua faksi baru hadir dengan mekanik unik, keseimbangan power rata-rata 314, serta masing-masing 3 slide cerita Conquest Ending.',
+      },
+      {
+        category: 'new',
+        target: 'Sistem Multi-Skill & Lore (30 Kartu Mythic)',
+        summary:
+          'Kartu kini mendukung lebih dari 1 skill Deploy (extraSkills) dan deskripsi latar belakang karakter (Lore). Seluruh 30 kartu Mythic dan Lady Isolde telah di-upgrade.',
+      },
+      {
+        category: 'buff',
+        target: 'Helena Finch, The Demi-God of Chaos (Rondina)',
+        summary:
+          'Rework identitas & art baru. Kini memiliki efek Immortal (tidak bisa disingkirkan bahkan ke ronde berikutnya, kebal Scorch/Execute), Repeat Order (Order bisa dipakai berulang), Adaptive (terus menambah power), serta Cleaner Execute (< 700) + Row Shield.',
+      },
+      {
+        category: 'buff',
+        target: 'Lady Isolde & Sir Aldric (Legion of Knights)',
+        summary:
+          'Lady Isolde mendapat Skill 2 Siphon Ally (menguras seluruh power rekan di barisnya ke dirinya sendiri tanpa memakan kartu). Memicu combo dengan Sir Aldric: saat damage Order Last Stand Scorch melampaui 2000, ledakan juga menyapu baris belakang musuh.',
+      },
+      {
+        category: 'buff',
+        target: 'Amaterasu & Shuten-dōji (Mitologi Jepang)',
+        summary:
+          'Amaterasu mendapat skill Sunclair yang menghanguskan hingga 6 kartu lurus depan-belakang musuh menjadi Power 1 (atau 50 untuk Legend/Mythic) kecuali elemen Api atau memiliki Shield/Armor > 100. Shuten-dōji kini mengeksekusi 4 kartu lalu memasang Bounty pada sisa baris, dengan Order Execute lanjutan.',
+      },
+      {
+        category: 'buff',
+        target: 'Chronobreak (Rondina)',
+        summary:
+          'Rewind diperluas hingga 5 giliran dengan reset penuh unit non-Rondina, Echo +50/+50, bonus aksi ekstra, dan Order Temporal Stasis.',
+      },
+      {
+        category: 'new',
+        target: 'Codex Ensiklopedia Lengkap',
+        summary:
+          'Tersedia di Player Panel (Home & Lobby) serta Admin Studio — memuat seluruh istilah mekanik (Order, Deathwish, Bounty, Lock, Immortal, dll.), elemen, dan efek kartu.',
+      },
+      {
+        category: 'adjust',
+        target: 'Optimasi Mobile & Kompresi Aset',
+        summary:
+          'Lazy-loading modal berat (bundle utama turun dari 700 kB ke ~400 kB), menonaktifkan WebGL/3D berat pada layar sentuh, serta kompresi aset gambar ke WebP otomatis.',
+      },
+    ],
+  },
+];
+
+export interface CreatePatchNoteInput {
+  patchNumber?: number;
+  version?: string;
+  title: string;
+  summary?: string;
+  publishedAt?: string;
+  items: PatchNoteItem[];
+}
+
+export class PatchNotesStore {
+  constructor(private readonly filePath = PATCH_NOTES_FILE) {}
+
+  private writeAll(entries: PatchNoteEntry[]): void {
+    fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
+    const tempFile = `${this.filePath}.tmp`;
+    fs.writeFileSync(tempFile, JSON.stringify(entries, null, 2), 'utf-8');
+    fs.renameSync(tempFile, this.filePath);
+  }
+
+  public getPatchNotes(): PatchNoteEntry[] {
+    if (!fs.existsSync(this.filePath)) {
+      this.writeAll(INITIAL_PATCH_NOTES);
+      return [...INITIAL_PATCH_NOTES];
+    }
+    try {
+      const parsed: unknown = JSON.parse(fs.readFileSync(this.filePath, 'utf-8'));
+      if (!Array.isArray(parsed) || !parsed.every(isPatchNoteEntry)) {
+        console.error('[PatchNotesStore] Invalid patch_notes.json format; falling back to seed.');
+        return [...INITIAL_PATCH_NOTES];
+      }
+      return [...parsed].sort((a, b) => {
+        if (b.patchNumber !== a.patchNumber) return b.patchNumber - a.patchNumber;
+        return new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime();
+      });
+    } catch (err) {
+      console.error('[PatchNotesStore] Failed to read patch_notes.json:', err);
+      return [...INITIAL_PATCH_NOTES];
+    }
+  }
+
+  public getNextPatchNumber(): number {
+    const existing = this.getPatchNotes();
+    if (existing.length === 0) return 1;
+    return Math.max(...existing.map((entry) => entry.patchNumber)) + 1;
+  }
+
+  public addPatchNote(input: CreatePatchNoteInput): PatchNoteEntry {
+    const existing = this.getPatchNotes();
+    const title = String(input.title ?? '').trim();
+    if (!title) {
+      throw new Error('Judul patch note wajib diisi.');
+    }
+
+    const cleanedItems: PatchNoteItem[] = Array.isArray(input.items)
+      ? input.items
+          .map((item) => ({
+            category: VALID_CATEGORIES.has(item.category) ? item.category : ('adjust' as PatchNoteCategory),
+            target: String(item.target ?? '').trim(),
+            summary: String(item.summary ?? '').trim(),
+          }))
+          .filter((item) => item.target.length > 0 && item.summary.length > 0)
+      : [];
+
+    if (cleanedItems.length === 0) {
+      throw new Error('Minimal satu item perubahan (target & deskripsi) wajib diisi.');
+    }
+
+    const patchNumber =
+      typeof input.patchNumber === 'number' && Number.isFinite(input.patchNumber) && input.patchNumber >= 1
+        ? Math.floor(input.patchNumber)
+        : this.getNextPatchNumber();
+
+    const now = input.publishedAt ? new Date(input.publishedAt) : new Date();
+    const safeDate = Number.isNaN(now.getTime()) ? new Date() : now;
+    const version =
+      typeof input.version === 'string' && input.version.trim().length > 0
+        ? input.version.trim()
+        : formatPatchVersion(patchNumber, safeDate);
+
+    const entry: PatchNoteEntry = {
+      id: `patch-${patchNumber}-${Date.now()}`,
+      patchNumber,
+      version,
+      title,
+      summary: String(input.summary ?? '').trim(),
+      publishedAt: safeDate.toISOString(),
+      items: cleanedItems,
+    };
+
+    const next = [entry, ...existing];
+    this.writeAll(next);
+    return entry;
+  }
+
+  public deletePatchNote(id: string): boolean {
+    const existing = this.getPatchNotes();
+    const next = existing.filter((entry) => entry.id !== id);
+    if (next.length === existing.length) return false;
+    this.writeAll(next);
+    return true;
+  }
+}
+
+export const patchNotesStore = new PatchNotesStore();

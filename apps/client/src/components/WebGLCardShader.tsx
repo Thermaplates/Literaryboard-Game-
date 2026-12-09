@@ -189,11 +189,17 @@ export function WebGLCardShader({
   intensity = 1,
   className = '',
 }: WebGLCardShaderProps) {
+  const isMobileOrReduced =
+    typeof window !== 'undefined' &&
+    (window.matchMedia?.('(pointer: coarse)').matches ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+      (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const cfgRef = useRef({ element, rarity, intensity });
   cfgRef.current = { element, rarity, intensity };
 
   useEffect(() => {
+    if (isMobileOrReduced) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
 

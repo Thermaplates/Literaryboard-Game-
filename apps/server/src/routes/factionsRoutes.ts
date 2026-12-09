@@ -1,6 +1,8 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { Router } from 'express';
 import multerPkg from 'multer';
+import sharp from 'sharp';
 import {
   ART_UPLOADS_DIR,
   AUDIO_UPLOADS_DIR,
@@ -15,6 +17,7 @@ import { campaignStore } from '../data/CampaignStore.js';
 import { uiSettingsStore } from '../data/UiSettingsStore.js';
 import { telemetryStore } from '../data/TelemetryStore.js';
 import { balanceHistoryStore } from '../data/BalanceHistoryStore.js';
+import { patchNotesStore } from '../data/PatchNotesStore.js';
 import { localhostGuard, pinGuard } from '../middleware/adminAuth.js';
 import { env } from '../config/env.js';
 import { createRateLimiter } from '../middleware/rateLimit.js';
@@ -177,6 +180,10 @@ factionsRouter.get('/api/meta-stats', (_req, res) => {
   });
 });
 
+factionsRouter.get('/api/patch-notes', (_req, res) => {
+  res.json({ patchNotes: patchNotesStore.getPatchNotes() });
+});
+
 // Protected Admin endpoints
 factionsRouter.post('/api/admin/verify', localhostGuard, adminPinLimiter, pinGuard, (_req, res) => {
   res.json({ ok: true });
@@ -197,6 +204,24 @@ factionsRouter.get('/api/admin/telemetry', (_req, res) => {
 
 factionsRouter.get('/api/admin/balance-history', (_req, res) => {
   res.json({ entries: balanceHistoryStore.getEntries() });
+});
+
+factionsRouter.post('/api/admin/patch-notes', (req, res) => {
+  try {
+    const created = patchNotesStore.addPatchNote(req.body ?? {});
+    res.status(201).json({ patchNote: created, patchNotes: patchNotesStore.getPatchNotes() });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Gagal menerbitkan patch note.' });
+  }
+});
+
+factionsRouter.delete('/api/admin/patch-notes/:id', (req, res) => {
+  const deleted = patchNotesStore.deletePatchNote(req.params.id);
+  if (!deleted) {
+    res.status(404).json({ error: 'Patch note tidak ditemukan.' });
+    return;
+  }
+  res.json({ ok: true, patchNotes: patchNotesStore.getPatchNotes() });
 });
 
 factionsRouter.post('/api/admin/telemetry/reset', (_req, res) => {
@@ -333,7 +358,7 @@ factionsRouter.post('/api/admin/upload/:kind', uploadLimiter, (req, res) => {
             ? uploadAudio.single('file')
             : uploadMap.single('file');
 
-  handler(req, res, (err) => {
+  handler(req, res, async (err) => {
     if (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : 'Gagal mengunggah file.',
@@ -344,6 +369,44 @@ factionsRouter.post('/api/admin/upload/:kind', uploadLimiter, (req, res) => {
       res.status(400).json({ error: 'Tidak ada file yang dikirim.' });
       return;
     }
-    res.json({ url: `/uploads/${kind}/${req.file.filename}` });
+    let finalFilename = req.file.filename;
+    const ext = path.extname(finalFilename).toLowerCase();
+    if (
+      kind !== 'audio' &&
+      (ext === '.png' || ext === '.jpg' || ext === '.jpeg')
+    ) {
+      const origPath = req.file.path;
+      const webpFilename = `${finalFilename.slice(0, -ext.length)}.webp`;
+      const webpPath = path.join(path.dirname(origPath), webpFilename);
+      const maxDim = kind === 'maps' ? 2048 : 1600;
+      try {
+        await sharp(origPath)
+          .rotate()
+          .resize({
+            width: maxDim,
+            height: maxDim,
+            fit: 'inside',
+            withoutEnlargement: true,
+          })
+          .webp({ quality: 84, effort: 4 })
+          .toFile(webpPath);
+        const origStat = fs.statSync(origPath);
+        const webpStat = fs.statSync(webpPath);
+        if (webpStat.size > 0 && (webpStat.size < origStat.size || origStat.size > 250 * 1024)) {
+          fs.unlinkSync(origPath);
+          finalFilename = webpFilename;
+        } else {
+          fs.unlinkSync(webpPath);
+        }
+      } catch {
+        // Fallback cleanly to original file if conversion fails
+        try {
+          if (fs.existsSync(webpPath)) fs.unlinkSync(webpPath);
+        } catch {
+          // ignore cleanup error
+        }
+      }
+    }
+    res.json({ url: `/uploads/${kind}/${finalFilename}` });
   });
 });

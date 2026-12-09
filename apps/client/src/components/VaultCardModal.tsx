@@ -527,12 +527,25 @@ export function VaultCardModal({
           ? 100
           : Math.min(100, Math.max(8, Math.round((selectedCard.power / maxPowerInFaction) * 100)));
 
+        const activeExtraSkills = (selectedCard.extraSkills ?? []).filter(
+          (s) => s.effect !== 'none'
+        );
+        const extraSkillSummary =
+          activeExtraSkills.length > 0
+            ? ` • Skill Tambahan: ${activeExtraSkills
+                .map((s) => `${s.effect.replace(/_/g, ' ')} (${s.effectValue})`)
+                .join(' + ')}`
+            : '';
+
         const skillSlots = [
           {
-            label: 'Skill Deploy',
-            active: selectedCard.effect !== 'none',
+            label:
+              activeExtraSkills.length > 0
+                ? `Skill Deploy (${1 + activeExtraSkills.length}x)`
+                : 'Skill Deploy',
+            active: selectedCard.effect !== 'none' || activeExtraSkills.length > 0,
             icon: Swords,
-            detail: selectedCard.description,
+            detail: `${selectedCard.description}${extraSkillSummary}`,
           },
           {
             label: 'Order (Aktif)',
@@ -573,6 +586,10 @@ export function VaultCardModal({
           selectedCard.immune && { label: 'Immune (Kebal)', desc: 'Tidak bisa dipilih sebagai target langsung skill lawan.' },
           selectedCard.resilient && { label: 'Resilient (RES)', desc: 'Tetap bertahan di papan saat berganti ronde.' },
           selectedCard.overloadImmune && { label: 'Kebal Overload (STBL)', desc: 'Melindungi unit & baris dari penalti Overload.' },
+          selectedCard.chronoImmune && { label: 'Kebal Chronobreak', desc: 'Tetap utuh dan tidak ter-reset saat Chronobreak memutar balik waktu.' },
+          selectedCard.immortal && { label: 'Immortal (Abadi)', desc: 'Tak dapat disingkirkan oleh Scorch, Execute, Banish, Seize, Transform, maupun pergantian ronde.' },
+          selectedCard.repeatOrder && { label: 'Repeat Order', desc: 'Kemampuan Order otomatis terisi ulang setiap giliran tanpa batas.' },
+          selectedCard.adaptive && { label: 'Adaptasi', desc: 'Terus beradaptasi dengan menambah Power permanen tiap akhir giliran & saat diserang.' },
           selectedCard.oncePerMatch && { label: 'Sekali per Duel', desc: 'Entitas unik — kebal terhadap Seize & Transform.' },
         ].filter((k): k is { label: string; desc: string } => Boolean(k));
 
@@ -931,6 +948,20 @@ export function VaultCardModal({
                             </div>
                           </div>
                         </div>
+
+                        {selectedCard.lore && (
+                          <div className="space-y-1.5">
+                            <div className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-widest text-[#D4A351]">
+                              <CrimsonStar className="w-2 h-2" />
+                              <span>Biografi &amp; Latar Belakang</span>
+                            </div>
+                            <div className="rounded-lg border border-[#A6834B]/45 bg-gradient-to-b from-[#1E1915]/95 to-[#141212]/95 px-3 py-2.5">
+                              <p className="font-quill italic text-xs text-[#F3EDE2] leading-relaxed">
+                                {selectedCard.lore}
+                              </p>
+                            </div>
+                          </div>
+                        )}
 
                         <div className="space-y-1.5">
                           <div className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-widest text-[#D4A351]">

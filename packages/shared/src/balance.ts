@@ -275,3 +275,27 @@ export function compareFactionBalance(
   );
   return entries;
 }
+
+/**
+ * Formats a patch version string using the game's custom convention:
+ * `<patchNumber>.<isoWeekday2>.<DDMM>.<yearShort>`
+ * Example: patch #1 on Tuesday 2026-12-08 -> `1.02.0812.226`
+ *  - `1`: patch number
+ *  - `02`: ISO day of week (01=Mon, 02=Tue, ..., 07=Sun)
+ *  - `0812`: day + month (DDMM)
+ *  - `226`: millennium digit + last 2 digits of year (2026 -> 226)
+ */
+export function formatPatchVersion(
+  patchNumber: number,
+  date: Date = new Date()
+): string {
+  const safePatch = Math.max(1, Math.floor(Number.isFinite(patchNumber) ? patchNumber : 1));
+  const jsDay = date.getDay(); // 0=Sun, 1=Mon, ..., 6=Sat
+  const isoDay = jsDay === 0 ? 7 : jsDay;
+  const weekday = String(isoDay).padStart(2, '0');
+  const dd = String(date.getDate()).padStart(2, '0');
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const year = date.getFullYear();
+  const yearShort = `${Math.floor(year / 1000)}${String(year % 100).padStart(2, '0')}`;
+  return `${safePatch}.${weekday}.${dd}${mm}.${yearShort}`;
+}

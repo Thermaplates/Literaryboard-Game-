@@ -17,7 +17,9 @@ export function createRateLimiter({
   const hits = new Map<string, number[]>();
 
   return (req: Request, res: Response, next: NextFunction): void => {
-    const key = req.ip || req.socket.remoteAddress || 'unknown';
+    // Prefer Cloudflare real client IP when behind Cloudflare Tunnel / Proxy
+    const cfIp = req.header('cf-connecting-ip')?.trim();
+    const key = cfIp || req.ip || req.socket.remoteAddress || 'unknown';
     const now = Date.now();
     const cutoff = now - windowMs;
     const recent = (hits.get(key) ?? []).filter((ts) => ts > cutoff);

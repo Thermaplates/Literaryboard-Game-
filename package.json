@@ -12,7 +12,8 @@
     "build": "npm run build -w @aetherboard/shared && npm run build -w @aetherboard/client && npm run build -w @aetherboard/server",
     "start": "npm run start -w @aetherboard/server",
     "dev": "npm run build:shared && concurrently -n shared,server,client -c yellow,cyan,green \"npm run dev -w @aetherboard/shared\" \"npm run dev -w @aetherboard/server\" \"npm run dev -w @aetherboard/client\"",
-    "test": "npm run test -w @aetherboard/shared && npm run test -w @aetherboard/server"
+    "test": "npm run test -w @aetherboard/shared && npm run test -w @aetherboard/server",
+    "optimize:media": "node scripts/optimize-uploads.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",

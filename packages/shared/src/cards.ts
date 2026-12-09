@@ -1446,6 +1446,7 @@ export const RONDINA_FACTION: FactionDefinition = {
       element: 'clockwork',
       effect: 'chronobreak',
       effectValue: 140,
+      extraSkills: [{ effect: 'clockwork_overdrive', effectValue: 90 }],
       orderEffect: 'temporal_stasis',
       orderValue: 120,
       armor: 160,
@@ -1457,7 +1458,9 @@ export const RONDINA_FACTION: FactionDefinition = {
       artImageUrl: '',
       borderImageUrl: '',
       description:
-        'CHRONOBREAK • Kebal Chrono • Shield • Kebal Overload • 160 Armor. Deploy: Putar balik papan maks 5 giliran & RESET semua kartu non-Rondina (hapus kartu 5 giliran terakhir & reset buff/TP/Armor/Shield kartu tersisa ke 0 — HANYA faksi Rondina yang kebal!), serap +50 Power & +50 Armor per unit ter-chrono, lalu +1 Aksi Tambahan GRATIS! Order (Temporal Stasis): Bekukan & kunci 1 baris musuh, hapus TP & -120 kerusakan.',
+        'CHRONOBREAK • Overdrive Uap (+90) • Kebal Chrono • Shield • Kebal Overload • 160 Armor. Deploy: Putar balik papan maks 5 giliran & RESET semua kartu non-Rondina (HANYA faksi Rondina yang kebal!), serap +50 Power & Armor per unit ter-chrono, aktifkan Overdrive Uap sebaris, lalu +1 Aksi Tambahan GRATIS! Order (Temporal Stasis): Bekukan & kunci 1 baris musuh, hapus TP & -120 kerusakan.',
+      lore:
+        'Arsitek jam raksasa dan raksasa uap dari menara besi Rondina. Di balik suara roda gigi yang dingin, Dimitri adalah satu-satunya sosok di seluruh kota baja yang tidak pernah gentar menatap kekuatan chaos tak terbendung milik Helena Finch—menerimanya bukan sebagai monster atau senjata, melainkan sebagai anak yang ia lindungi.',
     },
     {
       id: 'ron_viktor',
@@ -1706,13 +1709,14 @@ export const RONDINA_FACTION: FactionDefinition = {
     },
     {
       id: 'ron_helena',
-      name: 'Sister Helena Finch',
+      name: 'Helena Finch, The Demi-God of Chaos',
       type: 'unit',
       row: 'back',
       power: 510,
-      element: 'sound',
+      element: 'chaos',
       effect: 'cleaner_row_execute',
       effectValue: 700,
+      extraSkills: [{ effect: 'shield_row_all', effectValue: 110 }],
       orderEffect: 'grant_tp_ally',
       orderValue: 160,
       armor: 220,
@@ -1722,12 +1726,17 @@ export const RONDINA_FACTION: FactionDefinition = {
       taunt: true,
       overloadImmune: true,
       chronoImmune: true,
+      immortal: true,
+      repeatOrder: true,
+      adaptive: true,
       rarity: 'mythic',
       tags: ['Alchemist', 'Rondina'],
       artImageUrl: '',
       borderImageUrl: '',
       description:
-        'Resilient • Shield • Taunt • Kebal Overload • Kebal Chrono • 220 Armor • 200 TP Awal. Deploy (Cleaner): Menghapus seluruh unit musuh di 1 baris target dengan poin < 700 secara seketika! Order: Beri +160 TP ke 1 sekutu terkuat.',
+        'IMMORTAL • ADAPTASI • REPEAT ORDER • Kebal Chrono • Resilient • Shield • Taunt • Kebal Overload • 220 Armor • 200 TP. Tak dapat disingkirkan oleh Scorch, Execute, Banish, atau pergantian ronde! Deploy (2 Skill): Rantai Chaos Cleaner (< 700) menyapu 1 baris musuh + beri Shield & +110 Armor sebaris. Adaptasi: terus menambah Power permanen tiap giliran & saat diserang. Repeat Order: +160 TP ke sekutu terkuat berulang kali setiap giliran.',
+      lore:
+        'Setengah dewa kekacauan yang tubuhnya terukir segel rune kuno, berbalut jubah ungu gelap, grimoire terlarang, dan rantai emas yang mampu menyeret bahkan entitas bayangan sekalipun hingga berdarah. Ditakuti oleh para dewa, bangsawan, dan monster dari segala alam, Helena justru menganggap Dimitri Shostakovich sebagai ayahnya sendiri—karena hanya Dimitri satu-satunya sosok yang tak pernah gentar menatap kekuatannya yang tak terbendung.',
     },
     {
       id: 'ron_tobias',
@@ -1829,6 +1838,7 @@ export const LEGION_OF_KNIGHTS_FACTION: FactionDefinition = {
       element: 'steel',
       effect: 'cosmic_ascend',
       effectValue: 150,
+      extraSkills: [{ effect: 'shield_row_all', effectValue: 120 }],
       orderEffect: 'last_stand_scorch',
       orderValue: 160,
       armor: 180,
@@ -1841,7 +1851,9 @@ export const LEGION_OF_KNIGHTS_FACTION: FactionDefinition = {
       artImageUrl: '',
       borderImageUrl: '',
       description:
-        'Resilient • Shield • Kebal Overload • 180 Armor • 100 TP Awal. Deploy: Ascend Kosmik (+150 TP). ORDER (Pengorbanan Terakhir): Semakin sekarat poinnya (di poin 1 = Power Maks ×4 + seluruh serangan Shield/TP/Armor yang diterima) menjadi Scorch Area yang menghanguskan 1 baris musuh, lalu Aldric gugur!',
+        'Resilient • Shield • Kebal Overload • 180 Armor • 100 TP Awal. Deploy (2 Skill): Ascend Kosmik (+150 TP) + beri Shield & +120 Armor ke seluruh sekutu sebaris. ORDER (Pengorbanan Terakhir): Semakin sekarat poinnya (di poin 1 = Power Maks ×4 + seluruh serangan/kurasan yang diterima) menjadi Scorch Area (jika > 2000, BARIS DEPAN & BELAKANG musuh ikut hangus!), lalu Aldric gugur!',
+      lore:
+        'Panglima garda depan Kerajaan Bersekutu yang tak pernah mundur sejengkal pun dari tembok perisai. Dialah yang menembus kepungan badai besi untuk menyelamatkan Lady Isolde di lembah runtuh Dawnspire, memikul sumpah untuk menjadi perisai terakhir bagi setiap ksatria di belakangnya.',
     },
     {
       id: 'lok_isolde',
@@ -1852,6 +1864,7 @@ export const LEGION_OF_KNIGHTS_FACTION: FactionDefinition = {
       element: 'aether',
       effect: 'shield_row_all',
       effectValue: 120,
+      extraSkills: [{ effect: 'siphon_ally_to_one', effectValue: 1 }],
       orderEffect: 'grant_tp_ally',
       orderValue: 130,
       taunt: true,
@@ -1864,7 +1877,9 @@ export const LEGION_OF_KNIGHTS_FACTION: FactionDefinition = {
       artImageUrl: '',
       borderImageUrl: '',
       description:
-        'Resilient • Taunt • Shield • 140 Armor • 100 TP. Deploy: Beri Shield 1x & +120 Armor ke seluruh sekutu sebaris. Order: +130 TP ke sekutu.',
+        'Resilient • Taunt • Shield • 140 Armor • 100 TP. Deploy (2 Skill): Beri Shield 1x & +120 Armor sebaris + Kuras Poin Sekutu (menguras seluruh poin 1 sekutu hingga tersisa 1 tanpa membunuhnya untuk diserap Isolde—combo mematikan pemicu Order kritis Sir Aldric!). Order: +130 TP ke sekutu.',
+      lore:
+        'Ksatria wanita suci dari Menara Fajar yang dahulu nyaris gugur di tengah reruntuhan perang sebelum diselamatkan langsung oleh Sir Aldric Ironcrown. Sejak hari itu, Isolde mengikrarkan sumpah setia mutlak—menyerahkan seluruh jiwa, pedang, dan tubuhnya hanya untuk berdiri di sisi Aldric hingga akhir zaman.',
     },
     {
       id: 'lok_magnus',
@@ -2476,6 +2491,9 @@ export function cloneFaction(faction: FactionDefinition): FactionDefinition {
     cards: faction.cards.map((c) => ({
       ...c,
       tags: c.tags ? [...c.tags] : undefined,
+      extraSkills: c.extraSkills
+        ? c.extraSkills.map((s) => ({ ...s }))
+        : undefined,
     })),
   };
 }

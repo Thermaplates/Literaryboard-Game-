@@ -1098,6 +1098,15 @@ button,
     -webkit-backdrop-filter: none !important;
   }
 
+  .animate-weather-shimmer,
+  .chaos-vignette-pulse {
+    animation: none !important;
+  }
+
+  .slim-scroll {
+    -webkit-overflow-scrolling: touch;
+  }
+
   button,
   [role="button"] {
     touch-action: manipulation;
@@ -1233,4 +1242,174 @@ button,
 
 .mk-kenburns-pan-right {
   animation: mk-kenburns-pan-right 14s linear forwards;
+}
+
+/* ============================================================
+   Cartographic Intro Loading Scene (New World Map inspired)
+   Lightweight GPU-composited SVG/CSS keyframes
+   ============================================================ */
+
+@keyframes nw-spin-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes nw-spin-ccw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes nw-contour-draw {
+  0% {
+    stroke-dashoffset: 1200;
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.42;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.28;
+  }
+}
+
+@keyframes nw-core-breathe {
+  0%,
+  100% {
+    transform: scale(0.96);
+    opacity: 0.78;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+.nw-spin-cw {
+  transform-origin: center;
+  animation: nw-spin-cw 46s linear infinite;
+  will-change: transform;
+}
+
+.nw-spin-ccw {
+  transform-origin: center;
+  animation: nw-spin-ccw 32s linear infinite;
+  will-change: transform;
+}
+
+.nw-contour-path {
+  stroke-dasharray: 1200;
+  stroke-dashoffset: 1200;
+  animation: nw-contour-draw 4.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.nw-core-breathe {
+  transform-origin: center;
+  animation: nw-core-breathe 2.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nw-spin-cw,
+  .nw-spin-ccw,
+  .nw-core-breathe {
+    animation: none;
+  }
+  .nw-contour-path {
+    animation: none;
+    stroke-dashoffset: 0;
+    opacity: 0.25;
+  }
+}
+
+/* ============================================================
+   Cartographic Intro Loading Scene (New World Map inspired)
+   Lightweight GPU-composited SVG/CSS keyframes
+   ============================================================ */
+
+@keyframes nw-spin-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes nw-spin-ccw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes nw-contour-draw {
+  0% {
+    stroke-dashoffset: 1200;
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.42;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.28;
+  }
+}
+
+@keyframes nw-core-breathe {
+  0%,
+  100% {
+    transform: scale(0.96);
+    opacity: 0.78;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+.nw-spin-cw {
+  transform-origin: center;
+  animation: nw-spin-cw 46s linear infinite;
+  will-change: transform;
+}
+
+.nw-spin-ccw {
+  transform-origin: center;
+  animation: nw-spin-ccw 32s linear infinite;
+  will-change: transform;
+}
+
+.nw-contour-path {
+  stroke-dasharray: 1200;
+  stroke-dashoffset: 1200;
+  animation: nw-contour-draw 4.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.nw-core-breathe {
+  transform-origin: center;
+  animation: nw-core-breathe 2.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nw-spin-cw,
+  .nw-spin-ccw,
+  .nw-core-breathe {
+    animation: none;
+  }
+  .nw-contour-path {
+    animation: none;
+    stroke-dashoffset: 0;
+    opacity: 0.25;
+  }
 }

@@ -18,4 +18,6 @@ export const env = {
   ADMIN_PIN: (process.env.ADMIN_PIN || '240899').trim(),
   ADMIN_LOCALHOST_ONLY:
     (process.env.ADMIN_LOCALHOST_ONLY ?? 'true').trim().toLowerCase() !== 'false',
+  TRUST_PROXY:
+    (process.env.TRUST_PROXY ?? 'false').trim().toLowerCase() === 'true',
 };

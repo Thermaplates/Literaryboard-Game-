@@ -383,10 +383,64 @@ export function runBotTurnStep(state: ServerGameState, botSeatId: string): void 
   const bestEnemyUid = bestEnemyTarget?.uid;
   const bestCurseTarget = findBestCurseTarget(state, oppSeatId);
 
-  // 5b. Activate ready unit Order abilities
+  // 5b. Activate ready unit Order abilities (smart gating for sacrifice/stasis Orders!)
   for (const r of ['front', 'back'] as BoardRowKey[]) {
-    for (const unit of state.board[botSeatId][r]) {
+    for (const unit of [...state.board[botSeatId][r]]) {
       if (!unit.faceDown && !unit.locked && unit.orderReady && !unit.orderUsed) {
+        const unitRes = findCardInFactions(
+          state.factionsSnapshot,
+          unit.cardId,
+          unit.factionId
+        );
+        const orderEff = unitRes?.card.orderEffect;
+        if (orderEff === 'last_stand_scorch') {
+          // Sir Aldric sacrifices himself: only trigger when damaged OR when scorch wipes more value than Aldric's own score!
+          const ownBd = computeRowBreakdown(
+            state.board[botSeatId][r],
+            r,
+            state.board[botSeatId].weather[r],
+            state.arena,
+            state.config.mechanics
+          );
+          const curScore = ownBd.units[unit.uid]?.total ?? Math.max(1, unit.power + unit.permanentBonus);
+          const maxBase = Math.max(1, unitRes?.card.power ?? unit.power);
+          const absorbed = Math.max(0, unit.absorbedHitsValue ?? 0);
+          const isCritical = curScore <= 1;
+          const missingRatio = Math.max(0, Math.min(1, (maxBase - curScore) / maxBase));
+          const scorchLimit = isCritical
+            ? maxBase * 4 + absorbed
+            : Math.round(missingRatio * maxBase * 4) + absorbed + (unitRes?.card.orderValue ?? 100);
+          let bestBurnValue = 0;
+          let bestBurnCount = 0;
+          for (const rk of ['front', 'back'] as BoardRowKey[]) {
+            const oppCards = state.board[oppSeatId][rk];
+            let sum = 0;
+            let cnt = 0;
+            for (const c of oppCards) {
+              if (c.faceDown) continue;
+              const sc = c.power + c.permanentBonus + c.revealBonus;
+              if (sc <= scorchLimit) {
+                sum += sc;
+                cnt += 1;
+              }
+            }
+            if (sum > bestBurnValue) {
+              bestBurnValue = sum;
+              bestBurnCount = cnt;
+            }
+          }
+          const worthSacrifice =
+            bestBurnCount >= 1 &&
+            (isCritical ||
+              curScore <= maxBase * 0.45 ||
+              bestBurnValue >= curScore * 1.35);
+          if (!worthSacrifice) continue;
+        } else if (orderEff === 'temporal_stasis') {
+          const oppHasFreezable = (['front', 'back'] as BoardRowKey[]).some((rk) =>
+            state.board[oppSeatId][rk].some((c) => !c.faceDown && !c.immune && !c.locked)
+          );
+          if (!oppHasFreezable) continue;
+        }
         activateUnitOrder(state, botSeatId, {
           cardUid: unit.uid,
           targetCardUid: bestEnemyUid,
@@ -725,8 +779,79 @@ export function runBotTurnStep(state: ServerGameState, botSeatId: string): void 
       } else if (def.effect === 'berserk_self') {
         const oppCount = state.board[oppSeatId][row].filter((c) => !c.faceDown).length;
         score += Math.max(1, oppCount) * (def.effectValue || 2);
+      } else if (def.effect === 'chronobreak') {
+        // Hold Dimitri when opponent has no non-Rondina board yet; unleash huge score when opponent has units/buffs!
+        const oppNonRondina = [
+          ...state.board[oppSeatId].front,
+          ...state.board[oppSeatId].back,
+        ].filter((c) => !c.faceDown && c.factionId !== 'faction_rondina');
+        if (oppNonRondina.length === 0) {
+          score -= cosmic ? 600 : 25;
+        } else {
+          const buffWeight = oppNonRondina.reduce(
+            (acc, c) =>
+              acc +
+              Math.max(0, c.permanentBonus) +
+              (c.tempPower ?? 0) +
+              (c.armor ?? 0),
+            0
+          );
+          const timelineDepth = (state.chronoTimeline ?? []).filter(
+            (s) => s.round === state.round
+          ).length;
+          score +=
+            oppNonRondina.length * (cosmic ? 220 : 8) +
+            Math.round(buffWeight * 0.5) +
+            timelineDepth * (cosmic ? 40 : 2);
+        }
+      } else if (def.effect === 'clockwork_overdrive') {
+        const allies = rowArr.filter((c) => !c.faceDown);
+        const armorConvert = allies.reduce(
+          (acc, c) => acc + Math.floor((c.armor ?? 0) * 0.5),
+          0
+        );
+        score += (allies.length + 1) * (def.effectValue || 90) + armorConvert;
+      } else if (def.effect === 'alchemical_transmute') {
+        const alliesCount = rowArr.filter((c) => !c.faceDown).length + 1;
+        score += bestEnemyUid
+          ? (def.effectValue || 140) + alliesCount * Math.round((def.effectValue || 140) * 0.4)
+          : 20;
+      } else if (def.effect === 'cleaner_row_execute') {
+        const threshold = def.effectValue > 0 ? def.effectValue : 700;
+        let bestCleanSum = 0;
+        for (const rk of ['front', 'back'] as BoardRowKey[]) {
+          const sum = state.board[oppSeatId][rk]
+            .filter((c) => !c.faceDown && c.power + c.permanentBonus < threshold)
+            .reduce((acc, c) => acc + c.power + c.permanentBonus, 0);
+          if (sum > bestCleanSum) bestCleanSum = sum;
+        }
+        score += bestCleanSum > 0 ? bestCleanSum : -(cosmic ? 250 : 8);
+      } else if (def.effect === 'piercing_row_scorch') {
+        const frontSum = state.board[oppSeatId].front
+          .filter((c) => !c.faceDown)
+          .reduce((a, c) => a + c.power + c.permanentBonus + (c.shield ? 100 : 0), 0);
+        const backSum = state.board[oppSeatId].back
+          .filter((c) => !c.faceDown)
+          .reduce((a, c) => a + c.power + c.permanentBonus + (c.shield ? 100 : 0), 0);
+        const bestSum = Math.max(frontSum, backSum);
+        score += bestSum > 0 ? bestSum : -(cosmic ? 250 : 8);
+      } else if (def.effect === 'lock_row_all' || def.effect === 'push_enemy_row') {
+        const frontCnt = state.board[oppSeatId].front.filter((c) => !c.faceDown && !c.immune).length;
+        const backCnt = state.board[oppSeatId].back.filter((c) => !c.faceDown && !c.immune).length;
+        const bestCnt = Math.max(frontCnt, backCnt);
+        score += bestCnt > 0 ? bestCnt * (cosmic ? 120 : 5) : -(cosmic ? 80 : 3);
+      } else if (def.effect === 'swap_ally_row') {
+        const otherRow: BoardRowKey = row === 'front' ? 'back' : 'front';
+        const hasMatch = state.board[botSeatId][otherRow].some(
+          (c) => !c.faceDown && c.element === def.element
+        );
+        score += hasMatch ? (cosmic ? 150 : 6) : (cosmic ? 40 : 2);
       } else if (def.effect.startsWith('weather_')) {
         score += 3;
+      }
+
+      if (def.extraSkills && def.extraSkills.length > 0) {
+        score += def.extraSkills.filter((s) => s.effect !== 'none').length * (cosmic ? 70 : 3);
       }
 
       if (state.config.mechanics.link) {
@@ -793,6 +918,16 @@ export function runBotTurnStep(state: ServerGameState, botSeatId: string): void 
             def.effect === 'execute_choose' ||
             def.effect === 'destroy_enemy_row');
         const bestDestroyRow: BoardRowKey = (() => {
+          if (def.effect === 'cleaner_row_execute') {
+            const threshold = def.effectValue > 0 ? def.effectValue : 700;
+            const frontSum = state.board[oppSeatId].front
+              .filter((c) => !c.faceDown && c.power + c.permanentBonus < threshold)
+              .reduce((a, c) => a + c.power + c.permanentBonus, 0);
+            const backSum = state.board[oppSeatId].back
+              .filter((c) => !c.faceDown && c.power + c.permanentBonus < threshold)
+              .reduce((a, c) => a + c.power + c.permanentBonus, 0);
+            return backSum > frontSum ? 'back' : 'front';
+          }
           const frontSum = state.board[oppSeatId].front
             .filter((c) => !c.faceDown)
             .reduce((a, c) => a + c.power + c.permanentBonus, 0);
@@ -801,6 +936,12 @@ export function runBotTurnStep(state: ServerGameState, botSeatId: string): void 
             .reduce((a, c) => a + c.power + c.permanentBonus, 0);
           return backSum > frontSum ? 'back' : 'front';
         })();
+        const isEnemyRowSkill =
+          def.effect === 'destroy_enemy_row' ||
+          def.effect === 'piercing_row_scorch' ||
+          def.effect === 'cleaner_row_execute' ||
+          def.effect === 'lock_row_all' ||
+          def.effect === 'push_enemy_row';
         bestAction = {
           cardUid: inst.uid,
           targetSeatId: botSeatId,
@@ -818,7 +959,7 @@ export function runBotTurnStep(state: ServerGameState, botSeatId: string): void 
               ? botSeatId
               : !hitGoblin &&
                   (needsEnemyUnit ||
-                    def.effect === 'destroy_enemy_row' ||
+                    isEnemyRowSkill ||
                     def.effect === 'curse_transform' ||
                     def.effect === 'damage_row_all' ||
                     def.effect === 'steal_hand_card' ||
@@ -828,7 +969,7 @@ export function runBotTurnStep(state: ServerGameState, botSeatId: string): void 
           targetUnitRow:
             def.effect === 'curse_transform'
               ? bestCurseTarget?.row
-              : !hitGoblin && def.effect === 'destroy_enemy_row'
+              : !hitGoblin && isEnemyRowSkill
                 ? bestDestroyRow
                 : undefined,
           chosenCardUid: botHandEat?.uid,

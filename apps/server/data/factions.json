@@ -27,16 +27,23 @@
         "element": "void",
         "effect": "banish_choose",
         "effectValue": 350,
-        "artImageUrl": "/uploads/art/1795706248993_cthulu.jpg",
+        "artImageUrl": "/uploads/art/1795706248993_cthulu.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x & 140 Armor. Banish (Pilih Target): Lenyapkan permanen 1 unit lawan (skor ≤ 350) tanpa Kuburan & tanpa memicu Deathwish (atau -175 damage).",
+        "description": "Shield 1x & 140 Armor. Deploy (2 Skill): Banish permanen 1 unit lawan (skor ≤ 350) tanpa Kuburan/Deathwish + hantam area -75 ke seluruh baris musuh seberang!",
         "rarity": "mythic",
         "shield": true,
         "armor": 140,
         "tags": [
           "Great Ones"
         ],
-        "playSfxUrl": "/uploads/audio/1795868189669_Cthulu.mp3"
+        "playSfxUrl": "/uploads/audio/1795868189669_Cthulu.mp3",
+        "extraSkills": [
+          {
+            "effect": "damage_row_all",
+            "effectValue": 75
+          }
+        ],
+        "lore": "Imam Agung para Great Old Ones yang tertidur di kota tenggelam R’lyeh. Setiap kali bintang-bintang kembali sejajar, bisikan mimpinya meretakkan kewarasan para raja dan peradaban di seluruh permukaan bumi."
       },
       {
         "id": "lov_starspawn",
@@ -105,12 +112,19 @@
         "effectValue": 90,
         "artImageUrl": "/uploads/art/1795706719983_Nyarlthotep.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x. Deploy: Mencuri 1 kartu acak langsung dari tangan (atau deck) lawan ke tangan Anda!",
+        "description": "Shield 1x. Deploy (2 Skill): Scorch unit terkuat baris lawan (≥ 90) + mencuri 1 kartu acak langsung dari tangan/deck lawan ke tangan Anda!",
         "rarity": "mythic",
         "tags": [
           "Elder"
         ],
-        "shield": true
+        "shield": true,
+        "extraSkills": [
+          {
+            "effect": "steal_hand_card",
+            "effectValue": 1
+          }
+        ],
+        "lore": "Sang Kekacauan Merangkak berwajah seribu yang berjalan bebas di antara manusia. Ia tidak menghancurkan dunia dengan paksa, melainkan membisikkan tipu daya dan pengetahuan terlarang hingga peradaban menghancurkan dirinya sendiri."
       },
       {
         "id": "lov_migo",
@@ -122,7 +136,7 @@
         "effect": "damage_enemy_top",
         "effectValue": 75,
         "rarity": "rare",
-        "artImageUrl": "/uploads/art/1795706754015_images__1_.jpg",
+        "artImageUrl": "/uploads/art/1795706754015_images__1_.webp",
         "borderImageUrl": "",
         "description": "Deploy: Memberi -75 permanen ke unit terbuka terkuat lawan (terhalang Taunt jika lawan memiliki unit Taunt).",
         "tags": [
@@ -139,7 +153,7 @@
         "effect": "summon_faction_card",
         "effectValue": 240,
         "rarity": "common",
-        "artImageUrl": "/uploads/art/1795706896437_images__2_.jpg",
+        "artImageUrl": "/uploads/art/1795706896437_images__2_.webp",
         "borderImageUrl": "",
         "description": "Deploy (Pilih Kartu): Memanggil 1 unit (power ≤ 240) langsung dari katalog Faksi H.P. Lovecraft ke baris ini (atau +55 jika penuh).",
         "tags": [
@@ -193,7 +207,7 @@
         "resilient": true,
         "tempPower": 80,
         "rarity": "rare",
-        "artImageUrl": "/uploads/art/1795707054840_images__4_.jpg",
+        "artImageUrl": "/uploads/art/1795707054840_images__4_.webp",
         "borderImageUrl": "",
         "description": "Resilient (bertahan ke ronde berikutnya) & 80 TP (menahan damage & debuff). Fleksibel di Baris Depan maupun Belakang.",
         "tags": [
@@ -226,7 +240,7 @@
         "element": "wind",
         "effect": "grant_tp_row",
         "effectValue": 75,
-        "artImageUrl": "/uploads/art/1795707128557_images__5_.jpg",
+        "artImageUrl": "/uploads/art/1795707128557_images__5_.webp",
         "borderImageUrl": "",
         "description": "Deploy: Memberi +75 TP (Temporary Points penahan damage & debuff) ke seluruh unit terbuka di baris yang sama.",
         "rarity": "rare",
@@ -347,7 +361,14 @@
         ],
         "artImageUrl": "/uploads/art/1795942723064_Yog_Sothot.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x & Kebal Overload. Deploy (Pilih Kartu): Bangkitkan 1 unit (power ≤ 420) dari kuburan sendiri atau lawan ke baris ini."
+        "description": "Shield 1x & Kebal Overload. Deploy (2 Skill): Bangkitkan 1 unit (power ≤ 420) dari kuburan mana saja + stabilkan seluruh baris sendiri (+95 Armor & kebal Overload)!",
+        "extraSkills": [
+          {
+            "effect": "stabilize_row",
+            "effectValue": 95
+          }
+        ],
+        "lore": "Kunci dan Gerbang dari seluruh ruang serta waktu. Yog-Sothoth melihat masa lalu, masa kini, dan masa depan sebagai satu kesatuan abadi yang tunduk pada kehendak kosmiknya."
       },
       {
         "id": "lov_nug",
@@ -405,8 +426,8 @@
       }
     ],
     "cardBackImageUrl": "/uploads/backs/1795747087019_148738c88301703bcaf21d19bd24f1ea.jpg",
-    "bannerImageUrl": "/uploads/art/1796218762553_6b40b75e6220920d734afa3750f774b0.jpg",
-    "emblemImageUrl": "/uploads/art/1796220411032_ad202d44a2577bcdd827ca8dd6deec1b.jpg"
+    "bannerImageUrl": "/uploads/art/1796218762553_6b40b75e6220920d734afa3750f774b0.webp",
+    "emblemImageUrl": "/uploads/art/1796220411032_ad202d44a2577bcdd827ca8dd6deec1b.webp"
   },
   {
     "id": "faction_kosemen",
@@ -450,9 +471,16 @@
           "Qu",
           "Creator"
         ],
-        "artImageUrl": "/uploads/art/1795707929189_images__9_.jpg",
+        "artImageUrl": "/uploads/art/1795707929189_images__9_.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x, 110 Armor & Kebal Overload. Deploy: Serangan area -65 ke seluruh unit terbuka di baris lawan seberang."
+        "description": "Shield 1x, 110 Armor & Kebal Overload. Deploy (2 Skill): Serangan area -65 ke baris musuh seberang + Lock Area mengunci seluruh unit baris lawan (-70)!",
+        "extraSkills": [
+          {
+            "effect": "lock_row_all",
+            "effectValue": 70
+          }
+        ],
+        "lore": "Peradaban nomaden galaksi berusia miliaran tahun yang memandang seluruh kehidupan lain hanyalah tanah liat genetika untuk dibentuk ulang sesuai obsesi religius mereka."
       },
       {
         "id": "kos_sauro",
@@ -477,7 +505,7 @@
           "Posthuman",
           "Bio"
         ],
-        "artImageUrl": "/uploads/art/1795707991470_4b5ee84a3eb13e432d7c79e977e767aa.jpg",
+        "artImageUrl": "/uploads/art/1795707991470_4b5ee84a3eb13e432d7c79e977e767aa.webp",
         "borderImageUrl": "",
         "description": "Shield 1x & 100 Armor. Rebut (Pilih Target): Mengambil alih 1 unit terbuka lawan (skor ≤ 220) ke barisan Anda (atau -80 dmg)."
       },
@@ -562,7 +590,14 @@
         ],
         "artImageUrl": "/uploads/art/1795708094258_images__1_.jpg",
         "borderImageUrl": "",
-        "description": "Resilient, Shield 1x & Kebal Target. Ascend Kosmik: Menggandakan buff (+95 TP & Kebal Overload). Order: +85 permanen ke 1 sekutu terkuat."
+        "description": "Resilient, Shield 1x & Kebal Target. Deploy (2 Skill): Ascend Kosmik (+95 TP & Kebal Overload) + beri +100 TP ke seluruh sekutu sebaris! Order: +85 permanen ke 1 sekutu terkuat.",
+        "extraSkills": [
+          {
+            "effect": "grant_tp_row",
+            "effectValue": 100
+          }
+        ],
+        "lore": "Keturunan manusia yang melarikan diri ke kehampaan antar-bintang dan berevolusi jutaan tahun menjadi entitas pasca-manusia setara dewa yang akhirnya menumbangkan dominasi The Qu."
       },
       {
         "id": "kos_ruinhaunter",
@@ -649,7 +684,7 @@
         "name": "Modular Colony",
         "type": "unit",
         "row": "back",
-        "power": 220,
+        "power": 350,
         "element": "steel",
         "effect": "clone_self",
         "effectValue": 160,
@@ -747,7 +782,7 @@
         "tags": [
           "Posthuman"
         ],
-        "artImageUrl": "/uploads/art/1795708334095_images__4_.jpg",
+        "artImageUrl": "/uploads/art/1795708334095_images__4_.webp",
         "borderImageUrl": "",
         "description": "Engine Serang: Tiap akhir giliran Anda, -65 permanen ke unit terkuat lawan. Wasiat: Tarik +1 kartu."
       },
@@ -907,7 +942,7 @@
         "tags": [
           "Posthuman"
         ],
-        "artImageUrl": "/uploads/art/1795942787450_images__11_.jpg",
+        "artImageUrl": "/uploads/art/1795942787450_images__11_.webp",
         "borderImageUrl": "",
         "description": "Taunt, 95 TP & 80 Armor. Purify: Lepas Lock/Bounty & pulihkan poin negatif sebaris (+70 Armor)."
       },
@@ -967,8 +1002,8 @@
       }
     ],
     "cardBackImageUrl": "/uploads/backs/1795747251746_images__9_.jpg",
-    "bannerImageUrl": "/uploads/art/1796218944477_7fa9137e1a28c59a195e05a6fb84f5a5.jpg",
-    "emblemImageUrl": "/uploads/art/1796220520109_05385572885f4e500b2eec49a2905743.jpg"
+    "bannerImageUrl": "/uploads/art/1796218944477_7fa9137e1a28c59a195e05a6fb84f5a5.webp",
+    "emblemImageUrl": "/uploads/art/1796220520109_05385572885f4e500b2eec49a2905743.webp"
   },
   {
     "id": "faction_1795711636775",
@@ -1071,9 +1106,16 @@
           "Deity",
           "Void"
         ],
-        "artImageUrl": "/uploads/art/1795793707247_Deus_Mortuus.jpg",
+        "artImageUrl": "/uploads/art/1795793707247_Deus_Mortuus.webp",
         "borderImageUrl": "",
-        "description": "Resilient & Kebal Overload. Wasiat: Memberi -140 permanen ke unit terbuka terkuat lawan saat tumbang atau tersapu."
+        "description": "Resilient & Kebal Overload. Deploy: Kuras -110 dari 1 unit lawan menjadi kekuatan diri. Wasiat: Memberi -140 permanen ke unit terbuka terkuat lawan saat tumbang.",
+        "extraSkills": [
+          {
+            "effect": "drain_choose",
+            "effectValue": 110
+          }
+        ],
+        "lore": "Sisa kesadaran dewa yang telah mati di atas bumi pasca-kiamat. Meski raganya membusuk di tengah abu radiasi, dendam terakhirnya masih mampu meruntuhkan panglima terkuat lawan."
       },
       {
         "id": "unity_sea_centipede",
@@ -1098,7 +1140,7 @@
           "Abyss",
           "Bio"
         ],
-        "artImageUrl": "/uploads/art/unity_Sea_Centipede.jpg",
+        "artImageUrl": "/uploads/art/unity_Sea_Centipede.webp",
         "borderImageUrl": "",
         "description": "105 Armor. Makan Tangan (Pilih Kartu): Melahap 1 kartu di tangan Anda untuk menyerap seluruh Power-nya (+80 bonus permanen)!"
       },
@@ -1125,7 +1167,7 @@
           "Hazard",
           "Void"
         ],
-        "artImageUrl": "/uploads/art/unity_black.jpg",
+        "artImageUrl": "/uploads/art/unity_black.webp",
         "borderImageUrl": "",
         "description": "Cuaca Gerhana: Unit Bayangan/Hampa/Darah/Psikis/Gravitasi/Kekacauan +70, unit Api/Biologis/Cahaya/Alam/Air/Angin -70 di baris target."
       },
@@ -1151,7 +1193,7 @@
         "tags": [
           "Anomaly"
         ],
-        "artImageUrl": "/uploads/art/1795798799527_5217fb7af7bdd6962a2bd94954254baf.jpg",
+        "artImageUrl": "/uploads/art/1795798799527_5217fb7af7bdd6962a2bd94954254baf.webp",
         "borderImageUrl": "",
         "description": "Kebal Target. Kunci (Pilih Target): Nonaktifkan Engine/Order/Shield/Resilient/Taunt 1 unit lawan & beri -55 poin."
       },
@@ -1178,7 +1220,7 @@
           "Deity",
           "Ash"
         ],
-        "artImageUrl": "/uploads/art/1795799074899_ash.jpg",
+        "artImageUrl": "/uploads/art/1795799074899_ash.webp",
         "borderImageUrl": "",
         "description": "Scorch Ekstrem (Pilih Baris Lawan): Hanguskan unit terbuka terkuat di baris lawan yang dipilih (ambang skor ≥ 180)."
       },
@@ -1206,7 +1248,7 @@
         "tags": [
           "Machine"
         ],
-        "artImageUrl": "/uploads/art/1795799120778_rsut.jpg",
+        "artImageUrl": "/uploads/art/1795799120778_rsut.webp",
         "borderImageUrl": "",
         "description": "Taunt (pelindung baris), 130 TP & 135 Armor. Order: Aktifkan Shield 1x & tambah +95 Armor pada diri sendiri."
       },
@@ -1259,7 +1301,7 @@
         "tags": [
           "Fallout"
         ],
-        "artImageUrl": "/uploads/art/1795799204005_644ea17555871d75928240ca3ccec905.jpg",
+        "artImageUrl": "/uploads/art/1795799204005_644ea17555871d75928240ca3ccec905.webp",
         "borderImageUrl": "",
         "description": "Deploy: Serangan gelombang area -70 ke seluruh unit terbuka di baris lawan seberang."
       },
@@ -1285,7 +1327,7 @@
         "tags": [
           "Archivist"
         ],
-        "artImageUrl": "/uploads/art/1795799224488_5f8c41096a9c8ed2b49861ee6e4ffd5b.jpg",
+        "artImageUrl": "/uploads/art/1795799224488_5f8c41096a9c8ed2b49861ee6e4ffd5b.webp",
         "borderImageUrl": "",
         "description": "Deploy: Bangkitkan unit pilihan (power ≤ 380) dari kuburan sendiri MAUPUN kuburan lawan ke baris ini (atau +55 permanen jika semua kuburan kosong)."
       },
@@ -1338,7 +1380,7 @@
           "Bio",
           "Prophet"
         ],
-        "artImageUrl": "/uploads/art/1795799303797_e82864c59229fc5a69b302a6ce41e7a1.jpg",
+        "artImageUrl": "/uploads/art/1795799303797_e82864c59229fc5a69b302a6ce41e7a1.webp",
         "borderImageUrl": "",
         "description": "Deploy: +75 permanen per sekutu berelemen Biologis (flesh) lain di baris yang sama."
       },
@@ -1391,7 +1433,7 @@
           "Spy",
           "Anomaly"
         ],
-        "artImageUrl": "/uploads/art/1795799363719_91f8c64b774df8cdad3bcd57c6c54686.jpg",
+        "artImageUrl": "/uploads/art/1795799363719_91f8c64b774df8cdad3bcd57c6c54686.webp",
         "borderImageUrl": "",
         "description": "Spy: Menyusup ke tengah Baris Depan lawan (memutus Spatial Link) dan tarik +1 kartu."
       },
@@ -1418,7 +1460,7 @@
           "Hazard",
           "Fallout"
         ],
-        "artImageUrl": "/uploads/art/1795799407527_9b10c8c47e49cb346de1e65f25c55822.jpg",
+        "artImageUrl": "/uploads/art/1795799407527_9b10c8c47e49cb346de1e65f25c55822.webp",
         "borderImageUrl": "",
         "description": "Cuaca Korosi: Unit terkuat di baris target lawan terkena -45 permanen tiap awal gilirannya."
       },
@@ -1445,7 +1487,7 @@
           "Idol",
           "Anomaly"
         ],
-        "artImageUrl": "/uploads/art/1795942935809_82cac1ea06a5f5af170abf7717864d69.jpg",
+        "artImageUrl": "/uploads/art/1795942935809_82cac1ea06a5f5af170abf7717864d69.webp",
         "borderImageUrl": "",
         "description": "Shield 1x. Deploy (Pilih Target): Curi seluruh buff positif & Shield unit lawan lalu beri -75 damage."
       },
@@ -1473,7 +1515,7 @@
           "Seraph",
           "Fallout"
         ],
-        "artImageUrl": "/uploads/art/1795942949577_images.jpg",
+        "artImageUrl": "/uploads/art/1795942949577_images.webp",
         "borderImageUrl": "",
         "description": "Resilient & 75 TP. Deploy (Pilih Kartu): Memanggil 1 unit (power ≤ 310) langsung dari sisa deck Anda ke baris ini."
       },
@@ -1501,7 +1543,7 @@
           "Machine",
           "End"
         ],
-        "artImageUrl": "/uploads/art/1795942965705_images__1_.jpg",
+        "artImageUrl": "/uploads/art/1795942965705_images__1_.webp",
         "borderImageUrl": "",
         "description": "Taunt & 100 Armor. Berserk: +65 poin per musuh di baris seberang & mendapat +50 TP pelindung."
       },
@@ -1533,9 +1575,9 @@
         "description": "Cuaca Frost Ekstrem: Membekukan baris target lawan (-55 poin ke semua unit terbuka tanpa TP)."
       }
     ],
-    "cardBackImageUrl": "/uploads/backs/1795798533313_cg.jpg",
-    "bannerImageUrl": "/uploads/art/1796219247717_41725c8edf5f00088fcff40f5c74ee6a.jpg",
-    "emblemImageUrl": "/uploads/art/1796220594549_97fa141d6661ac09ff70dbfbb29ad47f.jpg"
+    "cardBackImageUrl": "/uploads/backs/1795798533313_cg.webp",
+    "bannerImageUrl": "/uploads/art/1796219247717_41725c8edf5f00088fcff40f5c74ee6a.webp",
+    "emblemImageUrl": "/uploads/art/1796220594549_97fa141d6661ac09ff70dbfbb29ad47f.webp"
   },
   {
     "id": "faction_1795805362447",
@@ -1545,7 +1587,7 @@
     "themeColor": "#1B1919",
     "accentColor": "#D4A351",
     "defaultBorderImageUrl": "",
-    "cardBackImageUrl": "/uploads/backs/1795809804788_card.jpg",
+    "cardBackImageUrl": "/uploads/backs/1795809804788_card.webp",
     "leader": {
       "id": "faction_1795805362447_leader",
       "name": "Senator",
@@ -1606,9 +1648,16 @@
           "King",
           "Godslayer"
         ],
-        "artImageUrl": "/uploads/art/1795806582757_arthur.jpg",
+        "artImageUrl": "/uploads/art/1795806582757_arthur.webp",
         "borderImageUrl": "",
-        "description": "Raja Camelot: 140 Armor, Shield 1x, Resilient, Kebal Target & Kebal Overload. Ascend Kosmik: +130 permanen, +130 TP & Kebal Overload. Order: Shield & +85 Armor."
+        "description": "Raja Camelot: 140 Armor, Shield 1x, Resilient, Kebal Target & Kebal Overload. Deploy (2 Skill): Ascend Kosmik (+130 permanen & +130 TP) + beri +90 permanen ke seluruh sekutu sebaris! Order: Shield & +85 Armor.",
+        "extraSkills": [
+          {
+            "effect": "buff_row_all",
+            "effectValue": 90
+          }
+        ],
+        "lore": "Raja Abadi Camelot pemegang Excalibur yang mempersatukan para Ksatria Meja Bundar. Ditempa oleh nubuat Merlin dan dikhianati darah dagingnya sendiri, Mordred, ia bersumpah kembali kapan pun negerinya berada di ambang kehancuran."
       },
       {
         "id": "card_1795806633416",
@@ -1632,7 +1681,7 @@
         "tags": [
           "Knight"
         ],
-        "artImageUrl": "/uploads/art/1795807035832_Sir_Lnce.jpg",
+        "artImageUrl": "/uploads/art/1795807035832_Sir_Lnce.webp",
         "borderImageUrl": "",
         "description": "Shield 1x & 80 Armor. Deploy (Pilih Target): Serap -95 dari 1 unit lawan ke diri sendiri. Order: Serang unit lawan -95 poin."
       },
@@ -1659,7 +1708,7 @@
           "Knight",
           "Traitor"
         ],
-        "artImageUrl": "/uploads/art/1795807263186_mordred.jpg",
+        "artImageUrl": "/uploads/art/1795807263186_mordred.webp",
         "borderImageUrl": "",
         "description": "50 Armor. Deploy (Scorch Penembus): Hanguskan seluruh unit terbuka di 1 baris musuh tanpa pandang poin & menembus Shield! Wasiat: -90 poin ke unit terkuat lawan saat tumbang."
       },
@@ -1688,7 +1737,7 @@
           "Knight",
           "Nature"
         ],
-        "artImageUrl": "/uploads/art/1795807622339_greenknight.jpg",
+        "artImageUrl": "/uploads/art/1795807622339_greenknight.webp",
         "borderImageUrl": "",
         "description": "Taunt, 125 TP, 130 Armor & Resilient. Purify: Lepas Lock/Bounty & pulihkan poin negatif sebaris (+75 Armor). Order: Shield 1x & +80 Armor."
       },
@@ -1715,7 +1764,7 @@
           "Beast",
           "Spy"
         ],
-        "artImageUrl": "/uploads/art/1795807931594_beast.jpg",
+        "artImageUrl": "/uploads/art/1795807931594_beast.webp",
         "borderImageUrl": "",
         "description": "Spy & Kebal Target: Menyusup ke tengah Baris Depan lawan (memutus Spatial Link lawan) dan langsung menarik +2 kartu."
       },
@@ -1741,7 +1790,7 @@
         "tags": [
           "Avalon"
         ],
-        "artImageUrl": "/uploads/art/1795808172024_lady_of_lake.jpg",
+        "artImageUrl": "/uploads/art/1795808172024_lady_of_lake.webp",
         "borderImageUrl": "",
         "description": "Shield 1x. Deploy (Pilih Kartu): Bangkitkan 1 unit pilihan (power ≤ 340) dari kuburan sendiri MAUPUN kuburan lawan ke baris ini."
       },
@@ -1768,7 +1817,7 @@
           "Sorceress",
           "Avalon"
         ],
-        "artImageUrl": "/uploads/art/1795808342939_morgan.jpg",
+        "artImageUrl": "/uploads/art/1795808342939_morgan.webp",
         "borderImageUrl": "",
         "description": "Deploy (Pilih Target): Curi seluruh buff permanen positif & Shield milik 1 unit lawan ke diri sendiri lalu beri -75 damage."
       },
@@ -1796,7 +1845,7 @@
         "tags": [
           "Knight"
         ],
-        "artImageUrl": "/uploads/art/1795808498131_Galahad.jpg",
+        "artImageUrl": "/uploads/art/1795808498131_Galahad.webp",
         "borderImageUrl": "",
         "description": "Taunt, 110 TP & 110 Armor. Deploy: Beri +95 TP (pelindung damage & debuff) ke semua unit sebaris. Order: Beri +95 TP ke 1 sekutu terkuat."
       },
@@ -1823,7 +1872,7 @@
           "Knight",
           "Spy"
         ],
-        "artImageUrl": "/uploads/art/1795808750606_tristan.jpg",
+        "artImageUrl": "/uploads/art/1795808750606_tristan.webp",
         "borderImageUrl": "",
         "description": "Spy, Resilient & Kebal Target: Menyusup ke tengah Baris Depan lawan (memutus Spatial Link) dan menarik +2 kartu."
       },
@@ -1849,7 +1898,7 @@
         "tags": [
           "Knight"
         ],
-        "artImageUrl": "/uploads/art/1795808962722_habrided.jpg",
+        "artImageUrl": "/uploads/art/1795808962722_habrided.webp",
         "borderImageUrl": "",
         "description": "70 Armor. Deploy: +65 poin permanen untuk setiap sekutu terbuka lain berelemen Baja di baris yang sama."
       },
@@ -1875,7 +1924,7 @@
         "tags": [
           "Avalon"
         ],
-        "artImageUrl": "/uploads/art/1795809316040_archer.jpg",
+        "artImageUrl": "/uploads/art/1795809316040_archer.webp",
         "borderImageUrl": "",
         "description": "Deploy: Tembakan panah area -60 poin ke seluruh unit terbuka di baris lawan seberang."
       },
@@ -1901,7 +1950,7 @@
         "tags": [
           "Relic"
         ],
-        "artImageUrl": "/uploads/art/1795809454745_rally.jpg",
+        "artImageUrl": "/uploads/art/1795809454745_rally.webp",
         "borderImageUrl": "",
         "description": "Cuaca Rally: Mengibarkan panji Camelot (+60 poin ke seluruh unit terbuka di baris target sendiri)."
       },
@@ -1927,7 +1976,7 @@
         "tags": [
           "Avalon"
         ],
-        "artImageUrl": "/uploads/art/1795809580963_mist.jpg",
+        "artImageUrl": "/uploads/art/1795809580963_mist.webp",
         "borderImageUrl": "",
         "description": "Cuaca Clear: Menghapus seluruh efek cuaca aktif dari keempat baris di papan sekaligus."
       },
@@ -2007,7 +2056,7 @@
           "Relic",
           "Grail"
         ],
-        "artImageUrl": "/uploads/art/1795943304226_031d956ec7f8c1db3470a1c0a38c55fe.jpg",
+        "artImageUrl": "/uploads/art/1795943304226_031d956ec7f8c1db3470a1c0a38c55fe.webp",
         "borderImageUrl": "",
         "description": "Shield 1x & Kebal Overload. Stabilisator: Membuat seluruh unit sebaris kebal Overload & +55 Armor."
       },
@@ -2091,8 +2140,8 @@
         "description": "Cuaca Gerhana: Unit Bayangan/Hampa/Darah/Psikis/Gravitasi/Kekacauan +75, elemen terang -75 di baris target."
       }
     ],
-    "bannerImageUrl": "/uploads/art/1796219311324_0af9bbd6a88f1979ccde7fabd4bb58a6.jpg",
-    "emblemImageUrl": "/uploads/art/1796220660063_1efc217381326d5d76e47939ef1e9223.jpg"
+    "bannerImageUrl": "/uploads/art/1796219311324_0af9bbd6a88f1979ccde7fabd4bb58a6.webp",
+    "emblemImageUrl": "/uploads/art/1796220660063_1efc217381326d5d76e47939ef1e9223.webp"
   },
   {
     "id": "faction_greek",
@@ -2102,7 +2151,7 @@
     "themeColor": "#12263A",
     "accentColor": "#F4C542",
     "defaultBorderImageUrl": "",
-    "cardBackImageUrl": "/uploads/backs/1795938341891_a263f2b7236e29f6837a8b87ea473d04.jpg",
+    "cardBackImageUrl": "/uploads/backs/1795938341891_a263f2b7236e29f6837a8b87ea473d04.webp",
     "leader": {
       "id": "grk_leader",
       "name": "Plates",
@@ -2137,9 +2186,16 @@
           "Olympus",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795938350577_zeus.jpg",
+        "artImageUrl": "/uploads/art/1795938350577_zeus.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x & Kebal Overload. Nova Kosmik: Menghantam seluruh unit terbuka lawan (-75 dmg) & memberi +38 TP ke semua sekutu Anda! Order: -95 dmg."
+        "description": "Shield 1x & Kebal Overload. Deploy (2 Skill): Nova Kosmik (-75 ke seluruh unit lawan & +38 TP ke semua sekutu) + panggil Badai Petir Olympus (2 giliran)! Order: -95 dmg.",
+        "extraSkills": [
+          {
+            "effect": "weather_storm",
+            "effectValue": 2
+          }
+        ],
+        "lore": "Raja para Dewa Olympus yang menggulingkan para Titan dengan halilintar ditempa para Cyclops. Sekali murkanya menyambar, langit dan medan perang seketika bergetar."
       },
       {
         "id": "grk_poseidon",
@@ -2164,9 +2220,16 @@
           "Olympus",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795938355577_poseidon.jpg",
+        "artImageUrl": "/uploads/art/1795938355577_poseidon.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x & 120 Armor. Deploy: Memanggil Badai Samudra (2 giliran, -65 kiri/kanan) di baris seberang."
+        "description": "Shield 1x & 120 Armor. Deploy (2 Skill): Panggil Badai Samudra (2 giliran) + dorong seluruh unit 1 baris lawan mundur dengan gelombang pasang (-105)!",
+        "extraSkills": [
+          {
+            "effect": "push_enemy_row",
+            "effectValue": 105
+          }
+        ],
+        "lore": "Penguasa tujuh lautan dan pengguncang bumi yang memegang Trisula abadi. Amarahnya mampu menenggelamkan armada kerajaan hanya dengan satu hentakan ombak."
       },
       {
         "id": "grk_hades",
@@ -2191,7 +2254,7 @@
           "Underworld",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795938364008_hades.jpg",
+        "artImageUrl": "/uploads/art/1795938364008_hades.webp",
         "borderImageUrl": "",
         "description": "Resilient. Deploy (Pilih Kartu): Bangkitkan 1 unit (power ≤ 420) dari kuburan sendiri atau lawan ke baris ini."
       },
@@ -2218,7 +2281,7 @@
           "Olympus",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795938394351_athena.jpg",
+        "artImageUrl": "/uploads/art/1795938394351_athena.webp",
         "borderImageUrl": "",
         "description": "Shield 1x, 90 Armor & Kebal Target. Deploy: Beri Shield 1x & +85 Armor ke semua sekutu terbuka sebaris."
       },
@@ -2247,7 +2310,7 @@
           "Olympus",
           "Warrior"
         ],
-        "artImageUrl": "/uploads/art/1795938408941_ares.jpg",
+        "artImageUrl": "/uploads/art/1795938408941_ares.webp",
         "borderImageUrl": "",
         "description": "Taunt, 110 TP & 85 Armor. Berserk: +75 per musuh di baris seberang & +50 TP."
       },
@@ -2273,7 +2336,7 @@
         "tags": [
           "Monster"
         ],
-        "artImageUrl": "/uploads/art/1795938415118_medusa.jpg",
+        "artImageUrl": "/uploads/art/1795938415118_medusa.webp",
         "borderImageUrl": "",
         "description": "Shield 1x. Kunci (Pilih Target): Nonaktifkan seluruh status & skill 1 unit lawan lalu beri -70 poin."
       },
@@ -2300,7 +2363,7 @@
           "Olympus",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795938426872_images.jpg",
+        "artImageUrl": "/uploads/art/1795938426872_images.webp",
         "borderImageUrl": "",
         "description": "Deploy: +75 permanen ke seluruh sekutu terbuka lain sebaris. Order: +80 permanen ke 1 sekutu terkuat."
       },
@@ -2329,7 +2392,7 @@
           "Underworld",
           "Beast"
         ],
-        "artImageUrl": "/uploads/art/1795938440501_Cerberus.jpg",
+        "artImageUrl": "/uploads/art/1795938440501_Cerberus.webp",
         "borderImageUrl": "",
         "description": "Taunt, 110 TP & 115 Armor. Stabilisator: Membuat seluruh unit terbuka sebaris kebal Overload (+65 Armor)."
       },
@@ -2355,7 +2418,7 @@
         "tags": [
           "Titan"
         ],
-        "artImageUrl": "/uploads/art/1795938445382_6e00eb71868f4f0fbac45ed5b436a108.jpg",
+        "artImageUrl": "/uploads/art/1795938445382_6e00eb71868f4f0fbac45ed5b436a108.webp",
         "borderImageUrl": "",
         "description": "Kebal Overload. Scorch (Pilih Baris Lawan): Hanguskan unit terkuat di baris lawan jika skornya ≥ 240."
       },
@@ -2381,7 +2444,7 @@
         "tags": [
           "Hero"
         ],
-        "artImageUrl": "/uploads/art/1795938459678_javier-charro-hercules-30-peq.jpg",
+        "artImageUrl": "/uploads/art/1795938459678_javier-charro-hercules-30-peq.webp",
         "borderImageUrl": "",
         "description": "80 Armor. Rebut (Pilih Target): Menarik 1 unit terbuka lawan (skor ≤ 240) ke barisan Anda. Order: Shield 1x & +75 Armor."
       },
@@ -2408,7 +2471,7 @@
           "Olympus",
           "Hunter"
         ],
-        "artImageUrl": "/uploads/art/1795938466784_IMG_9995_JPG.jpg",
+        "artImageUrl": "/uploads/art/1795938466784_IMG_9995_JPG.webp",
         "borderImageUrl": "",
         "description": "Deploy (Pilih Target): Tandai Buruan pada 1 unit lawan (+1 kartu & +60 buff saat jatuh) & beri -85 poin."
       },
@@ -2487,7 +2550,7 @@
         "tags": [
           "Monster"
         ],
-        "artImageUrl": "/uploads/art/1795938487603_ee3b684c608ab85c54c6edc1c99aa0ab.jpg",
+        "artImageUrl": "/uploads/art/1795938487603_ee3b684c608ab85c54c6edc1c99aa0ab.webp",
         "borderImageUrl": "",
         "description": "Deploy: Menggandakan diri dengan 1 klon (165 poin) di baris sama. Wasiat: +70 permanen ke tetangga."
       },
@@ -2566,7 +2629,7 @@
           "Olympus",
           "Hazard"
         ],
-        "artImageUrl": "/uploads/art/1795938538857_images__3_.jpg",
+        "artImageUrl": "/uploads/art/1795938538857_images__3_.webp",
         "borderImageUrl": "",
         "description": "Cuaca Badai (2 Giliran): Menyambar unit kiri & kanan di baris lawan sebesar -65 tiap awal giliran."
       },
@@ -2593,7 +2656,7 @@
           "Underworld",
           "Hazard"
         ],
-        "artImageUrl": "/uploads/art/1795938532993_images__4_.jpg",
+        "artImageUrl": "/uploads/art/1795938532993_images__4_.webp",
         "borderImageUrl": "",
         "description": "Cuaca Beku: Menerapkan -55 poin ke seluruh unit terbuka lawan di baris target."
       },
@@ -2619,7 +2682,7 @@
         "tags": [
           "Olympus"
         ],
-        "artImageUrl": "/uploads/art/1795938562005_images__5_.jpg",
+        "artImageUrl": "/uploads/art/1795938562005_images__5_.webp",
         "borderImageUrl": "",
         "description": "Cuaca Rally: Memberi +55 poin ke seluruh unit terbuka di baris target sendiri."
       },
@@ -2645,13 +2708,13 @@
         "tags": [
           "Relic"
         ],
-        "artImageUrl": "/uploads/art/1795938572357_459px-the-duchesse-de-chartres-a.jpg",
+        "artImageUrl": "/uploads/art/1795938572357_459px-the-duchesse-de-chartres-a.webp",
         "borderImageUrl": "",
         "description": "Cuaca Clear: Menghapus seluruh efek cuaca aktif di keempat baris papan."
       }
     ],
-    "bannerImageUrl": "/uploads/art/1796219347842_ed6524a80630fb5423080345cb06f40d.jpg",
-    "emblemImageUrl": "/uploads/art/1796220817060_a39809ba86d36e87e82b4c68b3f98a65.jpg"
+    "bannerImageUrl": "/uploads/art/1796219347842_ed6524a80630fb5423080345cb06f40d.webp",
+    "emblemImageUrl": "/uploads/art/1796220817060_a39809ba86d36e87e82b4c68b3f98a65.webp"
   },
   {
     "id": "faction_norse",
@@ -2661,7 +2724,7 @@
     "themeColor": "#16212B",
     "accentColor": "#7DD3FC",
     "defaultBorderImageUrl": "",
-    "cardBackImageUrl": "/uploads/backs/1795938957818_cddae1ed5c77c561b3513eaea0fb05e0.jpg",
+    "cardBackImageUrl": "/uploads/backs/1795938957818_cddae1ed5c77c561b3513eaea0fb05e0.webp",
     "leader": {
       "id": "nrs_leader",
       "name": "Olaff",
@@ -2696,9 +2759,16 @@
           "Aesir",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795938625087_7c71f791c9e6450c00f66543c0569a8f.jpg",
+        "artImageUrl": "/uploads/art/1795938625087_7c71f791c9e6450c00f66543c0569a8f.webp",
         "borderImageUrl": "",
-        "description": "Resilient, Shield 1x & Kebal Overload. Deploy (Pilih Kartu): Ciptakan 1 unit Nordik (power ≤ 360) langsung ke baris ini."
+        "description": "Resilient, Shield 1x & Kebal Overload. Deploy (2 Skill): Ciptakan 1 unit Nordik (power ≤ 360) langsung ke baris ini + beri +85 permanen ke seluruh sekutu sebaris!",
+        "extraSkills": [
+          {
+            "effect": "buff_row_all",
+            "effectValue": 85
+          }
+        ],
+        "lore": "Bapa Segala Dewa di Asgard yang mengorbankan sebelah matanya demi kebijaksanaan sumur Mimir. Di dampingi gagak Huginn & Muninn, ia memimpin para Einherjar menyongsong fajar Ragnarök."
       },
       {
         "id": "nrs_thor",
@@ -2725,7 +2795,14 @@
         ],
         "artImageUrl": "/uploads/art/1795938644532_images.jpg",
         "borderImageUrl": "",
-        "description": "Shield 1x, 110 Armor & Kebal Overload. Deploy: Petir area -80 baris lawan. Order: -90 ke 1 unit lawan."
+        "description": "Shield 1x, 130 Armor & Kebal Overload. Deploy (2 Skill): Petir area -80 baris lawan + beri Shield & +90 Armor ke seluruh sekutu sebaris! Order: -105 ke 1 unit lawan.",
+        "extraSkills": [
+          {
+            "effect": "shield_row_all",
+            "effectValue": 90
+          }
+        ],
+        "lore": "Dewa Petir pelindung Midgard dan Asgard yang mengayunkan palu Mjölnir. Takdirnya telah terukir untuk bertarung sampai titik darah penghabisan melawan ular dunia Jörmungandr."
       },
       {
         "id": "nrs_jormungandr",
@@ -2779,7 +2856,7 @@
           "Jötunn",
           "Beast"
         ],
-        "artImageUrl": "/uploads/art/1795938670042_9f8a9895d4b00f48f77493153faff8c2.jpg",
+        "artImageUrl": "/uploads/art/1795938670042_9f8a9895d4b00f48f77493153faff8c2.webp",
         "borderImageUrl": "",
         "description": "Execute (Pilih Target): Hancurkan 1 unit lawan jika skornya ≥ 250. Order: Gandakan klon Fenrir (220 poin)."
       },
@@ -2806,7 +2883,7 @@
           "Underworld",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795938706898_images__2_.jpg",
+        "artImageUrl": "/uploads/art/1795938706898_images__2_.webp",
         "borderImageUrl": "",
         "description": "Shield 1x. Deploy (Pilih Kartu): Bangkitkan 1 unit (power ≤ 360) dari kuburan sendiri ke baris ini."
       },
@@ -2833,7 +2910,7 @@
           "Trickster",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795938737090_jelle-steenhuisen-atomhawk-atomh.jpg",
+        "artImageUrl": "/uploads/art/1795938737090_jelle-steenhuisen-atomhawk-atomh.webp",
         "borderImageUrl": "",
         "description": "Kebal Target. Deploy: Mencuri 1 kartu acak langsung dari tangan (atau deck) lawan untuk dipakai sendiri!"
       },
@@ -3052,7 +3129,7 @@
         "tags": [
           "Bard"
         ],
-        "artImageUrl": "/uploads/art/1795938852691_viking-warrior-002.jpg",
+        "artImageUrl": "/uploads/art/1795938852691_viking-warrior-002.webp",
         "borderImageUrl": "",
         "description": "Deploy: Memberi +55 permanen ke semua sekutu terbuka lain di baris yang sama."
       },
@@ -3078,7 +3155,7 @@
         "tags": [
           "Undead"
         ],
-        "artImageUrl": "/uploads/art/1795938888548_darren-benton-draugr-creature-02.jpg",
+        "artImageUrl": "/uploads/art/1795938888548_darren-benton-draugr-creature-02.webp",
         "borderImageUrl": "",
         "description": "Deploy (Pilih Target): Tandai Buruan & beri -75 poin ke 1 unit lawan. Wasiat: Tarik +1 kartu."
       },
@@ -3104,7 +3181,7 @@
         "tags": [
           "Smith"
         ],
-        "artImageUrl": "/uploads/art/1795938898003_c6233700a626e7a49bf2653e7335bcd6.jpg",
+        "artImageUrl": "/uploads/art/1795938898003_c6233700a626e7a49bf2653e7335bcd6.webp",
         "borderImageUrl": "",
         "description": "75 Armor. Deploy: +65 permanen per sekutu berelemen Tanah lain sebaris."
       },
@@ -3158,7 +3235,7 @@
           "Ragnarok",
           "Hazard"
         ],
-        "artImageUrl": "/uploads/art/1795938921798_images__5_.jpg",
+        "artImageUrl": "/uploads/art/1795938921798_images__5_.webp",
         "borderImageUrl": "",
         "description": "Cuaca Bulan Darah: +85 poin ke semua unit baris sendiri, batas Overload turun ke 350."
       },
@@ -3215,8 +3292,8 @@
         "description": "Cuaca Clear: Membersihkan seluruh efek cuaca aktif dari keempat baris papan."
       }
     ],
-    "bannerImageUrl": "/uploads/art/1796219546953_4c5b3831ce55e14d327361641a83d555.jpg",
-    "emblemImageUrl": "/uploads/art/1796220823527_3a8b3f6f772d6df3c430808e9261ba1d.jpg"
+    "bannerImageUrl": "/uploads/art/1796219546953_4c5b3831ce55e14d327361641a83d555.webp",
+    "emblemImageUrl": "/uploads/art/1796220823527_3a8b3f6f772d6df3c430808e9261ba1d.webp"
   },
   {
     "id": "faction_egypt",
@@ -3226,7 +3303,7 @@
     "themeColor": "#2B2010",
     "accentColor": "#E8B931",
     "defaultBorderImageUrl": "",
-    "cardBackImageUrl": "/uploads/backs/1795938974989_5f885348907bb25febd2a7b3635f4fcc.jpg",
+    "cardBackImageUrl": "/uploads/backs/1795938974989_5f885348907bb25febd2a7b3635f4fcc.webp",
     "leader": {
       "id": "egy_leader",
       "name": "Udgo",
@@ -3261,9 +3338,16 @@
           "Ennead",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795939024351_k3ccpwga78ld1.png",
+        "artImageUrl": "/uploads/art/1795939024351_k3ccpwga78ld1.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x & Kebal Overload. Ascend Kosmik: Menggandakan energi surya (+120 permanen & +120 TP). Order: Serang lawan -95 poin."
+        "description": "Shield 1x & Kebal Overload. Deploy (2 Skill): Ascend Kosmik (+120 permanen & +120 TP) + Purify seluruh debuff/Lock baris sendiri (+90 Armor)! Order: Serang lawan -95 poin.",
+        "extraSkills": [
+          {
+            "effect": "purify_row",
+            "effectValue": 90
+          }
+        ],
+        "lore": "Dewa Matahari tertinggi yang mengarungi langit dengan perahu surya setiap hari dan menebas ular kegelapan Apophis di alam bawah Duat setiap malam."
       },
       {
         "id": "egy_anubis_avatar",
@@ -3290,7 +3374,14 @@
         ],
         "artImageUrl": "/uploads/art/1795939041633_Anubis_29.webp",
         "borderImageUrl": "",
-        "description": "Resilient & 100 Armor. Deploy (Pilih Kartu): Bangkitkan 1 unit (power ≤ 450) dari kuburan mana saja ke baris ini."
+        "description": "Resilient & 100 Armor. Deploy (2 Skill): Bangkitkan 1 unit (power ≤ 450) dari kuburan mana saja + kuras -110 kekuatan dari 1 unit lawan!",
+        "extraSkills": [
+          {
+            "effect": "drain_choose",
+            "effectValue": 110
+          }
+        ],
+        "lore": "Penjaga timbangan jiwa di gerbang Duat. Tidak ada satu pun roh yang dapat lolos dari penghakimannya, dan hanya atas izinnya prajurit yang gugur boleh kembali menjejak medan perang."
       },
       {
         "id": "egy_osiris",
@@ -3315,7 +3406,7 @@
           "Duat",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795939079641_90f683e8d1e3e85d7bb6600d6d52e7ef.jpg",
+        "artImageUrl": "/uploads/art/1795939079641_90f683e8d1e3e85d7bb6600d6d52e7ef.webp",
         "borderImageUrl": "",
         "description": "Shield 1x. Deploy (Pilih Kartu): Bangkitkan unit kuburan (≤ 380). Wasiat: Bangkitkan unit terkuat kuburan (≤ 300)."
       },
@@ -3369,7 +3460,7 @@
           "Ennead",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795939118494_693afcf3fb1a326bba2c47b8989dd79e.jpg",
+        "artImageUrl": "/uploads/art/1795939118494_693afcf3fb1a326bba2c47b8989dd79e.webp",
         "borderImageUrl": "",
         "description": "Deploy: Mencuri 1 kartu acak dari tangan (atau deck) lawan ke tangan Anda! Order: Serang unit lawan -80 poin."
       },
@@ -3396,7 +3487,7 @@
           "Deity",
           "Warrior"
         ],
-        "artImageUrl": "/uploads/art/1795939198273_b9bba9f82d83a2f20034311d4e4e13a9.jpg",
+        "artImageUrl": "/uploads/art/1795939198273_b9bba9f82d83a2f20034311d4e4e13a9.webp",
         "borderImageUrl": "",
         "description": "80 Armor. Deploy: Cakaran surya -75 ke seluruh unit terbuka di baris lawan seberang."
       },
@@ -3423,7 +3514,7 @@
           "Duat",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795939216420_images.jpg",
+        "artImageUrl": "/uploads/art/1795939216420_images.webp",
         "borderImageUrl": "",
         "description": "Shield 1x. Deploy (Pilih Kartu): Memanggil 1 unit (power ≤ 340) langsung dari sisa deck Anda ke baris ini."
       },
@@ -3506,7 +3597,7 @@
           "Duat",
           "Beast"
         ],
-        "artImageUrl": "/uploads/art/1795939288115_images__4_.jpg",
+        "artImageUrl": "/uploads/art/1795939288115_images__4_.webp",
         "borderImageUrl": "",
         "description": "Deploy (Pilih Target): Tandai Buruan pada 1 unit lawan (+1 kartu & +60 buff saat jatuh) & beri -85 poin."
       },
@@ -3613,7 +3704,7 @@
         "tags": [
           "Warrior"
         ],
-        "artImageUrl": "/uploads/art/1795939338441_4ub955c59ij81.jpg",
+        "artImageUrl": "/uploads/art/1795939338441_4ub955c59ij81.webp",
         "borderImageUrl": "",
         "description": "60 Armor. Deploy: Memberi +75 permanen ke 1 sekutu terkuat sebaris."
       },
@@ -3639,7 +3730,7 @@
         "tags": [
           "Priest"
         ],
-        "artImageUrl": "/uploads/art/1795939380646_ancient-egyptian-temple-stockcak.jpg",
+        "artImageUrl": "/uploads/art/1795939380646_ancient-egyptian-temple-stockcak.webp",
         "borderImageUrl": "",
         "description": "Deploy: Memberi +70 TP pelindung damage & debuff ke seluruh unit sebaris."
       },
@@ -3665,7 +3756,7 @@
         "tags": [
           "Spy"
         ],
-        "artImageUrl": "/uploads/art/1795939386139_5b418808403ae8df4f1a0f4a61839955.jpg",
+        "artImageUrl": "/uploads/art/1795939386139_5b418808403ae8df4f1a0f4a61839955.webp",
         "borderImageUrl": "",
         "description": "Spy: Menyusup ke tengah Baris Depan lawan (memutus Spatial Link) dan menarik +2 kartu."
       },
@@ -3692,7 +3783,7 @@
           "Desert",
           "Hazard"
         ],
-        "artImageUrl": "/uploads/art/1795939410699_1ca3247cd9406577571f178f20a0b765.jpg",
+        "artImageUrl": "/uploads/art/1795939410699_1ca3247cd9406577571f178f20a0b765.webp",
         "borderImageUrl": "",
         "description": "Cuaca Badai (2 Giliran): Mengikis unit kiri & kanan di baris lawan (-65 poin tiap awal giliran)."
       },
@@ -3718,7 +3809,7 @@
         "tags": [
           "Hazard"
         ],
-        "artImageUrl": "/uploads/art/1795939429831_download.png",
+        "artImageUrl": "/uploads/art/1795939429831_download.webp",
         "borderImageUrl": "",
         "description": "Cuaca Korosi: Unit terkuat di baris target lawan terkena -45 permanen tiap awal gilirannya."
       },
@@ -3744,7 +3835,7 @@
         "tags": [
           "Solar"
         ],
-        "artImageUrl": "/uploads/art/1795939447591_54ed67e10bea506904569d080c45d7c9.jpg",
+        "artImageUrl": "/uploads/art/1795939447591_54ed67e10bea506904569d080c45d7c9.webp",
         "borderImageUrl": "",
         "description": "Cuaca Rally: Memberi +55 poin ke seluruh unit terbuka di baris target sendiri."
       },
@@ -3770,13 +3861,13 @@
         "tags": [
           "Relic"
         ],
-        "artImageUrl": "/uploads/art/1795939470168_74081fad6a74f5cc595f9bfce01bcffc.jpg",
+        "artImageUrl": "/uploads/art/1795939470168_74081fad6a74f5cc595f9bfce01bcffc.webp",
         "borderImageUrl": "",
         "description": "Cuaca Clear: Menghapus seluruh efek cuaca aktif di papan."
       }
     ],
-    "bannerImageUrl": "/uploads/art/1796219660730_e51c1c34bbdc2c12f5420a5b179aed58.jpg",
-    "emblemImageUrl": "/uploads/art/1796220852382_075f389e026ed317cbf04ba617bf5cc0.jpg"
+    "bannerImageUrl": "/uploads/art/1796219660730_e51c1c34bbdc2c12f5420a5b179aed58.webp",
+    "emblemImageUrl": "/uploads/art/1796220852382_075f389e026ed317cbf04ba617bf5cc0.webp"
   },
   {
     "id": "faction_maya",
@@ -3786,7 +3877,7 @@
     "themeColor": "#12291E",
     "accentColor": "#34D399",
     "defaultBorderImageUrl": "",
-    "cardBackImageUrl": "/uploads/backs/1795933219537_ad4358fc831a4503cf0a0ff0d843aaf5.jpg",
+    "cardBackImageUrl": "/uploads/backs/1795933219537_ad4358fc831a4503cf0a0ff0d843aaf5.webp",
     "leader": {
       "id": "may_leader",
       "name": "Voeah",
@@ -3821,9 +3912,16 @@
           "Maya",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795894768550_8930372857df80b75fbff7e33872e628.jpg",
+        "artImageUrl": "/uploads/art/1795894768550_8930372857df80b75fbff7e33872e628.webp",
         "borderImageUrl": "",
-        "description": "Resilient, Shield 1x & Kebal Overload. Deploy: Memberi +90 permanen ke seluruh sekutu terbuka lain sebaris."
+        "description": "Resilient, Shield 1x & Kebal Overload. Deploy (2 Skill): Beri +95 permanen & +95 TP ke seluruh sekutu terbuka sebaris!",
+        "extraSkills": [
+          {
+            "effect": "grant_tp_row",
+            "effectValue": 95
+          }
+        ],
+        "lore": "Ular Berbulu kosmik pembawa angin, hujan, dan pengetahuan kalender bintang yang menyatukan langit dengan kuil-kuil kuno Mesoamerika."
       },
       {
         "id": "may_ah_puch",
@@ -3848,9 +3946,16 @@
           "Xibalba",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795894813103_feacb6d1de45cdf57908d3e9d17469fe.jpg",
+        "artImageUrl": "/uploads/art/1795894813103_feacb6d1de45cdf57908d3e9d17469fe.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x. Scorch (Pilih Baris Lawan): Hanguskan terkuat di baris lawan jika skor ≥ 210. Wasiat: -120 ke terkuat lawan."
+        "description": "Shield 1x. Deploy (2 Skill): Scorch terkuat di baris lawan (≥ 210) + kutukan area -70 sebaris! Wasiat: -120 ke terkuat lawan.",
+        "extraSkills": [
+          {
+            "effect": "damage_row_all",
+            "effectValue": 70
+          }
+        ],
+        "lore": "Penguasa kegelapan dan kematian dari dunia bawah Xibalba yang berhiaskan lonceng tulang, menandai akhir setiap jiwa yang melangkah ke wilayahnya."
       },
       {
         "id": "may_huracan",
@@ -3875,7 +3980,7 @@
           "Maya",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795895033079_3f824a9bced1a03bb26be1b9f8b399b7.jpg",
+        "artImageUrl": "/uploads/art/1795895033079_3f824a9bced1a03bb26be1b9f8b399b7.webp",
         "borderImageUrl": "",
         "description": "Kebal Overload. Deploy: Memanggil Badai Petir (2t) ke baris lawan seberang. Order: -85 ke 1 unit lawan."
       },
@@ -3902,7 +4007,7 @@
           "Maya",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795895024485_6c6d496527842e0b9ef85d86c4e88162.jpg",
+        "artImageUrl": "/uploads/art/1795895024485_6c6d496527842e0b9ef85d86c4e88162.webp",
         "borderImageUrl": "",
         "description": "Shield 1x & 95 Armor. Purify: Lepas Lock/Bounty & pulihkan poin negatif sebaris (+80 Armor)."
       },
@@ -3958,7 +4063,7 @@
         "tags": [
           "Monster"
         ],
-        "artImageUrl": "/uploads/art/1795895279147_zipacna_by_gus_l_dc8iy92-fullvie.jpg",
+        "artImageUrl": "/uploads/art/1795895279147_zipacna_by_gus_l_dc8iy92-fullvie.webp",
         "borderImageUrl": "",
         "description": "Taunt, 115 TP & 135 Armor. Stabilisator: Sebaris kebal Overload (+70 Armor)."
       },
@@ -3985,7 +4090,7 @@
           "Maya",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795895310529_3311c092f37c7efe1b62ce9296a5181b.jpg",
+        "artImageUrl": "/uploads/art/1795895310529_3311c092f37c7efe1b62ce9296a5181b.webp",
         "borderImageUrl": "",
         "description": "Kunci (Pilih Target): Nonaktifkan status 1 unit lawan & beri -75 poin. Order: +90 TP ke 1 sekutu."
       },
@@ -4037,7 +4142,7 @@
         "tags": [
           "Hero"
         ],
-        "artImageUrl": "/uploads/art/1795895614149_727f53c23400e5d28583953eddc4afcf.jpg",
+        "artImageUrl": "/uploads/art/1795895614149_727f53c23400e5d28583953eddc4afcf.webp",
         "borderImageUrl": "",
         "description": "Shield 1x. Execute (Pilih Target): Hancurkan 1 unit lawan jika skornya ≥ 240 (atau -100 dmg)."
       },
@@ -4063,7 +4168,7 @@
         "tags": [
           "Monster"
         ],
-        "artImageUrl": "/uploads/art/1795895670184_bb115cc66a1af7103606cc8e14478cce.jpg",
+        "artImageUrl": "/uploads/art/1795895670184_bb115cc66a1af7103606cc8e14478cce.webp",
         "borderImageUrl": "",
         "description": "75 Armor. Deploy: Gempa -65 ke seluruh unit terbuka di baris lawan seberang."
       },
@@ -4142,7 +4247,7 @@
         "tags": [
           "Priest"
         ],
-        "artImageUrl": "/uploads/art/1795896018413_bce3e4c5aee3304e9a7f1e06822b13d2.jpg",
+        "artImageUrl": "/uploads/art/1795896018413_bce3e4c5aee3304e9a7f1e06822b13d2.webp",
         "borderImageUrl": "",
         "description": "Deploy (Pilih Kartu): Ciptakan 1 unit (power ≤ 250) dari katalog Mitologi Maya ke baris ini."
       },
@@ -4168,7 +4273,7 @@
         "tags": [
           "Scholar"
         ],
-        "artImageUrl": "/uploads/art/1795896138461_download.png",
+        "artImageUrl": "/uploads/art/1795896138461_download.webp",
         "borderImageUrl": "",
         "description": "Deploy (Pilih Kartu): Memanggil 1 unit (power ≤ 260) langsung dari sisa deck Anda ke baris ini."
       },
@@ -4194,7 +4299,7 @@
         "tags": [
           "Spirit"
         ],
-        "artImageUrl": "/uploads/art/1795896200002_kayla-joncas-treeoflife.jpg",
+        "artImageUrl": "/uploads/art/1795896200002_kayla-joncas-treeoflife.webp",
         "borderImageUrl": "",
         "description": "Deploy: Memberi +70 TP pelindung damage & debuff ke seluruh unit sebaris."
       },
@@ -4220,7 +4325,7 @@
         "tags": [
           "Spy"
         ],
-        "artImageUrl": "/uploads/art/1795896330552_2cc24e41c652fb9a3505d2bd2849458a.jpg",
+        "artImageUrl": "/uploads/art/1795896330552_2cc24e41c652fb9a3505d2bd2849458a.webp",
         "borderImageUrl": "",
         "description": "Spy: Menyusup ke tengah Baris Depan lawan (memutus Spatial Link) dan menarik +2 kartu."
       },
@@ -4247,7 +4352,7 @@
           "Hazard",
           "Cosmic"
         ],
-        "artImageUrl": "/uploads/art/1795896446283_252cbeb28aad83008cc5344354466d98.jpg",
+        "artImageUrl": "/uploads/art/1795896446283_252cbeb28aad83008cc5344354466d98.webp",
         "borderImageUrl": "",
         "description": "Cuaca Gerhana: Elemen gelap/psikis/kekacauan +75, elemen terang -75 di baris target."
       },
@@ -4274,7 +4379,7 @@
           "Xibalba",
           "Hazard"
         ],
-        "artImageUrl": "/uploads/art/1795896499383_994e372f68d946f54557dd041cdd883b.jpg",
+        "artImageUrl": "/uploads/art/1795896499383_994e372f68d946f54557dd041cdd883b.webp",
         "borderImageUrl": "",
         "description": "Cuaca Bulan Darah: +90 poin ke baris sendiri, namun batas Overload turun ke 350."
       },
@@ -4300,7 +4405,7 @@
         "tags": [
           "Maya"
         ],
-        "artImageUrl": "/uploads/art/1795896566553_7235ca4c7a79c74e41de22edb0e0b56c.jpg",
+        "artImageUrl": "/uploads/art/1795896566553_7235ca4c7a79c74e41de22edb0e0b56c.webp",
         "borderImageUrl": "",
         "description": "Cuaca Rally: +60 poin ke seluruh unit terbuka di baris target sendiri."
       },
@@ -4331,8 +4436,8 @@
         "description": "Cuaca Clear: Menghapus seluruh efek cuaca aktif dari keempat baris papan."
       }
     ],
-    "bannerImageUrl": "/uploads/art/1796219694853_eda3ca37a51dbb3b1cac70db6019e2c2.jpg",
-    "emblemImageUrl": "/uploads/art/1796220877738_03eb1cec332c5e41ec32f0fe3b57ccac.jpg"
+    "bannerImageUrl": "/uploads/art/1796219694853_eda3ca37a51dbb3b1cac70db6019e2c2.webp",
+    "emblemImageUrl": "/uploads/art/1796220877738_03eb1cec332c5e41ec32f0fe3b57ccac.webp"
   },
   {
     "id": "faction_japan",
@@ -4342,7 +4447,7 @@
     "themeColor": "#2E1118",
     "accentColor": "#FB7185",
     "defaultBorderImageUrl": "",
-    "cardBackImageUrl": "/uploads/backs/1795940837607_download__1_.png",
+    "cardBackImageUrl": "/uploads/backs/1795940837607_download__1_.webp",
     "leader": {
       "id": "jpn_leader",
       "name": "Otora",
@@ -4361,8 +4466,8 @@
         "row": "back",
         "power": 670,
         "element": "aether",
-        "effect": "stabilize_row",
-        "effectValue": 85,
+        "effect": "sunclair",
+        "effectValue": 6,
         "orderEffect": "none",
         "orderValue": 0,
         "deathwishEffect": "none",
@@ -4377,10 +4482,17 @@
           "Kami",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795897023720_0f6df08b77f649e1bb5aaf4f91293173.jpg",
+        "artImageUrl": "/uploads/art/1795897023720_0f6df08b77f649e1bb5aaf4f91293173.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x, Kebal Target & Kebal Overload. Stabilisator: Sebaris kebal Overload (+85 Armor).",
-        "playSfxUrl": "/uploads/audio/1796323553452_ElevenLabs_2026-12-03T18_44_52_A.mp3"
+        "description": "Shield 1x, Kebal Target & Kebal Overload. Deploy (2 Skill): SUNCLAIR — menghanguskan 1 garis lurus depan-belakang lawan (maks 6 kartu): unit bukan Api & tanpa Armor/TP > 100 turun ke 1 Power (Legendary/Mythic turun menjadi 50)! + Stabilisator (+85 Armor & kebal Overload sebaris).",
+        "playSfxUrl": "/uploads/audio/1796323553452_ElevenLabs_2026-12-03T18_44_52_A.mp3",
+        "extraSkills": [
+          {
+            "effect": "stabilize_row",
+            "effectValue": 85
+          }
+        ],
+        "lore": "Dewi Matahari tertinggi penguasa Takamagahara. Ketika cahayanya bersinar di medan perang, segala kabut kegelapan, kutukan, dan kekacauan langsung sirna."
       },
       {
         "id": "jpn_susanoo",
@@ -4405,10 +4517,17 @@
           "Kami",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795897339585_88cf2c0b1eb80e611984c05fc55ba72f.jpg",
+        "artImageUrl": "/uploads/art/1795897339585_88cf2c0b1eb80e611984c05fc55ba72f.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x, 100 Armor & Kebal Overload. Scorch (Pilih Baris Lawan): Hanguskan terkuat di baris lawan jika skor ≥ 220.",
-        "playSfxUrl": "/uploads/audio/1796529502918_susannoo.mp3"
+        "description": "Shield 1x, 100 Armor & Kebal Overload. Deploy (2 Skill): Scorch terkuat di baris lawan (≥ 220) + tebasan badai -75 ke seluruh baris musuh!",
+        "playSfxUrl": "/uploads/audio/1796529502918_susannoo.mp3",
+        "extraSkills": [
+          {
+            "effect": "damage_row_all",
+            "effectValue": 75
+          }
+        ],
+        "lore": "Dewa Badai dan Samudra yang ganas, penakluk naga berkepala delapan Yamata no Orochi dan penemu pedang pusaka Kusanagi."
       },
       {
         "id": "jpn_tsukuyomi",
@@ -4433,7 +4552,7 @@
           "Kami",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795897399473_2d439c7aa92ece4f2cdb1085b2f93df6.jpg",
+        "artImageUrl": "/uploads/art/1795897399473_2d439c7aa92ece4f2cdb1085b2f93df6.webp",
         "borderImageUrl": "",
         "description": "Resilient. Deploy: Memanggil Gerhana (±70) di baris lawan seberang. Order: +85 permanen ke 1 sekutu.",
         "playSfxUrl": "/uploads/audio/1796529509779_tsukoyomi.mp3"
@@ -4461,7 +4580,7 @@
           "Kami",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795897445744_d168bd94f53b11b3acea63ba4da2b5c3.jpg",
+        "artImageUrl": "/uploads/art/1795897445744_d168bd94f53b11b3acea63ba4da2b5c3.webp",
         "borderImageUrl": "",
         "description": "80 Armor. Nova Kosmik: Menghantam seluruh unit terbuka lawan (-65 dmg) & memberi +33 TP ke semua sekutu Anda! Order: -85 dmg.",
         "playSfxUrl": "/uploads/audio/1796529514610_raijin.mp3"
@@ -4491,7 +4610,7 @@
           "Yokai",
           "Dragon"
         ],
-        "artImageUrl": "/uploads/art/1795897541512_7684eb9b001d13477d3df0e8c94073ea.jpg",
+        "artImageUrl": "/uploads/art/1795897541512_7684eb9b001d13477d3df0e8c94073ea.webp",
         "borderImageUrl": "",
         "description": "Taunt, 120 TP & 110 Armor. Execute (Pilih Target): Hancurkan 1 unit lawan jika skor ≥ 240.",
         "playSfxUrl": "/uploads/audio/1796529689396_orochi.mp3"
@@ -4519,7 +4638,7 @@
           "Yokai",
           "Kitsune"
         ],
-        "artImageUrl": "/uploads/art/1795897685893_59e155c75543a30f6f1284848e9f3ff1.jpg",
+        "artImageUrl": "/uploads/art/1795897685893_59e155c75543a30f6f1284848e9f3ff1.webp",
         "borderImageUrl": "",
         "description": "Shield 1x. Deploy (Pilih Target): Curi seluruh buff positif & Shield milik 1 unit lawan lalu beri -80 dmg.",
         "playSfxUrl": "/uploads/audio/1796529835947_tamamo.mp3"
@@ -4531,10 +4650,10 @@
         "row": "front",
         "power": 300,
         "element": "blood",
-        "effect": "execute_choose",
-        "effectValue": 70,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "effect": "shuten_mass_execute",
+        "effectValue": 4,
+        "orderEffect": "execute_enemy",
+        "orderValue": 1,
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "epic",
@@ -4548,10 +4667,11 @@
           "Yokai",
           "Oni"
         ],
-        "artImageUrl": "/uploads/art/1795897755428_f7497fb4094e915ea32175b7d8c9de31.jpg",
+        "artImageUrl": "/uploads/art/1795897755428_f7497fb4094e915ea32175b7d8c9de31.webp",
         "borderImageUrl": "",
-        "description": "90 TP & 90 Armor. Berserk: +70 per musuh di baris seberang & +50 TP.",
-        "playSfxUrl": "/uploads/audio/1796530027047_shuten.mp3"
+        "description": "Deploy (Pembantaian Shuten): Eksekusi langsung hingga 4 unit di 1 baris target lawan, dan seluruh unit yang tersisa di baris itu langsung dipasang Bounty! Order: Eksekusi langsung 1 unit lawan lagi (klaim Bounty!).",
+        "playSfxUrl": "/uploads/audio/1796530027047_shuten.mp3",
+        "lore": "Raja Oni peminum sake dari Gunung Ōe yang memimpin legiun iblis malam Jepang. Begitu pedang dan amarahnya terlepas, empat prajurit tumbang seketika sementara yang selamat ditandai sebagai buruan berikutnya."
       },
       {
         "id": "jpn_fujin",
@@ -4576,7 +4696,7 @@
           "Kami",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795897886301_bf4fa223a9b30bbf310fa2872d68ab08.jpg",
+        "artImageUrl": "/uploads/art/1795897886301_bf4fa223a9b30bbf310fa2872d68ab08.webp",
         "borderImageUrl": "",
         "description": "Shield 1x. Deploy (Pilih Target): Pindahkan 1 unit lawan ke baris berlawanan & beri -80 poin.",
         "playSfxUrl": "/uploads/audio/1796530146452_fujin.mp3"
@@ -4604,7 +4724,7 @@
           "Yomi",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795898263099_ee7358933e8c38f0766a49acb5429828.jpg",
+        "artImageUrl": "/uploads/art/1795898263099_ee7358933e8c38f0766a49acb5429828.webp",
         "borderImageUrl": "",
         "description": "Deploy: +180 permanen per sekutu terbuka bertag Yomi atau Deity. Jika Izanami dimainkan saat Izanagi sudah di papan, tautan memberi +180 permanen.",
         "playSfxUrl": "/uploads/audio/1796530256765_izanagi.mp3"
@@ -4632,7 +4752,7 @@
           "Yokai",
           "Spirit"
         ],
-        "artImageUrl": "/uploads/art/1795898342502_4932cdc2368cec29e2e46cfe472341fc.jpg",
+        "artImageUrl": "/uploads/art/1795898342502_4932cdc2368cec29e2e46cfe472341fc.webp",
         "borderImageUrl": "",
         "description": "Kunci (Pilih Target): Membekukan & menonaktifkan status 1 unit lawan lalu beri -70 poin."
       },
@@ -4659,7 +4779,7 @@
           "Yomi",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795898396997_4853d5f9c6dfc9f4f62b90dc3fda4a0a.jpg",
+        "artImageUrl": "/uploads/art/1795898396997_4853d5f9c6dfc9f4f62b90dc3fda4a0a.webp",
         "borderImageUrl": "",
         "description": "Deploy (Pilih Kartu): Bangkitkan unit (power ≤ 340) dari kuburan mana saja. Jika Izanagi sekutu sudah terbuka di papan, beri +180 permanen kepadanya. Wasiat: -95 poin ke unit terkuat lawan.",
         "playSfxUrl": "/uploads/audio/1796530391816_izanami.mp3"
@@ -4686,7 +4806,7 @@
         "tags": [
           "Yokai"
         ],
-        "artImageUrl": "/uploads/art/1795898452881_b95da8331bede0054580fe93f2379bc2.jpg",
+        "artImageUrl": "/uploads/art/1795898452881_b95da8331bede0054580fe93f2379bc2.webp",
         "borderImageUrl": "",
         "description": "Engine Serang: Tiap akhir giliran, -65 permanen ke unit terbuka terkuat lawan."
       },
@@ -4712,7 +4832,7 @@
         "tags": [
           "Mystic"
         ],
-        "artImageUrl": "/uploads/art/1795898779293_292352b97668788cbc5fc112c248adf7.jpg",
+        "artImageUrl": "/uploads/art/1795898779293_292352b97668788cbc5fc112c248adf7.webp",
         "borderImageUrl": "",
         "description": "Deploy (Pilih Kartu): Memanggil 1 unit (power ≤ 290) langsung dari sisa deck Anda ke baris ini."
       },
@@ -4738,7 +4858,7 @@
         "tags": [
           "Spirit"
         ],
-        "artImageUrl": "/uploads/art/1795898949163_d163c6d2c473bfbcdecf74e4ecf26ae6.jpg",
+        "artImageUrl": "/uploads/art/1795898949163_d163c6d2c473bfbcdecf74e4ecf26ae6.webp",
         "borderImageUrl": "",
         "description": "Deploy (Pilih Target): Tandai Buruan pada 1 unit lawan & beri -80 poin."
       },
@@ -4764,7 +4884,7 @@
         "tags": [
           "Warrior"
         ],
-        "artImageUrl": "/uploads/art/1795898988635_7e8b4915a5272ee9eb636b4e52d4c31c.jpg",
+        "artImageUrl": "/uploads/art/1795898988635_7e8b4915a5272ee9eb636b4e52d4c31c.webp",
         "borderImageUrl": "",
         "description": "60 Armor. Deploy: +60 permanen ke semua sekutu terbuka lain di baris yang sama."
       },
@@ -4791,7 +4911,7 @@
           "Spy",
           "Yokai"
         ],
-        "artImageUrl": "/uploads/art/1795899244455_04485a2c7e9586433eb40431e2f4c6a2.jpg",
+        "artImageUrl": "/uploads/art/1795899244455_04485a2c7e9586433eb40431e2f4c6a2.webp",
         "borderImageUrl": "",
         "description": "Spy: Menyusup ke tengah Baris Depan lawan (memutus Spatial Link) dan menarik +2 kartu."
       },
@@ -4845,7 +4965,7 @@
           "Yomi",
           "Hazard"
         ],
-        "artImageUrl": "/uploads/art/1795899386243_72d73c99a07c884117994ee8483e1963.jpg",
+        "artImageUrl": "/uploads/art/1795899386243_72d73c99a07c884117994ee8483e1963.webp",
         "borderImageUrl": "",
         "description": "Cuaca Beku: Seluruh unit terbuka baris lawan terkena -60 poin."
       },
@@ -4871,7 +4991,7 @@
         "tags": [
           "Relic"
         ],
-        "artImageUrl": "/uploads/art/1795899756757_18fa8709dd816a51f09e5d7cfced032a.jpg",
+        "artImageUrl": "/uploads/art/1795899756757_18fa8709dd816a51f09e5d7cfced032a.webp",
         "borderImageUrl": "",
         "description": "Cuaca Rally: +60 poin ke seluruh unit terbuka di baris target sendiri."
       },
@@ -4902,8 +5022,8 @@
         "description": "Cuaca Clear: Menghapus seluruh efek cuaca aktif dari keempat baris di papan."
       }
     ],
-    "bannerImageUrl": "/uploads/art/1796219821889_eff3a7150020a66d9356063ec693e3c3.jpg",
-    "emblemImageUrl": "/uploads/art/1796220906237_f7a994112b590be3598a9efc83acc55f.jpg"
+    "bannerImageUrl": "/uploads/art/1796219821889_eff3a7150020a66d9356063ec693e3c3.webp",
+    "emblemImageUrl": "/uploads/art/1796220906237_f7a994112b590be3598a9efc83acc55f.webp"
   },
   {
     "id": "faction_china",
@@ -4950,9 +5070,16 @@
           "Creator",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795939577049_wei-feng-.jpg",
+        "artImageUrl": "/uploads/art/1795939577049_wei-feng-.webp",
         "borderImageUrl": "",
-        "description": "Taunt, 120 TP, 150 Armor, Shield 1x & Kebal Overload. Stabilisator: Sebaris kebal Overload (+95 Armor)."
+        "description": "Taunt, 120 TP, 150 Armor, Shield 1x & Kebal Overload. Deploy (2 Skill): Stabilisator (+95 Armor & kebal Overload) + beri Shield & +100 Armor ke seluruh sekutu sebaris!",
+        "extraSkills": [
+          {
+            "effect": "shield_row_all",
+            "effectValue": 100
+          }
+        ],
+        "lore": "Raksasa purba yang membelah telur kekacauan untuk memisahkan Langit dan Bumi. Tubuhnya menjadi pegunungan, sungai, dan fondasi abadi alam semesta."
       },
       {
         "id": "chn_wukong",
@@ -4977,9 +5104,16 @@
           "Immortal",
           "Hero"
         ],
-        "artImageUrl": "/uploads/art/1795939590541_1fa01eee57f7b5dee69a9ce7108fb11c.jpg",
+        "artImageUrl": "/uploads/art/1795939590541_1fa01eee57f7b5dee69a9ce7108fb11c.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x & Kebal Target. Deploy: 72 Perubahan — panggil klon Wukong (240 poin). Order: Pukulan Jingu Bang -100 dmg."
+        "description": "Shield 1x & Kebal Target. Deploy (2 Skill): 72 Perubahan — panggil klon Wukong (240 poin) + hantam -120 ke 1 unit lawan! Order: Pukulan Jingu Bang -100 dmg.",
+        "extraSkills": [
+          {
+            "effect": "damage_choose",
+            "effectValue": 120
+          }
+        ],
+        "lore": "Raja Kera Agung Setara Langit yang menghapus namanya sendiri dari Kitab Hidup dan Mati. Dengan tongkat Ruyi Jingu Bang dan 72 perubahan, ia menantang seluruh Istana Giok seorang diri."
       },
       {
         "id": "chn_nezha",
@@ -5004,7 +5138,7 @@
           "Immortal",
           "Warrior"
         ],
-        "artImageUrl": "/uploads/art/1795939597783_0c71f7e5481b01831a2b7b5043dde23b.jpg",
+        "artImageUrl": "/uploads/art/1795939597783_0c71f7e5481b01831a2b7b5043dde23b.webp",
         "borderImageUrl": "",
         "description": "Shield 1x. Deploy: Api Samadhi -80 ke semua unit baris lawan seberang. Order: +85 ke 1 sekutu."
       },
@@ -5031,7 +5165,7 @@
           "Creator",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795939619824_1ba494cdb66c51bc3051907d022303b4.jpg",
+        "artImageUrl": "/uploads/art/1795939619824_1ba494cdb66c51bc3051907d022303b4.webp",
         "borderImageUrl": "",
         "description": "Shield 1x. Purify: Pulihkan poin negatif & lepas Lock/Bounty sebaris (+90 Armor). Order: +100 TP ke 1 sekutu."
       },
@@ -5061,7 +5195,14 @@
         ],
         "artImageUrl": "/uploads/art/1796118769046_Jade_Emperor.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x. Kutukan (Pilih Unit Terkuat di Baris Lawan): Kirim ke kuburan dan ganti dengan unit terlemah dari deck lawan. Pindahkan buff permanen positif & TP hingga 50% power dasar. Taunt aktif menyerap kutukan; Shield target menangkisnya. Order: +90 TP ke 1 sekutu."
+        "description": "Shield 1x. Deploy (2 Skill): Kutukan Transformasi pada unit terkuat di baris lawan + beri +90 TP ke seluruh sekutu sebaris! Order: +90 TP ke 1 sekutu.",
+        "extraSkills": [
+          {
+            "effect": "grant_tp_row",
+            "effectValue": 90
+          }
+        ],
+        "lore": "Kaisar Giok penguasa tertinggi Langit Kesembilan yang mengatur tatanan para dewa, manusia, dan takdir alam fana dari takhta surgawi."
       },
       {
         "id": "chn_ao_guang",
@@ -5086,7 +5227,7 @@
           "Dragon",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795939670755_dc6c1105c95feb857a55c331c58c2ad6.jpg",
+        "artImageUrl": "/uploads/art/1795939670755_dc6c1105c95feb857a55c331c58c2ad6.webp",
         "borderImageUrl": "",
         "description": "105 Armor. Deploy: Memanggil Badai Naga Laut Timur (2t) ke baris lawan seberang."
       },
@@ -5141,7 +5282,7 @@
           "Human",
           "Terracotta"
         ],
-        "artImageUrl": "/uploads/art/1796119359017_qin-shi-huang.jpg",
+        "artImageUrl": "/uploads/art/1796119359017_qin-shi-huang.webp",
         "borderImageUrl": "",
         "description": "75 Armor. Deploy: Menghancurkan 1 Baris lawan. Order: Shield 1x & +70 Armor."
       },
@@ -5168,7 +5309,7 @@
           "Diyu",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795939701004_9f8804a45e14362af52cd36f05d9cead.jpg",
+        "artImageUrl": "/uploads/art/1795939701004_9f8804a45e14362af52cd36f05d9cead.webp",
         "borderImageUrl": "",
         "description": "Scorch (Pilih Baris Lawan): Hanguskan unit terkuat di baris lawan jika skor ≥ 210. Wasiat: -95 terkuat lawan."
       },
@@ -5195,7 +5336,7 @@
           "Immortal",
           "Warrior"
         ],
-        "artImageUrl": "/uploads/art/1795939722282_26f7d498f93cb292cd7e282b86ee9961.jpg",
+        "artImageUrl": "/uploads/art/1795939722282_26f7d498f93cb292cd7e282b86ee9961.webp",
         "borderImageUrl": "",
         "description": "Shield 1x. Rebut (Pilih Target): Menaklukkan 1 unit terbuka lawan (skor ≤ 250) ke barisan Anda (atau -80 dmg)."
       },
@@ -5222,7 +5363,7 @@
           "Beast",
           "Sacred"
         ],
-        "artImageUrl": "/uploads/art/1795939716188_292a87966f3dbbaa8f20f3074e6ccda7.jpg",
+        "artImageUrl": "/uploads/art/1795939716188_292a87966f3dbbaa8f20f3074e6ccda7.webp",
         "borderImageUrl": "",
         "description": "Resilient. Deploy: Memberi +95 TP pelindung damage & debuff ke seluruh unit sebaris."
       },
@@ -5303,7 +5444,7 @@
         "tags": [
           "Immortal"
         ],
-        "artImageUrl": "/uploads/art/1795939783449_fa846932879054f054eb504c3c3b6c71.jpg",
+        "artImageUrl": "/uploads/art/1795939783449_fa846932879054f054eb504c3c3b6c71.webp",
         "borderImageUrl": "",
         "description": "Taunt, 90 TP & 85 Armor. Berserk: +65 per musuh di baris seberang & +50 TP."
       },
@@ -5330,7 +5471,7 @@
           "Guardian",
           "Beast"
         ],
-        "artImageUrl": "/uploads/art/1795939789554_812d9e774531bff81c3aba062af130a5.jpg",
+        "artImageUrl": "/uploads/art/1795939789554_812d9e774531bff81c3aba062af130a5.webp",
         "borderImageUrl": "",
         "description": "70 Armor. Deploy: +70 permanen untuk setiap sekutu berelemen Baja lain di baris yang sama."
       },
@@ -5382,7 +5523,7 @@
         "tags": [
           "Construct"
         ],
-        "artImageUrl": "/uploads/art/1795939824759_332990e58fe5c9312acdcc5c1ea01ecd.jpg",
+        "artImageUrl": "/uploads/art/1795939824759_332990e58fe5c9312acdcc5c1ea01ecd.webp",
         "borderImageUrl": "",
         "description": "65 Armor. Deploy: +55 permanen ke semua sekutu terbuka lain di baris yang sama."
       },
@@ -5408,7 +5549,7 @@
         "tags": [
           "Spy"
         ],
-        "artImageUrl": "/uploads/art/1795939839361_10074278fb29c2ffb61c7dcc9fec0772.jpg",
+        "artImageUrl": "/uploads/art/1795939839361_10074278fb29c2ffb61c7dcc9fec0772.webp",
         "borderImageUrl": "",
         "description": "Spy: Menyusup ke tengah Baris Depan lawan (memutus Spatial Link) & tarik +2 kartu."
       },
@@ -5434,7 +5575,7 @@
         "tags": [
           "Celestial"
         ],
-        "artImageUrl": "/uploads/art/1795939853946_8246e0e194752faa7a48b2b74576f5ac.jpg",
+        "artImageUrl": "/uploads/art/1795939853946_8246e0e194752faa7a48b2b74576f5ac.webp",
         "borderImageUrl": "",
         "description": "Cuaca Rally: +55 poin ke seluruh unit terbuka di baris target sendiri."
       },
@@ -5460,7 +5601,7 @@
         "tags": [
           "Hazard"
         ],
-        "artImageUrl": "/uploads/art/1795939866711_2e3b8d17c34236396764c196b192dd21.jpg",
+        "artImageUrl": "/uploads/art/1795939866711_2e3b8d17c34236396764c196b192dd21.webp",
         "borderImageUrl": "",
         "description": "Cuaca Beku: Seluruh unit terbuka baris lawan terkena -55 poin."
       },
@@ -5486,7 +5627,7 @@
         "tags": [
           "Hazard"
         ],
-        "artImageUrl": "/uploads/art/1795939891071_f2a262117f0ea0917d55c5dde9095219.jpg",
+        "artImageUrl": "/uploads/art/1795939891071_f2a262117f0ea0917d55c5dde9095219.webp",
         "borderImageUrl": "",
         "description": "Cuaca Bulan Darah: +85 semua unit baris sendiri, batas Overload turun ke 350."
       },
@@ -5512,13 +5653,13 @@
         "tags": [
           "Relic"
         ],
-        "artImageUrl": "/uploads/art/1795939908864_f9d4740edec57efa47fde2772d508406.jpg",
+        "artImageUrl": "/uploads/art/1795939908864_f9d4740edec57efa47fde2772d508406.webp",
         "borderImageUrl": "",
         "description": "Cuaca Clear: Menghapus seluruh efek cuaca aktif di papan."
       }
     ],
     "bannerImageUrl": "/uploads/art/1796220290503_3df8e76c4c55063424c844d53bafcc81.jpg",
-    "emblemImageUrl": "/uploads/art/1796221012178_3518ddf5e7bff1645257ecff8dfccac2.jpg"
+    "emblemImageUrl": "/uploads/art/1796221012178_3518ddf5e7bff1645257ecff8dfccac2.webp"
   },
   {
     "id": "faction_cosmic_gods",
@@ -5528,7 +5669,7 @@
     "themeColor": "#120821",
     "accentColor": "#C084FC",
     "defaultBorderImageUrl": "",
-    "cardBackImageUrl": "/uploads/backs/1795940586189_6e572691b3a401ca1b0e960e7da18583.jpg",
+    "cardBackImageUrl": "/uploads/backs/1795940586189_6e572691b3a401ca1b0e960e7da18583.webp",
     "leader": {
       "id": "cgd_leader",
       "name": "Aotha",
@@ -5562,9 +5703,16 @@
         "tags": [
           "Outer God"
         ],
-        "artImageUrl": "/uploads/art/1795939929056_93d7499b6a1f19e547ec9af6ed3f2c93.jpg",
+        "artImageUrl": "/uploads/art/1795939929056_93d7499b6a1f19e547ec9af6ed3f2c93.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x, Kebal Target & Kebal Overload. Nova Kosmik: Mengguncang seluruh unit lawan (-85 dmg) & memberi +43 TP ke seluruh sekutu Anda!"
+        "description": "Shield 1x, Kebal Target & Kebal Overload. Deploy (2 Skill): Nova Kosmik (-85 ke seluruh lawan & +43 TP ke semua sekutu) + Lock Area mengunci 1 baris musuh (-80)!",
+        "extraSkills": [
+          {
+            "effect": "lock_row_all",
+            "effectValue": 80
+          }
+        ],
+        "lore": "Kekacauan Nuklir buta di pusat ketakterbatasan yang tertidur diiringi seruling iblis. Konon seluruh alam semesta hanyalah mimpi sesaatnya yang akan lenyap begitu ia terbangun."
       },
       {
         "id": "cgd_shub",
@@ -5590,9 +5738,16 @@
         "tags": [
           "Outer God"
         ],
-        "artImageUrl": "/uploads/art/1795939947124_ee920daf76d26c3e48b5f1a1cb41e78f.jpg",
+        "artImageUrl": "/uploads/art/1795939947124_ee920daf76d26c3e48b5f1a1cb41e78f.webp",
         "borderImageUrl": "",
-        "description": "Taunt, 140 TP, 130 Armor & Kebal Overload. Makan Tangan (Pilih Kartu): Melahap 1 kartu dari tangan Anda (+Power kartu tersebut + 110 poin)!"
+        "description": "Taunt, 140 TP, 130 Armor & Kebal Overload. Deploy (2 Skill): Melahap 1 kartu tangan (+Power + 100) + beri +85 permanen ke seluruh sekutu sebaris!",
+        "extraSkills": [
+          {
+            "effect": "buff_row_all",
+            "effectValue": 85
+          }
+        ],
+        "lore": "Kambing Hitam Hutan dengan Seribu Anak—entitas kesuburan gelap dari Outer Void yang melahirkan jutaan abomination tanpa henti."
       },
       {
         "id": "cgd_hastur",
@@ -5616,7 +5771,7 @@
         "tags": [
           "Great Old One"
         ],
-        "artImageUrl": "/uploads/art/1795939963064_46f962001568fca776ccd8dec659d352.jpg",
+        "artImageUrl": "/uploads/art/1795939963064_46f962001568fca776ccd8dec659d352.webp",
         "borderImageUrl": "",
         "description": "Shield 1x & Resilient. Banish (Pilih Target): Lenyapkan 1 unit lawan (skor ≤ 360) langsung keluar dari realitas tanpa Kuburan/Deathwish."
       },
@@ -5668,7 +5823,7 @@
         "tags": [
           "Great Old One"
         ],
-        "artImageUrl": "/uploads/art/1795940038421_11f181e539fd8ba4df2f95d5a7a7ed88.jpg",
+        "artImageUrl": "/uploads/art/1795940038421_11f181e539fd8ba4df2f95d5a7a7ed88.webp",
         "borderImageUrl": "",
         "description": "Resilient. Deploy: Memanggil Badai Frost (-55 poin ke seluruh unit terbuka lawan) di baris seberang."
       },
@@ -5694,7 +5849,7 @@
         "tags": [
           "Outer God"
         ],
-        "artImageUrl": "/uploads/art/1795940065669_9bf9e33f7654a64ba9b5a5f82b3ab581.jpg",
+        "artImageUrl": "/uploads/art/1795940065669_9bf9e33f7654a64ba9b5a5f82b3ab581.webp",
         "borderImageUrl": "",
         "description": "Kebal Overload. Scorch (Pilih Baris Lawan): Hanguskan unit terkuat di baris lawan pilihan jika skor ≥ 210."
       },
@@ -5720,7 +5875,7 @@
         "tags": [
           "Great Old One"
         ],
-        "artImageUrl": "/uploads/art/1795940085991_bc3033c8d00d046df0129cd41adb96aa.jpg",
+        "artImageUrl": "/uploads/art/1795940085991_bc3033c8d00d046df0129cd41adb96aa.webp",
         "borderImageUrl": "",
         "description": "Shield 1x. Berserk: +75 per musuh di seberang & +50 TP. Order: Semburan plasma -90 ke lawan."
       },
@@ -5747,7 +5902,7 @@
         "tags": [
           "Outer God"
         ],
-        "artImageUrl": "/uploads/art/1795940151207_a4482c0b7b360c1cc2b3014b62bcc231.jpg",
+        "artImageUrl": "/uploads/art/1795940151207_a4482c0b7b360c1cc2b3014b62bcc231.webp",
         "borderImageUrl": "",
         "description": "100 TP & 100 Armor. Engine Serang: Tiap akhir giliran, mengikis -75 permanen ke unit terkuat lawan."
       },
@@ -5773,7 +5928,7 @@
         "tags": [
           "Outer God"
         ],
-        "artImageUrl": "/uploads/art/1795940115087_688668f501d691cfd92b76d09fb05394.jpg",
+        "artImageUrl": "/uploads/art/1795940115087_688668f501d691cfd92b76d09fb05394.webp",
         "borderImageUrl": "",
         "description": "Deploy (Pilih Kartu): Bangkitkan 1 unit (power ≤ 360) dari kuburan sendiri atau lawan ke baris ini."
       },
@@ -5799,7 +5954,7 @@
         "tags": [
           "Outer God"
         ],
-        "artImageUrl": "/uploads/art/1795940128599_4efa8647ead2799f67de382b2286c1c4.jpg",
+        "artImageUrl": "/uploads/art/1795940128599_4efa8647ead2799f67de382b2286c1c4.webp",
         "borderImageUrl": "",
         "description": "Deploy: Api kosmik hijau memberi +75 permanen ke semua sekutu terbuka lain sebaris."
       },
@@ -5827,7 +5982,7 @@
         "tags": [
           "Great Old One"
         ],
-        "artImageUrl": "/uploads/art/1795940141338_3d60d9083e746158a26eb6e95df66077.jpg",
+        "artImageUrl": "/uploads/art/1795940141338_3d60d9083e746158a26eb6e95df66077.webp",
         "borderImageUrl": "",
         "description": "Taunt, 105 TP & 115 Armor. Stabilisator: Sebaris kebal Overload (+70 Armor)."
       },
@@ -5853,7 +6008,7 @@
         "tags": [
           "Great Old One"
         ],
-        "artImageUrl": "/uploads/art/1795940227243_f3b2ca7515f71cdbcc701b1474a7b3ac.png",
+        "artImageUrl": "/uploads/art/1795940227243_f3b2ca7515f71cdbcc701b1474a7b3ac.webp",
         "borderImageUrl": "",
         "description": "Deploy (Pilih Target): Tandai Buruan pada 1 unit lawan (+1 kartu & +60 buff) & beri -90 poin."
       },
@@ -5879,7 +6034,7 @@
         "tags": [
           "Great Old One"
         ],
-        "artImageUrl": "/uploads/art/1795940253486_b97cdf2f1d6d55b3662d78db296b626c.jpg",
+        "artImageUrl": "/uploads/art/1795940253486_b97cdf2f1d6d55b3662d78db296b626c.webp",
         "borderImageUrl": "",
         "description": "60 Armor. Deploy (Pilih Target): Serap -95 poin dari 1 unit lawan ke diri sendiri."
       },
@@ -5905,7 +6060,7 @@
         "tags": [
           "Servitor"
         ],
-        "artImageUrl": "/uploads/art/1795940304176_6556d0a538aadfe283e74d9e55c19e1d.jpg",
+        "artImageUrl": "/uploads/art/1795940304176_6556d0a538aadfe283e74d9e55c19e1d.webp",
         "borderImageUrl": "",
         "description": "Deploy (Pilih Kartu): Memanggil 1 unit (power ≤ 290) langsung dari sisa deck Anda ke baris ini."
       },
@@ -5932,7 +6087,7 @@
           "Spy",
           "Void"
         ],
-        "artImageUrl": "/uploads/art/1795940320790_02bc55824086c02f58b1cba2c1506336.jpg",
+        "artImageUrl": "/uploads/art/1795940320790_02bc55824086c02f58b1cba2c1506336.webp",
         "borderImageUrl": "",
         "description": "Spy: Menyusup ke tengah Baris Depan lawan (memutus Spatial Link) dan menarik +2 kartu."
       },
@@ -5958,7 +6113,7 @@
         "tags": [
           "Anomaly"
         ],
-        "artImageUrl": "/uploads/art/1795940347224_8d3a30fde204755a2da5cf3be432324f.jpg",
+        "artImageUrl": "/uploads/art/1795940347224_8d3a30fde204755a2da5cf3be432324f.webp",
         "borderImageUrl": "",
         "description": "Deploy (Pilih Target): Curi seluruh buff positif & Shield 1 unit lawan lalu beri -70 dmg."
       },
@@ -5985,7 +6140,7 @@
           "Carcosa",
           "Hazard"
         ],
-        "artImageUrl": "/uploads/art/1795944253053_d3df5eb77d0840a36b9fe265e0cff445.jpg",
+        "artImageUrl": "/uploads/art/1795944253053_d3df5eb77d0840a36b9fe265e0cff445.webp",
         "borderImageUrl": "",
         "description": "Cuaca Gerhana: Elemen Void/Shadow/Blood/Psychic/Chaos/Gravity +70, elemen terang -70."
       },
@@ -6012,7 +6167,7 @@
           "Cosmic",
           "Hazard"
         ],
-        "artImageUrl": "/uploads/art/1795940372751_ff2e7bcfc3ae352a298d8576b5af0893.jpg",
+        "artImageUrl": "/uploads/art/1795940372751_ff2e7bcfc3ae352a298d8576b5af0893.webp",
         "borderImageUrl": "",
         "description": "Cuaca Badai (2 Giliran): Menyambar unit kiri & kanan di baris lawan sebesar -65 tiap awal giliran."
       },
@@ -6039,7 +6194,7 @@
           "Cosmic",
           "Hazard"
         ],
-        "artImageUrl": "/uploads/art/1795940441521_qzjiemd4aqgh1.png",
+        "artImageUrl": "/uploads/art/1795940441521_qzjiemd4aqgh1.webp",
         "borderImageUrl": "",
         "description": "Cuaca Bulan Darah: +85 poin ke baris sendiri, batas Overload turun ke 350."
       },
@@ -6098,13 +6253,13 @@
           "Null",
           "Forbidden"
         ],
-        "artImageUrl": "/uploads/art/the_null_outer_pantheon.jpg",
+        "artImageUrl": "/uploads/art/the_null_outer_pantheon.webp",
         "borderImageUrl": "",
         "description": "Entitas Tanpa Keberadaan dari Outer Void Pantheon (Poin ∞). Tak ada di deck mana pun — hanya dapat dipanggil saat There is No God memicu Loop Abadi dengan mengumpulkan Segel Kartu Tertinggi tiap faksi. Memutus Loop Abadi & membanish There is No God selamanya, namun pemanggil tidak menang (Seri Kehampaan)."
       }
     ],
-    "bannerImageUrl": "/uploads/art/1796220113272_489e36b2a4b58f1391ad59cd07fc100b.jpg",
-    "emblemImageUrl": "/uploads/art/1796221071568_ea41552caa974eb298f36957ddf94af0.jpg"
+    "bannerImageUrl": "/uploads/art/1796220113272_489e36b2a4b58f1391ad59cd07fc100b.webp",
+    "emblemImageUrl": "/uploads/art/1796221071568_ea41552caa974eb298f36957ddf94af0.webp"
   },
   {
     "id": "faction_disturbing",
@@ -6151,9 +6306,16 @@
           "Abomination",
           "Bio"
         ],
-        "artImageUrl": "/uploads/art/1795941173986_93a56defbf5b681d52b9246956f1c119.jpg",
+        "artImageUrl": "/uploads/art/1795941173986_93a56defbf5b681d52b9246956f1c119.webp",
         "borderImageUrl": "",
-        "description": "Taunt, 140 TP, 135 Armor & Kebal Overload. Makan Sekutu (Pilih Unit Anda): Menelan 1 sekutu di papan dan menyerap seluruh poinnya (+90 bonus)!"
+        "description": "Taunt, 140 TP, 135 Armor & Kebal Overload. Deploy (2 Skill): Menelan 1 sekutu di papan (+100 bonus) + beri +100 TP ke seluruh sekutu sebaris!",
+        "extraSkills": [
+          {
+            "effect": "grant_tp_row",
+            "effectValue": 100
+          }
+        ],
+        "lore": "Gumpalan raksasa hasil eksperimen biologis terlarang yang menyatukan ribuan makhluk hidup menjadi satu kesadaran lapar yang terus tumbuh setiap kali melahap mangsa."
       },
       {
         "id": "dst_skinwalker",
@@ -6179,7 +6341,14 @@
         ],
         "artImageUrl": "/uploads/art/1795971319012_2842adca90f7e0f32b950bf11398b099.jpg",
         "borderImageUrl": "",
-        "description": "Resilient & Shield 1x. Deploy: Memecah diri menjadi klon (190 poin) di baris yang sama."
+        "description": "Resilient & Shield 1x. Deploy (2 Skill): Memecah diri menjadi klon (190 poin) + beri +70 permanen ke seluruh sekutu sebaris!",
+        "extraSkills": [
+          {
+            "effect": "buff_row_all",
+            "effectValue": 70
+          }
+        ],
+        "lore": "Entitas peniru tanpa wajah yang menyusup di antara barisan prajurit, mencuri suara serta wujud korbannya hingga tak seorang pun tahu siapa yang masih manusia."
       },
       {
         "id": "dst_smiling_entity",
@@ -6204,7 +6373,7 @@
           "Cryptid",
           "Anomaly"
         ],
-        "artImageUrl": "/uploads/art/1795941304174_c894ff00a011feac20cd6401200da9ca.jpg",
+        "artImageUrl": "/uploads/art/1795941304174_c894ff00a011feac20cd6401200da9ca.webp",
         "borderImageUrl": "",
         "description": "Kebal Target. Deploy (Pilih Target): Tukar poin efektif secara paksa dengan 1 unit lawan. Order: -85 dmg."
       },
@@ -6259,7 +6428,7 @@
         "tags": [
           "Abomination"
         ],
-        "artImageUrl": "/uploads/art/1795941382385_df4fec1d45671df087d1524ccd04c425.jpg",
+        "artImageUrl": "/uploads/art/1795941382385_df4fec1d45671df087d1524ccd04c425.webp",
         "borderImageUrl": "",
         "description": "Taunt, 110 TP & 140 Armor. Stabilisator: Sebaris kebal Overload (+75 Armor)."
       },
@@ -6286,7 +6455,7 @@
           "Anomaly",
           "Bio"
         ],
-        "artImageUrl": "/uploads/art/1795941412618_c2d178d5b1a303b4d15176dc16345e2d.jpg",
+        "artImageUrl": "/uploads/art/1795941412618_c2d178d5b1a303b4d15176dc16345e2d.webp",
         "borderImageUrl": "",
         "description": "Shield 1x. Kunci (Pilih Target): Menatap & menonaktifkan status 1 unit lawan lalu memberi -80 poin."
       },
@@ -6312,7 +6481,7 @@
         "tags": [
           "Cryptid"
         ],
-        "artImageUrl": "/uploads/art/1795941449197_70d87d8001da0ae7f8e48279ac1d963c.jpg",
+        "artImageUrl": "/uploads/art/1795941449197_70d87d8001da0ae7f8e48279ac1d963c.webp",
         "borderImageUrl": "",
         "description": "Deploy (Pilih Target): Jeritan memaksa 1 unit lawan pindah baris & terkena -85 poin."
       },
@@ -6338,7 +6507,7 @@
         "tags": [
           "Bio"
         ],
-        "artImageUrl": "/uploads/art/1795941498412_d2f235b360637ffb7d24314277a1fb43.jpg",
+        "artImageUrl": "/uploads/art/1795941498412_d2f235b360637ffb7d24314277a1fb43.webp",
         "borderImageUrl": "",
         "description": "80 Armor. Engine Serang: Tiap akhir giliran, -75 permanen ke terkuat lawan. Wasiat: +85 TP tetangga."
       },
@@ -6364,7 +6533,7 @@
         "tags": [
           "Abomination"
         ],
-        "artImageUrl": "/uploads/art/1795941526796_45666803f4b66ac5ae9826a30d10781e.jpg",
+        "artImageUrl": "/uploads/art/1795941526796_45666803f4b66ac5ae9826a30d10781e.webp",
         "borderImageUrl": "",
         "description": "75 Armor. Deploy (Pilih Kartu): Menjahit kembali 1 unit (power ≤ 350) dari kuburan mana saja ke baris ini."
       },
@@ -6390,7 +6559,7 @@
         "tags": [
           "Parasite"
         ],
-        "artImageUrl": "/uploads/art/1795941609235_048179e144664369ac1bbacc4cf5f165.jpg",
+        "artImageUrl": "/uploads/art/1795941609235_048179e144664369ac1bbacc4cf5f165.webp",
         "borderImageUrl": "",
         "description": "Deploy (Pilih Target): Menghisap seluruh buff positif & Shield milik 1 unit lawan lalu beri -75 dmg."
       },
@@ -6416,7 +6585,7 @@
         "tags": [
           "Cryptid"
         ],
-        "artImageUrl": "/uploads/art/1795941665778_images.jpg",
+        "artImageUrl": "/uploads/art/1795941665778_images.webp",
         "borderImageUrl": "",
         "description": "Scorch (Pilih Baris Lawan): Melahap unit terkuat di baris lawan pilihan jika skornya ≥ 220."
       },
@@ -6442,7 +6611,7 @@
         "tags": [
           "Bio"
         ],
-        "artImageUrl": "/uploads/art/1795941719387_f825dd1b041ab29148ae13fe47c67f78.jpg",
+        "artImageUrl": "/uploads/art/1795941719387_f825dd1b041ab29148ae13fe47c67f78.webp",
         "borderImageUrl": "",
         "description": "Deploy: +80 permanen untuk tiap sekutu berelemen Biologis lain di baris yang sama."
       },
@@ -6468,7 +6637,7 @@
         "tags": [
           "Cryptid"
         ],
-        "artImageUrl": "/uploads/art/1795941766715_download.png",
+        "artImageUrl": "/uploads/art/1795941766715_download.webp",
         "borderImageUrl": "",
         "description": "Deploy (Pilih Target): Tandai Buruan pada 1 unit lawan & beri -85 poin."
       },
@@ -6495,7 +6664,7 @@
           "Bio",
           "Swarm"
         ],
-        "artImageUrl": "/uploads/art/1795941825507_96a65db2377d8c31908b37f6c3d90801.jpg",
+        "artImageUrl": "/uploads/art/1795941825507_96a65db2377d8c31908b37f6c3d90801.webp",
         "borderImageUrl": "",
         "description": "Deploy: Melepas spora +80 TP pelindung ke seluruh unit terbuka di baris yang sama."
       },
@@ -6521,7 +6690,7 @@
         "tags": [
           "Parasite"
         ],
-        "artImageUrl": "/uploads/art/1795941903934_9a0e550dba13e0fd59d49c80845fb39b.jpg",
+        "artImageUrl": "/uploads/art/1795941903934_9a0e550dba13e0fd59d49c80845fb39b.webp",
         "borderImageUrl": "",
         "description": "Deploy (Pilih Kartu): Ciptakan 1 makhluk (power ≤ 240) dari katalog Makhluk Mengerikan ke baris ini."
       },
@@ -6548,7 +6717,7 @@
           "Spy",
           "Parasite"
         ],
-        "artImageUrl": "/uploads/art/1795941923738_1debdc83f0f1e9300c835ea561e27429.jpg",
+        "artImageUrl": "/uploads/art/1795941923738_1debdc83f0f1e9300c835ea561e27429.webp",
         "borderImageUrl": "",
         "description": "Spy: Menyusup ke tengah Baris Depan lawan (memutus Spatial Link) dan menarik +2 kartu."
       },
@@ -6628,7 +6797,7 @@
         "tags": [
           "Hazard"
         ],
-        "artImageUrl": "/uploads/art/1795942246810_986bd2e088dedd29f9cf5049220cdd55.jpg",
+        "artImageUrl": "/uploads/art/1795942246810_986bd2e088dedd29f9cf5049220cdd55.webp",
         "borderImageUrl": "",
         "description": "Cuaca Beku: Melumpuhkan baris target lawan sebesar -55 poin ke seluruh unit terbuka."
       },
@@ -6659,8 +6828,8 @@
         "description": "Cuaca Clear: Menghapus seluruh efek cuaca aktif dari keempat baris papan."
       }
     ],
-    "bannerImageUrl": "/uploads/art/1796220165272_e5c6e32501bbea11171155a45e5f9dd7.jpg",
-    "emblemImageUrl": "/uploads/art/1796221127179_7152915d0ae9692e4c526af23ec943ec.jpg"
+    "bannerImageUrl": "/uploads/art/1796220165272_e5c6e32501bbea11171155a45e5f9dd7.webp",
+    "emblemImageUrl": "/uploads/art/1796221127179_7152915d0ae9692e4c526af23ec943ec.webp"
   },
   {
     "id": "faction_nusantara",
@@ -6707,9 +6876,16 @@
           "Guardian",
           "Bali"
         ],
-        "artImageUrl": "/uploads/art/1795940880323_bf1b113eb25d1abe4cbebd7ba85ff24b.jpg",
+        "artImageUrl": "/uploads/art/1795940880323_bf1b113eb25d1abe4cbebd7ba85ff24b.webp",
         "borderImageUrl": "",
-        "description": "Taunt, 140 TP, 130 Armor, Shield 1x & Kebal Overload. Purify: Pulihkan poin negatif & lepas Lock sebaris (+100 Armor)."
+        "description": "Taunt, 140 TP, 130 Armor, Shield 1x & Kebal Overload. Deploy (2 Skill): Purify seluruh debuff/Lock sebaris (+100 Armor) + beri Shield & +100 Armor sebaris!",
+        "extraSkills": [
+          {
+            "effect": "shield_row_all",
+            "effectValue": 100
+          }
+        ],
+        "lore": "Raja roh pelindung Nusantara dan simbol kebajikan abadi yang menari mematahkan sihir hitam Rangda demi menjaga keseimbangan daratan dan samudra."
       },
       {
         "id": "nus_nyai_roro",
@@ -6736,7 +6912,14 @@
         ],
         "artImageUrl": "/uploads/art/1795940885167_c15beb931a0a5d16d193f2ea4eaac58b.jpg",
         "borderImageUrl": "",
-        "description": "Shield 1x, Resilient & Kebal Overload. Deploy: Badai Laut Selatan (2t) ke baris lawan. Order: +95 ke 1 sekutu."
+        "description": "Shield 1x, Resilient & Kebal Overload. Deploy (2 Skill): Badai Laut Selatan (2t) + gelombang ombak -70 ke seluruh baris musuh! Order: +95 ke 1 sekutu.",
+        "extraSkills": [
+          {
+            "effect": "damage_row_all",
+            "effectValue": 70
+          }
+        ],
+        "lore": "Penguasa agung Samudra Selatan yang memanggil ombak hijau raksasa dan badai pesisir untuk menenggelamkan siapa pun yang berani menantang kedaulatan Nusantara."
       },
       {
         "id": "nus_gatotkaca",
@@ -6761,7 +6944,7 @@
           "Pandawa",
           "Warrior"
         ],
-        "artImageUrl": "/uploads/art/1795940895334_748b4311b85f44ae1909ca3b74646c97.jpg",
+        "artImageUrl": "/uploads/art/1795940895334_748b4311b85f44ae1909ca3b74646c97.webp",
         "borderImageUrl": "",
         "description": "Shield 1x & 140 Armor. Execute (Pilih Target): Hantam & hancurkan 1 unit lawan jika skor ≥ 240. Order: Shield & +90 Armor."
       },
@@ -6815,7 +6998,7 @@
           "Wayang",
           "Hero"
         ],
-        "artImageUrl": "/uploads/art/1795940909086_7ac0813be9504e913cd86d16b356ce1d.jpg",
+        "artImageUrl": "/uploads/art/1795940909086_7ac0813be9504e913cd86d16b356ce1d.webp",
         "borderImageUrl": "",
         "description": "Shield 1x. Scorch (Pilih Baris Lawan): Membakar hangus unit terkuat di baris lawan pilihan jika skor ≥ 210."
       },
@@ -6842,7 +7025,7 @@
           "Guardian",
           "Sacred"
         ],
-        "artImageUrl": "/uploads/art/1795940916520_a01ad1911f8060dab5188fb4d3202d1c.jpg",
+        "artImageUrl": "/uploads/art/1795940916520_a01ad1911f8060dab5188fb4d3202d1c.webp",
         "borderImageUrl": "",
         "description": "Shield 1x & 85 Armor. Stabilisator: Sebaris kebal Overload (+75 Armor)."
       },
@@ -6871,7 +7054,7 @@
           "Pandawa",
           "Warrior"
         ],
-        "artImageUrl": "/uploads/art/1795940922921_ee5b8fe389952f4fb35ccfdc39dbcca7.jpg",
+        "artImageUrl": "/uploads/art/1795940922921_ee5b8fe389952f4fb35ccfdc39dbcca7.webp",
         "borderImageUrl": "",
         "description": "Taunt, 105 TP & 110 Armor. Berserk: +75 per musuh di baris seberang & +50 TP."
       },
@@ -6898,7 +7081,7 @@
           "Punakawan",
           "Deity"
         ],
-        "artImageUrl": "/uploads/art/1795940926987_4d2bdcd05ce90adec39e344a9768e76d.jpg",
+        "artImageUrl": "/uploads/art/1795940926987_4d2bdcd05ce90adec39e344a9768e76d.webp",
         "borderImageUrl": "",
         "description": "Resilient & Kebal Target. Deploy: Memberi +100 TP pelindung damage & debuff ke seluruh unit sebaris."
       },
@@ -6925,7 +7108,7 @@
           "Smith",
           "Relic"
         ],
-        "artImageUrl": "/uploads/art/1795940937690_1474d0ac066ea6deaa724a2eab00a143.jpg",
+        "artImageUrl": "/uploads/art/1795940937690_1474d0ac066ea6deaa724a2eab00a143.webp",
         "borderImageUrl": "",
         "description": "Deploy (Pilih Target): Tandai Buruan pada 1 unit lawan & beri -90 poin. Wasiat: Tarik +1 kartu."
       },
@@ -6951,7 +7134,7 @@
         "tags": [
           "Spirit"
         ],
-        "artImageUrl": "/uploads/art/1795940944532_86d9f08ef91853927f8af5e5dab1089e.jpg",
+        "artImageUrl": "/uploads/art/1795940944532_86d9f08ef91853927f8af5e5dab1089e.webp",
         "borderImageUrl": "",
         "description": "Deploy: Bola api -70 menghantam seluruh unit terbuka di baris lawan seberang."
       },
@@ -6978,7 +7161,7 @@
           "Dragon",
           "Bali"
         ],
-        "artImageUrl": "/uploads/art/1795940961069_569525b269bef6fa9bec0a32559193eb.jpg",
+        "artImageUrl": "/uploads/art/1795940961069_569525b269bef6fa9bec0a32559193eb.webp",
         "borderImageUrl": "",
         "description": "85 Armor. Makan Tangan (Pilih Kartu): Menelan 1 kartu dari tangan Anda untuk menambah seluruh Power-nya (+75 poin permanen)!"
       },
@@ -7005,7 +7188,7 @@
           "Pandawa",
           "Archer"
         ],
-        "artImageUrl": "/uploads/art/1795940965724_41a0589e998e8dc31c5f320cb498e701.jpg",
+        "artImageUrl": "/uploads/art/1795940965724_41a0589e998e8dc31c5f320cb498e701.webp",
         "borderImageUrl": "",
         "description": "Deploy (Pilih Target): Curi seluruh buff positif & Shield 1 unit lawan lalu beri -75 dmg."
       },
@@ -7031,7 +7214,7 @@
         "tags": [
           "Beast"
         ],
-        "artImageUrl": "/uploads/art/1795940971112_aa5b7af8b4c95896566acab54ed92c62.jpg",
+        "artImageUrl": "/uploads/art/1795940971112_aa5b7af8b4c95896566acab54ed92c62.webp",
         "borderImageUrl": "",
         "description": "75 Armor. Engine Serang: Tiap akhir giliran Anda, racun -65 permanen ke terkuat lawan."
       },
@@ -7083,7 +7266,7 @@
         "tags": [
           "Warrior"
         ],
-        "artImageUrl": "/uploads/art/1795940981550_Bhayangkara_Untold__Eko_Hamid.jpg",
+        "artImageUrl": "/uploads/art/1795940981550_Bhayangkara_Untold__Eko_Hamid.webp",
         "borderImageUrl": "",
         "description": "60 Armor. Deploy: +60 permanen ke semua sekutu terbuka lain di baris yang sama."
       },
@@ -7109,7 +7292,7 @@
         "tags": [
           "Spy"
         ],
-        "artImageUrl": "/uploads/art/1795940985964_437ebb28d3152e866a7f6ed47a45506a.jpg",
+        "artImageUrl": "/uploads/art/1795940985964_437ebb28d3152e866a7f6ed47a45506a.webp",
         "borderImageUrl": "",
         "description": "Spy: Menyusup ke tengah Baris Depan lawan (memutus Spatial Link) dan menarik +2 kartu."
       },
@@ -7136,7 +7319,7 @@
           "Samudra",
           "Hazard"
         ],
-        "artImageUrl": "/uploads/art/1795940990292_3e30a258b6725e401b87e75cd36a4296.jpg",
+        "artImageUrl": "/uploads/art/1795940990292_3e30a258b6725e401b87e75cd36a4296.webp",
         "borderImageUrl": "",
         "description": "Cuaca Badai (2 Giliran): Menghantam unit kiri & kanan baris lawan sebesar -65 tiap awal giliran."
       },
@@ -7162,7 +7345,7 @@
         "tags": [
           "Hazard"
         ],
-        "artImageUrl": "/uploads/art/1795940995801_abcd1287985e5487f024a9e66ecba366.jpg",
+        "artImageUrl": "/uploads/art/1795940995801_abcd1287985e5487f024a9e66ecba366.webp",
         "borderImageUrl": "",
         "description": "Cuaca Korosi: Unit terkuat di baris target lawan terkena -45 permanen tiap awal gilirannya."
       },
@@ -7188,7 +7371,7 @@
         "tags": [
           "Wayang"
         ],
-        "artImageUrl": "/uploads/art/1795940999534_5d7f5ebab72a9e0f8aa452706bc73080.jpg",
+        "artImageUrl": "/uploads/art/1795940999534_5d7f5ebab72a9e0f8aa452706bc73080.webp",
         "borderImageUrl": "",
         "description": "Cuaca Rally: +55 poin semangat ke seluruh unit terbuka di baris target sendiri."
       },
@@ -7219,8 +7402,8 @@
         "description": "Cuaca Clear: Menghapus seluruh efek cuaca aktif di keempat baris papan."
       }
     ],
-    "bannerImageUrl": "/uploads/art/1796220239001_862db54570aeb372dc5230441f726562.jpg",
-    "emblemImageUrl": "/uploads/art/1796221172517_1a0b420714f1da7942a7210d6970d480.jpg"
+    "bannerImageUrl": "/uploads/art/1796220239001_862db54570aeb372dc5230441f726562.webp",
+    "emblemImageUrl": "/uploads/art/1796221172517_1a0b420714f1da7942a7210d6970d480.webp"
   },
   {
     "id": "faction_orchestrator",
@@ -7262,7 +7445,7 @@
           "Rondon",
           "Kontrak"
         ],
-        "artImageUrl": "/uploads/art/1796320988376_ebee1ded268045153f6870066893bef8.jpg",
+        "artImageUrl": "/uploads/art/1796320988376_ebee1ded268045153f6870066893bef8.webp",
         "borderImageUrl": "",
         "description": "Resilient • Shield • Kebal Overload • 120 Armor. Deploy: Shield & +100 Armor sebaris. Order: +180 permanen diri sendiri. Resonansi: +140 tiap Kartu Power."
       },
@@ -7286,7 +7469,7 @@
           "Rondon",
           "Kontrak"
         ],
-        "artImageUrl": "/uploads/art/1796321034940_72d4affd587692c9ed31f402d9e943c8.jpg",
+        "artImageUrl": "/uploads/art/1796321034940_72d4affd587692c9ed31f402d9e943c8.webp",
         "borderImageUrl": "",
         "description": "Resilient • Shield • Kebal Overload • 120 Armor. Deploy: +150 permanen sekutu sebaris. Order: -220 ke unit terkuat lawan. Resonansi: +140 tiap Kartu Power."
       },
@@ -7303,7 +7486,7 @@
         "tags": [
           "Power"
         ],
-        "artImageUrl": "/uploads/art/1796321127508_50e9004a71b65caa2ba60563e2c23a98.jpg",
+        "artImageUrl": "/uploads/art/1796321127508_50e9004a71b65caa2ba60563e2c23a98.webp",
         "borderImageUrl": "",
         "description": "Kartu Power: Pilih 1 unit lawan dan lenyapkan langsung dari papan!"
       },
@@ -7320,7 +7503,7 @@
         "tags": [
           "Power"
         ],
-        "artImageUrl": "/uploads/art/1796321231527_f103d8feb09aad4309249479bcceee20.jpg",
+        "artImageUrl": "/uploads/art/1796321231527_f103d8feb09aad4309249479bcceee20.webp",
         "borderImageUrl": "",
         "description": "Kartu Power: Eksekusi langsung 1 unit lawan pilihanmu!"
       },
@@ -7337,7 +7520,7 @@
         "tags": [
           "Power"
         ],
-        "artImageUrl": "/uploads/art/1796321500671_0e35672dfd301683f7539e8fc723cb52.jpg",
+        "artImageUrl": "/uploads/art/1796321500671_0e35672dfd301683f7539e8fc723cb52.webp",
         "borderImageUrl": "",
         "description": "Kartu Power: Hanguskan seluruh unit terkuat di baris lawan target (skor ≥ 100)!"
       },
@@ -7354,7 +7537,7 @@
         "tags": [
           "Power"
         ],
-        "artImageUrl": "/uploads/art/1796321703296_4ae242002b1e966a24c920d702a65472.jpg",
+        "artImageUrl": "/uploads/art/1796321703296_4ae242002b1e966a24c920d702a65472.webp",
         "borderImageUrl": "",
         "description": "Kartu Power: Membakar seluruh unit terkuat di baris lawan target (skor ≥ 100)."
       },
@@ -7371,7 +7554,7 @@
         "tags": [
           "Power"
         ],
-        "artImageUrl": "/uploads/art/1796379528034_8be12992f70595e867036a311a799214.jpg",
+        "artImageUrl": "/uploads/art/1796379528034_8be12992f70595e867036a311a799214.webp",
         "borderImageUrl": "",
         "description": "Kartu Power: Memberi -190 ke semua unit terbuka di baris target lawan."
       },
@@ -7388,7 +7571,7 @@
         "tags": [
           "Power"
         ],
-        "artImageUrl": "/uploads/art/1796321972818_ada4713697624f19421146ecb9b70f4a.jpg",
+        "artImageUrl": "/uploads/art/1796321972818_ada4713697624f19421146ecb9b70f4a.webp",
         "borderImageUrl": "",
         "description": "Kartu Power: Menyerang seluruh unit di baris target lawan sebesar -190."
       },
@@ -7405,7 +7588,7 @@
         "tags": [
           "Power"
         ],
-        "artImageUrl": "/uploads/art/1796322079644_16cda585741f60c3715572aae16a0e81.jpg",
+        "artImageUrl": "/uploads/art/1796322079644_16cda585741f60c3715572aae16a0e81.webp",
         "borderImageUrl": "",
         "description": "Kartu Power: Memberi -340 ke unit terkuat lawan."
       },
@@ -7422,7 +7605,7 @@
         "tags": [
           "Power"
         ],
-        "artImageUrl": "/uploads/art/1796322191406_cfe42a08bcca306a664bc11ce129c9c9.jpg",
+        "artImageUrl": "/uploads/art/1796322191406_cfe42a08bcca306a664bc11ce129c9c9.webp",
         "borderImageUrl": "",
         "description": "Kartu Power: Menjatuhkan -340 ke unit terkuat lawan."
       },
@@ -7439,7 +7622,7 @@
         "tags": [
           "Power"
         ],
-        "artImageUrl": "/uploads/art/1796322213211_6c7c731045aff56ad02acbd1a44e16e5.jpg",
+        "artImageUrl": "/uploads/art/1796322213211_6c7c731045aff56ad02acbd1a44e16e5.webp",
         "borderImageUrl": "",
         "description": "Kartu Power: Beri +260 permanen ke seluruh unit di baris sendiri."
       },
@@ -7456,7 +7639,7 @@
         "tags": [
           "Power"
         ],
-        "artImageUrl": "/uploads/art/1796322310523_1a09e7a0075b72b6baefdfa135ed3670.jpg",
+        "artImageUrl": "/uploads/art/1796322310523_1a09e7a0075b72b6baefdfa135ed3670.webp",
         "borderImageUrl": "",
         "description": "Kartu Power: Tingkatkan +260 permanen seluruh unit di baris sendiri."
       },
@@ -7490,7 +7673,7 @@
         "tags": [
           "Power"
         ],
-        "artImageUrl": "/uploads/art/1796379608139_22058448f8ec12f5020d20742cbd9f3b.jpg",
+        "artImageUrl": "/uploads/art/1796379608139_22058448f8ec12f5020d20742cbd9f3b.webp",
         "borderImageUrl": "",
         "description": "Kartu Power: Buat seluruh unit baris sendiri kebal Overload (+150 Armor)."
       },
@@ -7507,7 +7690,7 @@
         "tags": [
           "Power"
         ],
-        "artImageUrl": "/uploads/art/1796379630653_e06be374c6351d6efd0aa385b39dd96b.jpg",
+        "artImageUrl": "/uploads/art/1796379630653_e06be374c6351d6efd0aa385b39dd96b.webp",
         "borderImageUrl": "",
         "description": "Kartu Power Cuaca: Membekukan baris lawan (-110 poin tiap unit)."
       },
@@ -7524,7 +7707,7 @@
         "tags": [
           "Power"
         ],
-        "artImageUrl": "/uploads/art/1796379779634_a224f5a9e8360e1b6791f32f64a56f72.jpg",
+        "artImageUrl": "/uploads/art/1796379779634_a224f5a9e8360e1b6791f32f64a56f72.webp",
         "borderImageUrl": "",
         "description": "Kartu Power Cuaca: Badai listrik di baris lawan (-120 tiap giliran, 2 giliran)."
       },
@@ -7541,7 +7724,7 @@
         "tags": [
           "Power"
         ],
-        "artImageUrl": "/uploads/art/1796379959849_545b179a0bb425f9a0853ff7539eb756.jpg",
+        "artImageUrl": "/uploads/art/1796379959849_545b179a0bb425f9a0853ff7539eb756.webp",
         "borderImageUrl": "",
         "description": "Kartu Power: Serap -260 poin dari unit lawan pilihan dan alihkan menjadi +260 permanen ke unit Orchestrator terkuatmu!"
       },
@@ -7558,7 +7741,7 @@
         "tags": [
           "Power"
         ],
-        "artImageUrl": "/uploads/art/1796379946539_c099c44d9f07c17c153ca1c61b3fc6d5.jpg",
+        "artImageUrl": "/uploads/art/1796379946539_c099c44d9f07c17c153ca1c61b3fc6d5.webp",
         "borderImageUrl": "",
         "description": "Kartu Power: Memberi +180 rally ke semua unit di baris sendiri."
       },
@@ -7575,7 +7758,7 @@
         "tags": [
           "Power"
         ],
-        "artImageUrl": "/uploads/art/1796379985276_657e11df3bf373f2af49b15917180c37.jpg",
+        "artImageUrl": "/uploads/art/1796379985276_657e11df3bf373f2af49b15917180c37.webp",
         "borderImageUrl": "",
         "description": "Kartu Power: Ikat kontrak & rebut 1 unit lawan pilihan (skor ≤ 480) pindah ke barisanmu!"
       },
@@ -7592,7 +7775,7 @@
         "tags": [
           "Power"
         ],
-        "artImageUrl": "/uploads/art/1796380039244_81edf04760eb00fca2d7be5539826af4.jpg",
+        "artImageUrl": "/uploads/art/1796380039244_81edf04760eb00fca2d7be5539826af4.webp",
         "borderImageUrl": "",
         "description": "Kartu Power Cuaca: Menghapus seluruh efek cuaca aktif di papan."
       },
@@ -7612,7 +7795,7 @@
           "Power",
           "Cleaner"
         ],
-        "artImageUrl": "/uploads/art/1796380744653_89ec8f166a8731f5a0c9655d18486cb1.jpg",
+        "artImageUrl": "/uploads/art/1796380744653_89ec8f166a8731f5a0c9655d18486cb1.webp",
         "borderImageUrl": "",
         "description": "Kartu Power Langka (Maks 2x/Duel): Execute seluruh unit terbuka di 1 baris musuh yang berkekuatan di bawah 700."
       }
@@ -7655,13 +7838,20 @@
           "Automaton",
           "Rondina"
         ],
-        "artImageUrl": "/uploads/art/1796638199975_8dd8975e982ad62d5d36f8c37b34bed7.jpg",
+        "artImageUrl": "/uploads/art/1796638199975_8dd8975e982ad62d5d36f8c37b34bed7.webp",
         "borderImageUrl": "",
-        "description": "CHRONOBREAK • Kebal Chrono • Shield • Kebal Overload • 160 Armor. Deploy: Putar balik papan maks 5 giliran & RESET semua kartu non-Rondina (hapus kartu 5 giliran terakhir & reset buff/TP/Armor/Shield kartu tersisa ke 0 — HANYA faksi Rondina yang kebal!), serap +50 Power & +50 Armor per unit ter-chrono, lalu +1 Aksi Tambahan GRATIS! Order (Temporal Stasis): Bekukan & kunci 1 baris musuh, hapus TP & -120 kerusakan.",
+        "description": "CHRONOBREAK • Overdrive Uap (+90) • Kebal Chrono • Shield • Kebal Overload • 160 Armor. Deploy: Putar balik papan maks 5 giliran & RESET semua kartu non-Rondina (HANYA faksi Rondina yang kebal!), serap +50 Power & Armor per unit ter-chrono, aktifkan Overdrive Uap sebaris, lalu +1 Aksi Tambahan GRATIS! Order (Temporal Stasis): Bekukan & kunci 1 baris musuh, hapus TP & -120 kerusakan.",
         "chronoImmune": true,
         "orderEffect": "temporal_stasis",
         "orderValue": 120,
-        "playSfxUrl": "/uploads/audio/1796665656023_Dmitri.mp3"
+        "playSfxUrl": "/uploads/audio/1796665656023_Dmitri.mp3",
+        "extraSkills": [
+          {
+            "effect": "clockwork_overdrive",
+            "effectValue": 90
+          }
+        ],
+        "lore": "Arsitek jam raksasa dan raksasa uap dari menara besi Rondina. Di balik suara roda gigi yang dingin, Dimitri adalah satu-satunya sosok di seluruh kota baja yang tidak pernah gentar menatap kekuatan chaos tak terbendung milik Helena Finch—menerimanya bukan sebagai monster atau senjata, melainkan sebagai anak yang ia lindungi."
       },
       {
         "id": "ron_viktor",
@@ -7679,7 +7869,7 @@
           "Syndicate",
           "Rondina"
         ],
-        "artImageUrl": "/uploads/art/1796649320376_51b2d833dc6b9a48829ac376b6e92a76.jpg",
+        "artImageUrl": "/uploads/art/1796649320376_51b2d833dc6b9a48829ac376b6e92a76.webp",
         "borderImageUrl": "",
         "description": "Deploy: Banish 1 unit lawan pilihan (≤ 340 poin) tanpa kuburan/Deathwish. Order: Tembak -160 ke 1 unit lawan.",
         "chronoImmune": true
@@ -7699,7 +7889,7 @@
           "Alchemist",
           "Rondina"
         ],
-        "artImageUrl": "/uploads/art/1796649327554_952402eea3014195592617399212466d.jpg",
+        "artImageUrl": "/uploads/art/1796649327554_952402eea3014195592617399212466d.webp",
         "borderImageUrl": "",
         "description": "Transmutasi Alkimia • Shield. Deploy: Kuras -180 dari unit terkuat lawan lalu ubah menjadi +180 TP & +90 Armor ke seluruh sekutu sebaris!",
         "chronoImmune": true
@@ -7720,7 +7910,7 @@
           "Automaton",
           "Rondina"
         ],
-        "artImageUrl": "/uploads/art/1796638221217_dems.jpg",
+        "artImageUrl": "/uploads/art/1796638221217_dems.webp",
         "borderImageUrl": "",
         "description": "Overdrive Uap • Resilient • Kebal Chrono • 140 Armor. Deploy: +125 permanen ke seluruh unit sebaris + ubah 50% Armor mereka menjadi Power permanen & beri +50 Armor baru!",
         "chronoImmune": true
@@ -7741,7 +7931,7 @@
           "Automaton",
           "Rondina"
         ],
-        "artImageUrl": "/uploads/art/1796649342521_6408f234625aa87917bc0fba91ef7e1c.jpg",
+        "artImageUrl": "/uploads/art/1796649342521_6408f234625aa87917bc0fba91ef7e1c.webp",
         "borderImageUrl": "",
         "description": "Taunt • 140 Armor. Deploy: Stabilkan seluruh unit sebaris (kebal Overload + 100 Armor).",
         "chronoImmune": true
@@ -7761,7 +7951,7 @@
           "Alchemist",
           "Rondina"
         ],
-        "artImageUrl": "/uploads/art/1796649347869_9343cd3ea669f36c46b2ba8ff56c6af2.jpg",
+        "artImageUrl": "/uploads/art/1796649347869_9343cd3ea669f36c46b2ba8ff56c6af2.webp",
         "borderImageUrl": "",
         "description": "120 TP Awal. Engine: Tiap giliran memberi +85 permanen ke tetangga kiri/kanan di baris ini.",
         "chronoImmune": true
@@ -7801,7 +7991,7 @@
           "Alchemist",
           "Rondina"
         ],
-        "artImageUrl": "/uploads/art/1796649359199_f330e0276095cedf8ba9ecfb1f9e7b85.jpg",
+        "artImageUrl": "/uploads/art/1796649359199_f330e0276095cedf8ba9ecfb1f9e7b85.webp",
         "borderImageUrl": "",
         "description": "Deploy: Bangkitkan kembali 1 unit dari kuburan sendiri (skor dasar ≤ 360) ke papan.",
         "chronoImmune": true
@@ -7821,7 +8011,7 @@
           "Automaton",
           "Rondina"
         ],
-        "artImageUrl": "/uploads/art/1796649373375_ed5d5155e4ead08ebfb775c71c88bb36.jpg",
+        "artImageUrl": "/uploads/art/1796649373375_ed5d5155e4ead08ebfb775c71c88bb36.webp",
         "borderImageUrl": "",
         "description": "80 Armor. Deploy: Menciptakan klon mekanis si kembar Gearhart di baris yang sama.",
         "chronoImmune": true
@@ -7841,7 +8031,7 @@
           "Syndicate",
           "Rondina"
         ],
-        "artImageUrl": "/uploads/art/1796649380162_4d292cd85875ea557c6e8896246ed8a3.jpg",
+        "artImageUrl": "/uploads/art/1796649380162_4d292cd85875ea557c6e8896246ed8a3.webp",
         "borderImageUrl": "",
         "description": "90 Armor. Deploy: Kunci (Lock) 1 unit lawan & beri -120 kerusakan.",
         "chronoImmune": true
@@ -7862,7 +8052,7 @@
           "Alchemist",
           "Rondina"
         ],
-        "artImageUrl": "/uploads/art/1796649513900_50db404bfcf3ff4fff1e264cec01b6c5.jpg",
+        "artImageUrl": "/uploads/art/1796649513900_50db404bfcf3ff4fff1e264cec01b6c5.webp",
         "borderImageUrl": "",
         "description": "Transmutasi Alkimia: Kuras -140 dari unit terkuat lawan → +140 TP & +70 Armor sebaris. Deathwish: -180 ke unit terkuat lawan.",
         "chronoImmune": true
@@ -7883,7 +8073,7 @@
           "Automaton",
           "Rondina"
         ],
-        "artImageUrl": "/uploads/art/1796649676163_5f44fc9913c5ece1588e639e1c3e8fc7.jpg",
+        "artImageUrl": "/uploads/art/1796649676163_5f44fc9913c5ece1588e639e1c3e8fc7.webp",
         "borderImageUrl": "",
         "description": "Deploy: Beri Shield 1x & +90 Armor ke seluruh unit sebaris. Order: Tambah +120 Armor diri sendiri.",
         "chronoImmune": true
@@ -7903,7 +8093,7 @@
           "Automaton",
           "Rondina"
         ],
-        "artImageUrl": "/uploads/art/1796649736868_ba3ec63b82bb2aed7dd0a05407075dd0.jpg",
+        "artImageUrl": "/uploads/art/1796649736868_ba3ec63b82bb2aed7dd0a05407075dd0.webp",
         "borderImageUrl": "",
         "description": "Overdrive Uap • 100 Armor. Deploy: +85 permanen sebaris + konversi 50% Armor menjadi Power permanen & +50 Armor baru.",
         "chronoImmune": true
@@ -7922,7 +8112,7 @@
           "Syndicate",
           "Rondina"
         ],
-        "artImageUrl": "/uploads/art/1796650358160_043ac9f743620d354ccf4ff9e9462b9c.jpg",
+        "artImageUrl": "/uploads/art/1796650358160_043ac9f743620d354ccf4ff9e9462b9c.webp",
         "borderImageUrl": "",
         "description": "Spy: Masuk ke tengah Baris Depan lawan untuk memutus Spatial Link & tarik +1 kartu.",
         "chronoImmune": true
@@ -7943,14 +8133,14 @@
           "Automaton",
           "Rondina"
         ],
-        "artImageUrl": "/uploads/art/1796650364522_4dce388fd2aabeb9517be2de71969698.jpg",
+        "artImageUrl": "/uploads/art/1796650364522_4dce388fd2aabeb9517be2de71969698.webp",
         "borderImageUrl": "",
         "description": "Taunt • 80 Armor. Deploy: Beri +100 TP ke seluruh unit terbuka di baris ini.",
         "chronoImmune": true
       },
       {
         "id": "ron_helena",
-        "name": "Helena Finch The Demi-God ",
+        "name": "Helena Finch, The Demi-God of Chaos",
         "type": "unit",
         "row": "any",
         "power": 510,
@@ -7964,9 +8154,9 @@
           "Troublemaker",
           "Rondina"
         ],
-        "artImageUrl": "/uploads/art/1796650497476_dea73a33c53ae40e9fcaa93dcc8ee03c.jpg",
+        "artImageUrl": "/uploads/art/helena_finch_demigod_chaos.webp",
         "borderImageUrl": "",
-        "description": "Resilient • Shield • Taunt • Kebal Overload • Kebal Chrono • 220 Armor • 200 TP Awal. Deploy (Cleaner): Menghapus seluruh unit musuh di 1 baris target dengan poin < 700 secara seketika! Order: Beri +160 TP ke 1 sekutu terkuat.",
+        "description": "IMMORTAL • ADAPTASI • REPEAT ORDER • Kebal Chrono • Resilient • Shield • Taunt • Kebal Overload • 220 Armor • 200 TP. Tak dapat disingkirkan oleh Scorch, Execute, Banish, atau pergantian ronde! Deploy (2 Skill): Rantai Chaos Cleaner (< 700) menyapu 1 baris musuh + beri Shield & +110 Armor sebaris. Adaptasi: terus menambah Power permanen tiap giliran & saat diserang. Repeat Order: +160 TP ke sekutu terkuat berulang kali setiap giliran.",
         "armor": 220,
         "overloadImmune": true,
         "immune": true,
@@ -7975,7 +8165,17 @@
         "taunt": true,
         "tempPower": 200,
         "chronoImmune": true,
-        "playSfxUrl": "/uploads/audio/1796665395242_Helena.mp3"
+        "playSfxUrl": "/uploads/audio/1796665395242_Helena.mp3",
+        "extraSkills": [
+          {
+            "effect": "shield_row_all",
+            "effectValue": 110
+          }
+        ],
+        "lore": "Setengah dewa kekacauan yang tubuhnya terukir segel rune kuno, berbalut jubah ungu gelap, grimoire terlarang, dan rantai emas yang mampu menyeret bahkan entitas bayangan sekalipun hingga berdarah. Ditakuti oleh para dewa, bangsawan, dan monster dari segala alam, Helena justru menganggap Dimitri Shostakovich sebagai ayahnya sendiri—karena hanya Dimitri satu-satunya sosok yang tak pernah gentar menatap kekuatannya yang tak terbendung.",
+        "immortal": true,
+        "repeatOrder": true,
+        "adaptive": true
       },
       {
         "id": "ron_tobias",
@@ -7991,7 +8191,7 @@
           "Syndicate",
           "Rondina"
         ],
-        "artImageUrl": "/uploads/art/1796650379415_69774bd67d7882a47bb31c0f5f2f0b53.jpg",
+        "artImageUrl": "/uploads/art/1796650379415_69774bd67d7882a47bb31c0f5f2f0b53.webp",
         "borderImageUrl": "",
         "description": "Deploy: Tembak -170 ke 1 unit lawan pilihan.",
         "chronoImmune": true
@@ -8012,7 +8212,7 @@
           "Automaton",
           "Rondina"
         ],
-        "artImageUrl": "/uploads/art/1796650383678_42e5113f96f80e72353eec4653b80477.jpg",
+        "artImageUrl": "/uploads/art/1796650383678_42e5113f96f80e72353eec4653b80477.webp",
         "borderImageUrl": "",
         "description": "Deploy: +80 permanen ke sekutu sebaris. Deathwish: +110 permanen ke tetangga.",
         "chronoImmune": true
@@ -8031,7 +8231,7 @@
           "Alchemist",
           "Rondina"
         ],
-        "artImageUrl": "/uploads/art/1796651059157_ee0dc71d706f6ed44dff8f0599db8bae.jpg",
+        "artImageUrl": "/uploads/art/1796651059157_ee0dc71d706f6ed44dff8f0599db8bae.webp",
         "borderImageUrl": "",
         "description": "Cuaca Korosi: Asap asam Rondina menggerogoti unit terkuat di baris lawan (-85 tiap giliran).",
         "chronoImmune": true
@@ -8050,14 +8250,14 @@
           "Automaton",
           "Rondina"
         ],
-        "artImageUrl": "/uploads/art/1796651122578_43479d692e3bb7a286bf4f5edaaea437.jpg",
+        "artImageUrl": "/uploads/art/1796651122578_43479d692e3bb7a286bf4f5edaaea437.webp",
         "borderImageUrl": "",
         "description": "Cuaca Badai: Badai dinamo menyambar unit tepi di baris lawan (-90 tiap giliran, 2 giliran).",
         "chronoImmune": true
       }
     ],
-    "bannerImageUrl": "/uploads/art/1796651207740_6eafe392a1ac8ee1fd48b2a78277f217.jpg",
-    "emblemImageUrl": "/uploads/art/1796651260336_6653128e4bb130e3baa0a4a432e01f7a.jpg"
+    "bannerImageUrl": "/uploads/art/1796651207740_6eafe392a1ac8ee1fd48b2a78277f217.webp",
+    "emblemImageUrl": "/uploads/art/1796651260336_6653128e4bb130e3baa0a4a432e01f7a.webp"
   },
   {
     "id": "faction_legion_knights",
@@ -8067,7 +8267,7 @@
     "themeColor": "#6b6b6b",
     "accentColor": "#680808",
     "defaultBorderImageUrl": "",
-    "cardBackImageUrl": "/uploads/backs/1796664184948_66a51e08f9cc8af0c9d5b74e9a03d430.jpg",
+    "cardBackImageUrl": "/uploads/backs/1796664184948_66a51e08f9cc8af0c9d5b74e9a03d430.webp",
     "leader": {
       "id": "lok_leader_baldwin",
       "name": "High Marshal Baldwin Greystone",
@@ -8099,11 +8299,18 @@
           "Knight",
           "Legion"
         ],
-        "artImageUrl": "/uploads/art/1796651880038_222807093ba2777c8f9c33d173e62284.jpg",
+        "artImageUrl": "/uploads/art/1796651880038_222807093ba2777c8f9c33d173e62284.webp",
         "borderImageUrl": "",
-        "description": "Resilient • Kebal Chrono • Shield • Kebal Overload • 180 Armor • 100 TP Awal. Deploy: Ascend Kosmik (+150 TP). ORDER (Pengorbanan Terakhir): Semakin sekarat poinnya (di poin 1 = Power Maks ×4 + seluruh serangan Shield/TP/Armor yang diterima) menjadi Scorch Area yang menghanguskan 1 baris musuh, lalu Aldric gugur!",
+        "description": "Resilient • Shield • Kebal Overload • 180 Armor • 100 TP Awal. Deploy (2 Skill): Ascend Kosmik (+150 TP) + beri Shield & +120 Armor ke seluruh sekutu sebaris. ORDER (Pengorbanan Terakhir): Semakin sekarat poinnya (di poin 1 = Power Maks ×4 + seluruh serangan/kurasan yang diterima) menjadi Scorch Area (jika > 2000, BARIS DEPAN & BELAKANG musuh ikut hangus!), lalu Aldric gugur!",
         "tempPower": 100,
-        "playSfxUrl": "/uploads/audio/1796666065158_Aldric.mp3"
+        "playSfxUrl": "/uploads/audio/1796666065158_Aldric.mp3",
+        "extraSkills": [
+          {
+            "effect": "shield_row_all",
+            "effectValue": 120
+          }
+        ],
+        "lore": "Panglima garda depan Kerajaan Bersekutu yang tak pernah mundur sejengkal pun dari tembok perisai. Dialah yang menembus kepungan badai besi untuk menyelamatkan Lady Isolde di lembah runtuh Dawnspire, memikul sumpah untuk menjadi perisai terakhir bagi setiap ksatria di belakangnya."
       },
       {
         "id": "lok_isolde",
@@ -8125,11 +8332,18 @@
         ],
         "artImageUrl": "/uploads/art/1796651862116_b1b1948e21138456288129a9f310ddfc.jpg",
         "borderImageUrl": "",
-        "description": "Resilient • Taunt • Shield • 140 Armor • 100 TP. Deploy: Beri Shield 1x & +120 Armor ke seluruh sekutu sebaris. Order: +130 TP ke sekutu.",
+        "description": "Resilient • Taunt • Shield • 140 Armor • 100 TP. Deploy (2 Skill): Beri Shield 1x & +120 Armor sebaris + Kuras Poin Sekutu (menguras seluruh poin 1 sekutu hingga tersisa 1 tanpa membunuhnya untuk diserap Isolde—combo mematikan pemicu Order kritis Sir Aldric!). Order: +130 TP ke sekutu.",
         "orderEffect": "grant_tp_ally",
         "orderValue": 130,
         "tempPower": 100,
-        "playSfxUrl": "/uploads/audio/1796666374297_Lady.mp3"
+        "playSfxUrl": "/uploads/audio/1796666374297_Lady.mp3",
+        "lore": "Ksatria wanita suci dari Menara Fajar yang dahulu nyaris gugur di tengah reruntuhan perang sebelum diselamatkan langsung oleh Sir Aldric Ironcrown. Sejak hari itu, Isolde mengikrarkan sumpah setia mutlak—menyerahkan seluruh jiwa, pedang, dan tubuhnya hanya untuk berdiri di sisi Aldric hingga akhir zaman.",
+        "extraSkills": [
+          {
+            "effect": "siphon_ally_to_one",
+            "effectValue": 1
+          }
+        ]
       },
       {
         "id": "lok_magnus",
@@ -8148,7 +8362,7 @@
           "Vanguard",
           "Legion"
         ],
-        "artImageUrl": "/uploads/art/1796651892129_be254dfe68373012d17f33d9c6dc9a2b.jpg",
+        "artImageUrl": "/uploads/art/1796651892129_be254dfe68373012d17f33d9c6dc9a2b.webp",
         "borderImageUrl": "",
         "description": "Resilient • Kebal Overload • 150 Armor. Deploy (Dorong Baris): Memundurkan seluruh unit terbuka di 1 baris musuh ke baris seberangnya & memberi -150 kerusakan!"
       },
@@ -8170,7 +8384,7 @@
           "Knight",
           "Legion"
         ],
-        "artImageUrl": "/uploads/art/1796651907993_59086dbecf9f78f036bdb306f4a5599d.jpg",
+        "artImageUrl": "/uploads/art/1796651907993_59086dbecf9f78f036bdb306f4a5599d.webp",
         "borderImageUrl": "",
         "description": "Resilient • Taunt • Kebal Target (Immune) • 145 Armor • 110 TP. Deploy: Stabilkan seluruh baris sendiri agar kebal Overload (+120 Armor).",
         "tempPower": 110
@@ -8192,7 +8406,7 @@
           "Vanguard",
           "Legion"
         ],
-        "artImageUrl": "/uploads/art/1796651919475_44d19ad31665196cb2d82ba28a7de21b.jpg",
+        "artImageUrl": "/uploads/art/1796651919475_44d19ad31665196cb2d82ba28a7de21b.webp",
         "borderImageUrl": "",
         "description": "Resilient • Taunt • Kebal Overload • 140 Armor • 80 TP. Berserk: +110 permanen per musuh di baris seberang & +TP.",
         "tempPower": 80,
@@ -8215,7 +8429,7 @@
           "Crusader",
           "Legion"
         ],
-        "artImageUrl": "/uploads/art/1796652134956_2742dabb08f3d0b7a002110d274451df.jpg",
+        "artImageUrl": "/uploads/art/1796652134956_2742dabb08f3d0b7a002110d274451df.webp",
         "borderImageUrl": "",
         "description": "Resilient • Shield • 110 Armor. Deploy: Purify seluruh debuff/Lock di baris sendiri (+105 Armor). Order: +120 Armor & Shield.",
         "orderEffect": "armor_self",
@@ -8236,7 +8450,7 @@
           "Vanguard",
           "Legion"
         ],
-        "artImageUrl": "/uploads/art/1796652144693_b0ccb8e330a34d0ee6d5e6795b22513f.jpg",
+        "artImageUrl": "/uploads/art/1796652144693_b0ccb8e330a34d0ee6d5e6795b22513f.webp",
         "borderImageUrl": "",
         "description": "115 Armor. Deploy: Eksekusi langsung 1 unit lawan pilihan di papan!"
       },
@@ -8255,7 +8469,7 @@
           "Knight",
           "Legion"
         ],
-        "artImageUrl": "/uploads/art/1796652156592_415f2dbba73629ae74c23a8e8edb7cae.jpg",
+        "artImageUrl": "/uploads/art/1796652156592_415f2dbba73629ae74c23a8e8edb7cae.webp",
         "borderImageUrl": "",
         "description": "75 Armor • 130 TP Awal. Engine: Tiap giliran memberi +95 permanen ke tetangga kiri/kanan.",
         "armor": 75
@@ -8275,7 +8489,7 @@
           "Knight",
           "Legion"
         ],
-        "artImageUrl": "/uploads/art/1796661315870_f0ffdd70d7bb94987c21dba1b3cbdf33.jpg",
+        "artImageUrl": "/uploads/art/1796661315870_f0ffdd70d7bb94987c21dba1b3cbdf33.webp",
         "borderImageUrl": "",
         "description": "Resilient • 110 Armor. Deploy (Swap Formasi): Pindahkan/tukar 1 sekutu ke sebelah unit ini agar membentuk Spatial Link (+120 Armor)!",
         "resilient": true
@@ -8297,7 +8511,7 @@
           "Vanguard",
           "Legion"
         ],
-        "artImageUrl": "/uploads/art/1796652177040_b4d45a7df1624b5f5856b782ebcc6bc8.jpg",
+        "artImageUrl": "/uploads/art/1796652177040_b4d45a7df1624b5f5856b782ebcc6bc8.webp",
         "borderImageUrl": "",
         "description": "Resilient • Taunt • Shield • 125 Armor • 90 TP. Deploy: Beri +120 TP ke seluruh unit terbuka di baris ini.",
         "tempPower": 90,
@@ -8319,7 +8533,7 @@
           "Knight",
           "Legion"
         ],
-        "artImageUrl": "/uploads/art/1796652222143_c4bfeb8e54531051dff26a751637d56c.jpg",
+        "artImageUrl": "/uploads/art/1796652222143_c4bfeb8e54531051dff26a751637d56c.webp",
         "borderImageUrl": "",
         "description": "Resilient • 100 Armor. Deploy: +90 permanen untuk setiap unit bertag Knight di papan sendiri."
       },
@@ -8340,7 +8554,7 @@
           "Vanguard",
           "Legion"
         ],
-        "artImageUrl": "/uploads/art/1796652211012_dda1be9a31f000cf22e6f75b66da70b0.jpg",
+        "artImageUrl": "/uploads/art/1796652211012_dda1be9a31f000cf22e6f75b66da70b0.webp",
         "borderImageUrl": "",
         "description": "Resilient • 110 Armor. Deploy: +140 permanen ke unit terkuat di baris sendiri. Order: +130 Armor & Shield diri sendiri.",
         "resilient": true
@@ -8360,7 +8574,7 @@
           "Crusader",
           "Legion"
         ],
-        "artImageUrl": "/uploads/art/1796652217698_dccbb11992e8a9402feca3cad0741fbe.jpg",
+        "artImageUrl": "/uploads/art/1796652217698_dccbb11992e8a9402feca3cad0741fbe.webp",
         "borderImageUrl": "",
         "description": "Resilient • Shield • 90 Armor. Deploy (Lock Area): Mengunci (Lock) seluruh unit terbuka di 1 baris musuh & memberi -110 kerusakan!",
         "armor": 90,
@@ -8382,7 +8596,7 @@
           "Knight",
           "Legion"
         ],
-        "artImageUrl": "/uploads/art/1796661411163_7e841e39a7022d4bce2f2075a10f2d31.jpg",
+        "artImageUrl": "/uploads/art/1796661411163_7e841e39a7022d4bce2f2075a10f2d31.webp",
         "borderImageUrl": "",
         "description": "75 Armor. Deploy: Bangkitkan 1 ksatria dari kuburan (≤ 380). Order: Beri +130 TP ke sekutu.",
         "armor": 75
@@ -8402,7 +8616,7 @@
           "Knight",
           "Legion"
         ],
-        "artImageUrl": "/uploads/art/1796661859659_aaabc10a2175df4e576ca4b416f719d0.jpg",
+        "artImageUrl": "/uploads/art/1796661859659_aaabc10a2175df4e576ca4b416f719d0.webp",
         "borderImageUrl": "",
         "description": "Resilient • 90 Armor. Deploy: +95 permanen ke seluruh unit terbuka di baris ini.",
         "resilient": true
@@ -8426,7 +8640,7 @@
           "Vanguard",
           "Legion"
         ],
-        "artImageUrl": "/uploads/art/1796662229999_08f50c426af2da40abe5076161cd26bb.jpg",
+        "artImageUrl": "/uploads/art/1796662229999_08f50c426af2da40abe5076161cd26bb.webp",
         "borderImageUrl": "",
         "description": "Resilient • Taunt • 135 Armor • 90 TP. Deathwish: Memberi +130 TP ke tetangga kiri/kanan saat tumbang.",
         "tempPower": 90
@@ -8446,7 +8660,7 @@
           "Knight",
           "Legion"
         ],
-        "artImageUrl": "/uploads/art/1796662333010_cc195e5b258071a872596675271dbd22.jpg",
+        "artImageUrl": "/uploads/art/1796662333010_cc195e5b258071a872596675271dbd22.webp",
         "borderImageUrl": "",
         "description": "70 Armor. Deploy: Tembak -185 ke 1 unit lawan pilihan."
       },
@@ -8466,7 +8680,7 @@
           "Crusader",
           "Legion"
         ],
-        "artImageUrl": "/uploads/art/1796662264469_9e5edaf38a93a603fdd57d91d2fc4053.jpg",
+        "artImageUrl": "/uploads/art/1796662264469_9e5edaf38a93a603fdd57d91d2fc4053.webp",
         "borderImageUrl": "",
         "description": "60 Armor. Deploy: +90 permanen sebaris. Deathwish: +115 permanen ke tetangga.",
         "armor": 60
@@ -8503,12 +8717,12 @@
           "Crusader",
           "Legion"
         ],
-        "artImageUrl": "/uploads/art/1796662530147_516b43d323ad82bdd2dc81f867e6ba8c.jpg",
+        "artImageUrl": "/uploads/art/1796662530147_516b43d323ad82bdd2dc81f867e6ba8c.webp",
         "borderImageUrl": "",
         "description": "Cuaca Clear: Cahaya fajar menghapus seluruh efek cuaca aktif di papan."
       }
     ],
-    "emblemImageUrl": "/uploads/art/1796664263669_7a57d30e4f5b614e68bdb2869d59416e.jpg",
-    "bannerImageUrl": "/uploads/art/1796664340352_42f11f6bd19ec74914e4be304d42cf56.jpg"
+    "emblemImageUrl": "/uploads/art/1796664263669_7a57d30e4f5b614e68bdb2869d59416e.webp",
+    "bannerImageUrl": "/uploads/art/1796664340352_42f11f6bd19ec74914e4be304d42cf56.webp"
   }
 ]

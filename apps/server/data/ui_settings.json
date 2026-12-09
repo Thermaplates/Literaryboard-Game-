@@ -1,12 +1,12 @@
 {
-  "homeHeroBgUrl": "/uploads/art/1796415321149_erick-lucas-primeiro-ato.jpg",
-  "homeCreateCardBgUrl": "/uploads/art/1796415346878_c305076de0f9322d616e15b9c9299dc3.jpg",
+  "homeHeroBgUrl": "/uploads/art/1796415321149_erick-lucas-primeiro-ato.webp",
+  "homeCreateCardBgUrl": "/uploads/art/1796415346878_c305076de0f9322d616e15b9c9299dc3.webp",
   "homeJoinCardBgUrl": "/uploads/art/1796415360591_db603e6e9bc019523c2f35731aa65589.jpg",
-  "homeSandboxCardBgUrl": "/uploads/art/1796415370260_96059d74b37d5513e29d1be69073070a.jpg",
-  "homePuzzleCardBgUrl": "/uploads/art/1796415445501_download.png",
-  "homeQuickStartBgUrl": "/uploads/art/1796415410012_4b15bb50bf6a5f6b7bd38cbde49811de.jpg",
+  "homeSandboxCardBgUrl": "/uploads/art/1796415370260_96059d74b37d5513e29d1be69073070a.webp",
+  "homePuzzleCardBgUrl": "/uploads/art/1796415445501_download.webp",
+  "homeQuickStartBgUrl": "/uploads/art/1796415410012_4b15bb50bf6a5f6b7bd38cbde49811de.webp",
   "lobbyBgUrl": "/uploads/art/1796415431661_35c1204f6ead15bce0fed4c58d084c89.jpg",
   "elementLogoUrls": {
-    "flesh": "/uploads/art/1796577148319_754e6be38cd04e1898d59c9c143f80c7.jpg"
+    "flesh": "/uploads/art/1796577148319_754e6be38cd04e1898d59c9c143f80c7.webp"
   }
 }
