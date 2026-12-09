@@ -80,18 +80,26 @@ app.get('/api/rooms', async (_req, res) => {
 });
 
 app.get('/api/health', async (_req, res) => {
+  const artDir = path.join(UPLOADS_DIR, 'art');
+  const uploadsArtCount = fs.existsSync(artDir)
+    ? fs.readdirSync(artDir).length
+    : 0;
   try {
     const rooms = await matchMaker.query({});
     res.json({
       status: 'ok',
       activeRooms: rooms.length,
       uptime: Math.floor(process.uptime()),
+      uploadsDir: UPLOADS_DIR,
+      uploadsArtCount,
     });
   } catch {
     res.json({
       status: 'ok',
       activeRooms: 0,
       uptime: Math.floor(process.uptime()),
+      uploadsDir: UPLOADS_DIR,
+      uploadsArtCount,
     });
   }
 });
