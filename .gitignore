@@ -5,7 +5,7 @@ dist
 *.tsbuildinfo
 .DS_Store
 *.bak
-apps/server/data/uploads/
+
 Card/
 Ending/
 Prolog/
