@@ -7,6 +7,34 @@
   "homeQuickStartBgUrl": "/uploads/art/1796415410012_4b15bb50bf6a5f6b7bd38cbde49811de.webp",
   "lobbyBgUrl": "/uploads/art/1796415431661_35c1204f6ead15bce0fed4c58d084c89.jpg",
   "elementLogoUrls": {
-    "flesh": "/uploads/art/1796577148319_754e6be38cd04e1898d59c9c143f80c7.webp"
+    "fire": "/uploads/art/1796903701637_Fire.webp",
+    "steel": "/uploads/art/1796903709094_Steel.webp",
+    "shadow": "/uploads/art/1796903928399_Shadow.webp",
+    "void": "/uploads/art/1796903931874_Void.webp",
+    "flesh": "/uploads/art/1796911342203_Bioligical.webp",
+    "arcane": "/uploads/art/1796911350035_Arcane.webp",
+    "frost": "/uploads/art/1796911358071_frost.webp",
+    "storm": "/uploads/art/1796911361912_Storm.webp",
+    "blood": "/uploads/art/1796911365636_Blood.webp",
+    "aether": "/uploads/art/1796911372845_Aether.webp",
+    "nature": "/uploads/art/1796911379062_Nature.webp",
+    "venom": "/uploads/art/1796911382392_Venom.webp",
+    "clockwork": "/uploads/art/1796911386508_Clockwork.webp",
+    "psychic": "/uploads/art/1796911396450_Pysic.webp",
+    "earth": "/uploads/art/1796911400850_Earth.webp",
+    "water": "/uploads/art/1796911406603_Water.webp",
+    "wind": "/uploads/art/1796911409961_Wind.webp",
+    "sound": "/uploads/art/1796911413814_Sound.webp",
+    "gravity": "/uploads/art/1796911423630_Gravity.webp",
+    "chaos": "/uploads/art/1796911456162_Chaos.webp"
+  },
+  "rankBadgeUrls": {
+    "novice": "/uploads/art/1796912207706_Novice.webp",
+    "scribe": "/uploads/art/1796912212393_Scribe.webp",
+    "warden": "/uploads/art/1796912215846_Warden.webp",
+    "vanguard": "/uploads/art/1796912219905_Vanguard.webp",
+    "ascendant": "/uploads/art/1796912223735_Ascendant.webp",
+    "archon": "/uploads/art/1796912228929_Archon.webp",
+    "eternal": "/uploads/art/1796912235496_Eternal.webp"
   }
 }

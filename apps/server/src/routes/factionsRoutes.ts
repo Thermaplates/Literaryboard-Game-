@@ -58,7 +58,7 @@ function resolveSafeImageExt(file: Express.Multer.File): string | null {
   return null;
 }
 
-function makeUploader(destDir: string, fileSize = 5 * 1024 * 1024) {
+function makeUploader(destDir: string, fileSize = 20 * 1024 * 1024) {
   return multer({
     storage: multer.diskStorage({
       destination: (_req, _file, cb) => cb(null, destDir),
@@ -87,7 +87,7 @@ function makeUploader(destDir: string, fileSize = 5 * 1024 * 1024) {
 const uploadArt = makeUploader(ART_UPLOADS_DIR);
 const uploadBorder = makeUploader(BORDERS_UPLOADS_DIR);
 const uploadBack = makeUploader(BACKS_UPLOADS_DIR);
-const uploadMap = makeUploader(MAPS_UPLOADS_DIR, 10 * 1024 * 1024);
+const uploadMap = makeUploader(MAPS_UPLOADS_DIR, 25 * 1024 * 1024);
 
 const ALLOWED_AUDIO_MIME = new Set([
   'audio/mpeg',
