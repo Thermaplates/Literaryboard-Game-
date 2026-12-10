@@ -190,6 +190,8 @@ export function BoardCardItem({
         armor={card.faceDown ? 0 : card.armor}
         shield={card.faceDown ? false : card.shield}
         resilient={card.faceDown ? false : card.resilient}
+        resilientRoundsLeft={card.faceDown ? undefined : card.resilientRoundsLeft}
+        chaosMode={card.faceDown ? false : card.chaosMode}
         immune={card.faceDown ? false : card.immune}
         overloadImmune={card.faceDown ? false : card.overloadImmune}
         taunt={card.faceDown ? false : card.taunt}

@@ -26,6 +26,8 @@ import {
   OUTER_PANTHEON_FACTION_ID,
   pickRandomCosmicAnomaly,
   PRESETS,
+  RELIC_CATALOG,
+  RELIC_IDS,
   STARTER_FACTIONS,
   THE_NULL_CARD_ID,
   THE_NULL_FALLBACK_CARD,
@@ -43,6 +45,7 @@ import {
   type GameEvent,
   type PhantomClaim,
   type PlayCardPayload,
+  type RelicId,
   type RevealedPhantomInfo,
   type RoomConfig,
   type RoundHistoryEntry,
@@ -1026,6 +1029,7 @@ function beginPlayingPhase(state: ServerGameState): void {
   }
   state.phase = 'playing';
   state.activeSeatId = state.firstTurnSeatId;
+  offerRelicChoicesForAll(state);
   if (state.activeSeatId && state.players[state.activeSeatId]) {
     state.players[state.activeSeatId].actionsRemainingThisTurn = 1;
     state.players[state.activeSeatId].overclockActiveThisTurn = false;
@@ -2104,11 +2108,202 @@ function isCosmicMatch(state: ServerGameState): boolean {
   return false;
 }
 
+function offerRelicChoicesForAll(
+  state: ServerGameState,
+  rng: () => number = Math.random
+): void {
+  if (state.round > 2) return;
+  for (const seatId of state.turnOrder) {
+    const p = state.players[seatId];
+    if (!p || isSeatEliminated(state, seatId)) continue;
+    p.relicUsedThisRound = false;
+    const pool = shuffleArray(
+      RELIC_IDS.filter((id) => id !== p.activeRelic),
+      rng
+    );
+    p.relicChoices = pool.slice(0, 3);
+  }
+}
+
+export function pickRelic(
+  state: ServerGameState,
+  seatId: string,
+  relicId: RelicId
+): { ok: boolean; error?: string } {
+  const player = state.players[seatId];
+  if (!player) return { ok: false, error: 'Pemain tidak ditemukan.' };
+  if (state.phase !== 'playing') {
+    return { ok: false, error: 'Relic hanya bisa dipilih saat fase bertanding.' };
+  }
+  if (!player.relicChoices || !player.relicChoices.includes(relicId)) {
+    return { ok: false, error: 'Pilihan Relic tidak tersedia.' };
+  }
+  player.activeRelic = relicId;
+  player.relicChoices = [];
+  player.relicUsedThisRound = false;
+  const meta = RELIC_CATALOG[relicId];
+  pushEvent(state, {
+    id: nextEventId(),
+    timestamp: Date.now(),
+    actorSeatId: seatId,
+    kind: 'tech_pick',
+    title: `Relic Aktif: ${meta.name}`,
+    subtitle: `${player.name} memilih Relic ${meta.name} — ${meta.description}`,
+  });
+  return { ok: true };
+}
+
+function applyRelicOnUnitPlay(
+  state: ServerGameState,
+  seatId: string,
+  row: BoardRowKey,
+  boardCard: BoardCard,
+  cardDef: CardDefinition
+): string | null {
+  const player = state.players[seatId];
+  if (!player?.activeRelic) return null;
+  const cosmic = isCosmicMatch(state);
+  const relic = player.activeRelic;
+
+  if (relic === 'eternal_ink' && !player.relicUsedThisRound) {
+    player.relicUsedThisRound = true;
+    const gain = cosmic ? 70 : 3;
+    boardCard.armor = (boardCard.armor ?? 0) + gain;
+    boardCard.bonusHistory.push({ label: 'Relic: Tinta Abadi', delta: 0 });
+    return `Relic Tinta Abadi (+${gain} Armor)`;
+  }
+  if (relic === 'aether_mirror' && !player.relicUsedThisRound) {
+    player.relicUsedThisRound = true;
+    boardCard.shield = true;
+    boardCard.bonusHistory.push({ label: 'Relic: Cermin Aether (Shield)', delta: 0 });
+    return 'Relic Cermin Aether (Shield 1x)';
+  }
+  if (
+    relic === 'chrono_bell' &&
+    !player.relicUsedThisRound &&
+    cardDef.orderEffect &&
+    cardDef.orderEffect !== 'none'
+  ) {
+    player.relicUsedThisRound = true;
+    boardCard.orderReady = true;
+    return 'Relic Lonceng Krono (Order Langsung Siap!)';
+  }
+  if (relic === 'quill_of_fate' && row === 'front') {
+    const gain = cosmic ? 45 : 2;
+    boardCard.permanentBonus += gain;
+    boardCard.bonusHistory.push({ label: 'Relic: Pena Takdir', delta: gain });
+    return `Relic Pena Takdir (+${gain})`;
+  }
+  if (relic === 'abyss_grimoire' && row === 'back') {
+    const gain = cosmic ? 45 : 2;
+    boardCard.permanentBonus += gain;
+    boardCard.bonusHistory.push({ label: 'Relic: Grimoire Jurang', delta: gain });
+    return `Relic Grimoire Jurang (+${gain})`;
+  }
+  return null;
+}
+
+function applyLoreBondOnPlay(
+  state: ServerGameState,
+  seatId: string,
+  row: BoardRowKey,
+  boardCard: BoardCard,
+  cardDef: CardDefinition
+): string | null {
+  const ownBoard = state.board[seatId];
+  if (!ownBoard) return null;
+  const cosmic = isCosmicMatch(state);
+  const allAllies = [...ownBoard.front, ...ownBoard.back].filter(
+    (c) => !c.faceDown && c.uid !== boardCard.uid
+  );
+
+  // 1. Japan Rival Clash: Amaterasu vs Shuten-doji on opposing boards
+  if (cardDef.id === 'jpn_amaterasu' || cardDef.id === 'jpn_shuten') {
+    const rivalId = cardDef.id === 'jpn_amaterasu' ? 'jpn_shuten' : 'jpn_amaterasu';
+    for (const oppId of state.turnOrder) {
+      if (oppId === seatId || !state.board[oppId]) continue;
+      const oppAll = [...state.board[oppId].front, ...state.board[oppId].back];
+      const rival = oppAll.find((c) => !c.faceDown && c.cardId === rivalId);
+      if (rival) {
+        const gain = cosmic ? 80 : 3;
+        boardCard.permanentBonus += gain;
+        rival.permanentBonus += gain;
+        boardCard.bonusHistory.push({ label: 'Rival Lore: Matahari vs Iblis', delta: gain });
+        rival.bonusHistory.push({ label: 'Rival Lore: Matahari vs Iblis', delta: gain });
+        return `RIVAL LORE! Amaterasu & Shuten-dōji saling menantang (+${gain} Power keduanya)!`;
+      }
+    }
+  }
+
+  // 2. Lovecraft Eldritch Dread: Cthulhu + Nyarlathotep / Yog-Sothoth
+  const eldritchIds = new Set(['lov_cthulhu', 'lov_nyarla', 'lov_yog']);
+  if (eldritchIds.has(cardDef.id)) {
+    const partner = allAllies.find((c) => eldritchIds.has(c.cardId));
+    if (partner) {
+      const gain = cosmic ? 75 : 3;
+      boardCard.permanentBonus += gain;
+      boardCard.bonusHistory.push({ label: 'Ikatan Lore: Eldritch Dread', delta: gain });
+      const oppTarget = findStrongestOpponentUnit(state, seatId, undefined, false, true);
+      if (oppTarget) {
+        applyDamageToUnit(oppTarget.card, cosmic ? 80 : 2, 'Eldritch Dread');
+      }
+      return `IKATAN ELDRITCH! ${cardDef.name} bersinergi (+${gain} Power & mengikis lawan)!`;
+    }
+  }
+
+  // 3. Classic Faction Mythic/Legendary Lore Bond (Greek, Norse, Egypt, China, Nusantara, Kosemen)
+  const classicBondFactions: Record<string, string> = {
+    faction_greek: 'Dewata Olympus',
+    faction_norse: 'Sumpah Asgard',
+    faction_egypt: 'Perjanjian Firaun',
+    faction_china: 'Mandat Langit',
+    faction_nusantara: 'Sumpah Nusantara',
+    faction_kosemen: 'Evolusi Galaksi',
+  };
+  const bondLabel = classicBondFactions[boardCard.factionId];
+  if (bondLabel && (cardDef.rarity === 'mythic' || cardDef.rarity === 'legendary')) {
+    const partner = allAllies.find((c) => {
+      if (c.factionId !== boardCard.factionId) return false;
+      const r = findCardInFactions(state.factionsSnapshot, c.cardId, c.factionId);
+      return r?.card.rarity === 'mythic' || r?.card.rarity === 'legendary';
+    });
+    if (partner) {
+      const gain = cosmic ? 70 : 2;
+      const armGain = cosmic ? 45 : 2;
+      boardCard.permanentBonus += gain;
+      boardCard.armor = (boardCard.armor ?? 0) + armGain;
+      boardCard.bonusHistory.push({ label: `Ikatan Lore: ${bondLabel}`, delta: gain });
+      return `IKATAN LORE (${bondLabel}): +${gain} Power & +${armGain} Armor!`;
+    }
+  }
+
+  return null;
+}
+
 function triggerHelenaChaosModeIfDimitriDied(
   state: ServerGameState,
   ownerSeatId: string,
   dyingCard: BoardCard
 ): void {
+  // Blood Seal Relic trigger on any ally death
+  const ownerPlayer = state.players[ownerSeatId];
+  if (ownerPlayer?.activeRelic === 'blood_seal' && !dyingCard.faceDown) {
+    const ownerBoard = state.board[ownerSeatId];
+    if (ownerBoard) {
+      const allies = [...ownerBoard.front, ...ownerBoard.back].filter(
+        (c) => !c.faceDown && c.uid !== dyingCard.uid
+      );
+      if (allies.length > 0) {
+        allies.sort(
+          (a, b) => b.power + b.permanentBonus - (a.power + a.permanentBonus)
+        );
+        const gain = isCosmicMatch(state) ? 65 : 2;
+        allies[0].permanentBonus += gain;
+        allies[0].bonusHistory.push({ label: 'Relic: Segel Darah', delta: gain });
+      }
+    }
+  }
+
   if (dyingCard.cardId !== 'ron_dimitri' || dyingCard.faceDown) return;
   const ownerBoard = state.board[ownerSeatId];
   if (!ownerBoard) return;
@@ -2132,7 +2327,7 @@ function triggerHelenaChaosModeIfDimitriDied(
           timestamp: Date.now(),
           actorSeatId: ownerSeatId,
           kind: 'deathwish',
-          title: '⚡ HELENA CHAOS MODE! ⚡',
+          title: 'HELENA CHAOS MODE!',
           subtitle: `Dimitri gugur! Helena Finch murka — Shield & TP dilebur menjadi +${totalGain} Power! Ia akan menghilang setelah ronde ini.`,
           cardId: 'ron_helena',
           highlightCardUid: unit.uid,
@@ -4010,6 +4205,11 @@ export function playCard(
       ),
     ];
     const effectSubtitles: string[] = [];
+
+    const relicNote = applyRelicOnUnitPlay(state, seatId, targetRow, boardCard, origCardDef);
+    if (relicNote) effectSubtitles.push(relicNote);
+    const loreBondNote = applyLoreBondOnPlay(state, seatId, targetRow, boardCard, origCardDef);
+    if (loreBondNote) effectSubtitles.push(loreBondNote);
 
     for (const activeSkill of deploySkills) {
       // Refresh ownRow each iteration so Skill 2 never sees a stale row after Chronobreak/Swap
@@ -8876,7 +9076,7 @@ export function continueNextRound(
               timestamp: Date.now(),
               actorSeatId: seatId,
               kind: 'system',
-              title: `⚡ Helena Finch Menghilang Setelah Chaos Mode`,
+              title: 'Helena Finch Menghilang Setelah Chaos Mode',
               subtitle: `Helena lenyap dari papan setelah ronde berakhir — ia akan kembali ke Deck saat Dimitri sudah berada di Deck lagi.`,
               cardId: 'ron_helena',
             });
@@ -8971,6 +9171,7 @@ export function continueNextRound(
 
   state.phase = 'playing';
   state.activeSeatId = state.firstTurnSeatId;
+  offerRelicChoicesForAll(state);
   refreshTurnDeadline(state);
   if (state.activeSeatId) {
     refreshReadyOrders(state, state.activeSeatId);

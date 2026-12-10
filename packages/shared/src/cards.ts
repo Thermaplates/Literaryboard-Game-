@@ -13,6 +13,8 @@ import type {
   LeaderEffectType,
   MechanicsConfig,
   PresetId,
+  RelicDefinition,
+  RelicId,
 } from './types.js';
 
 export const MIN_DECK_SIZE = 12;
@@ -414,6 +416,60 @@ export const ARENA_IDS: ArenaId[] = [
   'blood_eclipse',
   'clockwork_citadel',
   'celestial_shrine',
+];
+
+export const RELIC_CATALOG: Record<RelicId, RelicDefinition> = {
+  eternal_ink: {
+    id: 'eternal_ink',
+    name: 'Tinta Abadi',
+    badge: '+70 Armor',
+    color: '#94A3B8',
+    description: 'Unit pertama yang Anda turunkan tiap ronde mendapat +70 Armor.',
+  },
+  chrono_bell: {
+    id: 'chrono_bell',
+    name: 'Lonceng Krono',
+    badge: 'Order Instan',
+    color: '#38BDF8',
+    description: 'Unit ber-Order pertama Anda tiap ronde langsung Siap (Order Ready) di giliran yang sama.',
+  },
+  blood_seal: {
+    id: 'blood_seal',
+    name: 'Segel Darah',
+    badge: 'Warisan +65',
+    color: '#F43F5E',
+    description: 'Setiap unit Anda gugur di papan, 1 sekutu terkuat Anda mendapat +65 Power permanen.',
+  },
+  aether_mirror: {
+    id: 'aether_mirror',
+    name: 'Cermin Aether',
+    badge: 'Shield Awal',
+    color: '#FDE68A',
+    description: 'Unit pertama yang Anda turunkan tiap ronde langsung mendapat Shield 1x.',
+  },
+  quill_of_fate: {
+    id: 'quill_of_fate',
+    name: 'Pena Takdir',
+    badge: 'Depan +45',
+    color: '#FB923C',
+    description: 'Setiap unit yang Anda turunkan ke Baris Depan langsung mendapat +45 Power permanen.',
+  },
+  abyss_grimoire: {
+    id: 'abyss_grimoire',
+    name: 'Grimoire Jurang',
+    badge: 'Belakang +45',
+    color: '#C084FC',
+    description: 'Setiap unit yang Anda turunkan ke Baris Belakang langsung mendapat +45 Power permanen.',
+  },
+};
+
+export const RELIC_IDS: RelicId[] = [
+  'eternal_ink',
+  'chrono_bell',
+  'blood_seal',
+  'aether_mirror',
+  'quill_of_fate',
+  'abyss_grimoire',
 ];
 
 export const STARTER_FACTIONS: FactionDefinition[] = [

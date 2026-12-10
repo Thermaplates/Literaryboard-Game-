@@ -25,6 +25,7 @@ import {
   mulliganConfirm,
   mulliganSwap,
   passTurn,
+  pickRelic,
   playCard,
   summonTheNull,
   useLeaderSkill,
@@ -208,6 +209,9 @@ export function runBotTurnStep(state: ServerGameState, botSeatId: string): void 
   if (state.phase !== 'playing' || state.activeSeatId !== botSeatId) return;
   const bot = state.players[botSeatId];
   if (!bot || !bot.isBot || bot.passed || isSeatEliminated(state, botSeatId)) return;
+  if (bot.relicChoices && bot.relicChoices.length > 0) {
+    pickRelic(state, botSeatId, bot.relicChoices[0]);
+  }
 
   tryBotUnlockTech(state, botSeatId);
 

@@ -214,10 +214,70 @@ export interface CardDefinition {
   lore?: string;
 }
 
+export type FactionEditionId = 'classic' | 'issue_1';
+
+export interface FactionEditionMeta {
+  id: FactionEditionId;
+  badge: string;
+  label: string;
+  subtitle: string;
+  accentColor: string;
+}
+
+export const FACTION_EDITIONS: Record<FactionEditionId, FactionEditionMeta> = {
+  classic: {
+    id: 'classic',
+    badge: 'CLASSIC',
+    label: 'Classic Edition',
+    subtitle: 'Faksi Literatur & Mitologi Klasik',
+    accentColor: '#D4A351',
+  },
+  issue_1: {
+    id: 'issue_1',
+    badge: 'ISSUE #1',
+    label: 'Issue #1 — The Another Continent Where Nightmares Come Alive',
+    subtitle: 'Edisi Ekspansi: Rondina & Legion of Knights',
+    accentColor: '#F43F5E',
+  },
+};
+
+export function getFactionEdition(
+  faction?: Pick<FactionDefinition, 'id' | 'edition'> | null
+): FactionEditionId {
+  if (!faction) return 'classic';
+  if (faction.edition === 'issue_1' || faction.edition === 'classic') {
+    return faction.edition;
+  }
+  if (
+    faction.id === 'faction_rondina' ||
+    faction.id === 'faction_legion_knights'
+  ) {
+    return 'issue_1';
+  }
+  return 'classic';
+}
+
+export type RelicId =
+  | 'eternal_ink'
+  | 'chrono_bell'
+  | 'blood_seal'
+  | 'aether_mirror'
+  | 'quill_of_fate'
+  | 'abyss_grimoire';
+
+export interface RelicDefinition {
+  id: RelicId;
+  name: string;
+  badge: string;
+  color: string;
+  description: string;
+}
+
 export interface FactionDefinition {
   id: string;
   authorName: string;
   universeTitle: string;
+  edition?: FactionEditionId;
   description: string;
   themeColor: string;
   accentColor: string;
@@ -763,6 +823,9 @@ export interface ServerPlayerState {
   roundContinueReady: boolean;
   forfeited?: boolean;
   helenaAwaitingDimitri?: boolean;
+  activeRelic?: RelicId | null;
+  relicChoices?: RelicId[];
+  relicUsedThisRound?: boolean;
 }
 
 export interface ClientPlayerState {
@@ -795,6 +858,9 @@ export interface ClientPlayerState {
   roundContinueReady: boolean;
   forfeited?: boolean;
   helenaAwaitingDimitri?: boolean;
+  activeRelic?: RelicId | null;
+  relicChoices?: RelicId[];
+  relicUsedThisRound?: boolean;
 }
 
 export interface RevealedPhantomInfo {

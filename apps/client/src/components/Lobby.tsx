@@ -33,11 +33,14 @@ import {
   Zap,
 } from 'lucide-react';
 import {
+  FACTION_EDITIONS,
   findCardInFactions,
+  getFactionEdition,
   HIDDEN_FACTION_ID,
   MIN_DECK_SIZE,
   PRESETS,
   type FactionBalanceStatus,
+  type FactionEditionId,
   type BotDifficulty,
   type ClientGameState,
   type FactionDefinition,
@@ -201,7 +204,8 @@ export function Lobby({
     Record<string, FactionBalanceStatus>
   >({});
   const [showPatchNotes, setShowPatchNotes] = useState(false);
-  const [latestPatchVersion, setLatestPatchVersion] = useState<string>('1.02.0812.226');
+  const [latestPatchVersion, setLatestPatchVersion] = useState<string>('4.05.1112.226');
+  const [editionFilter, setEditionFilter] = useState<'all' | FactionEditionId>('all');
 
   const fetchFactions = useCallback(async () => {
     try {
@@ -733,9 +737,55 @@ export function Lobby({
                 </div>
               </div>
 
+              {/* Edition / Issue Filter Tabs */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { id: 'all', label: 'Semua Edisi', title: 'Tampilkan seluruh faksi' },
+                    { id: 'classic', label: 'Classic', title: FACTION_EDITIONS.classic.label },
+                    {
+                      id: 'issue_1',
+                      label: 'Issue #1: Nightmares',
+                      title: FACTION_EDITIONS.issue_1.label,
+                    },
+                  ] as const
+                ).map((tab) => {
+                  const activeTabBtn = editionFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      title={tab.title}
+                      onClick={() => setEditionFilter(tab.id)}
+                      className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition cursor-pointer ${
+                        activeTabBtn
+                          ? tab.id === 'issue_1'
+                            ? 'border-[#F43F5E] bg-[#4C0519]/90 text-[#FFE4E6]'
+                            : 'border-[#D4A351] bg-[#2B2016] text-[#FDE68A]'
+                          : 'border-[#3C3C3C] bg-[#161414] text-[#D9D9D9]/75 hover:border-[#A6834B]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+                {editionFilter === 'issue_1' && (
+                  <span className="text-[10px] font-quill italic text-[#FDA4AF]/90 truncate">
+                    {FACTION_EDITIONS.issue_1.label}
+                  </span>
+                )}
+              </div>
+
               <div className="flex-1 min-h-0 overflow-y-auto slim-scroll pr-1 grid grid-cols-2 sm:grid-cols-3 gap-1.5 sm:gap-2 content-start">
-                {availableFactions.map((f) => {
+                {availableFactions
+                  .filter(
+                    (f) =>
+                      editionFilter === 'all' ||
+                      getFactionEdition(f) === editionFilter
+                  )
+                  .map((f) => {
                   const active = myFaction?.id === f.id;
+                  const fEdition = getFactionEdition(f);
                   const valid = f.cards.length >= MIN_DECK_SIZE;
                   const takenByOther = factionIdsTakenByOthers.has(f.id);
                   const lockedByCampaign =
@@ -791,6 +841,14 @@ export function Lobby({
                           />
                         )}
                         <div className="flex items-center gap-1">
+                          {fEdition === 'issue_1' && (
+                            <span
+                              title={FACTION_EDITIONS.issue_1.label}
+                              className="rounded bg-[#881337]/95 border border-[#FB7185]/70 px-1 py-0.2 text-[7px] font-extrabold tracking-wider text-[#FFE4E6]"
+                            >
+                              ISSUE #1
+                            </span>
+                          )}
                           {lockedByCampaign && (
                             <span className="inline-flex items-center gap-0.5 rounded bg-[#450A0A]/95 border border-[#EF4444]/70 px-1.5 py-0.5 text-[8px] font-bold text-[#FECACA]">
                               <Lock className="w-2.5 h-2.5" />

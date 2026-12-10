@@ -468,7 +468,8 @@
     ],
     "cardBackImageUrl": "/uploads/backs/1795747087019_148738c88301703bcaf21d19bd24f1ea.jpg",
     "bannerImageUrl": "/uploads/art/1796218762553_6b40b75e6220920d734afa3750f774b0.webp",
-    "emblemImageUrl": "/uploads/art/1796220411032_ad202d44a2577bcdd827ca8dd6deec1b.webp"
+    "emblemImageUrl": "/uploads/art/1796220411032_ad202d44a2577bcdd827ca8dd6deec1b.webp",
+    "edition": "classic"
   },
   {
     "id": "faction_kosemen",
@@ -1052,7 +1053,8 @@
     ],
     "cardBackImageUrl": "/uploads/backs/1795747251746_images__9_.jpg",
     "bannerImageUrl": "/uploads/art/1796218944477_7fa9137e1a28c59a195e05a6fb84f5a5.webp",
-    "emblemImageUrl": "/uploads/art/1796220520109_05385572885f4e500b2eec49a2905743.webp"
+    "emblemImageUrl": "/uploads/art/1796220520109_05385572885f4e500b2eec49a2905743.webp",
+    "edition": "classic"
   },
   {
     "id": "faction_1795711636775",
@@ -1626,7 +1628,8 @@
     ],
     "cardBackImageUrl": "/uploads/backs/1795798533313_cg.webp",
     "bannerImageUrl": "/uploads/art/1796219247717_41725c8edf5f00088fcff40f5c74ee6a.webp",
-    "emblemImageUrl": "/uploads/art/1796220594549_97fa141d6661ac09ff70dbfbb29ad47f.webp"
+    "emblemImageUrl": "/uploads/art/1796220594549_97fa141d6661ac09ff70dbfbb29ad47f.webp",
+    "edition": "classic"
   },
   {
     "id": "faction_1795805362447",
@@ -2197,7 +2200,8 @@
       }
     ],
     "bannerImageUrl": "/uploads/art/1796219311324_0af9bbd6a88f1979ccde7fabd4bb58a6.webp",
-    "emblemImageUrl": "/uploads/art/1796220660063_1efc217381326d5d76e47939ef1e9223.webp"
+    "emblemImageUrl": "/uploads/art/1796220660063_1efc217381326d5d76e47939ef1e9223.webp",
+    "edition": "classic"
   },
   {
     "id": "faction_greek",
@@ -2778,7 +2782,8 @@
       }
     ],
     "bannerImageUrl": "/uploads/art/1796219347842_ed6524a80630fb5423080345cb06f40d.webp",
-    "emblemImageUrl": "/uploads/art/1796220817060_a39809ba86d36e87e82b4c68b3f98a65.webp"
+    "emblemImageUrl": "/uploads/art/1796220817060_a39809ba86d36e87e82b4c68b3f98a65.webp",
+    "edition": "classic"
   },
   {
     "id": "faction_norse",
@@ -3365,7 +3370,8 @@
       }
     ],
     "bannerImageUrl": "/uploads/art/1796219546953_4c5b3831ce55e14d327361641a83d555.webp",
-    "emblemImageUrl": "/uploads/art/1796220823527_3a8b3f6f772d6df3c430808e9261ba1d.webp"
+    "emblemImageUrl": "/uploads/art/1796220823527_3a8b3f6f772d6df3c430808e9261ba1d.webp",
+    "edition": "classic"
   },
   {
     "id": "faction_egypt",
@@ -3947,7 +3953,8 @@
       }
     ],
     "bannerImageUrl": "/uploads/art/1796219660730_e51c1c34bbdc2c12f5420a5b179aed58.webp",
-    "emblemImageUrl": "/uploads/art/1796220852382_075f389e026ed317cbf04ba617bf5cc0.webp"
+    "emblemImageUrl": "/uploads/art/1796220852382_075f389e026ed317cbf04ba617bf5cc0.webp",
+    "edition": "classic"
   },
   {
     "id": "faction_maya",
@@ -4525,7 +4532,8 @@
       }
     ],
     "bannerImageUrl": "/uploads/art/1796219694853_eda3ca37a51dbb3b1cac70db6019e2c2.webp",
-    "emblemImageUrl": "/uploads/art/1796220877738_03eb1cec332c5e41ec32f0fe3b57ccac.webp"
+    "emblemImageUrl": "/uploads/art/1796220877738_03eb1cec332c5e41ec32f0fe3b57ccac.webp",
+    "edition": "classic"
   },
   {
     "id": "faction_japan",
@@ -5119,7 +5127,8 @@
       }
     ],
     "bannerImageUrl": "/uploads/art/1796219821889_eff3a7150020a66d9356063ec693e3c3.webp",
-    "emblemImageUrl": "/uploads/art/1796220906237_f7a994112b590be3598a9efc83acc55f.webp"
+    "emblemImageUrl": "/uploads/art/1796220906237_f7a994112b590be3598a9efc83acc55f.webp",
+    "edition": "classic"
   },
   {
     "id": "faction_china",
@@ -5763,7 +5772,8 @@
       }
     ],
     "bannerImageUrl": "/uploads/art/1796220290503_3df8e76c4c55063424c844d53bafcc81.jpg",
-    "emblemImageUrl": "/uploads/art/1796221012178_3518ddf5e7bff1645257ecff8dfccac2.webp"
+    "emblemImageUrl": "/uploads/art/1796221012178_3518ddf5e7bff1645257ecff8dfccac2.webp",
+    "edition": "classic"
   },
   {
     "id": "faction_cosmic_gods",
@@ -6370,7 +6380,8 @@
       }
     ],
     "bannerImageUrl": "/uploads/art/1796220113272_489e36b2a4b58f1391ad59cd07fc100b.webp",
-    "emblemImageUrl": "/uploads/art/1796221071568_ea41552caa974eb298f36957ddf94af0.webp"
+    "emblemImageUrl": "/uploads/art/1796221071568_ea41552caa974eb298f36957ddf94af0.webp",
+    "edition": "classic"
   },
   {
     "id": "faction_disturbing",
@@ -6947,7 +6958,8 @@
       }
     ],
     "bannerImageUrl": "/uploads/art/1796220165272_e5c6e32501bbea11171155a45e5f9dd7.webp",
-    "emblemImageUrl": "/uploads/art/1796221127179_7152915d0ae9692e4c526af23ec943ec.webp"
+    "emblemImageUrl": "/uploads/art/1796221127179_7152915d0ae9692e4c526af23ec943ec.webp",
+    "edition": "classic"
   },
   {
     "id": "faction_nusantara",
@@ -7528,7 +7540,8 @@
       }
     ],
     "bannerImageUrl": "/uploads/art/1796220239001_862db54570aeb372dc5230441f726562.webp",
-    "emblemImageUrl": "/uploads/art/1796221172517_1a0b420714f1da7942a7210d6970d480.webp"
+    "emblemImageUrl": "/uploads/art/1796221172517_1a0b420714f1da7942a7210d6970d480.webp",
+    "edition": "classic"
   },
   {
     "id": "faction_orchestrator",
@@ -7924,7 +7937,8 @@
         "borderImageUrl": "",
         "description": "Kartu Power Langka (Maks 2x/Duel): Execute seluruh unit terbuka di 1 baris musuh yang berkekuatan di bawah 700."
       }
-    ]
+    ],
+    "edition": "classic"
   },
   {
     "id": "faction_rondina",
@@ -8382,7 +8396,8 @@
       }
     ],
     "bannerImageUrl": "/uploads/art/1796651207740_6eafe392a1ac8ee1fd48b2a78277f217.webp",
-    "emblemImageUrl": "/uploads/art/1796651260336_6653128e4bb130e3baa0a4a432e01f7a.webp"
+    "emblemImageUrl": "/uploads/art/1796651260336_6653128e4bb130e3baa0a4a432e01f7a.webp",
+    "edition": "issue_1"
   },
   {
     "id": "faction_legion_knights",
@@ -8848,6 +8863,7 @@
       }
     ],
     "emblemImageUrl": "/uploads/art/1796664263669_7a57d30e4f5b614e68bdb2869d59416e.webp",
-    "bannerImageUrl": "/uploads/art/1796664340352_42f11f6bd19ec74914e4be304d42cf56.webp"
+    "bannerImageUrl": "/uploads/art/1796664340352_42f11f6bd19ec74914e4be304d42cf56.webp",
+    "edition": "issue_1"
   }
 ]

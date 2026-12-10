@@ -122,9 +122,11 @@ export function projectStateForSeat(
       actionsRemainingThisTurn: player.actionsRemainingThisTurn,
       chronoDebt: player.chronoDebt,
       roundContinueReady: player.roundContinueReady,
+      activeRelic: player.activeRelic ?? null,
     };
     if (isSelf) {
       projected.hand = player.hand.map((c) => ({ ...c }));
+      projected.relicChoices = player.relicChoices ? [...player.relicChoices] : undefined;
       projected.deckPreview = [...player.deck]
         .sort((a, b) => a.cardId.localeCompare(b.cardId) || a.uid.localeCompare(b.uid))
         .map((c) => ({ ...c }));

@@ -65,6 +65,7 @@ import {
   type GameEvent,
   type PhantomClaim,
   type PlayCardPayload,
+  type RelicId,
   type RowWeatherState,
   type ShopItemId,
   type TechCardId,
@@ -97,6 +98,8 @@ import {
   inferRemovalFxKind,
   type VanishedCardGhost,
 } from './CardRemovalGhost';
+import { MythicCutInOverlay } from './MythicCutInOverlay';
+import { RelicBar } from './RelicBar';
 import { useRoundDissolve } from '../utils/useRoundDissolve';
 import { vibrateTap, vibrateTurn } from '../utils/haptics';
 
@@ -109,6 +112,7 @@ interface ConquestBoardProps {
   onMulliganConfirm: () => void;
   onPlayCard: (payload: PlayCardPayload) => void;
   onPass: () => void;
+  onPickRelic?: (relicId: RelicId) => void;
   onUseLeaderSkill: () => void;
   onActivateOverclock: () => void;
   onActivateOrder: (
@@ -166,6 +170,7 @@ export function ConquestBoard({
   onMulliganConfirm,
   onPlayCard,
   onPass,
+  onPickRelic,
   onUseLeaderSkill,
   onActivateOverclock,
   onActivateOrder,
@@ -1985,6 +1990,11 @@ export function ConquestBoard({
         surgeTick={surgeTick}
         fxEnabled={fxEnabled}
       />
+      <MythicCutInOverlay
+        event={lastServerEvent}
+        factionsSnapshot={state.factionsSnapshot}
+        fxEnabled={fxEnabled}
+      />
       {/* Compact Top Bar */}
       <header className="shrink-0 bg-[#141313]/95 border-b border-[#551414] px-2.5 sm:px-4 py-1.5 flex flex-nowrap sm:flex-wrap items-center justify-between gap-2 z-30">
         <div className="flex flex-1 items-center gap-2 min-w-0">
@@ -3064,6 +3074,11 @@ export function ConquestBoard({
                 </button>
               </div>
             </div>
+            <RelicBar
+              activeRelic={me.activeRelic}
+              relicChoices={me.relicChoices}
+              onPickRelic={onPickRelic}
+            />
 
             <div className="flex-1 min-w-0 flex items-end gap-1.5 overflow-x-auto slim-scroll pt-0.5 pb-0">
               {(me.hand ?? []).map((inst) => {

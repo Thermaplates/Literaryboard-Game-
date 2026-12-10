@@ -58,6 +58,8 @@ interface CardViewProps {
   armor?: number;
   shield?: boolean;
   resilient?: boolean;
+  resilientRoundsLeft?: number;
+  chaosMode?: boolean;
   immune?: boolean;
   overloadImmune?: boolean;
   taunt?: boolean;
@@ -163,6 +165,8 @@ export function CardView({
   armor,
   shield,
   resilient,
+  resilientRoundsLeft,
+  chaosMode,
   immune,
   overloadImmune,
   taunt,
@@ -710,18 +714,41 @@ export function CardView({
                 ),
               });
             }
+            if (chaosMode) {
+              badges.push({
+                key: 'chaos',
+                label: 'CHAOS MODE',
+                node: (
+                  <span
+                    key="chaos"
+                    className="inline-flex items-center text-[7px] font-extrabold tracking-wider px-1 py-0.2 rounded bg-gradient-to-r from-[#7E22CE] to-[#BE123C] border border-[#F43F5E] text-[#FFFDF7] animate-pulse shadow"
+                    title="CHAOS MODE — Shield & TP dilebur menjadi Power; akan menghilang setelah ronde ini"
+                  >
+                    CHAOS MODE
+                  </span>
+                ),
+              });
+            }
             if (hasResilient) {
+              const roundsBadge =
+                typeof resilientRoundsLeft === 'number' && resilientRoundsLeft > 0
+                  ? `${resilientRoundsLeft}R`
+                  : 'RES';
               badges.push({
                 key: 'res',
-                label: 'RES',
+                label: roundsBadge,
                 node: (
                   <span
                     key="res"
-                    className="inline-flex items-center gap-0.5 text-[7px] font-bold px-1 py-0.2 rounded bg-[#4B6352] text-[#FFFDF7]"
-                    title="Resilient (RES) — Bertahan di papan saat berganti ke ronde berikutnya"
+                    className="inline-flex items-center gap-0.5 text-[7px] font-bold px-1 py-0.2 rounded bg-[#4B6352] border border-[#86EFAC]/50 text-[#FFFDF7]"
+                    title={
+                      typeof resilientRoundsLeft === 'number' && resilientRoundsLeft > 0
+                        ? `Bertahan di papan selama ${resilientRoundsLeft} ronde lagi`
+                        : 'Resilient (RES) — Bertahan di papan saat berganti ke ronde berikutnya'
+                    }
                   >
                     <RefreshCw className="w-2 h-2" />
-                    RES
+                    {roundsBadge}
                   </span>
                 ),
               });

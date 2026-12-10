@@ -65,6 +65,7 @@ import {
   type GameEvent,
   type PhantomClaim,
   type PlayCardPayload,
+  type RelicId,
   type RowWeatherState,
   type UnitScoreBreakdown,
   type WeatherType,
@@ -90,6 +91,8 @@ import {
   inferRemovalFxKind,
   type VanishedCardGhost,
 } from './CardRemovalGhost';
+import { MythicCutInOverlay } from './MythicCutInOverlay';
+import { RelicBar } from './RelicBar';
 import {
   enterFullscreenLandscape,
   exitFullscreen,
@@ -109,6 +112,7 @@ interface GameBoardProps {
   onMulliganConfirm: () => void;
   onPlayCard: (payload: PlayCardPayload) => void;
   onPass: () => void;
+  onPickRelic?: (relicId: RelicId) => void;
   onUseLeaderSkill: () => void;
   onActivateOverclock: () => void;
   onActivateOrder: (cardUid: string, targetUnitSeatId?: string) => void;
@@ -208,6 +212,7 @@ export function GameBoard({
   onMulliganConfirm,
   onPlayCard,
   onPass,
+  onPickRelic,
   onUseLeaderSkill,
   onActivateOverclock,
   onActivateOrder,
@@ -2716,6 +2721,18 @@ export function GameBoard({
 
       {/* Center Arena + Hand (Scrollable rows in short landscape so cards NEVER get cut off!) */}
       <div className="flex-1 min-w-0 min-h-0 flex flex-col px-2 sm:px-3 py-1.5 gap-1.5 relative">
+        <MythicCutInOverlay
+          event={lastServerEvent}
+          factionsSnapshot={state.factionsSnapshot}
+          fxEnabled={fxEnabled}
+        />
+        {!isSpectator && me && (
+          <RelicBar
+            activeRelic={me.activeRelic}
+            relicChoices={me.relicChoices}
+            onPickRelic={onPickRelic}
+          />
+        )}
         {isSpectator && (
           <div className="shrink-0 rounded-md bg-[#1B1726]/95 border border-[#A6834B] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#FDE68A]">
             <span className="font-semibold">

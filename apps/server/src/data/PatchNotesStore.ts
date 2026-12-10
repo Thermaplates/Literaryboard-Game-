@@ -42,6 +42,47 @@ function isPatchNoteEntry(value: unknown): value is PatchNoteEntry {
 
 export const INITIAL_PATCH_NOTES: PatchNoteEntry[] = [
   {
+    id: 'patch-4-05-1112-226',
+    patchNumber: 4,
+    version: '4.05.1112.226',
+    title: 'Issue #1: The Another Continent Where Nightmares Come Alive, Sistem Relic, Lore Bond & Cut-In Mythic',
+    summary:
+      'Pemisahan faksi Classic vs Issue #1 (The Another Continent Where Nightmares Come Alive), sistem Relic antar-ronde, ekspansi Lore Bond & Rival lintas faksi klasik, Cut-In sinematik Mythic, badge CHAOS MODE (tanpa emote) & sisa ronde Aldric (5R), serta Meta Global di Profil.',
+    publishedAt: '2026-12-11T01:05:00.000Z',
+    items: [
+      {
+        category: 'new',
+        target: 'Edisi Faksi: Classic vs Issue #1 — The Another Continent Where Nightmares Come Alive',
+        summary:
+          'Faksi Rondina dan Legion of Knights kini resmi masuk kategori ekspansi Issue #1 ("The Another Continent Where Nightmares Come Alive") dengan filter tab & lencana ISSUE #1 di Lobby dan pengelompokan edisi di Vault.',
+      },
+      {
+        category: 'new',
+        target: 'Sistem Relic / Artefak Antar-Ronde (6 Relic)',
+        summary:
+          'Di awal Ronde 1 dan Ronde 2, setiap pemain mendapat pilihan 1 dari 3 Relic pasif (Tinta Abadi +70 Armor, Lonceng Krono Order Instan, Segel Darah +65 saat sekutu gugur, Cermin Aether Shield Awal, Pena Takdir Depan +45, Grimoire Jurang Belakang +45).',
+      },
+      {
+        category: 'new',
+        target: 'Ekspansi Lore Bond & Rival Faksi Klasik',
+        summary:
+          'Menambahkan mekanik ikatan cerita saat bertarung: Rival Amaterasu vs Shuten-dōji (+80 Power keduanya), Eldritch Dread Lovecraft (Cthulhu + Nyarlathotep/Yog-Sothoth), serta Ikatan Legenda untuk Yunani, Nordik, Mesir, Tiongkok, Nusantara, dan Kösemen (+70 Power & +45 Armor).',
+      },
+      {
+        category: 'new',
+        target: 'Cut-In Sinematik Mythic & Badge Status Kartu',
+        summary:
+          'Cut-In banner ringan 1,4 detik saat skill besar/Lore Bond aktif, badge CHAOS MODE bersih tanpa emote pada Helena Finch, serta badge sisa ronde (5R → 1R) pada Sir Aldric.',
+      },
+      {
+        category: 'new',
+        target: 'Papan Meta Global & Win-Rate di Profil Pemain',
+        summary:
+          'Tab Faksi pada Profil Pemain kini menampilkan peringkat Win-Rate Meta Global server secara live dari Telemetry.',
+      },
+    ],
+  },
+  {
     id: 'patch-3-05-1112-226',
     patchNumber: 3,
     version: '3.05.1112.226',

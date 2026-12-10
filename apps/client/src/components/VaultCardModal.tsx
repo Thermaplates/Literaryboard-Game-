@@ -18,7 +18,9 @@ import {
 } from 'lucide-react';
 import {
   ELEMENT_META,
+  FACTION_EDITIONS,
   getElementChain,
+  getFactionEdition,
   RARITY_META,
   type CardDefinition,
   type CardRarity,
@@ -246,14 +248,24 @@ export function VaultCardModal({
                 <h2 className="font-gothic text-lg sm:text-2xl text-[#FFFDF7] leading-none truncate">
                   Daftar Kartu Faksi
                 </h2>
-                <span className="hidden sm:block text-[10px] font-quill italic text-[#86EFAC]/75">
-                  Card Codex • {activeFaction.authorName}
+                <span className="hidden sm:flex items-center gap-1.5 text-[10px] font-quill italic text-[#86EFAC]/75">
+                  <span>Card Codex • {activeFaction.authorName}</span>
+                  <span
+                    title={FACTION_EDITIONS[getFactionEdition(activeFaction)].label}
+                    className={`not-italic font-sans rounded px-1.5 py-[1px] text-[8px] font-extrabold tracking-wider border ${
+                      getFactionEdition(activeFaction) === 'issue_1'
+                        ? 'bg-[#881337]/90 border-[#FB7185]/70 text-[#FFE4E6]'
+                        : 'bg-[#261E16] border-[#A6834B]/70 text-[#FDE68A]'
+                    }`}
+                  >
+                    {FACTION_EDITIONS[getFactionEdition(activeFaction)].badge}
+                  </span>
                 </span>
               </div>
             </div>
           )}
 
-          {/* Faction Pill Switcher */}
+          {/* Faction Pill Switcher (Grouped by Edition: Classic vs Issue #1) */}
           {viewMode === 'grid' && (
             <select
               aria-label="Pilih Faksi"
@@ -264,11 +276,24 @@ export function VaultCardModal({
               }}
               className="rounded-lg border border-[#A6834B]/70 bg-[#171A19] px-2.5 py-1 text-xs font-semibold text-[#FDE68A] focus:outline-none focus:border-[#D4A351] cursor-pointer max-w-[175px] sm:max-w-xs"
             >
-              {factions.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.authorName} ({f.cards.length})
-                </option>
-              ))}
+              <optgroup label={FACTION_EDITIONS.issue_1.label}>
+                {factions
+                  .filter((f) => getFactionEdition(f) === 'issue_1')
+                  .map((f) => (
+                    <option key={f.id} value={f.id}>
+                      [Issue #1] {f.authorName} ({f.cards.length})
+                    </option>
+                  ))}
+              </optgroup>
+              <optgroup label={FACTION_EDITIONS.classic.label}>
+                {factions
+                  .filter((f) => getFactionEdition(f) === 'classic')
+                  .map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.authorName} ({f.cards.length})
+                    </option>
+                  ))}
+              </optgroup>
             </select>
           )}
         </div>

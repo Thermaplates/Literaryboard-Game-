@@ -15,6 +15,7 @@ import type {
   MechanicsConfig,
   PlayCardPayload,
   PresetId,
+  RelicId,
   SetConfigPayload,
   ShopItemId,
   TechCardId,
@@ -710,6 +711,9 @@ function GameApp() {
             colyseusService.send('PLAY_CARD', payload)
           }
           onPass={() => colyseusService.send('PASS')}
+          onPickRelic={(relicId: RelicId) =>
+            colyseusService.send('PICK_RELIC', { relicId })
+          }
           onUseLeaderSkill={() => colyseusService.send('USE_LEADER_SKILL')}
           onActivateOverclock={() => colyseusService.send('ACTIVATE_OVERCLOCK')}
           onActivateOrder={(

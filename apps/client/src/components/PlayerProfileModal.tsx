@@ -54,6 +54,10 @@ export function PlayerProfileModal({
   const [conquestSettings, setConquestSettings] = useState<ConquestSettings>(
     DEFAULT_CONQUEST_SETTINGS
   );
+  const [globalMeta, setGlobalMeta] = useState<{
+    totalMatches: number;
+    factions: Record<string, { matches: number; wins: number; winRate: number }>;
+  } | null>(null);
   const [watchingEnding, setWatchingEnding] = useState<{
     ending: ConquestFactionEnding;
     faction: FactionDefinition;
@@ -67,7 +71,8 @@ export function PlayerProfileModal({
     void Promise.all([
       fetch('/api/factions').then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch('/api/conquest-settings').then((r) => (r.ok ? r.json() : null)).catch(() => null),
-    ]).then(([facData, cqData]) => {
+      fetch('/api/meta-stats').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]).then(([facData, cqData, metaData]) => {
       if (!active) return;
       const facList = Array.isArray(facData?.factions)
         ? (facData.factions as FactionDefinition[])
@@ -76,6 +81,12 @@ export function PlayerProfileModal({
           : [];
       if (facList.length > 0) setFactions(facList);
       if (cqData?.settings) setConquestSettings(cqData.settings as ConquestSettings);
+      if (metaData && typeof metaData.totalMatches === 'number') {
+        setGlobalMeta({
+          totalMatches: metaData.totalMatches,
+          factions: metaData.factions ?? {},
+        });
+      }
     });
     return () => {
       active = false;
@@ -423,6 +434,37 @@ export function PlayerProfileModal({
                       </div>
                     </div>
                   ))}
+
+                  {globalMeta && Object.keys(globalMeta.factions).length > 0 && (
+                    <div className="mt-4 rounded-xl border border-[#A6834B]/55 bg-[#151212] p-3 space-y-2">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-[#FDE68A]">
+                        <span>Meta Global Server (Top Win-Rate)</span>
+                        <span className="font-mono text-[10px] text-[#D9D9D9]/65">
+                          {globalMeta.totalMatches} Match
+                        </span>
+                      </div>
+                      <div className="space-y-1.5">
+                        {Object.entries(globalMeta.factions)
+                          .filter(([, s]) => s.matches > 0)
+                          .sort((a, b) => b[1].winRate - a[1].winRate || b[1].matches - a[1].matches)
+                          .slice(0, 6)
+                          .map(([fid, st]) => (
+                            <div
+                              key={`gmeta_${fid}`}
+                              className="flex items-center justify-between text-[11px] bg-[#1C1818] rounded-lg px-2.5 py-1 border border-[#2D2828]"
+                            >
+                              <span className="text-[#FFFDF7] font-medium truncate">
+                                {resolveFactionName(fid)}
+                              </span>
+                              <span className="font-mono text-[10px] shrink-0">
+                                <span className="text-[#86EFAC] font-bold">{st.winRate}%</span>{' '}
+                                <span className="text-[#D9D9D9]/60">({st.wins}M/{st.matches})</span>
+                              </span>
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )
             ) : factions.length === 0 ? (

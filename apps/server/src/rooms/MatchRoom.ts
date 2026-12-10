@@ -13,6 +13,7 @@ import {
   type KickPlayerPayload,
   type PlayCardPayload,
   type PresetId,
+  type RelicId,
   type RoomConfig,
   type ServerGameState,
   type SetConfigPayload,
@@ -48,6 +49,7 @@ import {
   mulliganConfirm,
   mulliganSwap,
   passTurn,
+  pickRelic,
   playCard,
   rematch,
   removeBotInLobby,
@@ -510,6 +512,17 @@ export class MatchRoom extends Room {
       this.syncAll();
       this.schedulePhaseTimers();
       this.maybeScheduleBotTurn();
+    });
+
+    this.onMessage('PICK_RELIC', (client, payload: { relicId?: RelicId }) => {
+      const seatId = this.getSeatId(client);
+      if (!seatId || !payload?.relicId) return;
+      const res = pickRelic(this.gameState, seatId, payload.relicId);
+      if (!res.ok) {
+        client.send('action_error', { error: res.error ?? 'Gagal memilih Relic.' });
+        return;
+      }
+      this.syncAll();
     });
 
     this.onMessage('USE_LEADER_SKILL', (client) => {
