@@ -86,6 +86,11 @@ import { ScreenOrientationControl } from './ScreenOrientationControl';
 import { CrimsonStar, ThornyMedallion } from './GothicOrnaments';
 import { sfx } from '../audio/sfx';
 import {
+  CardRemovalGhost,
+  inferRemovalFxKind,
+  type VanishedCardGhost,
+} from './CardRemovalGhost';
+import {
   enterFullscreenLandscape,
   exitFullscreen,
   isFullscreen,
@@ -297,10 +302,22 @@ export function GameBoard({
   const [combatFloats, setCombatFloats] = useState<
     Record<string, CombatFloatEntry[]>
   >({});
+  const [vanishedGhosts, setVanishedGhosts] = useState<VanishedCardGhost[]>([]);
+  const prevBoardRoundRef = useRef<number>(state.round);
   const prevBoardSnapRef = useRef<
     Record<
       string,
-      { score: number; shield: boolean; armor: number; tempPower: number; bounty: boolean }
+      {
+        score: number;
+        shield: boolean;
+        armor: number;
+        tempPower: number;
+        bounty: boolean;
+        seatId: string;
+        row: BoardRowKey;
+        name: string;
+        artImageUrl?: string;
+      }
     >
   >({});
   const [leaderTipPos, setLeaderTipPos] = useState<{
@@ -636,7 +653,17 @@ export function GameBoard({
   useEffect(() => {
     const nextSnap: Record<
       string,
-      { score: number; shield: boolean; armor: number; tempPower: number; bounty: boolean }
+      {
+        score: number;
+        shield: boolean;
+        armor: number;
+        tempPower: number;
+        bounty: boolean;
+        seatId: string;
+        row: BoardRowKey;
+        name: string;
+        artImageUrl?: string;
+      }
     > = {};
     const spawned: Record<string, CombatFloatEntry[]> = {};
     const now = Date.now();
@@ -654,12 +681,21 @@ export function GameBoard({
           const curTp = Math.max(0, visible.tempPower ?? 0);
           const curShield = Boolean(visible.shield);
           const curBounty = Boolean(visible.bounty);
+          const resolvedCard = findCardInFactions(
+            state.factionsSnapshot,
+            visible.cardId,
+            visible.factionId
+          );
           nextSnap[visible.uid] = {
             score: curScore,
             shield: curShield,
             armor: curArmor,
             tempPower: curTp,
             bounty: curBounty,
+            seatId: sId,
+            row: r,
+            name: resolvedCard?.card.name ?? visible.cardId,
+            artImageUrl: resolvedCard?.card.artImageUrl,
           };
 
           const prev = prevBoardSnapRef.current[visible.uid];
@@ -715,7 +751,35 @@ export function GameBoard({
       }
     }
 
+    const sameRound = prevBoardRoundRef.current === state.round;
+    prevBoardRoundRef.current = state.round;
+
+    const newGhosts: VanishedCardGhost[] = [];
+    if (sameRound && state.phase === 'playing') {
+      const removalKind = inferRemovalFxKind(lastServerEvent);
+      for (const [uid, prev] of Object.entries(prevBoardSnapRef.current)) {
+        if (!nextSnap[uid]) {
+          newGhosts.push({
+            id: `ghost_${now}_${uid}`,
+            uid,
+            seatId: prev.seatId,
+            row: prev.row,
+            name: prev.name,
+            artImageUrl: prev.artImageUrl,
+            kind: removalKind,
+          });
+        }
+      }
+    }
+
     prevBoardSnapRef.current = nextSnap;
+    if (newGhosts.length > 0) {
+      const ghostIds = new Set(newGhosts.map((g) => g.id));
+      setVanishedGhosts((prev) => [...prev, ...newGhosts]);
+      window.setTimeout(() => {
+        setVanishedGhosts((prev) => prev.filter((g) => !ghostIds.has(g.id)));
+      }, 980);
+    }
     const spawnedIds = new Set<string>();
     for (const arr of Object.values(spawned)) {
       for (const e of arr) spawnedIds.add(e.id);
@@ -1492,6 +1556,7 @@ export function GameBoard({
       }
 
       if (e.key === ' ' && !pendingTargetRow) {
+        if (state.round === 1 && (me?.hand?.length ?? 0) > 0) return;
         e.preventDefault();
         vibrateTap();
         onPass();
@@ -1675,12 +1740,14 @@ export function GameBoard({
             cards.length > MAX_ROW_CARDS ? 'gap-1' : 'gap-1.5'
           }`}
         >
-          {cards.length === 0 ? (
+          {cards.length === 0 &&
+          !vanishedGhosts.some((g) => g.seatId === seatId && g.row === row) ? (
             <div className="text-[11px] font-quill italic text-[#5F5F5F] pl-1">
               {legal ? 'Seret atau klik kartu ke baris ini...' : 'Baris kosong'}
             </div>
           ) : (
-            cards.flatMap((card, idx) => {
+            <>
+              {cards.flatMap((card, idx) => {
               const items = [
                 <BoardCardItem
                   key={card.uid}
@@ -1895,7 +1962,13 @@ export function GameBoard({
               }
 
               return items;
-            })
+            })}
+              {vanishedGhosts
+                .filter((g) => g.seatId === seatId && g.row === row)
+                .map((ghost) => (
+                  <CardRemovalGhost key={ghost.id} ghost={ghost} />
+                ))}
+            </>
           )}
         </div>
 
@@ -2232,12 +2305,28 @@ export function GameBoard({
               )}
               <button
                 type="button"
-                disabled={!isMyTurn || loopActive}
+                disabled={
+                  !isMyTurn ||
+                  loopActive ||
+                  (state.round === 1 && (me.hand?.length ?? 0) > 0)
+                }
                 onClick={() => { vibrateTap(); onPass(); }}
-                title={loopActive ? 'Pass terkunci selama Loop Abadi — panggil The Null untuk memutus Loop' : 'Pass Ronde'}
+                title={
+                  loopActive
+                    ? 'Pass terkunci selama Loop Abadi — panggil The Null untuk memutus Loop'
+                    : state.round === 1 && (me.hand?.length ?? 0) > 0
+                      ? 'Tidak dapat Pass di Ronde 1 — mainkan kartu di tangan Anda'
+                      : 'Pass Ronde'
+                }
                 className="rounded bg-[#7E2422] hover:bg-[#551414] disabled:bg-[#3C3C3C] disabled:text-[#D9D9D9]/50 text-[#FFFDF7] font-semibold px-2.5 py-1 text-[11px]"
               >
-                {loopActive ? 'Terkunci ∞' : me.passed ? 'Pass ✓' : 'Pass'}
+                {loopActive
+                  ? 'Terkunci ∞'
+                  : state.round === 1 && (me.hand?.length ?? 0) > 0
+                    ? 'Terkunci R1'
+                    : me.passed
+                      ? 'Pass ✓'
+                      : 'Pass'}
               </button>
             </div>
           </div>
@@ -2583,12 +2672,28 @@ export function GameBoard({
 
             <button
               type="button"
-              disabled={!isMyTurn || loopActive}
+              disabled={
+                !isMyTurn ||
+                loopActive ||
+                (state.round === 1 && (me.hand?.length ?? 0) > 0)
+              }
               onClick={() => { vibrateTap(); onPass(); }}
-              title={loopActive ? 'Pass terkunci selama Loop Abadi — panggil The Null untuk memutus Loop' : 'Pass Ronde'}
+              title={
+                loopActive
+                  ? 'Pass terkunci selama Loop Abadi — panggil The Null untuk memutus Loop'
+                  : state.round === 1 && (me.hand?.length ?? 0) > 0
+                    ? 'Tidak dapat Pass di Ronde 1 — mainkan kartu di tangan Anda'
+                    : 'Pass Ronde'
+              }
               className="rounded-md bg-[#7E2422] hover:bg-[#551414] disabled:bg-[#3C3C3C] disabled:text-[#D9D9D9]/50 text-[#FFFDF7] font-semibold px-3 py-2 text-xs transition cursor-pointer disabled:cursor-not-allowed"
             >
-              {loopActive ? 'Pass Terkunci (Loop ∞)' : me.passed ? 'Sudah Pass' : 'Pass Ronde'}
+              {loopActive
+                ? 'Pass Terkunci (Loop ∞)'
+                : state.round === 1 && (me.hand?.length ?? 0) > 0
+                  ? 'Pass Terkunci (Ronde 1)'
+                  : me.passed
+                    ? 'Sudah Pass'
+                    : 'Pass Ronde'}
             </button>
           </div>
         )}

@@ -92,6 +92,11 @@ import { ShopModal } from './ShopModal';
 import { TechDraftModal } from './TechDraftModal';
 import { TechPanelModal } from './TechPanelModal';
 import { sfx } from '../audio/sfx';
+import {
+  CardRemovalGhost,
+  inferRemovalFxKind,
+  type VanishedCardGhost,
+} from './CardRemovalGhost';
 import { useRoundDissolve } from '../utils/useRoundDissolve';
 import { vibrateTap, vibrateTurn } from '../utils/haptics';
 
@@ -302,10 +307,22 @@ export function ConquestBoard({
   const [combatFloats, setCombatFloats] = useState<
     Record<string, CombatFloatEntry[]>
   >({});
+  const [vanishedGhosts, setVanishedGhosts] = useState<VanishedCardGhost[]>([]);
+  const prevBoardRoundRef = useRef<number>(state.round);
   const prevBoardSnapRef = useRef<
     Record<
       string,
-      { score: number; shield: boolean; armor: number; tempPower: number; bounty: boolean }
+      {
+        score: number;
+        shield: boolean;
+        armor: number;
+        tempPower: number;
+        bounty: boolean;
+        seatId: string;
+        row: BoardRowKey;
+        name: string;
+        artImageUrl?: string;
+      }
     >
   >({});
   const [muted, setMuted] = useState(() => sfx.isMuted());
@@ -644,7 +661,17 @@ export function ConquestBoard({
   useEffect(() => {
     const nextSnap: Record<
       string,
-      { score: number; shield: boolean; armor: number; tempPower: number; bounty: boolean }
+      {
+        score: number;
+        shield: boolean;
+        armor: number;
+        tempPower: number;
+        bounty: boolean;
+        seatId: string;
+        row: BoardRowKey;
+        name: string;
+        artImageUrl?: string;
+      }
     > = {};
     const spawned: Record<string, CombatFloatEntry[]> = {};
     const now = Date.now();
@@ -661,12 +688,21 @@ export function ConquestBoard({
           const curArmor = Math.max(0, card.armor ?? 0);
           const curTp = Math.max(0, card.tempPower ?? 0);
           const curBounty = Boolean(card.bounty);
+          const resolvedCard = findCardInFactions(
+            state.factionsSnapshot,
+            card.cardId,
+            card.factionId
+          );
           nextSnap[card.uid] = {
             score: curScore,
             shield: curShield,
             armor: curArmor,
             tempPower: curTp,
             bounty: curBounty,
+            seatId: sId,
+            row: rk,
+            name: resolvedCard?.card.name ?? card.cardId,
+            artImageUrl: resolvedCard?.card.artImageUrl,
           };
 
           const prev = prevBoardSnapRef.current[card.uid];
@@ -714,7 +750,35 @@ export function ConquestBoard({
       }
     }
 
+    const sameRound = prevBoardRoundRef.current === state.round;
+    prevBoardRoundRef.current = state.round;
+
+    const newGhosts: VanishedCardGhost[] = [];
+    if (sameRound && state.phase === 'playing') {
+      const removalKind = inferRemovalFxKind(lastServerEvent);
+      for (const [uid, prev] of Object.entries(prevBoardSnapRef.current)) {
+        if (!nextSnap[uid]) {
+          newGhosts.push({
+            id: `ghost_${now}_${uid}`,
+            uid,
+            seatId: prev.seatId,
+            row: prev.row,
+            name: prev.name,
+            artImageUrl: prev.artImageUrl,
+            kind: removalKind,
+          });
+        }
+      }
+    }
+
     prevBoardSnapRef.current = nextSnap;
+    if (newGhosts.length > 0) {
+      const ghostIds = new Set(newGhosts.map((g) => g.id));
+      setVanishedGhosts((prev) => [...prev, ...newGhosts]);
+      window.setTimeout(() => {
+        setVanishedGhosts((prev) => prev.filter((g) => !ghostIds.has(g.id)));
+      }, 980);
+    }
     const spawnedIds = new Set<string>();
     for (const arr of Object.values(spawned)) {
       for (const e of arr) spawnedIds.add(e.id);
@@ -1796,14 +1860,22 @@ export function ConquestBoard({
               </div>
             )}
             <div className="relative flex items-center gap-1 overflow-x-auto slim-scroll min-h-[78px] py-0.5">
-              {combinedCards.length === 0 ? (
+              {combinedCards.length === 0 &&
+              !vanishedGhosts.some((g) => g.seatId === seatId) ? (
                 <div className="text-[10px] font-quill italic text-[#5F5F5F] px-1">
                   {autoRow
                     ? `Klik/seret kartu ke ${p.name}`
                     : 'Belum ada unit'}
                 </div>
               ) : (
-                combinedCards.map(({ card, bd, row }) => renderUnit(card, bd, row))
+                <>
+                  {combinedCards.map(({ card, bd, row }) => renderUnit(card, bd, row))}
+                  {vanishedGhosts
+                    .filter((g) => g.seatId === seatId)
+                    .map((ghost) => (
+                      <CardRemovalGhost key={ghost.id} ghost={ghost} compact />
+                    ))}
+                </>
               )}
             </div>
           </div>
@@ -1872,12 +1944,20 @@ export function ConquestBoard({
                       mode === 'large_viewer' ? 'min-h-[96px]' : 'min-h-[68px]'
                     }`}
                   >
-                    {rowCards.length === 0 ? (
+                    {rowCards.length === 0 &&
+                    !vanishedGhosts.some((g) => g.seatId === seatId && g.row === rk) ? (
                       <span className="text-[9px] italic text-[#5F5F5F]">
                         {legalRow ? 'Klik untuk taruh...' : 'Kosong'}
                       </span>
                     ) : (
-                      rowCards.map((c) => renderUnit(c, total?.[rk].units[c.uid], rk))
+                      <>
+                        {rowCards.map((c) => renderUnit(c, total?.[rk].units[c.uid], rk))}
+                        {vanishedGhosts
+                          .filter((g) => g.seatId === seatId && g.row === rk)
+                          .map((ghost) => (
+                            <CardRemovalGhost key={ghost.id} ghost={ghost} compact />
+                          ))}
+                      </>
                     )}
                   </div>
                 </div>
@@ -2959,12 +3039,28 @@ export function ConquestBoard({
                 )}
                 <button
                   type="button"
-                  disabled={!isMyTurn || loopActive}
+                  disabled={
+                    !isMyTurn ||
+                    loopActive ||
+                    (state.round === 1 && (me.hand?.length ?? 0) > 0)
+                  }
                   onClick={() => { vibrateTap(); onPass(); }}
-                  title={loopActive ? 'Pass terkunci selama Loop Abadi — panggil The Null untuk memutus Loop' : 'Pass Ronde'}
+                  title={
+                    loopActive
+                      ? 'Pass terkunci selama Loop Abadi — panggil The Null untuk memutus Loop'
+                      : state.round === 1 && (me.hand?.length ?? 0) > 0
+                        ? 'Tidak dapat Pass di Ronde 1 — mainkan kartu di tangan Anda'
+                        : 'Pass Ronde'
+                  }
                   className="rounded bg-[#7E2422] hover:bg-[#551414] disabled:bg-[#3C3C3C] disabled:text-[#D9D9D9]/50 text-[#FFFDF7] font-semibold px-2.5 py-1 text-[11px] cursor-pointer disabled:cursor-not-allowed"
                 >
-                  {loopActive ? 'Terkunci ∞' : me.passed ? 'Pass ✓' : 'Pass'}
+                  {loopActive
+                    ? 'Terkunci ∞'
+                    : state.round === 1 && (me.hand?.length ?? 0) > 0
+                      ? 'Terkunci R1'
+                      : me.passed
+                        ? 'Pass ✓'
+                        : 'Pass'}
                 </button>
               </div>
             </div>

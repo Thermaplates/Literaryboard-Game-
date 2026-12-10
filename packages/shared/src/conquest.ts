@@ -1804,7 +1804,7 @@ export function computeSeatTechStats(
   return agg;
 }
 
-export const SHOP_STARTING_GOLD = 3;
+export const SHOP_STARTING_GOLD = 10;
 
 export const SHOP_CATALOG: ShopItemDefinition[] = [
   {

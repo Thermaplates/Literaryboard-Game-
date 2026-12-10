@@ -1329,6 +1329,8 @@ button,
   }
 }
 
+
+
 /* ============================================================
    Cartographic Intro Loading Scene (New World Map inspired)
    Lightweight GPU-composited SVG/CSS keyframes
@@ -1412,4 +1414,172 @@ button,
     stroke-dashoffset: 0;
     opacity: 0.25;
   }
+}
+
+
+
+/* ============================================================
+   Card Removal VFX: Scorch (Burn), Execute (Slash), Banish (Dissolve)
+   Lightweight GPU-composited animations
+   ============================================================ */
+
+@keyframes vfx-scorch-card {
+  0% {
+    opacity: 1;
+    filter: brightness(1.3) saturate(1.4);
+    transform: scale(1);
+  }
+  30% {
+    opacity: 1;
+    filter: brightness(1.7) sepia(0.8) hue-rotate(-25deg) saturate(2.4);
+    transform: scale(1.04) rotate(-1deg);
+  }
+  70% {
+    opacity: 0.78;
+    filter: brightness(0.65) sepia(1) hue-rotate(-35deg) saturate(2) contrast(1.4);
+    transform: scale(0.96) translateY(-6px);
+  }
+  100% {
+    opacity: 0;
+    filter: brightness(0.15) contrast(1.8);
+    transform: scale(0.82) translateY(-18px);
+  }
+}
+
+@keyframes vfx-scorch-flame {
+  0% {
+    opacity: 0;
+    transform: translateY(35%) scaleY(0.5);
+  }
+  25% {
+    opacity: 0.95;
+    transform: translateY(0%) scaleY(1.1);
+  }
+  75% {
+    opacity: 0.85;
+    transform: translateY(-12%) scaleY(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-35%) scaleY(1.4);
+  }
+}
+
+@keyframes vfx-slash-beam {
+  0% {
+    opacity: 0;
+    transform: rotate(-38deg) scaleX(0);
+  }
+  20% {
+    opacity: 1;
+    transform: rotate(-38deg) scaleX(1.35);
+  }
+  55% {
+    opacity: 0.9;
+    transform: rotate(-38deg) scaleX(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(-38deg) scaleX(1.4);
+  }
+}
+
+@keyframes vfx-execute-half-a {
+  0%, 18% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  60% {
+    opacity: 0.9;
+    transform: translate3d(-10px, -10px, 0) rotate(-6deg);
+    filter: brightness(0.8) contrast(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-18px, -18px, 0) rotate(-11deg) scale(0.9);
+  }
+}
+
+@keyframes vfx-execute-half-b {
+  0%, 18% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  60% {
+    opacity: 0.9;
+    transform: translate3d(10px, 10px, 0) rotate(6deg);
+    filter: brightness(0.75) contrast(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(18px, 18px, 0) rotate(11deg) scale(0.9);
+  }
+}
+
+@keyframes vfx-banish-melt {
+  0% {
+    opacity: 1;
+    transform: scale(1) skewX(0deg);
+    filter: brightness(1.2) saturate(1.2);
+  }
+  35% {
+    opacity: 0.95;
+    transform: scale(1.03, 0.96) skewX(4deg);
+    filter: brightness(1.6) hue-rotate(45deg) saturate(2.5) blur(0.6px);
+  }
+  75% {
+    opacity: 0.55;
+    transform: scale(0.84, 1.18) translateY(-10px) skewX(-6deg);
+    filter: brightness(1.8) hue-rotate(70deg) saturate(3) blur(2.2px);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.45, 1.35) translateY(-22px);
+    filter: brightness(2.2) blur(5px);
+  }
+}
+
+@keyframes vfx-banish-ring {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.4) rotate(0deg);
+  }
+  65% {
+    opacity: 0.85;
+    transform: scale(1.15) rotate(120deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45) rotate(210deg);
+  }
+}
+
+.vfx-scorch-card {
+  animation: vfx-scorch-card 0.92s ease-out forwards;
+}
+
+.vfx-scorch-flame {
+  animation: vfx-scorch-flame 0.92s ease-out forwards;
+}
+
+.vfx-slash-beam {
+  animation: vfx-slash-beam 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.vfx-execute-half-a {
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  animation: vfx-execute-half-a 0.84s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.vfx-execute-half-b {
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  animation: vfx-execute-half-b 0.84s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.vfx-banish-melt {
+  animation: vfx-banish-melt 0.94s ease-in forwards;
+}
+
+.vfx-banish-ring {
+  animation: vfx-banish-ring 0.94s ease-out forwards;
 }

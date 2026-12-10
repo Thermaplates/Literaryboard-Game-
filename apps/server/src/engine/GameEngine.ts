@@ -1562,6 +1562,37 @@ function isCosmicIndestructible(
   );
 }
 
+/**
+ * Sir Aldric Ironcrown (when not Locked) cannot be one-hit from above 1 Power:
+ * a fatal strike/execute/scorch leaves him standing at 1 Power and absorbs the blow.
+ * Counters: Lock first, Banish, or finish him with a 2nd hit once at 1 Power.
+ */
+function isAntiOneHitUnit(card: BoardCard): boolean {
+  return card.cardId === 'lok_aldric' && !card.locked;
+}
+
+function trySurviveOneHit(
+  card: BoardCard,
+  incomingDamage: number,
+  label: string
+): boolean {
+  if (!isAntiOneHitUnit(card)) return false;
+  const currentEffective =
+    card.power + card.permanentBonus + card.revealBonus + (card.tempPower ?? 0);
+  if (currentEffective <= 1) return false;
+  const absorbed = Math.max(incomingDamage, currentEffective - 1);
+  card.shield = false;
+  card.tempPower = 0;
+  card.armor = 0;
+  card.permanentBonus = 1 - card.power - card.revealBonus;
+  card.absorbedHitsValue = (card.absorbedHitsValue ?? 0) + absorbed;
+  card.bonusHistory.push({
+    label: `${label} (Anti One-Hit — Bertahan di 1 Power!)`,
+    delta: -(currentEffective - 1),
+  });
+  return true;
+}
+
 function banishAllThereIsNoGod(state: ServerGameState): number {
   let banished = 0;
   for (const sId of state.turnOrder) {
@@ -1671,7 +1702,7 @@ function applyDamageToUnit(
     };
   }
   if (card.immortal) {
-    const adaptGain = card.adaptive ? (card.power >= 50 ? 50 : 2) : 0;
+    const adaptGain = card.adaptive ? (card.power >= 50 ? 20 : 1) : 0;
     if (adaptGain > 0) {
       card.permanentBonus += adaptGain;
       card.bonusHistory.push({ label: `Adaptasi (${label})`, delta: adaptGain });
@@ -1708,15 +1739,25 @@ function applyDamageToUnit(
   card.absorbedHitsValue =
     (card.absorbedHitsValue ?? 0) + tpAbsorbed + armorAbsorbed + powerLost;
   if (powerLost > 0) {
-    card.permanentBonus -= powerLost;
-    const absorbedNotes: string[] = [];
-    if (tpAbsorbed > 0) absorbedNotes.push(`TP -${tpAbsorbed}`);
-    if (armorAbsorbed > 0) absorbedNotes.push(`Armor -${armorAbsorbed}`);
-    card.bonusHistory.push({
-      label:
-        absorbedNotes.length > 0 ? `${label} (${absorbedNotes.join(', ')})` : label,
-      delta: -powerLost,
-    });
+    const preEff = card.power + card.permanentBonus + card.revealBonus;
+    if (isAntiOneHitUnit(card) && preEff > 1 && preEff - powerLost < 1) {
+      const clampedLoss = preEff - 1;
+      card.permanentBonus -= clampedLoss;
+      card.bonusHistory.push({
+        label: `${label} (Anti One-Hit — Bertahan di 1 Power!)`,
+        delta: -clampedLoss,
+      });
+    } else {
+      card.permanentBonus -= powerLost;
+      const absorbedNotes: string[] = [];
+      if (tpAbsorbed > 0) absorbedNotes.push(`TP -${tpAbsorbed}`);
+      if (armorAbsorbed > 0) absorbedNotes.push(`Armor -${armorAbsorbed}`);
+      card.bonusHistory.push({
+        label:
+          absorbedNotes.length > 0 ? `${label} (${absorbedNotes.join(', ')})` : label,
+        delta: -powerLost,
+      });
+    }
   } else {
     const absorbedNotes: string[] = [];
     if (tpAbsorbed > 0) absorbedNotes.push(`TP -${tpAbsorbed}`);
@@ -2356,9 +2397,9 @@ function triggerTurnEndEngines(state: ServerGameState, seatId: string): void {
         }
       }
 
-      // Adaptive passive: permanently gains power at the end of every turn!
+      // Adaptive passive: permanently gains power at the end of every turn (nerfed growth)
       if (unit.adaptive) {
-        const adaptGain = isCosmicMatch(state) ? 60 : 2;
+        const adaptGain = isCosmicMatch(state) ? 25 : 1;
         unit.permanentBonus += adaptGain;
         unit.bonusHistory.push({ label: 'Adaptasi (Tiap Giliran)', delta: adaptGain });
         pushEvent(state, {
@@ -4278,7 +4319,11 @@ export function playCard(
             oppRowCards.forEach((c, idx) => {
               const eff = rowBreakdown.units[c.uid]?.total ?? c.power + c.permanentBonus;
               if (!c.faceDown && eff >= highestScore && !isCosmicIndestructible(c)) {
-                burned.push({ card: c, index: idx });
+                if (trySurviveOneHit(c, eff, cardDef.name)) {
+                  surviving.push(c);
+                } else {
+                  burned.push({ card: c, index: idx });
+                }
               } else {
                 surviving.push(c);
               }
@@ -4378,19 +4423,23 @@ export function playCard(
           if (isCosmicIndestructible(targetEnemy.card)) {
             effectSubtitle = `Kebal Mutlak! ${enemyResolved?.card.name ?? 'Entitas Kosmik'} tidak bisa dieksekusi — hanya bisa dilenyapkan oleh The Null.`;
           } else if (threshold <= 1 || targetEnemy.effectiveScore >= threshold) {
-            state.board[oppSeat][targetEnemy.row].splice(targetEnemy.index, 1);
-            recordDiscard(state.players[oppSeat], targetEnemy.card);
-            effectSubtitle = `Eksekusi Terpilih${targetEnemy.redirectedByTaunt ? ' (Taunt)' : ''}! ${enemyResolved?.card.name ?? 'Unit lawan'} (${targetEnemy.effectiveScore} poin) langsung hancur!`;
-            triggerDeathwish(
-              state,
-              oppSeat,
-              targetEnemy.row,
-              targetEnemy.card,
-              targetEnemy.index,
-              true
-            );
-            claimBountyIfMarked(state, seatId, oppSeat, targetEnemy.card);
-            applyBloodEclipseTide(state, seatId);
+            if (trySurviveOneHit(targetEnemy.card, targetEnemy.effectiveScore, cardDef.name)) {
+              effectSubtitle = `ANTI ONE-HIT! ${enemyResolved?.card.name ?? 'Sir Aldric'} menahan Eksekusi dan bertahan di 1 Power!`;
+            } else {
+              state.board[oppSeat][targetEnemy.row].splice(targetEnemy.index, 1);
+              recordDiscard(state.players[oppSeat], targetEnemy.card);
+              effectSubtitle = `Eksekusi Terpilih${targetEnemy.redirectedByTaunt ? ' (Taunt)' : ''}! ${enemyResolved?.card.name ?? 'Unit lawan'} (${targetEnemy.effectiveScore} poin) langsung hancur!`;
+              triggerDeathwish(
+                state,
+                oppSeat,
+                targetEnemy.row,
+                targetEnemy.card,
+                targetEnemy.index,
+                true
+              );
+              claimBountyIfMarked(state, seatId, oppSeat, targetEnemy.card);
+              applyBloodEclipseTide(state, seatId);
+            }
           } else {
             const dmg = applyDamageToUnit(targetEnemy.card, executeFallbackDmg, cardDef.name);
             effectSubtitle = `Skor target < ${threshold}; ${enemyResolved?.card.name ?? 'unit lawan'} terkena ${dmg.summary}.`;
@@ -6292,17 +6341,57 @@ export function playCard(
         }
       }
       if (oppSeat && targetRowKey && state.board[oppSeat]) {
+        const trueDmgCap = Math.min(5000, val > 0 ? val : 5000);
         const oppRow = state.board[oppSeat][targetRowKey];
         const surviving: BoardCard[] = [];
         const burned: Array<{ card: BoardCard; index: number }> = [];
+        let piercedImmortalCount = 0;
+        let damagedSurvivors = 0;
+
         oppRow.forEach((c, idx) => {
-          if (c.faceDown || isCosmicIndestructible(c)) {
+          if (
+            c.faceDown ||
+            isThereIsNoGodCard(c.cardId) ||
+            c.cardId === THE_NULL_CARD_ID
+          ) {
             surviving.push(c);
+            return;
+          }
+
+          // True Damage: completely bypasses Shield, TP, and Armor (capped at 5000)!
+          const effPwr = Math.max(0, c.power + c.permanentBonus + c.revealBonus);
+          c.shield = false;
+          c.tempPower = 0;
+          c.armor = 0;
+
+          if (c.immortal) {
+            const actualLoss = Math.min(trueDmgCap, Math.max(0, effPwr - 1));
+            c.permanentBonus -= actualLoss;
+            c.bonusHistory.push({
+              label: `${cardDef.name} (True Damage -${actualLoss}, Tembus Shield/Armor!)`,
+              delta: -actualLoss,
+            });
+            piercedImmortalCount += 1;
+            surviving.push(c);
+          } else if (effPwr <= trueDmgCap) {
+            if (trySurviveOneHit(c, trueDmgCap, cardDef.name)) {
+              damagedSurvivors += 1;
+              surviving.push(c);
+            } else {
+              burned.push({ card: c, index: idx });
+            }
           } else {
-            // Pierces Shield & ignores power threshold!
-            burned.push({ card: c, index: idx });
+            c.permanentBonus -= trueDmgCap;
+            c.absorbedHitsValue = (c.absorbedHitsValue ?? 0) + trueDmgCap;
+            c.bonusHistory.push({
+              label: `${cardDef.name} (True Damage -${trueDmgCap})`,
+              delta: -trueDmgCap,
+            });
+            damagedSurvivors += 1;
+            surviving.push(c);
           }
         });
+
         const survivingSet = new Set(surviving.map((s) => s.uid));
         state.board[oppSeat][targetRowKey] = surviving;
         for (const entry of burned) {
@@ -6315,7 +6404,14 @@ export function playCard(
         }
         if (burned.length > 0) applyBloodEclipseTide(state, seatId);
         const rowLabel = targetRowKey === 'front' ? 'Baris Depan' : 'Baris Belakang';
-        effectSubtitle = `SCORCH PENEMBUS! ${cardDef.name} menghanguskan ${burned.length} unit di ${rowLabel} lawan (menembus Shield & tanpa batas poin)!`;
+        const extraNotes: string[] = [];
+        if (piercedImmortalCount > 0) {
+          extraNotes.push(`menembus Shield/Armor ${piercedImmortalCount} unit Immortal`);
+        }
+        if (damagedSurvivors > 0) {
+          extraNotes.push(`${damagedSurvivors} unit bertahan`);
+        }
+        effectSubtitle = `TRUE DAMAGE SCORCH (Maks ${trueDmgCap})! ${cardDef.name} menghanguskan ${burned.length} unit di ${rowLabel} lawan${extraNotes.length > 0 ? ` (${extraNotes.join(', ')})` : ''}!`;
       } else {
         effectSubtitle = 'Tidak ada baris lawan untuk di-Scorch Penembus.';
       }
@@ -7930,6 +8026,9 @@ export function activateUnitOrder(
         });
         highlightUid = targetEnemy.card.uid;
         subtitle = `Order Eksekusi memecahkan Shield milik ${targetRes?.card.name ?? 'lawan'}!`;
+      } else if (trySurviveOneHit(targetEnemy.card, targetEnemy.effectiveScore, resolved.card.name)) {
+        highlightUid = targetEnemy.card.uid;
+        subtitle = `ANTI ONE-HIT! ${targetRes?.card.name ?? 'Sir Aldric'} menahan Order Eksekusi dan bertahan di 1 Power!`;
       } else {
         const oppRow = state.board[targetEnemy.seatId][targetEnemy.row];
         const idx = oppRow.findIndex((c) => c.uid === targetEnemy.card.uid);
@@ -8066,6 +8165,12 @@ export function passTurn(
   const player = state.players[seatId];
   if (!player || player.passed) {
     return { ok: false, error: 'Anda sudah Pass.' };
+  }
+  if (state.round === 1 && player.hand.length > 0) {
+    return {
+      ok: false,
+      error: 'Tidak dapat Pass di Ronde 1! Mainkan kartu di tangan Anda.',
+    };
   }
 
   player.passed = true;

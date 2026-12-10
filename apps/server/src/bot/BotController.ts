@@ -280,8 +280,10 @@ export function runBotTurnStep(state: ServerGameState, botSeatId: string): void 
       )
     : null;
 
+  const canPassNow = state.round > 1 || bot.hand.length === 0;
+
   // 2. Pass when ahead after all opponents passed (also clear Goblin Threat if active)
-  if (!loopActive && allOpponentsPassed && botScore > oppScore && botScore >= goblinThreat) {
+  if (canPassNow && !loopActive && allOpponentsPassed && botScore > oppScore && botScore >= goblinThreat) {
     passTurn(state, botSeatId);
     return;
   }
@@ -293,6 +295,7 @@ export function runBotTurnStep(state: ServerGameState, botSeatId: string): void 
       : state.round >= 3;
   const cosmic = isCosmicFactionSet(state.factionsSnapshot);
   if (
+    canPassNow &&
     !loopActive &&
     !isFinalRound &&
     !allOpponentsPassed &&

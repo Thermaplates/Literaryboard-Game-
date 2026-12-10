@@ -42,6 +42,59 @@ function isPatchNoteEntry(value: unknown): value is PatchNoteEntry {
 
 export const INITIAL_PATCH_NOTES: PatchNoteEntry[] = [
   {
+    id: 'patch-2-05-1112-226',
+    patchNumber: 2,
+    version: '2.05.1112.226',
+    title: 'Penyeimbangan Besar Meta, True Damage Mordred, Anti One-Hit Aldric & VFX Battle',
+    summary:
+      'Buff besar-besaran ke 12 faksi klasik agar seimbang dengan Rondina & Legion of Knights, nerf pertumbuhan Adaptasi Helena Finch, Mordred menjadi True Damage (maks 5000) penembus Shield/Armor, Sir Aldric kebal One-Hit, efek visual Scorch/Execute/Banish, Gold awal Ronde 1 = 10, serta Ronde 1 terkunci dari Pass.',
+    publishedAt: '2026-12-11T00:07:00.000Z',
+    items: [
+      {
+        category: 'buff',
+        target: 'Buff Besar-Besaran 12 Faksi Klasik',
+        summary:
+          'Seluruh faksi klasik (H.P. Lovecraft, C. M. Kösemen, Geoffrey of Monmouth, Yunani, Nordik, Mesir, Maya, Jepang, Tiongkok, Nusantara, Terrifying Creature, Cosmic Gods) mendapat peningkatan Power, Nilai Efek, Order, Armor/TP, dan skill Leader agar rata-rata Power naik ke 317–323 — setara dengan Rondina (315) dan Legion of Knights (319).',
+      },
+      {
+        category: 'buff',
+        target: 'Sir Aldric Ironcrown (Anti One-Hit)',
+        summary:
+          'Sir Aldric kini tak dapat langsung mati oleh 1 serangan/Execute/Scorch (Anti One-Hit): serangan fatal pertama hanya menurunkannya ke 1 Power sambil menyerap kerusakan ke Last Stand. Cara counter: Lock terlebih dahulu, Banish, atau habisi dengan serangan ke-2 saat berada di 1 Power.',
+      },
+      {
+        category: 'adjust',
+        target: 'Mordred — True Damage Scorch (Maks 5000)',
+        summary:
+          'Piercing Row Scorch Mordred kini memberikan True Damage hingga mentok 5000 yang sepenuhnya mengabaikan Shield, TP, dan Armor. Menghanguskan unit ≤ 5000 Power serta mampu menembus Shield & Armor Helena Finch (Immortal) hingga turun ke 1 Power.',
+      },
+      {
+        category: 'nerf',
+        target: 'Helena Finch, The Demi-God of Chaos (Nerf Pertumbuhan)',
+        summary:
+          'Pertumbuhan Adaptasi diturunkan (+60 → +25/giliran, +50 → +20 saat diserang), Armor awal 220 → 140, TP awal 200 → 120, dan Order TP 160 → 110 agar tetap kuat sebagai unit Immortal tetapi dapat diimbangi.',
+      },
+      {
+        category: 'new',
+        target: 'Efek Visual Battle: Scorch, Execute & Banish',
+        summary:
+          'Kartu yang di-Scorch kini menampilkan animasi api terbakar (TERBAKAR), kartu yang di-Execute terbelah diagonal oleh tebasan (TERPOTONG), dan kartu yang di-Banish melebur dalam pusaran void ungu (DILEBUR).',
+      },
+      {
+        category: 'adjust',
+        target: 'Tempo Ronde 1: Gold Awal 10 & Tidak Bisa Pass',
+        summary:
+          'Gold awal Ronde 1 di mode Conquest naik dari 3 → 10 Gold agar pemain langsung bisa berbelanja strategis. Pemain dan Bot juga tidak dapat Pass manual di Ronde 1 selama masih ada kartu di tangan.',
+      },
+      {
+        category: 'new',
+        target: '20 Logo Elemen, 7 Badge Rank & Upgrade Vault',
+        summary:
+          'Seluruh 20 elemen dan 7 tier rank kini memiliki emblem gothic baru, ikon elemen & bintang rarity di Vault diperbesar, serta logo faksi tampil jelas dalam medali bulat di pojok kanan atas kartu Vault.',
+      },
+    ],
+  },
+  {
     id: 'patch-1-02-0812-226',
     patchNumber: 1,
     version: '1.02.0812.226',
