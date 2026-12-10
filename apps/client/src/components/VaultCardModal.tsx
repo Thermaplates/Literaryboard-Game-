@@ -397,7 +397,7 @@ export function VaultCardModal({
                       }`}
                     />
                     <span style={{ color: meta?.color ?? '#D4A351' }}>
-                      <ElementGlyph element={el} className="w-3.5 h-3.5 shrink-0" />
+                      <ElementGlyph element={el} className="w-5 h-5 shrink-0" />
                     </span>
                     <span className="hidden landscape:inline sm:inline text-[11px] sm:text-xs truncate">
                       {meta?.label ?? el}
@@ -464,23 +464,39 @@ export function VaultCardModal({
                           }}
                         />
 
-                        {/* Top-Left Rarity Rank + Special Tag */}
-                        <div className="relative z-10 p-2 flex items-start justify-between">
+                        {/* Top-Left Rarity Rank + Top-Right Faction Emblem & Special Tag */}
+                        <div className="relative z-10 p-2 flex items-start justify-between gap-1">
                           <span
                             className="font-gothic text-lg sm:text-xl leading-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]"
                             style={{ color: RARITY_META[rarity].color }}
                           >
                             {rank}
                           </span>
-                          {(c.ritualOnly || c.conquestOnly) && (
-                            <span className="rounded bg-[#2E1065]/90 border border-[#C084FC]/70 px-1 py-0.2 text-[8px] font-bold text-[#F5D0FE]">
-                              {c.ritualOnly ? 'RITUAL' : 'WILAYAH'}
-                            </span>
-                          )}
+                          <div className="flex flex-col items-end gap-1 shrink-0">
+                            {activeFaction.emblemImageUrl && (
+                              <div
+                                className="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-[#0D1010]/75 border border-[#D4A351]/60 p-1 shadow-[0_3px_10px_rgba(0,0,0,0.85)] flex items-center justify-center backdrop-blur-[2px]"
+                                title={`Faksi: ${activeFaction.authorName}`}
+                              >
+                                <img
+                                  src={activeFaction.emblemImageUrl}
+                                  alt={activeFaction.authorName}
+                                  loading="lazy"
+                                  className="w-full h-full object-contain drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]"
+                                  draggable={false}
+                                />
+                              </div>
+                            )}
+                            {(c.ritualOnly || c.conquestOnly) && (
+                              <span className="rounded bg-[#2E1065]/90 border border-[#C084FC]/70 px-1 py-0.2 text-[8px] font-bold text-[#F5D0FE]">
+                                {c.ritualOnly ? 'RITUAL' : 'WILAYAH'}
+                              </span>
+                            )}
+                          </div>
                         </div>
 
-                        {/* Bottom Stats Bar: Power + Element + Name */}
-                        <div className="relative z-10 px-2 pb-2 pt-4 space-y-0.5">
+                        {/* Bottom Stats Bar: Power + Element + Stars + Name */}
+                        <div className="relative z-10 px-2 pb-2 pt-3 space-y-1">
                           <div className="flex items-end justify-between gap-1">
                             <div className="flex items-baseline gap-1 leading-none">
                               <span className="text-[8px] font-semibold uppercase text-[#D9D9D9]/75">
@@ -492,14 +508,20 @@ export function VaultCardModal({
                             </div>
 
                             <div className="flex flex-col items-end gap-0.5">
-                              <div className="flex items-center gap-1">
-                                <span style={{ color: elMeta?.color ?? '#D4A351' }}>
-                                  <ElementGlyph element={c.element} className="w-4 h-4" />
-                                </span>
-                                <span className="text-[8px] tracking-tighter text-[#FDE68A]">
-                                  {'✦'.repeat(pips)}
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  style={{ color: elMeta?.color ?? '#D4A351' }}
+                                  className="drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]"
+                                >
+                                  <ElementGlyph
+                                    element={c.element}
+                                    className="w-7 h-7 sm:w-8 sm:h-8"
+                                  />
                                 </span>
                               </div>
+                              <span className="text-xs sm:text-sm leading-none tracking-[0.06em] text-[#FDE68A] drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
+                                {'✦'.repeat(pips)}
+                              </span>
                             </div>
                           </div>
 
@@ -764,6 +786,19 @@ export function VaultCardModal({
                       title="Klik untuk memperbesar gambar orisinal"
                       className="h-full max-h-full w-auto max-w-full rounded-xl object-contain drop-shadow-[0_18px_38px_rgba(0,0,0,0.9)] border border-[#8F7A52]/45 cursor-zoom-in transition-transform duration-200 hover:scale-[1.02]"
                     />
+                    {activeFaction.emblemImageUrl && (
+                      <div
+                        className="pointer-events-none absolute top-2.5 right-2.5 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#0D1010]/80 border border-[#D4A351]/65 p-1.5 shadow-[0_4px_14px_rgba(0,0,0,0.9)] flex items-center justify-center backdrop-blur-[2px]"
+                        title={`Faksi: ${activeFaction.authorName}`}
+                      >
+                        <img
+                          src={activeFaction.emblemImageUrl}
+                          alt={activeFaction.authorName}
+                          className="w-full h-full object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]"
+                          draggable={false}
+                        />
+                      </div>
+                    )}
                     <button
                       type="button"
                       onClick={() => setArtLightboxOpen(true)}
@@ -865,8 +900,8 @@ export function VaultCardModal({
                         <h3 className="font-gothic text-lg sm:text-xl lg:text-2xl text-[#FFFDF7] leading-tight truncate">
                           {selectedCard.name}
                         </h3>
-                        <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold text-[#D9D9D9]/80">
-                          <span className="tracking-widest text-[#FDE68A]">
+                        <div className="flex items-center gap-2 text-xs font-semibold text-[#D9D9D9]/80">
+                          <span className="text-sm sm:text-base tracking-widest text-[#FDE68A] drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
                             {'✦'.repeat(pips)}
                           </span>
                           <span>• {elMeta?.label ?? selectedCard.element}</span>
