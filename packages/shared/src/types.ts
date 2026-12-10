@@ -194,6 +194,8 @@ export interface CardDefinition {
   immortal?: boolean;
   repeatOrder?: boolean;
   adaptive?: boolean;
+  chaosMode?: boolean;
+  resilientRoundsLeft?: number;
   taunt?: boolean;
   tempPower?: number;
   ritualOnly?: boolean;
@@ -228,7 +230,15 @@ export interface FactionDefinition {
   cards: CardDefinition[];
 }
 
-export type ArenaId = 'neutral' | 'front_boost' | 'back_boost' | 'underdog';
+export type ArenaId =
+  | 'neutral'
+  | 'front_boost'
+  | 'back_boost'
+  | 'underdog'
+  | 'abyssal_library'
+  | 'blood_eclipse'
+  | 'clockwork_citadel'
+  | 'celestial_shrine';
 
 export interface ArenaDefinition {
   id: ArenaId;
@@ -687,6 +697,8 @@ export interface BoardCard {
   immortal?: boolean;
   repeatOrder?: boolean;
   adaptive?: boolean;
+  chaosMode?: boolean;
+  resilientRoundsLeft?: number;
   taunt?: boolean;
   tempPower?: number;
   absorbedHitsValue?: number;
@@ -750,6 +762,7 @@ export interface ServerPlayerState {
   chronoDebt: number;
   roundContinueReady: boolean;
   forfeited?: boolean;
+  helenaAwaitingDimitri?: boolean;
 }
 
 export interface ClientPlayerState {
@@ -781,6 +794,7 @@ export interface ClientPlayerState {
   chronoDebt: number;
   roundContinueReady: boolean;
   forfeited?: boolean;
+  helenaAwaitingDimitri?: boolean;
 }
 
 export interface RevealedPhantomInfo {

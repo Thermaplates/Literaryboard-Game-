@@ -42,6 +42,53 @@ function isPatchNoteEntry(value: unknown): value is PatchNoteEntry {
 
 export const INITIAL_PATCH_NOTES: PatchNoteEntry[] = [
   {
+    id: 'patch-3-05-1112-226',
+    patchNumber: 3,
+    version: '3.05.1112.226',
+    title: 'Helena Chaos Mode, Aldric 5-Ronde, Revamp Lovecraft, 4 Arena Baru & Fix Skill 2',
+    summary:
+      'Mekanik lore ikatan Dimitri → Helena Chaos Mode & Anti-Keep, Sir Aldric bertahan 5 ronde di baris, revamp penuh H.P. Lovecraft & buff 2-Skill faksi klasik, 4 Arena elemen baru, serta perbaikan bug Skill 2 yang kadang gagal terpicu.',
+    publishedAt: '2026-12-11T00:35:00.000Z',
+    items: [
+      {
+        category: 'new',
+        target: 'Ikatan Dimitri → Helena Chaos Mode & Anti-Keep',
+        summary:
+          'Jika Dimitri gugur saat Helena Finch berada di papan, Helena langsung murka memasuki CHAOS MODE: melebur Shield & TP miliknya menjadi Power permanen besar (+450 + TP + Shield). Setelah ronde tersebut selesai, Helena menghilang dari papan dan baru kembali ke Deck saat Dimitri sudah berada di Deck lagi. Anti-Keep: Dimitri & Helena tidak dapat ditahan di tangan antar ronde (otomatis kembali ke Deck & diganti kartu baru).',
+      },
+      {
+        category: 'buff',
+        target: 'Sir Aldric Ironcrown — Tahan 5 Ronde di Baris',
+        summary:
+          'Sir Aldric kini bertahan di baris hingga 5 ronde berturut-turut (resilientRoundsLeft = 5) dengan Order terisi ulang tiap ronde selama tidak di-Lock atau gugur oleh 2 serangan/Banish.',
+      },
+      {
+        category: 'buff',
+        target: 'Revamp Penuh H.P. Lovecraft',
+        summary:
+          'Great Cthulhu (640 Power, Banish ≤ 450 + Area -220 + Order -180), Nyarlathotep (590 Power, Scorch + Curi Kartu + Order Lock), Yog-Sothoth (615 Power, Bangkitkan Kuburan + Stabilize + Order +150 TP), Star-Spawn, Father Dagon, Shoggoth, Elder Thing & Shub-Niggurath mendapat revamp 2-Skill dan buff stat besar.',
+      },
+      {
+        category: 'buff',
+        target: 'Revamp & Upgrade 2-Skill Seluruh Faksi Klasik',
+        summary:
+          'Kartu Mythic & Legendary andalan di 11 faksi klasik lainnya (Kösemen, Yunani, Nordik, Mesir, Maya, Jepang, Tiongkok, Nusantara, Geoffrey of Monmouth, Terrifying Creature, Cosmic Gods) diperkuat dengan Skill Deploy ke-2, Order aktif, serta Armor/TP tambahan.',
+      },
+      {
+        category: 'new',
+        target: '4 Arena Baru (Total 8 Arena)',
+        summary:
+          'Hadir Perpustakaan Jurang (+55 Void/Shadow/Arcane/Psychic/Chaos), Kuil Gerhana Darah (+55 Fire/Blood/Biologis/Venom), Benteng Roda Gigi (+55 Steel/Clockwork/Earth/Gravity), dan Gerbang Langit Aether (+55 Aether/Storm/Frost/Wind/Water/Nature/Sound).',
+      },
+      {
+        category: 'adjust',
+        target: 'Perbaikan Bug Skill 2 (extraSkills)',
+        summary:
+          'Memperbaiki bug referensi baris usang (stale row) setelah Chronobreak/Swap dan menambahkan fallback baris seberang pada damage_row_all agar Skill 2 pada kartu Mythic/Legendary selalu terpicu dengan andal.',
+      },
+    ],
+  },
+  {
     id: 'patch-2-05-1112-226',
     patchNumber: 2,
     version: '2.05.1112.226',

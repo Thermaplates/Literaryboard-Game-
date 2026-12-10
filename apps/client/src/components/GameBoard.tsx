@@ -1603,11 +1603,26 @@ export function GameBoard({
   const arenaDef = ARENAS[state.arena];
 
   const arenaBackdropStyle =
-    state.arena === 'front_boost'
+    state.arena === 'front_boost' || state.arena === 'blood_eclipse'
       ? {
           backgroundImage:
-            'radial-gradient(ellipse 90% 45% at 50% 42%, rgba(224,109,107,0.12), transparent 72%)',
+            'radial-gradient(ellipse 90% 45% at 50% 42%, rgba(224,109,107,0.14), transparent 72%)',
         }
+      : state.arena === 'abyssal_library'
+        ? {
+            backgroundImage:
+              'radial-gradient(ellipse 90% 45% at 50% 42%, rgba(168,85,247,0.14), transparent 72%)',
+          }
+        : state.arena === 'clockwork_citadel'
+          ? {
+              backgroundImage:
+                'radial-gradient(ellipse 90% 45% at 50% 42%, rgba(217,119,6,0.14), transparent 72%)',
+            }
+          : state.arena === 'celestial_shrine'
+            ? {
+                backgroundImage:
+                  'radial-gradient(ellipse 90% 45% at 50% 42%, rgba(56,189,248,0.14), transparent 72%)',
+              }
       : state.arena === 'back_boost'
         ? {
             backgroundImage:

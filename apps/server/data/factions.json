@@ -13,7 +13,7 @@
       "skillName": "Panggilan R'lyeh",
       "scope": "match",
       "effect": "buff_front_all",
-      "effectValue": 105,
+      "effectValue": 137,
       "artImageUrl": "",
       "description": "1x per Duel: Memberi +85 permanen ke semua unit terbuka di Baris Depan sendiri."
     },
@@ -23,16 +23,16 @@
         "name": "Great Cthulhu",
         "type": "unit",
         "row": "front",
-        "power": 595,
+        "power": 640,
         "element": "void",
         "effect": "banish_choose",
-        "effectValue": 350,
+        "effectValue": 450,
         "artImageUrl": "/uploads/art/1795706248993_cthulu.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x & 140 Armor. Deploy (2 Skill): Banish permanen 1 unit lawan (skor ≤ 350) tanpa Kuburan/Deathwish + hantam area -75 ke seluruh baris musuh seberang!",
+        "description": "REVAMP ELDER GOD • Shield • 120 Armor • 140 TP. Deploy (2 Skill): Banish (lebur permanen) 1 unit lawan ≤ 450 Power + Hantam area -220 ke seluruh baris lawan! Order: -180 damage ke unit lawan.",
         "rarity": "mythic",
         "shield": true,
-        "armor": 170,
+        "armor": 120,
         "tags": [
           "Great Ones"
         ],
@@ -40,47 +40,65 @@
         "extraSkills": [
           {
             "effect": "damage_row_all",
-            "effectValue": 95
+            "effectValue": 220
           }
         ],
-        "lore": "Imam Agung para Great Old Ones yang tertidur di kota tenggelam R’lyeh. Setiap kali bintang-bintang kembali sejajar, bisikan mimpinya meretakkan kewarasan para raja dan peradaban di seluruh permukaan bumi."
+        "lore": "Imam Agung para Great Old Ones yang tertidur di kota tenggelam R’lyeh. Setiap kali bintang-bintang kembali sejajar, bisikan mimpinya meretakkan kewarasan para raja dan peradaban di seluruh permukaan bumi.",
+        "tempPower": 140,
+        "orderEffect": "damage_enemy",
+        "orderValue": 180
       },
       {
         "id": "lov_starspawn",
         "name": "Star-Spawn",
         "type": "unit",
         "row": "front",
-        "power": 445,
+        "power": 490,
         "element": "gravity",
         "effect": "execute_choose",
-        "effectValue": 260,
+        "effectValue": 280,
         "tempPower": 110,
         "artImageUrl": "/uploads/art/1795706597034_starspawn.webp",
         "borderImageUrl": "",
-        "description": "90 TP (menahan damage & debuff). Deploy (Pilih Target): Eksekusi 1 unit terbuka lawan jika skornya ≥ 260 (atau beri -100 damage bila di bawah 260).",
+        "description": "REVAMP • 100 Armor. Deploy (2 Skill): Eksekusi 1 unit lawan (≥ 280) + beri Shield & +80 Armor sebaris! Order: -130 damage ke musuh.",
         "rarity": "legendary",
         "tags": [
           "Cosmic"
-        ]
+        ],
+        "armor": 100,
+        "extraSkills": [
+          {
+            "effect": "shield_row_all",
+            "effectValue": 80
+          }
+        ],
+        "orderEffect": "damage_enemy",
+        "orderValue": 130
       },
       {
         "id": "lov_shoggoth",
         "name": "Shoggoth",
         "type": "unit",
         "row": "front",
-        "power": 345,
+        "power": 385,
         "element": "flesh",
         "effect": "consume_ally_choose",
-        "effectValue": 80,
-        "armor": 90,
+        "effectValue": 120,
+        "armor": 80,
         "taunt": true,
         "tempPower": 155,
         "artImageUrl": "/uploads/art/1795706630510_Screenshot_20171022-085959.webp",
         "borderImageUrl": "",
-        "description": "Taunt, 130 TP & 75 Armor. Makan Sekutu (Pilih Unit Anda): Telan 1 sekutu di papan untuk menyerap seluruh poin, Shield, TP & Deathwish-nya (+65 bonus)!",
+        "description": "REVAMP • 80 Armor. Deploy (2 Skill): Consume 1 sekutu (+120 bonus) lalu beri +80 Power ke seluruh sekutu sebaris.",
         "rarity": "epic",
         "tags": [
           "Bio"
+        ],
+        "extraSkills": [
+          {
+            "effect": "buff_row_all",
+            "effectValue": 80
+          }
         ]
       },
       {
@@ -106,13 +124,13 @@
         "name": "Nyarlathotep",
         "type": "unit",
         "row": "back",
-        "power": 535,
+        "power": 590,
         "element": "blood",
         "effect": "scorch_highest",
-        "effectValue": 90,
+        "effectValue": 120,
         "artImageUrl": "/uploads/art/1795706719983_Nyarlthotep.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x. Deploy (2 Skill): Scorch unit terkuat baris lawan (≥ 90) + mencuri 1 kartu acak langsung dari tangan/deck lawan ke tangan Anda!",
+        "description": "REVAMP CRAWLING CHAOS • Shield • 100 Armor • 100 TP. Deploy (2 Skill): Scorch unit terkuat lawan (≥ 120) + Curi 1 kartu langsung dari tangan lawan! Order: Kunci (Lock) 1 unit lawan.",
         "rarity": "mythic",
         "tags": [
           "Elder"
@@ -125,7 +143,10 @@
           }
         ],
         "lore": "Sang Kekacauan Merangkak berwajah seribu yang berjalan bebas di antara manusia. Ia tidak menghancurkan dunia dengan paksa, melainkan membisikkan tipu daya dan pengetahuan terlarang hingga peradaban menghancurkan dirinya sendiri.",
-        "armor": 80
+        "armor": 100,
+        "tempPower": 100,
+        "orderEffect": "lock_enemy",
+        "orderValue": 1
       },
       {
         "id": "lov_migo",
@@ -166,17 +187,23 @@
         "name": "Elder Thing",
         "type": "unit",
         "row": "back",
-        "power": 280,
+        "power": 320,
         "element": "storm",
         "effect": "buff_row_all",
-        "effectValue": 80,
+        "effectValue": 110,
         "artImageUrl": "/uploads/art/1795706939045_Screenshot_20171018-090430.webp",
         "borderImageUrl": "",
-        "description": "Deploy: Memberi +65 permanen ke semua sekutu terbuka lain di baris yang sama.",
+        "description": "REVAMP • Deploy (2 Skill): +110 Power ke sekutu sebaris + Purify (bersihkan Lock/Bounty) baris sendiri.",
         "rarity": "epic",
         "tags": [
           "Elder",
           "Cosmic"
+        ],
+        "extraSkills": [
+          {
+            "effect": "purify_row",
+            "effectValue": 60
+          }
         ]
       },
       {
@@ -313,12 +340,12 @@
         "name": "Father Dagon",
         "type": "unit",
         "row": "front",
-        "power": 410,
+        "power": 455,
         "element": "water",
         "effect": "buff_row_all",
-        "effectValue": 100,
+        "effectValue": 130,
         "orderEffect": "grant_tp_ally",
-        "orderValue": 0,
+        "orderValue": 140,
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "epic",
@@ -335,23 +362,29 @@
         ],
         "artImageUrl": "/uploads/art/1795942713546_Father_Dagon.webp",
         "borderImageUrl": "",
-        "description": "Taunt, 90 TP & 75 Armor. Deploy: Memberi +80 permanen ke semua sekutu terbuka lain di baris yang sama."
+        "description": "REVAMP • 90 Armor. Deploy (2 Skill): +130 Power permanen & +100 TP ke seluruh sekutu sebaris! Order: +140 TP ke sekutu.",
+        "extraSkills": [
+          {
+            "effect": "grant_tp_row",
+            "effectValue": 100
+          }
+        ]
       },
       {
         "id": "lov_yog",
         "name": "Yog-Sothoth",
         "type": "unit",
         "row": "back",
-        "power": 570,
+        "power": 615,
         "element": "arcane",
         "effect": "summon_any_graveyard",
-        "effectValue": 520,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "effectValue": 560,
+        "orderEffect": "grant_tp_ally",
+        "orderValue": 150,
         "deathwishEffect": "summon_graveyard",
         "deathwishValue": 0,
         "rarity": "mythic",
-        "armor": 80,
+        "armor": 110,
         "shield": true,
         "resilient": false,
         "immune": false,
@@ -362,21 +395,22 @@
         ],
         "artImageUrl": "/uploads/art/1795942723064_Yog_Sothot.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x & Kebal Overload. Deploy (2 Skill): Bangkitkan 1 unit (power ≤ 420) dari kuburan mana saja + stabilkan seluruh baris sendiri (+95 Armor & kebal Overload)!",
+        "description": "REVAMP GATE & KEY • Kebal Overload • 110 Armor • 120 TP. Deploy (2 Skill): Bangkitkan unit kuat dari kuburan mana pun (≤ 560) + Stabilkan baris & beri +120 buff! Order: +150 TP ke sekutu.",
         "extraSkills": [
           {
             "effect": "stabilize_row",
             "effectValue": 120
           }
         ],
-        "lore": "Kunci dan Gerbang dari seluruh ruang serta waktu. Yog-Sothoth melihat masa lalu, masa kini, dan masa depan sebagai satu kesatuan abadi yang tunduk pada kehendak kosmiknya."
+        "lore": "Kunci dan Gerbang dari seluruh ruang serta waktu. Yog-Sothoth melihat masa lalu, masa kini, dan masa depan sebagai satu kesatuan abadi yang tunduk pada kehendak kosmiknya.",
+        "tempPower": 120
       },
       {
         "id": "lov_nug",
         "name": "Spawn of Shub-Niggurath",
         "type": "unit",
         "row": "any",
-        "power": 305,
+        "power": 350,
         "element": "nature",
         "effect": "swap_power_choose",
         "effectValue": 0,
@@ -396,7 +430,13 @@
         ],
         "artImageUrl": "/uploads/art/1795942728560_egg.webp",
         "borderImageUrl": "",
-        "description": "Deploy (Pilih Target): Tukar poin efektif dengan 1 unit terbuka lawan. Wasiat: +75 permanen ke tetangga sebaris."
+        "description": "REVAMP • Deploy (2 Skill): Tukar Power dengan 1 unit lawan + beri +90 TP ke seluruh sekutu sebaris.",
+        "extraSkills": [
+          {
+            "effect": "grant_tp_row",
+            "effectValue": 90
+          }
+        ]
       },
       {
         "id": "lov_azathoth_dream",
@@ -454,12 +494,12 @@
         "name": "The Qu",
         "type": "unit",
         "row": "front",
-        "power": 520,
+        "power": 550,
         "element": "void",
         "effect": "damage_row_all",
         "effectValue": 75,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "orderEffect": "damage_enemy",
+        "orderValue": 160,
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "mythic",
@@ -478,22 +518,23 @@
         "extraSkills": [
           {
             "effect": "lock_row_all",
-            "effectValue": 80
+            "effectValue": 110
           }
         ],
-        "lore": "Peradaban nomaden galaksi berusia miliaran tahun yang memandang seluruh kehidupan lain hanyalah tanah liat genetika untuk dibentuk ulang sesuai obsesi religius mereka."
+        "lore": "Peradaban nomaden galaksi berusia miliaran tahun yang memandang seluruh kehidupan lain hanyalah tanah liat genetika untuk dibentuk ulang sesuai obsesi religius mereka.",
+        "tempPower": 100
       },
       {
         "id": "kos_sauro",
         "name": "Saurosapient Rider",
         "type": "unit",
         "row": "front",
-        "power": 400,
+        "power": 425,
         "element": "flesh",
         "effect": "seize_unit_choose",
         "effectValue": 255,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "orderEffect": "buff_ally",
+        "orderValue": 120,
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "legendary",
@@ -508,7 +549,13 @@
         ],
         "artImageUrl": "/uploads/art/1795707991470_4b5ee84a3eb13e432d7c79e977e767aa.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x & 100 Armor. Rebut (Pilih Target): Mengambil alih 1 unit terbuka lawan (skor ≤ 220) ke barisan Anda (atau -80 dmg)."
+        "description": "Shield 1x & 100 Armor. Rebut (Pilih Target): Mengambil alih 1 unit terbuka lawan (skor ≤ 220) ke barisan Anda (atau -80 dmg).",
+        "extraSkills": [
+          {
+            "effect": "shield_row_all",
+            "effectValue": 75
+          }
+        ]
       },
       {
         "id": "kos_gravital",
@@ -571,7 +618,7 @@
         "name": "Asteromorph",
         "type": "unit",
         "row": "back",
-        "power": 450,
+        "power": 475,
         "element": "aether",
         "effect": "cosmic_ascend",
         "effectValue": 110,
@@ -580,7 +627,7 @@
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "mythic",
-        "armor": 80,
+        "armor": 100,
         "shield": true,
         "resilient": true,
         "immune": true,
@@ -598,7 +645,8 @@
             "effectValue": 115
           }
         ],
-        "lore": "Keturunan manusia yang melarikan diri ke kehampaan antar-bintang dan berevolusi jutaan tahun menjadi entitas pasca-manusia setara dewa yang akhirnya menumbangkan dominasi The Qu."
+        "lore": "Keturunan manusia yang melarikan diri ke kehampaan antar-bintang dan berevolusi jutaan tahun menjadi entitas pasca-manusia setara dewa yang akhirnya menumbangkan dominasi The Qu.",
+        "tempPower": 100
       },
       {
         "id": "kos_ruinhaunter",
@@ -1605,7 +1653,7 @@
         "name": "Merlin",
         "type": "unit",
         "row": "back",
-        "power": 420,
+        "power": 445,
         "element": "arcane",
         "effect": "shield_row_all",
         "effectValue": 100,
@@ -1624,14 +1672,20 @@
         ],
         "artImageUrl": "/uploads/art/1795805910479_merlin.jpg",
         "borderImageUrl": "",
-        "description": "Shield 1x, 75 Armor & Kebal Target. Deploy: Beri Shield 1x & +85 Armor ke semua sekutu sebaris. Order: +75 permanen ke 1 sekutu."
+        "description": "Shield 1x, 75 Armor & Kebal Target. Deploy: Beri Shield 1x & +85 Armor ke semua sekutu sebaris. Order: +75 permanen ke 1 sekutu.",
+        "extraSkills": [
+          {
+            "effect": "shield_row_all",
+            "effectValue": 75
+          }
+        ]
       },
       {
         "id": "card_1795805958708",
         "name": "King Arthur",
         "type": "unit",
         "row": "any",
-        "power": 595,
+        "power": 630,
         "element": "aether",
         "effect": "cosmic_ascend",
         "effectValue": 155,
@@ -1655,10 +1709,11 @@
         "extraSkills": [
           {
             "effect": "buff_row_all",
-            "effectValue": 105
+            "effectValue": 110
           }
         ],
-        "lore": "Raja Abadi Camelot pemegang Excalibur yang mempersatukan para Ksatria Meja Bundar. Ditempa oleh nubuat Merlin dan dikhianati darah dagingnya sendiri, Mordred, ia bersumpah kembali kapan pun negerinya berada di ambang kehancuran."
+        "lore": "Raja Abadi Camelot pemegang Excalibur yang mempersatukan para Ksatria Meja Bundar. Ditempa oleh nubuat Merlin dan dikhianati darah dagingnya sendiri, Mordred, ia bersumpah kembali kapan pun negerinya berada di ambang kehancuran.",
+        "tempPower": 100
       },
       {
         "id": "card_1795806633416",
@@ -2169,7 +2224,7 @@
         "name": "Zeus",
         "type": "unit",
         "row": "back",
-        "power": 565,
+        "power": 600,
         "element": "storm",
         "effect": "cosmic_nova",
         "effectValue": 85,
@@ -2178,7 +2233,7 @@
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "mythic",
-        "armor": 80,
+        "armor": 100,
         "shield": true,
         "resilient": false,
         "immune": false,
@@ -2193,22 +2248,23 @@
         "extraSkills": [
           {
             "effect": "weather_storm",
-            "effectValue": 2
+            "effectValue": 110
           }
         ],
-        "lore": "Raja para Dewa Olympus yang menggulingkan para Titan dengan halilintar ditempa para Cyclops. Sekali murkanya menyambar, langit dan medan perang seketika bergetar."
+        "lore": "Raja para Dewa Olympus yang menggulingkan para Titan dengan halilintar ditempa para Cyclops. Sekali murkanya menyambar, langit dan medan perang seketika bergetar.",
+        "tempPower": 100
       },
       {
         "id": "grk_poseidon",
         "name": "Poseidon",
         "type": "unit",
         "row": "front",
-        "power": 475,
+        "power": 505,
         "element": "water",
         "effect": "weather_storm",
         "effectValue": 2,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "orderEffect": "damage_enemy",
+        "orderValue": 160,
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "mythic",
@@ -2230,23 +2286,24 @@
             "effectValue": 115
           }
         ],
-        "lore": "Penguasa tujuh lautan dan pengguncang bumi yang memegang Trisula abadi. Amarahnya mampu menenggelamkan armada kerajaan hanya dengan satu hentakan ombak."
+        "lore": "Penguasa tujuh lautan dan pengguncang bumi yang memegang Trisula abadi. Amarahnya mampu menenggelamkan armada kerajaan hanya dengan satu hentakan ombak.",
+        "tempPower": 100
       },
       {
         "id": "grk_hades",
         "name": "Hades",
         "type": "unit",
         "row": "back",
-        "power": 435,
+        "power": 460,
         "element": "shadow",
         "effect": "summon_any_graveyard",
         "effectValue": 465,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "orderEffect": "buff_ally",
+        "orderValue": 120,
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "legendary",
-        "armor": 50,
+        "armor": 80,
         "shield": false,
         "resilient": true,
         "immune": false,
@@ -2257,7 +2314,13 @@
         ],
         "artImageUrl": "/uploads/art/1795938364008_hades.webp",
         "borderImageUrl": "",
-        "description": "Resilient. Deploy (Pilih Kartu): Bangkitkan 1 unit (power ≤ 420) dari kuburan sendiri atau lawan ke baris ini."
+        "description": "Resilient. Deploy (Pilih Kartu): Bangkitkan 1 unit (power ≤ 420) dari kuburan sendiri atau lawan ke baris ini.",
+        "extraSkills": [
+          {
+            "effect": "shield_row_all",
+            "effectValue": 75
+          }
+        ]
       },
       {
         "id": "grk_athena",
@@ -2742,16 +2805,16 @@
         "name": "Odin",
         "type": "unit",
         "row": "back",
-        "power": 565,
+        "power": 600,
         "element": "aether",
         "effect": "summon_faction_card",
         "effectValue": 400,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "orderEffect": "damage_enemy",
+        "orderValue": 160,
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "mythic",
-        "armor": 80,
+        "armor": 100,
         "shield": true,
         "resilient": true,
         "immune": false,
@@ -2766,17 +2829,18 @@
         "extraSkills": [
           {
             "effect": "buff_row_all",
-            "effectValue": 95
+            "effectValue": 110
           }
         ],
-        "lore": "Bapa Segala Dewa di Asgard yang mengorbankan sebelah matanya demi kebijaksanaan sumur Mimir. Di dampingi gagak Huginn & Muninn, ia memimpin para Einherjar menyongsong fajar Ragnarök."
+        "lore": "Bapa Segala Dewa di Asgard yang mengorbankan sebelah matanya demi kebijaksanaan sumur Mimir. Di dampingi gagak Huginn & Muninn, ia memimpin para Einherjar menyongsong fajar Ragnarök.",
+        "tempPower": 100
       },
       {
         "id": "nrs_thor",
         "name": "Thor Odinson",
         "type": "unit",
         "row": "front",
-        "power": 520,
+        "power": 550,
         "element": "storm",
         "effect": "damage_row_all",
         "effectValue": 90,
@@ -2800,22 +2864,23 @@
         "extraSkills": [
           {
             "effect": "shield_row_all",
-            "effectValue": 100
+            "effectValue": 110
           }
         ],
-        "lore": "Dewa Petir pelindung Midgard dan Asgard yang mengayunkan palu Mjölnir. Takdirnya telah terukir untuk bertarung sampai titik darah penghabisan melawan ular dunia Jörmungandr."
+        "lore": "Dewa Petir pelindung Midgard dan Asgard yang mengayunkan palu Mjölnir. Takdirnya telah terukir untuk bertarung sampai titik darah penghabisan melawan ular dunia Jörmungandr.",
+        "tempPower": 100
       },
       {
         "id": "nrs_jormungandr",
         "name": "Jörmungandr",
         "type": "unit",
         "row": "front",
-        "power": 420,
+        "power": 445,
         "element": "venom",
         "effect": "scorch_highest",
         "effectValue": 230,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "orderEffect": "buff_ally",
+        "orderValue": 120,
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "legendary",
@@ -2832,7 +2897,13 @@
         ],
         "artImageUrl": "/uploads/art/1795938653316_images__1_.jpg",
         "borderImageUrl": "",
-        "description": "Taunt, 120 TP & 100 Armor. Scorch (Pilih Baris Lawan): Hanguskan terkuat di baris lawan jika skornya ≥ 230."
+        "description": "Taunt, 120 TP & 100 Armor. Scorch (Pilih Baris Lawan): Hanguskan terkuat di baris lawan jika skornya ≥ 230.",
+        "extraSkills": [
+          {
+            "effect": "shield_row_all",
+            "effectValue": 75
+          }
+        ]
       },
       {
         "id": "nrs_fenrir",
@@ -3321,7 +3392,7 @@
         "name": "Ra, God of the Sun",
         "type": "unit",
         "row": "back",
-        "power": 590,
+        "power": 625,
         "element": "fire",
         "effect": "cosmic_ascend",
         "effectValue": 140,
@@ -3330,7 +3401,7 @@
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "mythic",
-        "armor": 80,
+        "armor": 100,
         "shield": true,
         "resilient": false,
         "immune": false,
@@ -3345,22 +3416,23 @@
         "extraSkills": [
           {
             "effect": "purify_row",
-            "effectValue": 105
+            "effectValue": 110
           }
         ],
-        "lore": "Dewa Matahari tertinggi yang mengarungi langit dengan perahu surya setiap hari dan menebas ular kegelapan Apophis di alam bawah Duat setiap malam."
+        "lore": "Dewa Matahari tertinggi yang mengarungi langit dengan perahu surya setiap hari dan menebas ular kegelapan Apophis di alam bawah Duat setiap malam.",
+        "tempPower": 100
       },
       {
         "id": "egy_anubis_avatar",
         "name": "Anubis",
         "type": "unit",
         "row": "front",
-        "power": 485,
+        "power": 515,
         "element": "shadow",
         "effect": "summon_any_graveyard",
         "effectValue": 520,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "orderEffect": "damage_enemy",
+        "orderValue": 160,
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "mythic",
@@ -3382,23 +3454,24 @@
             "effectValue": 125
           }
         ],
-        "lore": "Penjaga timbangan jiwa di gerbang Duat. Tidak ada satu pun roh yang dapat lolos dari penghakimannya, dan hanya atas izinnya prajurit yang gugur boleh kembali menjejak medan perang."
+        "lore": "Penjaga timbangan jiwa di gerbang Duat. Tidak ada satu pun roh yang dapat lolos dari penghakimannya, dan hanya atas izinnya prajurit yang gugur boleh kembali menjejak medan perang.",
+        "tempPower": 100
       },
       {
         "id": "egy_osiris",
         "name": "Osiris",
         "type": "unit",
         "row": "back",
-        "power": 410,
+        "power": 435,
         "element": "nature",
         "effect": "summon_graveyard",
         "effectValue": 435,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "orderEffect": "buff_ally",
+        "orderValue": 120,
         "deathwishEffect": "summon_graveyard",
         "deathwishValue": 300,
         "rarity": "legendary",
-        "armor": 50,
+        "armor": 80,
         "shield": true,
         "resilient": false,
         "immune": false,
@@ -3409,7 +3482,13 @@
         ],
         "artImageUrl": "/uploads/art/1795939079641_90f683e8d1e3e85d7bb6600d6d52e7ef.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x. Deploy (Pilih Kartu): Bangkitkan unit kuburan (≤ 380). Wasiat: Bangkitkan unit terkuat kuburan (≤ 300)."
+        "description": "Shield 1x. Deploy (Pilih Kartu): Bangkitkan unit kuburan (≤ 380). Wasiat: Bangkitkan unit terkuat kuburan (≤ 300).",
+        "extraSkills": [
+          {
+            "effect": "shield_row_all",
+            "effectValue": 75
+          }
+        ]
       },
       {
         "id": "egy_horus",
@@ -3895,16 +3974,16 @@
         "name": "Kukulkan",
         "type": "unit",
         "row": "any",
-        "power": 565,
+        "power": 600,
         "element": "wind",
         "effect": "buff_row_all",
         "effectValue": 110,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "orderEffect": "damage_enemy",
+        "orderValue": 160,
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "mythic",
-        "armor": 80,
+        "armor": 100,
         "shield": true,
         "resilient": true,
         "immune": false,
@@ -3922,23 +4001,24 @@
             "effectValue": 110
           }
         ],
-        "lore": "Ular Berbulu kosmik pembawa angin, hujan, dan pengetahuan kalender bintang yang menyatukan langit dengan kuil-kuil kuno Mesoamerika."
+        "lore": "Ular Berbulu kosmik pembawa angin, hujan, dan pengetahuan kalender bintang yang menyatukan langit dengan kuil-kuil kuno Mesoamerika.",
+        "tempPower": 100
       },
       {
         "id": "may_ah_puch",
         "name": "Ah Puch",
         "type": "unit",
         "row": "back",
-        "power": 485,
+        "power": 515,
         "element": "shadow",
         "effect": "scorch_highest",
         "effectValue": 210,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "orderEffect": "damage_enemy",
+        "orderValue": 160,
         "deathwishEffect": "damage_enemy_top",
         "deathwishValue": 120,
         "rarity": "mythic",
-        "armor": 80,
+        "armor": 100,
         "shield": true,
         "resilient": false,
         "immune": false,
@@ -3953,17 +4033,18 @@
         "extraSkills": [
           {
             "effect": "damage_row_all",
-            "effectValue": 80
+            "effectValue": 110
           }
         ],
-        "lore": "Penguasa kegelapan dan kematian dari dunia bawah Xibalba yang berhiaskan lonceng tulang, menandai akhir setiap jiwa yang melangkah ke wilayahnya."
+        "lore": "Penguasa kegelapan dan kematian dari dunia bawah Xibalba yang berhiaskan lonceng tulang, menandai akhir setiap jiwa yang melangkah ke wilayahnya.",
+        "tempPower": 100
       },
       {
         "id": "may_huracan",
         "name": "Huracán",
         "type": "unit",
         "row": "back",
-        "power": 435,
+        "power": 460,
         "element": "storm",
         "effect": "weather_storm",
         "effectValue": 2,
@@ -3972,7 +4053,7 @@
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "legendary",
-        "armor": 50,
+        "armor": 80,
         "shield": false,
         "resilient": false,
         "immune": false,
@@ -3983,7 +4064,13 @@
         ],
         "artImageUrl": "/uploads/art/1795895033079_3f824a9bced1a03bb26be1b9f8b399b7.webp",
         "borderImageUrl": "",
-        "description": "Kebal Overload. Deploy: Memanggil Badai Petir (2t) ke baris lawan seberang. Order: -85 ke 1 unit lawan."
+        "description": "Kebal Overload. Deploy: Memanggil Badai Petir (2t) ke baris lawan seberang. Order: -85 ke 1 unit lawan.",
+        "extraSkills": [
+          {
+            "effect": "shield_row_all",
+            "effectValue": 75
+          }
+        ]
       },
       {
         "id": "may_chaac",
@@ -4465,16 +4552,16 @@
         "name": "Amaterasu",
         "type": "unit",
         "row": "back",
-        "power": 730,
+        "power": 775,
         "element": "aether",
         "effect": "sunclair",
         "effectValue": 6,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "orderEffect": "damage_enemy",
+        "orderValue": 160,
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "mythic",
-        "armor": 80,
+        "armor": 100,
         "shield": true,
         "resilient": false,
         "immune": true,
@@ -4490,22 +4577,23 @@
         "extraSkills": [
           {
             "effect": "stabilize_row",
-            "effectValue": 95
+            "effectValue": 110
           }
         ],
-        "lore": "Dewi Matahari tertinggi penguasa Takamagahara. Ketika cahayanya bersinar di medan perang, segala kabut kegelapan, kutukan, dan kekacauan langsung sirna."
+        "lore": "Dewi Matahari tertinggi penguasa Takamagahara. Ketika cahayanya bersinar di medan perang, segala kabut kegelapan, kutukan, dan kekacauan langsung sirna.",
+        "tempPower": 100
       },
       {
         "id": "jpn_susanoo",
         "name": "Susanoo-no-Mikoto",
         "type": "unit",
         "row": "front",
-        "power": 480,
+        "power": 510,
         "element": "storm",
         "effect": "scorch_highest",
         "effectValue": 220,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "orderEffect": "damage_enemy",
+        "orderValue": 160,
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "mythic",
@@ -4525,17 +4613,18 @@
         "extraSkills": [
           {
             "effect": "damage_row_all",
-            "effectValue": 80
+            "effectValue": 110
           }
         ],
-        "lore": "Dewa Badai dan Samudra yang ganas, penakluk naga berkepala delapan Yamata no Orochi dan penemu pedang pusaka Kusanagi."
+        "lore": "Dewa Badai dan Samudra yang ganas, penakluk naga berkepala delapan Yamata no Orochi dan penemu pedang pusaka Kusanagi.",
+        "tempPower": 100
       },
       {
         "id": "jpn_tsukuyomi",
         "name": "Tsukuyomi",
         "type": "unit",
         "row": "back",
-        "power": 405,
+        "power": 430,
         "element": "shadow",
         "effect": "weather_eclipse",
         "effectValue": 75,
@@ -4544,7 +4633,7 @@
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "legendary",
-        "armor": 50,
+        "armor": 80,
         "shield": false,
         "resilient": true,
         "immune": false,
@@ -4556,7 +4645,13 @@
         "artImageUrl": "/uploads/art/1795897399473_2d439c7aa92ece4f2cdb1085b2f93df6.webp",
         "borderImageUrl": "",
         "description": "Resilient. Deploy: Memanggil Gerhana (±70) di baris lawan seberang. Order: +85 permanen ke 1 sekutu.",
-        "playSfxUrl": "/uploads/audio/1796529509779_tsukoyomi.mp3"
+        "playSfxUrl": "/uploads/audio/1796529509779_tsukoyomi.mp3",
+        "extraSkills": [
+          {
+            "effect": "shield_row_all",
+            "effectValue": 75
+          }
+        ]
       },
       {
         "id": "jpn_raijin",
@@ -5051,12 +5146,12 @@
         "name": "The Cleaver of the Universe",
         "type": "unit",
         "row": "front",
-        "power": 580,
+        "power": 615,
         "element": "earth",
         "effect": "stabilize_row",
         "effectValue": 105,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "orderEffect": "damage_enemy",
+        "orderValue": 160,
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "mythic",
@@ -5087,7 +5182,7 @@
         "name": "Sun Wukong",
         "type": "unit",
         "row": "any",
-        "power": 485,
+        "power": 515,
         "element": "chaos",
         "effect": "clone_self",
         "effectValue": 270,
@@ -5096,7 +5191,7 @@
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "mythic",
-        "armor": 80,
+        "armor": 100,
         "shield": true,
         "resilient": false,
         "immune": true,
@@ -5114,14 +5209,15 @@
             "effectValue": 135
           }
         ],
-        "lore": "Raja Kera Agung Setara Langit yang menghapus namanya sendiri dari Kitab Hidup dan Mati. Dengan tongkat Ruyi Jingu Bang dan 72 perubahan, ia menantang seluruh Istana Giok seorang diri."
+        "lore": "Raja Kera Agung Setara Langit yang menghapus namanya sendiri dari Kitab Hidup dan Mati. Dengan tongkat Ruyi Jingu Bang dan 72 perubahan, ia menantang seluruh Istana Giok seorang diri.",
+        "tempPower": 100
       },
       {
         "id": "chn_nezha",
         "name": "Nezha the Lotus of Fire",
         "type": "unit",
         "row": "front",
-        "power": 405,
+        "power": 430,
         "element": "fire",
         "effect": "damage_row_all",
         "effectValue": 90,
@@ -5130,7 +5226,7 @@
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "legendary",
-        "armor": 50,
+        "armor": 80,
         "shield": true,
         "resilient": false,
         "immune": false,
@@ -5141,7 +5237,13 @@
         ],
         "artImageUrl": "/uploads/art/1795939597783_0c71f7e5481b01831a2b7b5043dde23b.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x. Deploy: Api Samadhi -80 ke semua unit baris lawan seberang. Order: +85 ke 1 sekutu."
+        "description": "Shield 1x. Deploy: Api Samadhi -80 ke semua unit baris lawan seberang. Order: +85 ke 1 sekutu.",
+        "extraSkills": [
+          {
+            "effect": "shield_row_all",
+            "effectValue": 75
+          }
+        ]
       },
       {
         "id": "chn_nuwa",
@@ -5175,7 +5277,7 @@
         "name": "Jade Emperor",
         "type": "unit",
         "row": "front",
-        "power": 470,
+        "power": 500,
         "element": "aether",
         "effect": "curse_transform",
         "effectValue": 55,
@@ -5184,7 +5286,7 @@
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "mythic",
-        "armor": 80,
+        "armor": 100,
         "shield": true,
         "resilient": false,
         "immune": false,
@@ -5200,10 +5302,11 @@
         "extraSkills": [
           {
             "effect": "grant_tp_row",
-            "effectValue": 100
+            "effectValue": 110
           }
         ],
-        "lore": "Kaisar Giok penguasa tertinggi Langit Kesembilan yang mengatur tatanan para dewa, manusia, dan takdir alam fana dari takhta surgawi."
+        "lore": "Kaisar Giok penguasa tertinggi Langit Kesembilan yang mengatur tatanan para dewa, manusia, dan takdir alam fana dari takhta surgawi.",
+        "tempPower": 100
       },
       {
         "id": "chn_ao_guang",
@@ -5687,16 +5790,16 @@
         "name": "Azathoth",
         "type": "unit",
         "row": "back",
-        "power": 695,
+        "power": 735,
         "element": "chaos",
         "effect": "cosmic_nova",
         "effectValue": 90,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "orderEffect": "damage_enemy",
+        "orderValue": 160,
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "mythic",
-        "armor": 80,
+        "armor": 100,
         "shield": true,
         "resilient": false,
         "immune": true,
@@ -5710,22 +5813,23 @@
         "extraSkills": [
           {
             "effect": "lock_row_all",
-            "effectValue": 85
+            "effectValue": 110
           }
         ],
-        "lore": "Kekacauan Nuklir buta di pusat ketakterbatasan yang tertidur diiringi seruling iblis. Konon seluruh alam semesta hanyalah mimpi sesaatnya yang akan lenyap begitu ia terbangun."
+        "lore": "Kekacauan Nuklir buta di pusat ketakterbatasan yang tertidur diiringi seruling iblis. Konon seluruh alam semesta hanyalah mimpi sesaatnya yang akan lenyap begitu ia terbangun.",
+        "tempPower": 100
       },
       {
         "id": "cgd_shub",
         "name": "Shub-Niggurath",
         "type": "unit",
         "row": "front",
-        "power": 510,
+        "power": 540,
         "element": "flesh",
         "effect": "devour_hand_choose",
         "effectValue": 105,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "orderEffect": "damage_enemy",
+        "orderValue": 160,
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "mythic",
@@ -5745,7 +5849,7 @@
         "extraSkills": [
           {
             "effect": "buff_row_all",
-            "effectValue": 90
+            "effectValue": 110
           }
         ],
         "lore": "Kambing Hitam Hutan dengan Seribu Anak—entitas kesuburan gelap dari Outer Void yang melahirkan jutaan abomination tanpa henti."
@@ -5755,16 +5859,16 @@
         "name": "Hastur, the Yellow Cloaked King",
         "type": "unit",
         "row": "back",
-        "power": 440,
+        "power": 465,
         "element": "psychic",
         "effect": "banish_choose",
         "effectValue": 330,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "orderEffect": "buff_ally",
+        "orderValue": 120,
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "legendary",
-        "armor": 50,
+        "armor": 80,
         "shield": true,
         "resilient": true,
         "immune": false,
@@ -5774,7 +5878,13 @@
         ],
         "artImageUrl": "/uploads/art/1795939963064_46f962001568fca776ccd8dec659d352.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x & Resilient. Banish (Pilih Target): Lenyapkan 1 unit lawan (skor ≤ 360) langsung keluar dari realitas tanpa Kuburan/Deathwish."
+        "description": "Shield 1x & Resilient. Banish (Pilih Target): Lenyapkan 1 unit lawan (skor ≤ 360) langsung keluar dari realitas tanpa Kuburan/Deathwish.",
+        "extraSkills": [
+          {
+            "effect": "shield_row_all",
+            "effectValue": 75
+          }
+        ]
       },
       {
         "id": "cgd_nyogtha",
@@ -6287,12 +6397,12 @@
         "name": "The Flesh Sovereign",
         "type": "unit",
         "row": "front",
-        "power": 590,
+        "power": 625,
         "element": "flesh",
         "effect": "consume_ally_choose",
         "effectValue": 125,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "orderEffect": "damage_enemy",
+        "orderValue": 160,
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "mythic",
@@ -6323,16 +6433,16 @@
         "name": "The Mimic Swarm",
         "type": "unit",
         "row": "any",
-        "power": 440,
+        "power": 465,
         "element": "chaos",
         "effect": "clone_self",
         "effectValue": 240,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "orderEffect": "damage_enemy",
+        "orderValue": 160,
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "mythic",
-        "armor": 80,
+        "armor": 100,
         "shield": true,
         "resilient": true,
         "immune": false,
@@ -6346,17 +6456,18 @@
         "extraSkills": [
           {
             "effect": "buff_row_all",
-            "effectValue": 90
+            "effectValue": 110
           }
         ],
-        "lore": "Entitas peniru tanpa wajah yang menyusup di antara barisan prajurit, mencuri suara serta wujud korbannya hingga tak seorang pun tahu siapa yang masih manusia."
+        "lore": "Entitas peniru tanpa wajah yang menyusup di antara barisan prajurit, mencuri suara serta wujud korbannya hingga tak seorang pun tahu siapa yang masih manusia.",
+        "tempPower": 100
       },
       {
         "id": "dst_smiling_entity",
         "name": "The Smiling Entity",
         "type": "unit",
         "row": "back",
-        "power": 440,
+        "power": 465,
         "element": "psychic",
         "effect": "swap_power_choose",
         "effectValue": 0,
@@ -6365,7 +6476,7 @@
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "legendary",
-        "armor": 50,
+        "armor": 80,
         "shield": false,
         "resilient": false,
         "immune": true,
@@ -6376,7 +6487,13 @@
         ],
         "artImageUrl": "/uploads/art/1795941304174_c894ff00a011feac20cd6401200da9ca.webp",
         "borderImageUrl": "",
-        "description": "Kebal Target. Deploy (Pilih Target): Tukar poin efektif secara paksa dengan 1 unit lawan. Order: -85 dmg."
+        "description": "Kebal Target. Deploy (Pilih Target): Tukar poin efektif secara paksa dengan 1 unit lawan. Order: -85 dmg.",
+        "extraSkills": [
+          {
+            "effect": "shield_row_all",
+            "effectValue": 75
+          }
+        ]
       },
       {
         "id": "dst_centipede_king",
@@ -6857,12 +6974,12 @@
         "name": "Barong Ket",
         "type": "unit",
         "row": "front",
-        "power": 565,
+        "power": 600,
         "element": "aether",
         "effect": "purify_row",
         "effectValue": 115,
-        "orderEffect": "none",
-        "orderValue": 0,
+        "orderEffect": "damage_enemy",
+        "orderValue": 160,
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "mythic",
@@ -6893,7 +7010,7 @@
         "name": "Kadita ",
         "type": "unit",
         "row": "back",
-        "power": 520,
+        "power": 550,
         "element": "water",
         "effect": "weather_storm",
         "effectValue": 2,
@@ -6902,7 +7019,7 @@
         "deathwishEffect": "none",
         "deathwishValue": 0,
         "rarity": "mythic",
-        "armor": 80,
+        "armor": 100,
         "shield": true,
         "resilient": true,
         "immune": false,
@@ -6917,17 +7034,18 @@
         "extraSkills": [
           {
             "effect": "damage_row_all",
-            "effectValue": 80
+            "effectValue": 110
           }
         ],
-        "lore": "Penguasa agung Samudra Selatan yang memanggil ombak hijau raksasa dan badai pesisir untuk menenggelamkan siapa pun yang berani menantang kedaulatan Nusantara."
+        "lore": "Penguasa agung Samudra Selatan yang memanggil ombak hijau raksasa dan badai pesisir untuk menenggelamkan siapa pun yang berani menantang kedaulatan Nusantara.",
+        "tempPower": 100
       },
       {
         "id": "nus_gatotkaca",
         "name": "Gatotkaca",
         "type": "unit",
         "row": "front",
-        "power": 435,
+        "power": 460,
         "element": "steel",
         "effect": "execute_choose",
         "effectValue": 240,
@@ -6947,7 +7065,13 @@
         ],
         "artImageUrl": "/uploads/art/1795940895334_748b4311b85f44ae1909ca3b74646c97.webp",
         "borderImageUrl": "",
-        "description": "Shield 1x & 140 Armor. Execute (Pilih Target): Hantam & hancurkan 1 unit lawan jika skor ≥ 240. Order: Shield & +90 Armor."
+        "description": "Shield 1x & 140 Armor. Execute (Pilih Target): Hantam & hancurkan 1 unit lawan jika skor ≥ 240. Order: Shield & +90 Armor.",
+        "extraSkills": [
+          {
+            "effect": "shield_row_all",
+            "effectValue": 75
+          }
+        ]
       },
       {
         "id": "nus_rangda",
@@ -7841,7 +7965,7 @@
         ],
         "artImageUrl": "/uploads/art/1796638199975_8dd8975e982ad62d5d36f8c37b34bed7.webp",
         "borderImageUrl": "",
-        "description": "CHRONOBREAK • Overdrive Uap (+90) • Kebal Chrono • Shield • Kebal Overload • 160 Armor. Deploy: Putar balik papan maks 5 giliran & RESET semua kartu non-Rondina (HANYA faksi Rondina yang kebal!), serap +50 Power & Armor per unit ter-chrono, aktifkan Overdrive Uap sebaris, lalu +1 Aksi Tambahan GRATIS! Order (Temporal Stasis): Bekukan & kunci 1 baris musuh, hapus TP & -120 kerusakan.",
+        "description": "CHRONOBREAK • Overdrive Uap (+90) • Kebal Chrono • Shield • Kebal Overload • 160 Armor. Deploy: Putar balik papan maks 5 giliran & RESET semua kartu non-Rondina (HANYA faksi Rondina yang kebal!), serap +50 Power & Armor per unit ter-chrono, aktifkan Overdrive Uap sebaris, lalu +1 Aksi Tambahan GRATIS! Order (Temporal Stasis): Bekukan & kunci 1 baris musuh, hapus TP & -120 kerusakan. • IKATAN CHAOS: Jika Dimitri gugur saat Helena di papan, Helena memicu Chaos Mode! (Anti-Keep: tidak bisa ditahan di tangan antar ronde.)",
         "chronoImmune": true,
         "orderEffect": "temporal_stasis",
         "orderValue": 120,
@@ -8157,7 +8281,7 @@
         ],
         "artImageUrl": "/uploads/art/1796913795084_Helena.webp",
         "borderImageUrl": "",
-        "description": "IMMORTAL • ADAPTASI (Nerf: +25/giliran, +20 saat diserang) • REPEAT ORDER • Kebal Chrono • Resilient • Shield • Taunt • Kebal Overload • 140 Armor • 120 TP. Tak dapat disingkirkan oleh Scorch, Execute, Banish, atau pergantian ronde (tetapi True Damage Mordred dapat menembus Shield/Armor & memangkas Power-nya). Deploy (2 Skill): Rantai Chaos Cleaner (< 700) + beri Shield & +110 Armor sebaris. Repeat Order: +110 TP ke sekutu terkuat.",
+        "description": "IMMORTAL • CHAOS MODE (jika Dimitri gugur: Shield & TP dilebur jadi Power besar, lalu hilang setelah ronde & kembali ke Deck saat Dimitri di Deck lagi) • ANTI-KEEP • ADAPTASI (+25/giliran, +20 saat diserang) • REPEAT ORDER • Kebal Chrono • Shield • Taunt • 140 Armor • 120 TP. Deploy (2 Skill): Rantai Chaos Cleaner (< 700) + beri Shield & +110 Armor sebaris.",
         "armor": 140,
         "overloadImmune": true,
         "immune": true,
@@ -8302,7 +8426,7 @@
         ],
         "artImageUrl": "/uploads/art/1796651880038_222807093ba2777c8f9c33d173e62284.webp",
         "borderImageUrl": "",
-        "description": "ANTI ONE-HIT (tak bisa gugur dalam 1 serangan, bertahan di 1 Power; counter: Lock / Banish / serangan ke-2) • Resilient • Shield • Kebal Overload • 180 Armor • 100 TP Awal. Deploy (2 Skill): Ascend Kosmik (+150 TP) + beri Shield & +120 Armor ke seluruh sekutu sebaris. ORDER (Pengorbanan Terakhir): Semakin sekarat poinnya (di poin 1 = Power Maks ×4 + seluruh serangan/kurasan yang diterima) menjadi Scorch Area (jika > 2000, BARIS DEPAN & BELAKANG musuh ikut hangus!), lalu Aldric gugur!",
+        "description": "TAHAN 5 RONDE DI BARIS • ANTI ONE-HIT (bertahan di 1 Power; counter: Lock / Banish / serangan ke-2) • Resilient • Shield • Kebal Overload • 180 Armor • 100 TP Awal. Deploy (2 Skill): Ascend Kosmik (+150 TP) + beri Shield & +120 Armor ke seluruh sekutu sebaris. ORDER (Pengorbanan Terakhir): Semakin sekarat poinnya (di poin 1 = Power Maks ×4 + seluruh serangan/kurasan yang diterima) menjadi Scorch Area (jika > 2000, BARIS DEPAN & BELAKANG musuh ikut hangus!), lalu Aldric gugur!",
         "tempPower": 100,
         "playSfxUrl": "/uploads/audio/1796666065158_Aldric.mp3",
         "extraSkills": [

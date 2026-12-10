@@ -381,7 +381,27 @@ export const ARENAS: Record<ArenaId, ArenaDefinition> = {
   underdog: {
     id: 'underdog',
     name: 'Kabut Penyeimbang',
-    description: 'Semua unit terbuka dengan nilai dasar ≤ 4 mendapat +2 poin.',
+    description: 'Semua unit terbuka dengan nilai dasar ≤ 4 (≤ 180 Kosmik) mendapat bonus besar.',
+  },
+  abyssal_library: {
+    id: 'abyssal_library',
+    name: 'Perpustakaan Jurang',
+    description: 'Unit elemen Void, Shadow, Arcane, Psychic & Chaos mendapat +55 poin (+2 klasik).',
+  },
+  blood_eclipse: {
+    id: 'blood_eclipse',
+    name: 'Kuil Gerhana Darah',
+    description: 'Unit elemen Fire, Blood, Biologis & Venom mendapat +55 poin (+2 klasik).',
+  },
+  clockwork_citadel: {
+    id: 'clockwork_citadel',
+    name: 'Benteng Roda Gigi',
+    description: 'Unit elemen Steel, Clockwork, Earth & Gravity mendapat +55 poin (+2 klasik).',
+  },
+  celestial_shrine: {
+    id: 'celestial_shrine',
+    name: 'Gerbang Langit Aether',
+    description: 'Unit elemen Aether, Storm, Frost, Wind, Water, Nature & Sound mendapat +55 poin (+2 klasik).',
   },
 };
 
@@ -390,6 +410,10 @@ export const ARENA_IDS: ArenaId[] = [
   'front_boost',
   'back_boost',
   'underdog',
+  'abyssal_library',
+  'blood_eclipse',
+  'clockwork_citadel',
+  'celestial_shrine',
 ];
 
 export const STARTER_FACTIONS: FactionDefinition[] = [

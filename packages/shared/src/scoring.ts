@@ -15,12 +15,53 @@ import type {
 function getArenaBonus(
   power: number,
   rowSlot: BoardRowKey,
+  element: ElementType,
   arena: ArenaId,
   cosmic: boolean
 ): number {
   if (arena === 'front_boost' && rowSlot === 'front') return cosmic ? 35 : 1;
   if (arena === 'back_boost' && rowSlot === 'back') return cosmic ? 35 : 1;
   if (arena === 'underdog' && power <= (cosmic ? 180 : 4)) return cosmic ? 60 : 2;
+  if (
+    arena === 'abyssal_library' &&
+    (element === 'void' ||
+      element === 'shadow' ||
+      element === 'arcane' ||
+      element === 'psychic' ||
+      element === 'chaos')
+  ) {
+    return cosmic ? 55 : 2;
+  }
+  if (
+    arena === 'blood_eclipse' &&
+    (element === 'fire' ||
+      element === 'blood' ||
+      element === 'flesh' ||
+      element === 'venom')
+  ) {
+    return cosmic ? 55 : 2;
+  }
+  if (
+    arena === 'clockwork_citadel' &&
+    (element === 'steel' ||
+      element === 'clockwork' ||
+      element === 'earth' ||
+      element === 'gravity')
+  ) {
+    return cosmic ? 55 : 2;
+  }
+  if (
+    arena === 'celestial_shrine' &&
+    (element === 'aether' ||
+      element === 'storm' ||
+      element === 'frost' ||
+      element === 'wind' ||
+      element === 'water' ||
+      element === 'nature' ||
+      element === 'sound')
+  ) {
+    return cosmic ? 55 : 2;
+  }
   return 0;
 }
 
@@ -139,7 +180,7 @@ export function computeRowBreakdown(
     }
     const basePower = visible.power;
     const bonus = visible.permanentBonus + visible.revealBonus;
-    const arenaBonus = getArenaBonus(basePower, rowSlot, arena, cosmic);
+    const arenaBonus = getArenaBonus(basePower, rowSlot, visible.element, arena, cosmic);
     const rawWeatherBonus = getWeatherBonus(weather, visible.element, cosmic);
     // Temporary Points (TP) shield units from negative weather debuffs
     const weatherBonus =

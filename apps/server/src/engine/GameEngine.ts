@@ -1205,13 +1205,15 @@ function createBoardCard(
     element: cardDef.element,
     armor: Math.max(0, Math.floor(cardDef.armor ?? 0)),
     shield: Boolean(cardDef.shield),
-    resilient: Boolean(cardDef.resilient),
+    resilient: Boolean(cardDef.resilient) || cardDef.id === 'lok_aldric',
+    resilientRoundsLeft: cardDef.id === 'lok_aldric' ? 5 : undefined,
     immune: Boolean(cardDef.immune),
     overloadImmune: Boolean(cardDef.overloadImmune),
     chronoImmune: Boolean(cardDef.chronoImmune),
     immortal: Boolean(cardDef.immortal),
     repeatOrder: Boolean(cardDef.repeatOrder),
     adaptive: Boolean(cardDef.adaptive),
+    chaosMode: false,
     taunt: Boolean(cardDef.taunt),
     tempPower: Math.max(0, Math.floor(cardDef.tempPower ?? 0)),
     infinitePower: Boolean(cardDef.infinitePower),
@@ -2102,6 +2104,45 @@ function isCosmicMatch(state: ServerGameState): boolean {
   return false;
 }
 
+function triggerHelenaChaosModeIfDimitriDied(
+  state: ServerGameState,
+  ownerSeatId: string,
+  dyingCard: BoardCard
+): void {
+  if (dyingCard.cardId !== 'ron_dimitri' || dyingCard.faceDown) return;
+  const ownerBoard = state.board[ownerSeatId];
+  if (!ownerBoard) return;
+  for (const rk of ['front', 'back'] as BoardRowKey[]) {
+    for (const unit of ownerBoard[rk]) {
+      if (unit.cardId === 'ron_helena' && !unit.faceDown && !unit.chaosMode) {
+        const convertedTp = Math.max(0, unit.tempPower ?? 0);
+        const shieldBonus = unit.shield ? (isCosmicMatch(state) ? 180 : 4) : 0;
+        const rageBonus = isCosmicMatch(state) ? 450 : 12;
+        const totalGain = convertedTp + shieldBonus + rageBonus;
+        unit.chaosMode = true;
+        unit.shield = false;
+        unit.tempPower = 0;
+        unit.permanentBonus += totalGain;
+        unit.bonusHistory.push({
+          label: 'CHAOS MODE (Amarah Dimitri Gugur!)',
+          delta: totalGain,
+        });
+        pushEvent(state, {
+          id: nextEventId(),
+          timestamp: Date.now(),
+          actorSeatId: ownerSeatId,
+          kind: 'deathwish',
+          title: '⚡ HELENA CHAOS MODE! ⚡',
+          subtitle: `Dimitri gugur! Helena Finch murka — Shield & TP dilebur menjadi +${totalGain} Power! Ia akan menghilang setelah ronde ini.`,
+          cardId: 'ron_helena',
+          highlightCardUid: unit.uid,
+          targetRow: { seatId: ownerSeatId, row: rk },
+        });
+      }
+    }
+  }
+}
+
 function triggerDeathwish(
   state: ServerGameState,
   ownerSeatId: string,
@@ -2110,6 +2151,7 @@ function triggerDeathwish(
   index: number,
   alreadyRemoved: boolean
 ): void {
+  triggerHelenaChaosModeIfDimitriDied(state, ownerSeatId, card);
   if (card.faceDown || card.locked || card.deathwishTriggered) return;
   const res = findCardInFactions(
     state.factionsSnapshot,
@@ -3970,6 +4012,8 @@ export function playCard(
     const effectSubtitles: string[] = [];
 
     for (const activeSkill of deploySkills) {
+      // Refresh ownRow each iteration so Skill 2 never sees a stale row after Chronobreak/Swap
+      const ownRow = state.board[seatId][targetRow];
       const cardDef =
         activeSkill.effect === origCardDef.effect &&
         activeSkill.effectValue === origCardDef.effectValue
@@ -4516,10 +4560,20 @@ export function playCard(
         state.board[payload.targetUnitSeatId]
           ? payload.targetUnitSeatId
           : defaultOpponent;
-      const dmgVal = val || 2;
-      const oppRowUnits = oppSeat
-        ? state.board[oppSeat][targetRow].filter((c) => !c.faceDown)
+      const dmgVal = val || (cosmic ? 90 : 2);
+      const preferredOppRow: BoardRowKey = payload.targetUnitRow ?? targetRow;
+      const altOppRow: BoardRowKey = preferredOppRow === 'front' ? 'back' : 'front';
+      let effectiveOppRow: BoardRowKey = preferredOppRow;
+      let oppRowUnits = oppSeat
+        ? state.board[oppSeat][preferredOppRow].filter((c) => !c.faceDown)
         : [];
+      if (oppSeat && oppRowUnits.length === 0) {
+        const altUnits = state.board[oppSeat][altOppRow].filter((c) => !c.faceDown);
+        if (altUnits.length > 0) {
+          effectiveOppRow = altOppRow;
+          oppRowUnits = altUnits;
+        }
+      }
       const dmgResults: Array<{ enemy: BoardCard; powerLost: number }> = [];
       for (const enemy of oppRowUnits) {
         const d = applyDamageToUnit(enemy, dmgVal, cardDef.name);
@@ -4527,13 +4581,13 @@ export function playCard(
       }
       if (oppSeat) {
         for (const { enemy, powerLost } of dmgResults) {
-          const idx = state.board[oppSeat][targetRow].indexOf(enemy);
+          const idx = state.board[oppSeat][effectiveOppRow].indexOf(enemy);
           if (idx !== -1) {
             checkPostDamageTriggers(
               state,
               seatId,
               oppSeat,
-              targetRow,
+              effectiveOppRow,
               enemy,
               idx,
               powerLost
@@ -4543,7 +4597,7 @@ export function playCard(
       }
       effectSubtitle =
         oppRowUnits.length > 0
-          ? `Serangan area -${dmgVal} ke ${oppRowUnits.length} unit di Baris ${targetRow === 'front' ? 'Depan' : 'Belakang'} lawan.`
+          ? `Serangan area -${dmgVal} ke ${oppRowUnits.length} unit di Baris ${effectiveOppRow === 'front' ? 'Depan' : 'Belakang'} lawan.`
           : 'Baris lawan seberang kosong.';
     } else if (cardDef.effect === 'drain_choose') {
       if (
@@ -8736,6 +8790,56 @@ export function continueNextRound(
     const baseDraw = state.config.allOfOne ? ALL_OF_ONE_ROUND_DRAW : 2;
     const drawCount = Math.max(0, baseDraw - player.chronoDebt);
     player.chronoDebt = 0;
+
+    // Anti-Keep Mechanic: Dimitri & Helena cannot be hoarded in hand across rounds
+    const antiKeepIds = new Set(['ron_dimitri', 'ron_helena']);
+    const hoardedIndices: number[] = [];
+    player.hand.forEach((inst, idx) => {
+      if (antiKeepIds.has(inst.cardId)) hoardedIndices.push(idx);
+    });
+    if (hoardedIndices.length > 0 && player.deck.length > 0) {
+      const returnedNames: string[] = [];
+      for (let i = hoardedIndices.length - 1; i >= 0; i--) {
+        const [removed] = player.hand.splice(hoardedIndices[i], 1);
+        player.deck.push(removed);
+        returnedNames.push(removed.cardId === 'ron_dimitri' ? 'Dimitri' : 'Helena');
+      }
+      player.deck = shuffleArray(player.deck, rng);
+      for (let i = 0; i < hoardedIndices.length && player.deck.length > 0; i++) {
+        player.hand.push(player.deck.shift()!);
+      }
+      pushEvent(state, {
+        id: nextEventId(),
+        timestamp: Date.now(),
+        actorSeatId: seatId,
+        kind: 'system',
+        title: `🌀 Anti-Keep Rondina (${player.name})`,
+        subtitle: `${returnedNames.join(' & ')} tidak bisa ditahan di tangan antar ronde — dikembalikan ke Deck dan diganti kartu baru.`,
+      });
+    }
+
+    // If Chaos-Mode Helena left after a round, return her to Deck once Dimitri is back in Deck!
+    if (
+      player.helenaAwaitingDimitri &&
+      player.deck.some((c) => c.cardId === 'ron_dimitri')
+    ) {
+      player.helenaAwaitingDimitri = false;
+      player.deck.push({
+        uid: `${seatId}_helena_return_${Date.now()}`,
+        cardId: 'ron_helena',
+      });
+      player.deck = shuffleArray(player.deck, rng);
+      pushEvent(state, {
+        id: nextEventId(),
+        timestamp: Date.now(),
+        actorSeatId: seatId,
+        kind: 'system',
+        title: `✦ Helena Finch Kembali ke Deck (${player.name})!`,
+        subtitle: 'Dimitri telah kembali berada di Deck — Helena Finch kini dapat ditarik kembali!',
+        cardId: 'ron_helena',
+      });
+    }
+
     if (state.config.allOfOne) {
       drawCardsWithRecycle(player, drawCount, rng);
     } else {
@@ -8750,19 +8854,35 @@ export function continueNextRound(
 
     const carryRow = (rowKey: BoardRowKey): BoardCard[] => {
       const prev = state.board[seatId]?.[rowKey] ?? [];
-      const eligible = prev.filter(
-        (c) =>
-          (!c.faceDown && c.immortal) ||
-          (!c.faceDown &&
-            c.resilient &&
-            !c.locked &&
-            !isThereIsNoGodCard(c.cardId) &&
-            c.cardId !== THE_NULL_CARD_ID)
-      );
+      const eligible = prev.filter((c) => {
+        if (c.faceDown) return false;
+        // Chaos-Mode Helena vanishes at end of round and awaits Dimitri back in Deck!
+        if (c.immortal && c.chaosMode) return false;
+        if (c.immortal) return true;
+        return (
+          Boolean(c.resilient) &&
+          !c.locked &&
+          !isThereIsNoGodCard(c.cardId) &&
+          c.cardId !== THE_NULL_CARD_ID
+        );
+      });
       const carriedSet = new Set(eligible.slice(0, MAX_ROW_CARDS).map((c) => c.uid));
       for (const c of prev) {
         if (!carriedSet.has(c.uid)) {
-          recordDiscard(player, c);
+          if (c.cardId === 'ron_helena' && c.chaosMode) {
+            player.helenaAwaitingDimitri = true;
+            pushEvent(state, {
+              id: nextEventId(),
+              timestamp: Date.now(),
+              actorSeatId: seatId,
+              kind: 'system',
+              title: `⚡ Helena Finch Menghilang Setelah Chaos Mode`,
+              subtitle: `Helena lenyap dari papan setelah ronde berakhir — ia akan kembali ke Deck saat Dimitri sudah berada di Deck lagi.`,
+              cardId: 'ron_helena',
+            });
+          } else {
+            recordDiscard(player, c);
+          }
         }
       }
       return eligible
@@ -8797,13 +8917,21 @@ export function continueNextRound(
               ],
             };
           }
+          const remainingResilient =
+            typeof c.resilientRoundsLeft === 'number'
+              ? Math.max(0, c.resilientRoundsLeft - 1)
+              : 0;
           return {
             ...c,
             permanentBonus: 0,
             revealBonus: 0,
-            resilient: false,
+            resilient: remainingResilient > 0,
+            resilientRoundsLeft: remainingResilient > 0 ? remainingResilient : undefined,
             locked: false,
-            orderReady: false,
+            orderReady:
+              remainingResilient > 0
+                ? Boolean(defRes?.card.orderEffect && defRes.card.orderEffect !== 'none')
+                : false,
             orderUsed: false,
             bounty: false,
             deathwishTriggered: false,
@@ -8813,7 +8941,13 @@ export function continueNextRound(
             chronoImmune: Boolean(defRes?.card.chronoImmune),
             taunt: Boolean(defRes?.card.taunt),
             tempPower: Math.max(0, Math.floor(defRes?.card.tempPower ?? 0)),
-            bonusHistory: [{ label: 'Bertahan (Resilient)', delta: 0 }],
+            bonusHistory:
+              remainingResilient > 0
+                ? [
+                    ...c.bonusHistory,
+                    { label: `Keteguhan Aldric (Sisa ${remainingResilient} Ronde)`, delta: 0 },
+                  ]
+                : [{ label: 'Bertahan (Resilient)', delta: 0 }],
           };
         });
     };

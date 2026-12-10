@@ -69,6 +69,10 @@ const VALID_TERRITORY_ARENAS = [
   'front_boost',
   'back_boost',
   'underdog',
+  'abyssal_library',
+  'blood_eclipse',
+  'clockwork_citadel',
+  'celestial_shrine',
 ] as const;
 const VALID_TERRITORY_PASSIVES: TerritoryPassiveType[] = [
   'armor_first',
@@ -1134,7 +1138,7 @@ export interface TerritoryTemplate {
   id: string;
   name: string;
   regionLabel: string;
-  arena: 'neutral' | 'front_boost' | 'back_boost' | 'underdog';
+  arena: ArenaId;
   passive: TerritoryPassiveType;
   passiveLabel: string;
   passiveDesc: string;
