@@ -475,14 +475,14 @@ export function VaultCardModal({
                           <div className="flex flex-col items-end gap-1 shrink-0">
                             {activeFaction.emblemImageUrl && (
                               <div
-                                className="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-[#0D1010]/75 border border-[#D4A351]/60 p-1 shadow-[0_3px_10px_rgba(0,0,0,0.85)] flex items-center justify-center backdrop-blur-[2px]"
+                                className="w-9 h-9 sm:w-11 sm:h-11 rounded-full overflow-hidden bg-[#090909] border border-[#D4A351]/70 shadow-[0_3px_10px_rgba(0,0,0,0.9)] flex items-center justify-center"
                                 title={`Faksi: ${activeFaction.authorName}`}
                               >
                                 <img
                                   src={activeFaction.emblemImageUrl}
                                   alt={activeFaction.authorName}
                                   loading="lazy"
-                                  className="w-full h-full object-contain drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]"
+                                  className="w-full h-full rounded-full object-cover"
                                   draggable={false}
                                 />
                               </div>
@@ -788,13 +788,13 @@ export function VaultCardModal({
                     />
                     {activeFaction.emblemImageUrl && (
                       <div
-                        className="pointer-events-none absolute top-2.5 right-2.5 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#0D1010]/80 border border-[#D4A351]/65 p-1.5 shadow-[0_4px_14px_rgba(0,0,0,0.9)] flex items-center justify-center backdrop-blur-[2px]"
+                        className="pointer-events-none absolute top-2.5 right-2.5 w-12 h-12 sm:w-14 sm:h-14 rounded-full overflow-hidden bg-[#090909] border border-[#D4A351]/75 shadow-[0_4px_14px_rgba(0,0,0,0.95)] flex items-center justify-center"
                         title={`Faksi: ${activeFaction.authorName}`}
                       >
                         <img
                           src={activeFaction.emblemImageUrl}
                           alt={activeFaction.authorName}
-                          className="w-full h-full object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]"
+                          className="w-full h-full rounded-full object-cover"
                           draggable={false}
                         />
                       </div>
