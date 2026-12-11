@@ -2758,5 +2758,33 @@
     "details": [
       "Modular Colony: Power: 220 → 350"
     ]
+  },
+  {
+    "id": "1797017177439-1-card-hun_torch",
+    "timestamp": 1797017177439,
+    "factionId": "faction_hunters",
+    "factionName": "The Bloodveil Hunters",
+    "entityType": "card",
+    "entityId": "hun_torch",
+    "entityName": "Dark Purifier",
+    "status": "adjust",
+    "summary": "Elemen: fire → shadow",
+    "details": [
+      "Elemen: fire → shadow"
+    ]
+  },
+  {
+    "id": "1797017177439-2-faction-faction_hunters",
+    "timestamp": 1797017177439,
+    "factionId": "faction_hunters",
+    "factionName": "The Bloodveil Hunters",
+    "entityType": "faction",
+    "entityId": "faction_hunters",
+    "entityName": "The Bloodveil Hunters",
+    "status": "adjust",
+    "summary": "1 adjust",
+    "details": [
+      "Dark Purifier: Elemen: fire → shadow"
+    ]
   }
 ]
