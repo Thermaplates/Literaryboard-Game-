@@ -309,6 +309,14 @@ export function ConquestBoard({
     }, 2800);
   };
   const lastHandledEventIdRef = useRef<string | null>(null);
+  const bannerTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (bannerTimerRef.current !== null) {
+        window.clearTimeout(bannerTimerRef.current);
+      }
+    };
+  }, []);
   const [leaderTipOpen, setLeaderTipOpen] = useState(false);
   const [focusedLordSeatId, setFocusedLordSeatId] = useState<string | null>(null);
   const [highlightedUid, setHighlightedUid] = useState<string | null>(null);
@@ -921,13 +929,15 @@ export function ConquestBoard({
       dramaticSub.includes('hangus') ||
       dramaticSub.includes('the null') ||
       dramaticSub.includes('there is no god');
-    const t = setTimeout(() => {
-      setBannerEvent((p) => (p?.id === lastServerEvent.id ? null : p));
+    if (bannerTimerRef.current !== null) {
+      window.clearTimeout(bannerTimerRef.current);
+    }
+    const eventId = lastServerEvent.id;
+    bannerTimerRef.current = window.setTimeout(() => {
+      setBannerEvent((p) => (p?.id === eventId ? null : p));
       setHighlightedUid(null);
+      bannerTimerRef.current = null;
     }, isDramaticSkill ? 3400 : 1600);
-    return () => {
-      clearTimeout(t);
-    };
   }, [lastServerEvent, state.phase, state.winnerSeatId, state.viewerSeatId]);
 
   useEffect(() => {
@@ -2503,7 +2513,9 @@ export function ConquestBoard({
         return (
           <div className="fixed top-14 left-1/2 -translate-x-1/2 z-40 pointer-events-none px-4 w-full max-w-lg">
             <div
-              className={`animate-reveal-pop rounded-[2px] shadow-2xl px-4 py-2.5 text-center border ${
+              onClick={() => setBannerEvent(null)}
+              title="Klik untuk menutup banner"
+              className={`pointer-events-auto cursor-pointer animate-reveal-pop rounded-[2px] shadow-2xl px-4 py-2.5 text-center border ${
                 isDramatic
                   ? 'bg-gradient-to-r from-[#2D0E12]/95 via-[#1C1124]/95 to-[#2D0E12]/95 border-[#D4A351] ring-2 ring-[#7E2422]/60'
                   : 'bg-[#141313]/95 border-[#7E2422]'

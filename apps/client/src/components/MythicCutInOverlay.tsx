@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   findCardInFactions,
   type FactionDefinition,
@@ -94,17 +94,28 @@ export function MythicCutInOverlay({
   fxEnabled,
 }: MythicCutInOverlayProps) {
   const [active, setActive] = useState<CutInPayload | null>(null);
+  const lastSeenIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!fxEnabled) return;
+    if (!fxEnabled) {
+      setActive(null);
+      return;
+    }
+    if (!event || lastSeenIdRef.current === event.id) return;
+    lastSeenIdRef.current = event.id;
     const payload = extractCutIn(event, factionsSnapshot);
     if (!payload) return;
     setActive(payload);
+  }, [event, factionsSnapshot, fxEnabled]);
+
+  useEffect(() => {
+    if (!active) return;
+    const currentId = active.id;
     const t = window.setTimeout(() => {
-      setActive((prev) => (prev?.id === payload.id ? null : prev));
+      setActive((prev) => (prev?.id === currentId ? null : prev));
     }, 1450);
     return () => window.clearTimeout(t);
-  }, [event, factionsSnapshot, fxEnabled]);
+  }, [active?.id]);
 
   if (!active) return null;
 

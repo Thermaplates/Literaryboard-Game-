@@ -286,6 +286,14 @@ export function GameBoard({
   };
   const [bannerEvent, setBannerEvent] = useState<GameEvent | null>(null);
   const lastHandledEventIdRef = useRef<string | null>(null);
+  const bannerTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (bannerTimerRef.current !== null) {
+        window.clearTimeout(bannerTimerRef.current);
+      }
+    };
+  }, []);
   const [highlightedUid, setHighlightedUid] = useState<string | null>(null);
   const [muted, setMuted] = useState(() => sfx.isMuted());
   const [bgmOn, setBgmOn] = useState(() => sfx.isBgmEnabled());
@@ -936,16 +944,15 @@ export function GameBoard({
       else if (r === 'rare') revealMs = 1700;
     }
 
-    const timer = setTimeout(() => {
-      setBannerEvent((prev) =>
-        prev?.id === lastServerEvent.id ? null : prev
-      );
+    if (bannerTimerRef.current !== null) {
+      window.clearTimeout(bannerTimerRef.current);
+    }
+    const eventId = lastServerEvent.id;
+    bannerTimerRef.current = window.setTimeout(() => {
+      setBannerEvent((prev) => (prev?.id === eventId ? null : prev));
       setHighlightedUid(null);
+      bannerTimerRef.current = null;
     }, revealMs);
-
-    return () => {
-      clearTimeout(timer);
-    };
   }, [
     lastServerEvent,
     state.phase,
@@ -1728,17 +1735,30 @@ export function GameBoard({
         data-drop-seat={seatId}
         data-drop-row={row}
         onClick={() => handleRowClick(seatId, row)}
-        className={`relative shrink-0 lg:flex-1 board-row-lane tabletop-lane rounded-[2px] px-2 sm:px-3 py-1.5 transition flex flex-col justify-between ${cards.length === 0 ? 'board-row-empty' : ''} ${sideAccent} ${
+        className={`relative shrink-0 lg:flex-1 board-row-lane rounded-[2px] px-2 sm:px-3 py-1.5 transition flex flex-col justify-between ${cards.length === 0 ? 'board-row-empty' : ''} ${sideAccent} ${
           canPickEnemyRow
-            ? 'border border-[#A3312E] ring-1 ring-[#A3312E]/70 bg-[#551414]/35 cursor-pointer hover:bg-[#7E2422]/45'
+            ? 'lane-drop-danger cursor-pointer'
             : isDropHovered
-              ? 'border border-[#EFE6D5] ring-1 ring-[#C9A66B] bg-[#C9A66B]/20'
+              ? 'lane-drop-hover cursor-pointer'
               : legal
-                ? 'border border-[#C9A66B]/75 bg-[#C9A66B]/10 cursor-pointer hover:bg-[#C9A66B]/18'
-                : getRowWeatherTone(weather)
+                ? 'lane-drop-legal cursor-pointer'
+                : `tabletop-lane ${getRowWeatherTone(weather)}`
         }`}
       >
         <RowWeatherFX weather={weather} fxEnabled={fxEnabled} />
+        {legal && !canPickEnemyRow && (
+          <div className="pointer-events-none absolute top-1 right-2 z-20">
+            <span
+              className={`inline-flex items-center gap-1 rounded-[2px] px-2 py-0.5 font-display text-[9px] font-bold uppercase tracking-[0.16em] shadow ${
+                isDropHovered
+                  ? 'bg-[#FFFDF7] text-[#141313]'
+                  : 'bg-[#6A1B1A]/95 border border-[#C9A66B] text-[#FFFDF7]'
+              }`}
+            >
+              {isDropHovered ? '◆ Lepaskan Di Sini' : '+ Taruh Di Sini'}
+            </span>
+          </div>
+        )}
         {canPickEnemyRow && (
           <div className="relative z-20 mb-1 flex items-center justify-between">
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] bg-[#7E2422] border border-[#C9A66B]/75 text-[10px] font-display uppercase tracking-wider text-[#FFFDF7] shadow animate-pulse">
@@ -2767,7 +2787,9 @@ export function GameBoard({
           return (
             <div className="fixed top-3 left-1/2 -translate-x-1/2 z-40 pointer-events-none px-4 w-full max-w-lg">
               <div
-                className={`animate-reveal-pop rounded-[2px] shadow-2xl px-4 py-2.5 text-center border ${
+                onClick={() => setBannerEvent(null)}
+                title="Klik untuk menutup banner"
+                className={`pointer-events-auto cursor-pointer animate-reveal-pop rounded-[2px] shadow-2xl px-4 py-2.5 text-center border ${
                   isDramatic
                     ? 'bg-gradient-to-r from-[#2D0E12]/95 via-[#1C1124]/95 to-[#2D0E12]/95 border-[#D4A351] ring-2 ring-[#7E2422]/60'
                     : 'bg-[#141313]/95 border-[#7E2422]'

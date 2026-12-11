@@ -1740,16 +1740,55 @@ button,
   transform: translateX(2px);
 }
 
-/* Borderless Tabletop Lane */
-.tabletop-lane {
-  background: linear-gradient(
-    90deg,
-    rgba(20, 17, 15, 0.72) 0%,
-    rgba(28, 22, 19, 0.36) 50%,
-    rgba(20, 17, 15, 0.72) 100%
-  );
-  border-top: 1px solid rgba(201, 166, 107, 0.14);
-  border-bottom: 1px solid rgba(201, 166, 107, 0.14);
+/* Borderless Tabletop Lane (inside @layer components so Tailwind highlight utilities win!) */
+@layer components {
+  .tabletop-lane {
+    background: linear-gradient(
+      90deg,
+      rgba(20, 17, 15, 0.72) 0%,
+      rgba(28, 22, 19, 0.36) 50%,
+      rgba(20, 17, 15, 0.72) 100%
+    );
+    border-top: 1px solid rgba(201, 166, 107, 0.16);
+    border-bottom: 1px solid rgba(201, 166, 107, 0.16);
+  }
+
+  .lane-drop-legal {
+    background: linear-gradient(
+      90deg,
+      rgba(201, 166, 107, 0.16) 0%,
+      rgba(201, 166, 107, 0.28) 50%,
+      rgba(201, 166, 107, 0.16) 100%
+    );
+    border: 2px dashed rgba(235, 204, 142, 0.92);
+    box-shadow:
+      inset 0 0 18px rgba(201, 166, 107, 0.22),
+      0 0 0 1px rgba(201, 166, 107, 0.35);
+  }
+
+  .lane-drop-hover {
+    background: linear-gradient(
+      90deg,
+      rgba(201, 166, 107, 0.28) 0%,
+      rgba(239, 230, 213, 0.32) 50%,
+      rgba(201, 166, 107, 0.28) 100%
+    );
+    border: 2px solid #FFFDF7;
+    box-shadow:
+      inset 0 0 24px rgba(235, 204, 142, 0.38),
+      0 0 14px rgba(201, 166, 107, 0.45);
+  }
+
+  .lane-drop-danger {
+    background: linear-gradient(
+      90deg,
+      rgba(126, 36, 34, 0.28) 0%,
+      rgba(163, 49, 46, 0.42) 50%,
+      rgba(126, 36, 34, 0.28) 100%
+    );
+    border: 2px dashed rgba(248, 113, 113, 0.92);
+    box-shadow: inset 0 0 18px rgba(163, 49, 46, 0.35);
+  }
 }
 
 /* ============================================================
