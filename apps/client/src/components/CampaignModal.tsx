@@ -957,7 +957,7 @@ export function CampaignModal({
         {/* Dialogue Backlog Overlay */}
         {showBacklog && (
           <div
-            className="absolute inset-0 z-40 bg-black/90 backdrop-blur-sm flex flex-col p-5 sm:p-10 overflow-hidden"
+            className="absolute inset-0 z-40 grimoire-backdrop flex flex-col p-5 sm:p-10 overflow-hidden"
             onClick={(e) => {
               e.stopPropagation();
               setShowBacklog(false);

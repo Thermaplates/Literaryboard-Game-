@@ -575,61 +575,62 @@ export function Lobby({
             <button
               type="button"
               onClick={() => setShowPatchNotes(true)}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#1E1314] hover:bg-[#2B191B] border border-[#7E2422] hover:border-[#D4A351] px-2 py-1 text-[11px] font-medium text-[#FDE68A] cursor-pointer"
+              className="inline-flex items-center gap-1 px-1.5 py-1 text-[11px] uppercase tracking-[0.12em] text-[#EFE6D5]/75 hover:text-[#C9A66B] transition cursor-pointer"
               title={`Patch Notes v${latestPatchVersion}`}
             >
-              <FileText className="w-3.5 h-3.5 text-[#D4A351]" />
-              <span className="hidden xl:inline font-mono">v{latestPatchVersion}</span>
+              <FileText className="w-3.5 h-3.5 text-[#C9A66B]/85" strokeWidth={1.5} />
+              <span className="hidden xl:inline text-[10px]">v{latestPatchVersion}</span>
             </button>
             <button
               type="button"
               onClick={() => setShowCodex(true)}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#231914] hover:bg-[#312219] border border-[#D4A351]/70 px-2 py-1 text-[11px] font-medium text-[#FDE68A] cursor-pointer"
+              className="inline-flex items-center gap-1 px-1.5 py-1 text-[11px] uppercase tracking-[0.12em] text-[#EFE6D5]/75 hover:text-[#C9A66B] transition cursor-pointer"
               title="Codex Elemen & Efek"
             >
-              <BookOpen className="w-3.5 h-3.5" />
+              <BookOpen className="w-3.5 h-3.5 text-[#C9A66B]/85" strokeWidth={1.5} />
               <span className="hidden lg:inline">Codex</span>
             </button>
             <button
               type="button"
               onClick={() => setShowHowToPlay(true)}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#1A1717] hover:bg-[#241E1E] border border-[#A6834B]/70 px-2 py-1 text-[11px] font-medium text-[#D4A351] cursor-pointer"
+              className="inline-flex items-center gap-1 px-1.5 py-1 text-[11px] uppercase tracking-[0.12em] text-[#EFE6D5]/75 hover:text-[#C9A66B] transition cursor-pointer"
               title="Panduan"
             >
-              <HelpCircle className="w-3.5 h-3.5" />
+              <HelpCircle className="w-3.5 h-3.5 text-[#C9A66B]/85" strokeWidth={1.5} />
               <span className="hidden lg:inline">Panduan</span>
             </button>
             <button
               type="button"
               onClick={() => setShowProfile(true)}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#141313] hover:bg-[#221F1F] border border-[#3C3C3C] px-2 py-1 text-[11px] text-[#D9D9D9] cursor-pointer"
+              className="inline-flex items-center gap-1 px-1.5 py-1 text-[11px] uppercase tracking-[0.12em] text-[#EFE6D5]/75 hover:text-[#C9A66B] transition cursor-pointer"
               title="Profil"
             >
-              <Trophy className="w-3.5 h-3.5 text-[#D4A351]" />
+              <Trophy className="w-3.5 h-3.5 text-[#C9A66B]/85" strokeWidth={1.5} />
               <span className="hidden lg:inline">Profil</span>
             </button>
             <button
               type="button"
               onClick={() => void enterFullscreenLandscape()}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#141313] hover:bg-[#221F1F] border border-[#3C3C3C] px-2 py-1 text-[11px] text-[#D9D9D9] cursor-pointer"
+              className="inline-flex items-center gap-1 px-1.5 py-1 text-[11px] text-[#EFE6D5]/75 hover:text-[#C9A66B] transition cursor-pointer"
               title="Layar Penuh"
             >
-              <Maximize2 className="w-3.5 h-3.5 text-[#A6834B]" />
+              <Maximize2 className="w-3.5 h-3.5 text-[#C9A66B]/85" strokeWidth={1.5} />
             </button>
+            <span className="text-[#C9A66B]/25 text-xs hidden sm:inline">|</span>
             <button
               type="button"
               onClick={onLeave}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#141313] hover:bg-[#551414]/40 border border-[#551414] px-2 sm:px-2.5 py-1 text-[11px] font-semibold text-[#FCA5A5] cursor-pointer"
+              className="inline-flex items-center gap-1 px-1.5 py-1 text-[11px] font-display uppercase tracking-[0.12em] text-[#D88280] hover:text-[#FFFDF7] transition cursor-pointer"
               title="Keluar Room"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span className="hidden sm:inline">Keluar</span>
             </button>
           </div>
         </div>
 
-        {/* Crimson Underline Sanctum Navigation Tabs */}
-        <nav className="flex items-center justify-center sm:justify-start gap-1 sm:gap-4 overflow-x-auto slim-scroll">
+        {/* Brass Hairline Editorial Navigation Tabs */}
+        <nav className="flex items-center justify-center sm:justify-start gap-2 sm:gap-5 overflow-x-auto slim-scroll">
           {(
             [
               { id: 'faksi', label: 'FAKSI & DOSSIER' },
@@ -644,15 +645,15 @@ export function Lobby({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-extrabold tracking-widest uppercase transition whitespace-nowrap cursor-pointer ${
+                className={`relative px-2 sm:px-2.5 py-1 sm:py-1.5 font-display text-[10px] sm:text-xs font-semibold tracking-[0.16em] uppercase transition whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'text-[#FCA5A5]'
-                    : 'text-[#D9D9D9]/65 hover:text-[#FFFDF7]'
+                    ? 'text-[#EFE6D5]'
+                    : 'text-[#D9D2C5]/55 hover:text-[#C9A66B]'
                 }`}
               >
                 {tab.label}
                 {active && (
-                  <span className="absolute inset-x-1 bottom-0 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#EF4444] to-transparent shadow-[0_0_8px_rgba(239,68,68,0.8)]" />
+                  <span className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#C9A66B]" />
                 )}
               </button>
             );
@@ -956,12 +957,12 @@ export function Lobby({
                         </div>
                       </div>
 
-                      <div className="rounded-lg border border-[#A6834B]/50 bg-[#141313] p-2 space-y-1">
-                        <div className="text-[11px] font-bold text-[#D4A351] flex items-center gap-1">
-                          <Crown className="w-3.5 h-3.5 shrink-0" />
-                          <span className="truncate">Leader: {myFaction.leader.skillName}</span>
+                      <div className="border-l-2 border-[#C9A66B]/65 pl-2.5 py-1 space-y-0.5">
+                        <div className="font-display text-[11px] uppercase tracking-[0.12em] text-[#C9A66B] flex items-center gap-1.5">
+                          <Crown className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                          <span className="truncate">{myFaction.leader.skillName}</span>
                         </div>
-                        <p className="text-[11px] text-[#D9D9D9]/85 leading-snug">
+                        <p className="font-quill italic text-xs text-[#EFE6D5]/85 leading-snug">
                           {myFaction.leader.description}
                         </p>
                       </div>
@@ -978,24 +979,24 @@ export function Lobby({
                         compact
                       />
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px]">
-                        <div className="rounded-lg bg-[#121D16] border border-[#4B6352]/60 p-2 space-y-1">
-                          <div className="inline-flex items-center gap-1 font-bold text-[#86EFAC]">
-                            <TrendingUp className="w-3 h-3" />
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px] pt-1 border-t border-[#C9A66B]/15">
+                        <div className="border-l-2 border-[#C9A66B]/60 pl-2.5 space-y-1">
+                          <div className="inline-flex items-center gap-1 font-display uppercase tracking-[0.14em] text-[10px] text-[#C9A66B]">
+                            <TrendingUp className="w-3 h-3" strokeWidth={1.5} />
                             Kelebihan
                           </div>
-                          <ul className="space-y-0.5 text-[#D9D9D9]/85 list-disc pl-3.5">
+                          <ul className="space-y-0.5 text-[#EFE6D5]/80 list-disc pl-3.5">
                             {analysis.strengths.map((s) => (
                               <li key={s}>{s}</li>
                             ))}
                           </ul>
                         </div>
-                        <div className="rounded-lg bg-[#221515] border border-[#7E2422]/60 p-2 space-y-1">
-                          <div className="inline-flex items-center gap-1 font-bold text-[#FCA5A5]">
-                            <TrendingDown className="w-3 h-3" />
+                        <div className="border-l-2 border-[#7E2422] pl-2.5 space-y-1">
+                          <div className="inline-flex items-center gap-1 font-display uppercase tracking-[0.14em] text-[10px] text-[#D88280]">
+                            <TrendingDown className="w-3 h-3" strokeWidth={1.5} />
                             Kelemahan
                           </div>
-                          <ul className="space-y-0.5 text-[#D9D9D9]/85 list-disc pl-3.5">
+                          <ul className="space-y-0.5 text-[#EFE6D5]/80 list-disc pl-3.5">
                             {analysis.weaknesses.map((w) => (
                               <li key={w}>{w}</li>
                             ))}
@@ -1005,30 +1006,30 @@ export function Lobby({
                     </div>
 
                     {/* Bottom Dossier Action Row */}
-                    <div className="shrink-0 p-2 border-t border-[#3C3C3C] bg-[#141313] flex flex-wrap gap-1.5 sm:gap-2">
+                    <div className="shrink-0 p-2 border-t border-[#C9A66B]/20 bg-[#12100F] flex flex-wrap gap-1.5 sm:gap-2">
                       <button
                         type="button"
                         onClick={() => setVaultFactionId(myFaction.id)}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#A6834B]/70 bg-[#1B1714] hover:bg-[#2A221C] py-1.5 px-2 text-[11px] sm:text-xs font-semibold text-[#FDE68A] cursor-pointer"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-[2px] border border-[#C9A66B]/55 bg-[#191614] hover:border-[#C9A66B] hover:bg-[#231D18] py-1.5 px-2 font-display uppercase tracking-[0.12em] text-[10px] sm:text-[11px] text-[#EFE6D5] transition cursor-pointer"
                       >
-                        <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                        <BookOpen className="w-3.5 h-3.5 text-[#C9A66B] shrink-0" strokeWidth={1.5} />
                         Vault Kartu
                       </button>
                       <button
                         type="button"
                         onClick={() => setBuffFactionId(myFaction.id)}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-700/70 bg-[#152017] hover:bg-[#1E2F21] py-1.5 px-2 text-[11px] sm:text-xs font-semibold text-emerald-300 cursor-pointer"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-[2px] border border-[#C9A66B]/30 bg-[#151312] hover:border-[#C9A66B]/70 hover:bg-[#1E1A17] py-1.5 px-2 font-display uppercase tracking-[0.12em] text-[10px] sm:text-[11px] text-[#D9D2C5] hover:text-[#EFE6D5] transition cursor-pointer"
                       >
-                        <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                        <Sparkles className="w-3.5 h-3.5 text-[#C9A66B] shrink-0" strokeWidth={1.5} />
                         Riwayat Buff
                       </button>
                       {state.config.isPractice && isHost && (
                         <button
                           type="button"
                           onClick={() => setShowPracticeModal(true)}
-                          className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#F59E0B] bg-[#78350F] hover:bg-[#B45309] py-1.5 px-2 text-[11px] sm:text-xs font-bold text-[#FFFDF7] cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1 rounded-[2px] border border-[#C9A66B]/75 bg-[#6A1B1A] hover:bg-[#7E2422] py-1.5 px-2.5 font-display uppercase tracking-[0.12em] text-[10px] sm:text-[11px] text-[#FFFDF7] transition cursor-pointer"
                         >
-                          <Wrench className="w-3.5 h-3.5 shrink-0" />
+                          <Wrench className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
                           Dek Sandbox
                         </button>
                       )}

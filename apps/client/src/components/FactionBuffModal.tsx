@@ -58,17 +58,17 @@ export function FactionBuffModal({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-[#141313]/90 p-3 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-center justify-center grimoire-backdrop p-3"
       onClick={onClose}
     >
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="faction-buff-title"
-        className="flex max-h-[85dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-[#A6834B]/70 bg-[#141313] shadow-2xl"
+        className="flex max-h-[85dvh] w-full max-w-2xl flex-col overflow-hidden grimoire-dialog animate-reveal-pop text-[#EFE6D5]"
         onClick={(event) => event.stopPropagation()}
       >
-        <header className="flex items-center justify-between gap-3 border-b border-[#551414] bg-[#181515] px-4 py-3">
+        <header className="flex items-center justify-between gap-3 grimoire-dialog-header px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             <Sparkles className="h-4 w-4 shrink-0 text-[#D4A351]" />
             <div className="min-w-0">

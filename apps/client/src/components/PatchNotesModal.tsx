@@ -148,11 +148,11 @@ export function PatchNotesModal({ open, onClose }: PatchNotesModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center grimoire-backdrop p-2 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="relative flex flex-col w-full max-w-4xl max-h-[90vh] rounded-2xl border border-[#A6834B]/70 bg-[#121010] text-[#FFFDF7] shadow-2xl overflow-hidden"
+        className="relative flex flex-col w-full max-w-4xl max-h-[90vh] grimoire-dialog animate-reveal-pop text-[#EFE6D5] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

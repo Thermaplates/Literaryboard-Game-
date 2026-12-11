@@ -232,11 +232,11 @@ export function CodexModal({
 
   return (
     <div
-      className="fixed inset-0 z-[130] bg-black/85 flex items-center justify-center p-2 sm:p-4"
+      className="fixed inset-0 z-[130] grimoire-backdrop flex items-center justify-center p-2 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl h-[90vh] sm:h-[85vh] rounded-2xl border-2 border-[#D4A351]/80 bg-[#141212] text-[#FFFDF7] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-4xl h-[90vh] sm:h-[85vh] grimoire-dialog animate-reveal-pop text-[#EFE6D5] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

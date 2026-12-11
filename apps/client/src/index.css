@@ -1751,3 +1751,82 @@ button,
   border-top: 1px solid rgba(201, 166, 107, 0.14);
   border-bottom: 1px solid rgba(201, 166, 107, 0.14);
 }
+
+/* ============================================================
+   Unified Grimoire Dialog System (Zero backdrop-blur, Mobile-Light)
+   ============================================================ */
+.grimoire-backdrop {
+  background-color: rgba(9, 8, 8, 0.89);
+}
+
+.grimoire-dialog {
+  position: relative;
+  border-radius: 2px;
+  background-color: #131110;
+  border: 1px solid rgba(201, 166, 107, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(201, 166, 107, 0.14),
+    inset 0 0 0 1px rgba(126, 36, 34, 0.22),
+    0 20px 56px rgba(0, 0, 0, 0.86);
+  background-image:
+    linear-gradient(to right, rgba(201, 166, 107, 0.65) 10px, transparent 10px),
+    linear-gradient(to bottom, rgba(201, 166, 107, 0.65) 10px, transparent 10px),
+    linear-gradient(to left, rgba(201, 166, 107, 0.65) 10px, transparent 10px),
+    linear-gradient(to bottom, rgba(201, 166, 107, 0.65) 10px, transparent 10px),
+    linear-gradient(to right, rgba(201, 166, 107, 0.65) 10px, transparent 10px),
+    linear-gradient(to top, rgba(201, 166, 107, 0.65) 10px, transparent 10px),
+    linear-gradient(to left, rgba(201, 166, 107, 0.65) 10px, transparent 10px),
+    linear-gradient(to top, rgba(201, 166, 107, 0.65) 10px, transparent 10px);
+  background-position:
+    top left, top left,
+    top right, top right,
+    bottom left, bottom left,
+    bottom right, bottom right;
+  background-size: 11px 1px, 1px 11px;
+  background-repeat: no-repeat;
+}
+
+.grimoire-dialog-header {
+  border-bottom: 1px solid rgba(201, 166, 107, 0.22);
+  background: linear-gradient(180deg, rgba(30, 21, 19, 0.92) 0%, rgba(19, 17, 16, 0.98) 100%);
+}
+
+.grimoire-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem;
+  border-radius: 2px;
+  color: rgba(239, 230, 213, 0.65);
+  transition: color 0.15s ease, background-color 0.15s ease;
+  cursor: pointer;
+}
+
+.grimoire-close-btn:hover {
+  color: #C9A66B;
+  background-color: rgba(201, 166, 107, 0.08);
+}
+
+.grimoire-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 2px;
+  padding: 0.28rem 0.6rem;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border: 1px solid rgba(201, 166, 107, 0.26);
+  background-color: #161413;
+  color: rgba(239, 230, 213, 0.62);
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+
+.grimoire-toggle-on {
+  border-color: rgba(201, 166, 107, 0.8);
+  background-color: #6A1B1A;
+  color: #FFFDF7;
+}

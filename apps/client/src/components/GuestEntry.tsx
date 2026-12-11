@@ -632,27 +632,27 @@ export function GuestEntry({
       {/* Sheet Modal: Create Room */}
       {activeSheet === 'create' && (
         <div
-          className="fixed inset-0 z-50 bg-[#0B090A]/90 flex items-center justify-center p-2 sm:p-4"
+          className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-2 sm:p-4"
           onClick={() => setActiveSheet('none')}
         >
           <div
-            className="w-full max-w-2xl max-h-[94dvh] flex flex-col overflow-hidden grimoire-frame grimoire-frame-crimson rounded-[2px]"
+            className="w-full max-w-2xl max-h-[94dvh] flex flex-col overflow-hidden grimoire-dialog animate-reveal-pop"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Sticky Header */}
-            <div className="shrink-0 flex items-center justify-between border-b border-[#3C3C3C] bg-[#181515] px-4 py-2.5 sm:px-5 sm:py-3 short-ls-compact-py">
+            <div className="shrink-0 flex items-center justify-between grimoire-dialog-header px-4 py-3 sm:px-5 short-ls-compact-py">
               <div className="min-w-0">
-                <h2 className="font-gothic text-xl sm:text-2xl text-[#FFFDF7] leading-tight">
+                <h2 className="font-display text-lg sm:text-xl uppercase tracking-[0.14em] text-[#EFE6D5] leading-tight">
                   Buat Arena Pertandingan
                 </h2>
-                <p className="text-[11px] text-[#D9D9D9]/70 short-ls-hide">
+                <p className="font-quill italic text-xs text-[#C9A66B]/85 short-ls-hide">
                   Pilih kapasitas pemain, varian aturan, lalu mulai Online atau lawan Bot.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveSheet('none')}
-                className="rounded-lg border border-[#3C3C3C] bg-[#1A1616] hover:bg-[#551414]/40 p-1.5 text-[#D9D9D9] cursor-pointer shrink-0"
+                className="grimoire-close-btn shrink-0"
                 aria-label="Tutup modal buat room"
               >
                 <X className="w-4 h-4" />
@@ -660,11 +660,11 @@ export function GuestEntry({
             </div>
 
             {/* Scrollable Body */}
-            <div className="flex-1 min-h-0 overflow-y-auto slim-scroll px-4 py-2.5 sm:px-5 sm:py-3.5 space-y-2.5 sm:space-y-3">
-              <div>
-                <div className="flex items-center justify-between text-[11px] sm:text-xs uppercase tracking-widest text-[#D9D9D9] font-semibold mb-1.5">
+            <div className="flex-1 min-h-0 overflow-y-auto slim-scroll px-4 py-3 sm:px-5 space-y-3.5">
+              <div className="pb-3 border-b border-[#C9A66B]/15">
+                <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-display uppercase tracking-[0.16em] text-[#C9A66B] mb-2">
                   <span>Kapasitas Pemain &amp; Mode</span>
-                  <span className="text-[11px] font-quill italic normal-case text-[#A6834B]">
+                  <span className="font-quill italic normal-case tracking-normal text-xs text-[#EFE6D5]/80">
                     {maxSeats === 2 ? 'Mode Duel Klasik 1v1' : `Perang Lord (${maxSeats} Wilayah)`}
                   </span>
                 </div>
@@ -674,14 +674,14 @@ export function GuestEntry({
                       key={cnt}
                       type="button"
                       onClick={() => setMaxSeats(cnt)}
-                      className={`rounded-lg py-1.5 sm:py-2 px-1.5 border text-xs font-bold transition cursor-pointer flex flex-col items-center justify-center gap-0.5 ${
+                      className={`rounded-[2px] py-1.5 sm:py-2 px-1.5 border text-xs transition cursor-pointer flex flex-col items-center justify-center gap-0.5 ${
                         maxSeats === cnt
-                          ? 'bg-[#7E2422] border-[#E06D6B] text-[#FFFDF7] shadow-lg'
-                          : 'bg-[#181515] border-[#3C3C3C] text-[#D9D9D9] hover:border-[#7E2422]'
+                          ? 'bg-[#6A1B1A] border-[#C9A66B] text-[#FFFDF7]'
+                          : 'bg-[#171514] border-[#C9A66B]/20 text-[#D9D2C5]/75 hover:border-[#C9A66B]/55 hover:text-[#EFE6D5]'
                       }`}
                     >
-                      <span className="text-sm">{cnt}P</span>
-                      <span className="text-[9px] font-normal opacity-80">
+                      <span className="font-display text-sm font-bold">{cnt}P</span>
+                      <span className="text-[9px] uppercase tracking-wider opacity-75">
                         {cnt === 2 ? 'Duel' : 'Conquest'}
                       </span>
                     </button>
@@ -689,56 +689,48 @@ export function GuestEntry({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 landscape:grid-cols-2 sm:grid-cols-2 gap-2">
-                <div className="flex items-center justify-between gap-2 rounded-lg border border-[#3C3C3C] bg-[#181515] px-3 py-2">
+              <div className="divide-y divide-[#C9A66B]/15 border-b border-[#C9A66B]/15">
+                <div className="flex items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#D4A351]">
-                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">Mode All of One (32 Kartu)</span>
+                    <div className="flex items-center gap-1.5 font-display text-xs uppercase tracking-[0.1em] text-[#EFE6D5]">
+                      <Sparkles className="w-3.5 h-3.5 text-[#C9A66B] shrink-0" strokeWidth={1.5} />
+                      <span className="truncate">All of One (32 Kartu)</span>
                     </div>
-                    <p className="text-[10px] text-[#D9D9D9]/70 mt-0.5 line-clamp-2">
+                    <p className="font-quill italic text-xs text-[#D9D2C5]/70 mt-0.5 line-clamp-2">
                       Deck gabungan lintas faksi, 12 kartu awal &amp; 3 Mulligan.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setAllOfOne((v) => !v)}
-                    className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold border transition cursor-pointer ${
-                      allOfOne
-                        ? 'bg-[#7E2422] border-[#E06D6B] text-[#FFFDF7]'
-                        : 'bg-[#141313] border-[#3C3C3C] text-[#D9D9D9]/75'
-                    }`}
+                    className={`shrink-0 grimoire-toggle ${allOfOne ? 'grimoire-toggle-on' : ''}`}
                   >
-                    {allOfOne ? 'ON' : 'OFF'}
+                    <span>{allOfOne ? '◆ AKTIF' : '◇ MATI'}</span>
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 rounded-lg border border-[#3C3C3C] bg-[#181515] px-3 py-2">
+                <div className="flex items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F59E0B]">
-                      <Flame className="w-3.5 h-3.5 shrink-0" />
+                    <div className="flex items-center gap-1.5 font-display text-xs uppercase tracking-[0.1em] text-[#EFE6D5]">
+                      <Flame className="w-3.5 h-3.5 text-[#C9A66B] shrink-0" strokeWidth={1.5} />
                       <span className="truncate">Event: There is No God</span>
                     </div>
-                    <p className="text-[10px] text-[#D9D9D9]/70 mt-0.5 line-clamp-2">
+                    <p className="font-quill italic text-xs text-[#D9D2C5]/70 mt-0.5 line-clamp-2">
                       Pemicu boss kosmik Loop Abadi &amp; segel Pantheon The Null.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setEnableThereIsNoGod((v) => !v)}
-                    className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold border transition cursor-pointer ${
-                      enableThereIsNoGod
-                        ? 'bg-[#92400E] border-[#F59E0B] text-[#FEF3C7]'
-                        : 'bg-[#141313] border-[#3C3C3C] text-[#D9D9D9]/75'
-                    }`}
+                    className={`shrink-0 grimoire-toggle ${enableThereIsNoGod ? 'grimoire-toggle-on' : ''}`}
                   >
-                    {enableThereIsNoGod ? 'ON' : 'OFF'}
+                    <span>{enableThereIsNoGod ? '◆ AKTIF' : '◇ MATI'}</span>
                   </button>
                 </div>
               </div>
 
-              <div className="rounded-lg border border-[#3C3C3C] bg-[#181515] px-3 py-2 space-y-2">
-                <label className="flex items-center gap-2 text-xs font-semibold text-[#D9D9D9] cursor-pointer">
+              <div className="pt-0.5 space-y-2">
+                <label className="flex items-center gap-2 text-xs text-[#EFE6D5]/85 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={protectRoom}
@@ -748,8 +740,8 @@ export function GuestEntry({
                     }}
                     className="accent-[#7E2422]"
                   />
-                  <LockKeyhole className="w-3.5 h-3.5 text-[#D4A351]" />
-                  Lindungi room online dengan password
+                  <LockKeyhole className="w-3.5 h-3.5 text-[#C9A66B]" strokeWidth={1.5} />
+                  <span>Lindungi room online dengan password</span>
                 </label>
                 {protectRoom && (
                   <input
@@ -760,14 +752,14 @@ export function GuestEntry({
                     value={createRoomPassword}
                     onChange={(event) => setCreateRoomPassword(event.target.value)}
                     placeholder="Password room (4–64 karakter)"
-                    className="w-full rounded-md bg-[#FFFDF7] border border-[#3C3C3C] px-3 py-1.5 text-sm text-[#141313] placeholder:text-[#5F5F5F] focus:outline-none focus:ring-2 focus:ring-[#7E2422]"
+                    className="w-full rounded-[2px] bg-[#181514] border border-[#C9A66B]/40 px-3 py-1.5 text-sm text-[#EFE6D5] placeholder:text-[#8C847B] focus:outline-none focus:border-[#C9A66B]"
                   />
                 )}
               </div>
             </div>
 
             {/* Sticky Bottom Action Footer (Always visible without scroll) */}
-            <div className="shrink-0 border-t border-[#3C3C3C] bg-[#181515] px-4 py-2.5 sm:px-5 sm:py-3 short-ls-compact-py">
+            <div className="shrink-0 border-t border-[#C9A66B]/22 bg-[#110F0E] px-4 py-2.5 sm:px-5 sm:py-3 short-ls-compact-py">
               <div className="grid grid-cols-1 landscape:grid-cols-3 sm:grid-cols-3 gap-2 w-full">
                 <button
                   type="button"
@@ -785,10 +777,10 @@ export function GuestEntry({
                       protectRoom ? createRoomPassword.trim() : ''
                     );
                   }}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-[#7E2422] hover:bg-[#551414] disabled:opacity-50 text-[#FFFDF7] font-semibold px-3 py-2 text-xs sm:text-sm transition cursor-pointer"
+                  className="flex items-center justify-center gap-1.5 rounded-[2px] bg-[#6A1B1A] hover:bg-[#7E2422] border border-[#C9A66B]/75 disabled:opacity-50 text-[#FFFDF7] font-display uppercase tracking-[0.1em] px-3 py-2 text-[11px] sm:text-xs transition cursor-pointer"
                 >
-                  <PlusCircle className="w-4 h-4 shrink-0" />
-                  <span className="truncate">Buat Room Online ({maxSeats}P)</span>
+                  <PlusCircle className="w-3.5 h-3.5 text-[#C9A66B] shrink-0" strokeWidth={1.6} />
+                  <span className="truncate">Room Online ({maxSeats}P)</span>
                 </button>
 
                 <button
@@ -798,11 +790,11 @@ export function GuestEntry({
                     autoMobileFullscreen();
                     onCreateVsBot(cleanName, maxSeats, allOfOne, enableThereIsNoGod);
                   }}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-[#1C1818] hover:bg-[#262020] disabled:opacity-50 border border-[#A6834B]/70 text-[#FDE68A] font-semibold px-3 py-2 text-xs sm:text-sm transition cursor-pointer"
+                  className="flex items-center justify-center gap-1.5 rounded-[2px] bg-[#191614] hover:bg-[#231E1A] disabled:opacity-50 border border-[#C9A66B]/45 text-[#EFE6D5] font-display uppercase tracking-[0.1em] px-3 py-2 text-[11px] sm:text-xs transition cursor-pointer"
                 >
-                  <Bot className="w-4 h-4 text-[#D4A351] shrink-0" />
+                  <Bot className="w-3.5 h-3.5 text-[#C9A66B] shrink-0" strokeWidth={1.6} />
                   <span className="truncate">
-                    {maxSeats === 2 ? 'Main vs 1 Bot' : `Main vs ${maxSeats - 1} Bot`}
+                    {maxSeats === 2 ? 'Lawan 1 Bot' : `Lawan ${maxSeats - 1} Bot`}
                   </span>
                 </button>
 
@@ -813,9 +805,9 @@ export function GuestEntry({
                     autoMobileFullscreen();
                     onCreatePractice(cleanName, maxSeats, allOfOne, enableThereIsNoGod);
                   }}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-[#D4A351]/60 bg-[#241B12] hover:bg-[#332619] text-[#FDE68A] text-xs sm:text-sm font-semibold px-3 py-2 transition cursor-pointer disabled:opacity-50"
+                  className="flex items-center justify-center gap-1.5 rounded-[2px] border border-[#C9A66B]/30 bg-[#151312] hover:border-[#C9A66B]/70 hover:bg-[#1E1A17] text-[#D9D2C5] hover:text-[#EFE6D5] font-display uppercase tracking-[0.1em] text-[11px] sm:text-xs px-3 py-2 transition cursor-pointer disabled:opacity-50"
                 >
-                  <Wrench className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
+                  <Wrench className="w-3.5 h-3.5 text-[#C9A66B] shrink-0" strokeWidth={1.6} />
                   <span className="truncate">Sandbox ({maxSeats}P)</span>
                 </button>
               </div>
@@ -827,27 +819,27 @@ export function GuestEntry({
       {/* Sheet Modal: Join / Spectate Room */}
       {activeSheet === 'join' && (
         <div
-          className="fixed inset-0 z-50 bg-[#0B090A]/88 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
+          className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-2 sm:p-4"
           onClick={() => setActiveSheet('none')}
         >
           <div
-            className="w-full max-w-2xl max-h-[94dvh] flex flex-col overflow-hidden rounded-2xl border border-[#4B6352] bg-[#141313] shadow-2xl"
+            className="w-full max-w-2xl max-h-[94dvh] flex flex-col overflow-hidden grimoire-dialog animate-reveal-pop"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Sticky Header */}
-            <div className="shrink-0 flex items-center justify-between border-b border-[#3C3C3C] bg-[#181515] px-4 py-2.5 sm:px-5 sm:py-3 short-ls-compact-py">
+            <div className="shrink-0 flex items-center justify-between grimoire-dialog-header px-4 py-3 sm:px-5 short-ls-compact-py">
               <div>
-                <h2 className="font-gothic text-xl sm:text-2xl text-[#FFFDF7] leading-tight">
+                <h2 className="font-display text-lg sm:text-xl uppercase tracking-[0.14em] text-[#EFE6D5] leading-tight">
                   Gabung atau Tonton Room
                 </h2>
-                <p className="text-[11px] text-[#D9D9D9]/70 short-ls-hide">
+                <p className="font-quill italic text-xs text-[#C9A66B]/85 short-ls-hide">
                   Masukkan kode 5 huruf untuk bermain atau menonton live.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveSheet('none')}
-                className="rounded-lg border border-[#3C3C3C] bg-[#1A1616] hover:bg-[#551414]/40 p-1.5 text-[#D9D9D9] cursor-pointer"
+                className="grimoire-close-btn"
                 aria-label="Tutup modal gabung room"
               >
                 <X className="w-4 h-4" />

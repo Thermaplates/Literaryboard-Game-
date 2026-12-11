@@ -230,7 +230,7 @@ export function VaultCardModal({
       }}
     >
       {/* TOP CODEX BAR */}
-      <header className="shrink-0 border-b border-[#8F7A52]/40 bg-[#0D1010]/90 backdrop-blur-md safe-x-pad sm:px-6 py-1.5 sm:py-2.5 short-ls-compact-py flex flex-wrap items-center justify-between gap-2">
+      <header className="shrink-0 grimoire-dialog-header safe-x-pad sm:px-6 py-1.5 sm:py-2.5 short-ls-compact-py flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           {viewMode === 'detail' ? (
             <button
@@ -839,7 +839,7 @@ export function VaultCardModal({
 
               {artLightboxOpen && selectedCard.artImageUrl && (
                 <div
-                  className="fixed inset-0 z-[120] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 cursor-zoom-out"
+                  className="fixed inset-0 z-[120] grimoire-backdrop flex items-center justify-center p-4 cursor-zoom-out"
                   onClick={() => setArtLightboxOpen(false)}
                 >
                   <button

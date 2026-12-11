@@ -31,8 +31,8 @@ export function TechDraftModal({ state, onPickTech }: TechDraftModalProps) {
   const pickedId = cq.techPicked[state.viewerSeatId];
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0D0B0C]/92 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
-      <div className="w-full max-w-4xl max-h-[94dvh] bg-[#141313] border-2 border-[#A6834B]/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-[#FFFDF7]">
+    <div className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-2 sm:p-4">
+      <div className="w-full max-w-4xl max-h-[94dvh] grimoire-dialog animate-reveal-pop flex flex-col overflow-hidden text-[#EFE6D5]">
         {/* Sticky Header */}
         <div className="shrink-0 px-4 py-2 sm:py-3 short-ls-compact-py border-b border-[#551414] bg-gradient-to-r from-[#1D1415] via-[#181515] to-[#141313] flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">

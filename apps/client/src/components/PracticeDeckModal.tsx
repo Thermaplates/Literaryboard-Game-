@@ -751,15 +751,15 @@ export function PracticeDeckModal({
 
   return (
     <div
-      className="fixed inset-0 z-[70] bg-[#141313]/92 backdrop-blur-sm flex items-center justify-center p-1.5 sm:p-4 text-[#FFFDF7]"
+      className="fixed inset-0 z-[70] grimoire-backdrop flex items-center justify-center p-1.5 sm:p-4 text-[#EFE6D5]"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-6xl h-[94dvh] bg-[#141313] border border-[#D4A351] rounded-xl shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-6xl h-[94dvh] grimoire-dialog animate-reveal-pop flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-1.5 sm:py-2.5 short-ls-compact-py border-b border-[#551414] bg-[#181515]">
+        <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-1.5 sm:py-2.5 short-ls-compact-py grimoire-dialog-header">
           <div className="flex items-center gap-2 min-w-0">
             <Wrench className="w-4 h-4 sm:w-5 sm:h-5 text-[#F59E0B] shrink-0" />
             <div className="min-w-0">

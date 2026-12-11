@@ -129,11 +129,11 @@ export function PlayerProfileModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#141313]/88 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
+      className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-2 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl max-h-[94dvh] rounded-2xl border-2 border-[#A6834B]/80 bg-[#141313] shadow-2xl flex flex-col overflow-hidden text-[#FFFDF7]"
+        className="w-full max-w-4xl max-h-[94dvh] grimoire-dialog animate-reveal-pop flex flex-col overflow-hidden text-[#EFE6D5]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="shrink-0 flex items-center justify-between px-4 py-2 sm:py-3 short-ls-compact-py border-b border-[#551414] bg-gradient-to-r from-[#1D1415] via-[#181515] to-[#141313]">

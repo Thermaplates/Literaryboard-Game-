@@ -94,8 +94,8 @@ export function MulliganModal({
   const allRevealed = revealedCount >= hand.length;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0D0B0C]/92 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
-      <div className="w-full max-w-4xl max-h-[94dvh] bg-[#141313] border-2 border-[#A6834B]/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-2 sm:p-4">
+      <div className="w-full max-w-4xl max-h-[94dvh] grimoire-dialog animate-reveal-pop flex flex-col overflow-hidden">
         {/* Sticky Top Mulligan HUD */}
         <div className="shrink-0 px-3 sm:px-4 py-1.5 sm:py-2.5 short-ls-compact-py border-b border-[#551414] bg-gradient-to-r from-[#1D1415] via-[#181515] to-[#141313] flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">

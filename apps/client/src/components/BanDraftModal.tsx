@@ -101,8 +101,8 @@ export function BanDraftModal({
   }, [state, preBanned, search]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0D0B0C]/92 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
-      <div className="w-full max-w-4xl max-h-[94dvh] rounded-2xl border-2 border-[#A6834B]/70 bg-[#141313] shadow-2xl flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-2 sm:p-4">
+      <div className="w-full max-w-4xl max-h-[94dvh] grimoire-dialog animate-reveal-pop flex flex-col overflow-hidden">
         {/* Header + Live Timer Bar */}
         <div className="shrink-0 bg-gradient-to-r from-[#241214] via-[#1A1415] to-[#141313] border-b border-[#3C3C3C]">
           <div className="px-4 sm:px-6 py-2 sm:py-3 short-ls-compact-py flex flex-wrap items-center justify-between gap-2 sm:gap-3">

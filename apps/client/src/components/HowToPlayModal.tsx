@@ -38,11 +38,11 @@ export function HowToPlayModal({ open, onClose }: HowToPlayModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#141313]/90 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
+      className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-2 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl bg-[#141313] border-2 border-[#A6834B]/80 rounded-2xl shadow-2xl flex flex-col max-h-[94dvh] overflow-hidden text-[#FFFDF7]"
+        className="w-full max-w-4xl grimoire-dialog animate-reveal-pop flex flex-col max-h-[94dvh] overflow-hidden text-[#EFE6D5]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

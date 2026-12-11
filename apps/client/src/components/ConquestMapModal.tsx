@@ -160,15 +160,15 @@ export function ConquestMapModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#141313]/92 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
+      className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-2 sm:p-4"
       onClick={viewOnly ? onClose : undefined}
     >
       <div
-        className="w-full max-w-6xl h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] min-h-0 bg-[#0D0B0C] border-2 border-[#A6834B]/75 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-[#FFFDF7] sm:h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-2rem)]"
+        className="w-full max-w-6xl h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] min-h-0 grimoire-dialog animate-reveal-pop flex flex-col overflow-hidden text-[#EFE6D5] sm:h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-2rem)]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Ultra-Slim Diablo-Style Top HUD Bar */}
-        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-1.5 sm:py-2 short-ls-compact-py border-b border-[#551414]/80 bg-gradient-to-r from-[#1A1213] via-[#131112] to-[#1A1213]">
+        {/* Ultra-Slim Grimoire Top HUD Bar */}
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-1.5 sm:py-2 short-ls-compact-py grimoire-dialog-header">
           <div className="flex items-center gap-2 min-w-0">
             <span className="px-2 py-0.5 rounded bg-[#7E2422] text-[10px] font-bold uppercase tracking-wider text-[#FFFDF7] shrink-0">
               R{state.round}/{state.config.maxRounds ?? cq.settings.defaultMaxRounds}

@@ -95,11 +95,11 @@ export function TechPanelModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#0B090A]/92 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
+      className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-2 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-5xl max-h-[94dvh] bg-[#0F0D0E] border-2 border-[#A6834B]/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-[#FFFDF7]"
+        className="w-full max-w-5xl max-h-[94dvh] grimoire-dialog animate-reveal-pop flex flex-col overflow-hidden text-[#EFE6D5]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Slim Header */}
