@@ -234,10 +234,10 @@ export function ConquestMapModal({
 
         {/* Body: Full-Bleed War Map (7 cols) + Gold-Framed Territory Dossier (5 cols) */}
         <div className="flex-1 min-h-0 flex flex-col landscape:grid landscape:grid-cols-12 landscape:grid-rows-1 md:grid md:grid-cols-12 md:grid-rows-1 overflow-y-auto overscroll-contain landscape:overflow-hidden md:overflow-hidden slim-scroll">
-          {/* Interactive Territory Map */}
-          <div className="shrink-0 landscape:shrink md:shrink min-h-0 min-w-0 landscape:col-span-7 md:col-span-7 landscape:overflow-y-auto md:overflow-y-auto slim-scroll p-2 sm:p-3 flex flex-col justify-between gap-2 bg-[#0D0B0C]">
+          {/* Interactive Territory Map + Dominance Bar + Territory Index (Zero Empty Void) */}
+          <div className="shrink-0 landscape:shrink md:shrink min-h-0 min-w-0 landscape:col-span-7 md:col-span-7 landscape:overflow-y-auto md:overflow-y-auto slim-scroll p-2 sm:p-3 flex flex-col gap-2.5 bg-[#0D0B0C]">
             <div
-              className={`relative flex-none w-full overflow-hidden rounded-xl border border-[#7E2422]/60 bg-[#100E0F] shadow-[inset_0_0_40px_rgba(85,20,20,0.45)] ${
+              className={`relative flex-none w-full overflow-hidden rounded-[2px] border border-[#C9A66B]/35 bg-[#100E0F] shadow-[inset_0_0_40px_rgba(20,14,12,0.75)] ${
                 customMapImageUrl
                   ? ''
                   : 'min-h-[200px] sm:min-h-[240px] aspect-[9/8]'
@@ -323,11 +323,17 @@ export function ConquestMapModal({
                       borderColor: isSelected
                         ? '#FFFDF7'
                         : isVotedByMe
-                          ? '#D4A351'
+                          ? '#C9A66B'
                           : showTerritoryLabels
                             ? ownerColor
-                            : '#0D0B0C',
-                      backgroundColor: showTerritoryLabels ? undefined : ownerColor,
+                            : owner
+                              ? ownerColor
+                              : 'rgba(201,166,107,0.65)',
+                      backgroundColor: showTerritoryLabels
+                        ? undefined
+                        : owner
+                          ? ownerColor
+                          : '#181513',
                     }}
                     aria-label={`${t.name}, ${owner?.name ?? 'Netral'}${ownerTurnIndex >= 0 ? `, pemain ${ownerTurnIndex + 1}` : ''}${t.isCapitalOf ? ', ibu kota' : ''}`}
                     title={`${t.name} · Pemilik: ${owner?.name ?? 'Netral'}${ownerTurnIndex >= 0 ? ` · Pemain ${ownerTurnIndex + 1}` : ''}${t.isCapitalOf ? ' · Ibu kota' : ''}${votes > 0 ? ` · ${votes} vote` : ''}`}
@@ -387,8 +393,13 @@ export function ConquestMapModal({
                           <Crown className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full bg-[#100E0F] p-0.5 text-[#FDE68A] shadow" />
                         )}
                         {votes > 0 && (
-                          <span className="absolute -bottom-1 -left-1 grid h-4 min-w-4 place-items-center rounded-full border border-[#0D0B0C] bg-[#7E2422] px-1 text-[8px] font-black text-white shadow">
+                          <span className="absolute -bottom-1 -left-1 grid h-4 min-w-4 place-items-center rounded-[2px] border border-[#C9A66B] bg-[#6A1B1A] px-1 text-[8px] font-display font-bold text-white shadow">
                             {votes}
+                          </span>
+                        )}
+                        {(isSelected || isContested) && (
+                          <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded-[2px] border border-[#C9A66B]/70 bg-[#110F0E]/95 px-1.5 py-0.5 font-display text-[8px] uppercase tracking-[0.12em] text-[#EFE6D5] shadow-lg">
+                            {t.name}
                           </span>
                         )}
                         <span className="sr-only">{t.name}</span>
@@ -399,8 +410,94 @@ export function ConquestMapModal({
               })}
             </div>
 
+            {/* War Dominance Progress Strip */}
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-[9px] font-display uppercase tracking-[0.16em] text-[#C9A66B]">
+                <span>Dominasi Wilayah</span>
+                <span className="text-[#D9D2C5]/65">
+                  Netral: {cq.territories.filter((t) => !t.ownerSeatId).length}/{cq.territories.length}
+                </span>
+              </div>
+              <div className="flex h-2 w-full overflow-hidden rounded-[2px] border border-[#C9A66B]/25 bg-[#171413]">
+                {state.turnOrder.map((sId) => {
+                  const cnt = cq.territories.filter((t) => t.ownerSeatId === sId).length;
+                  if (cnt === 0) return null;
+                  const pct = (cnt / Math.max(1, cq.territories.length)) * 100;
+                  return (
+                    <div
+                      key={`dom_${sId}`}
+                      style={{
+                        width: `${pct}%`,
+                        backgroundColor: getSeatColor(sId),
+                      }}
+                      title={`${state.players[sId]?.name ?? 'Lord'}: ${cnt} wilayah`}
+                      className="h-full border-r border-[#0D0B0C]/70 transition-all duration-300"
+                    />
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Quick Territory Index (Fills space below map with 1-click navigation) */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[9px] font-display uppercase tracking-[0.16em] text-[#C9A66B]/85">
+                <span>Daftar Wilayah ({cq.territories.length})</span>
+                <span className="font-quill italic normal-case tracking-normal text-[11px] text-[#D9D2C5]/55">
+                  Ketuk kota untuk inspeksi / vote
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                {cq.territories.map((t) => {
+                  const owner = t.ownerSeatId ? state.players[t.ownerSeatId] : null;
+                  const isSel = selectedTerritory?.id === t.id;
+                  const vCount = voteCounts[t.id] ?? 0;
+                  return (
+                    <button
+                      key={`idx_${t.id}`}
+                      type="button"
+                      onClick={() => setSelectedTerritoryId(t.id)}
+                      className={`flex items-center justify-between gap-1.5 rounded-[2px] border px-2 py-1.5 text-left transition cursor-pointer ${
+                        isSel
+                          ? 'border-[#C9A66B] bg-[#221716] text-[#FFFDF7]'
+                          : 'border-[#C9A66B]/18 bg-[#141211] text-[#D9D2C5]/85 hover:border-[#C9A66B]/55'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span
+                          className="w-2 h-2 rotate-45 shrink-0"
+                          style={{
+                            backgroundColor: owner
+                              ? getSeatColor(t.ownerSeatId)
+                              : '#5F5A54',
+                          }}
+                        />
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-display uppercase tracking-[0.06em] truncate leading-tight">
+                            {t.name}
+                          </div>
+                          <div className="text-[9px] font-quill italic text-[#D9D2C5]/60 truncate">
+                            {owner ? owner.name : 'Netral'} · {t.passiveLabel}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {t.isCapitalOf && (
+                          <Crown className="w-2.5 h-2.5 text-[#C9A66B]" />
+                        )}
+                        {vCount > 0 && (
+                          <span className="rounded-[2px] bg-[#6A1B1A] border border-[#C9A66B]/70 px-1 text-[8px] font-display font-bold text-[#FFFDF7]">
+                            {vCount}V
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Lord Territory Standings */}
-            <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto slim-scroll pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1 border-t border-[#C9A66B]/18">
               {state.turnOrder.map((sId) => {
                 const p = state.players[sId];
                 if (!p) return null;
@@ -419,80 +516,85 @@ export function ConquestMapModal({
                 return (
                   <div
                     key={sId}
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-[10px] ${
+                    className={`flex items-center justify-between gap-1.5 rounded-[2px] border px-2 py-1.5 text-[10px] ${
                       elim
                         ? 'bg-[#121111] border-[#3C3C3C]/50 opacity-45 line-through'
                         : isCoalTarget
-                          ? 'bg-[#2B1414] border-[#E06D6B]'
-                          : 'bg-[#181515] border-[#3C3C3C]'
+                          ? 'bg-[#261414] border-[#A3312E]'
+                          : 'bg-[#151312] border-[#C9A66B]/22'
                     }`}
                   >
-                    <FactionOwnerMark
-                      faction={faction}
-                      fallbackLabel={String(state.turnOrder.indexOf(sId) + 1)}
-                      color={getSeatColor(sId)}
-                      className="h-4 w-4"
-                    />
-                    <span className="font-semibold text-[#FFFDF7]">
-                      <span className="sr-only">Pemain {state.turnOrder.indexOf(sId) + 1}: </span>
-                      {p.name}
-                    </span>
-                    <span className="font-mono text-[#D4A351]">
-                      🏰 {terrCount}
-                    </span>
-                    {votedTerritory && (
-                      <span
-                        className="inline-flex max-w-[140px] items-center gap-1 rounded bg-[#211A14] px-1.5 py-0.5 text-[9px] text-[#FDE68A]"
-                        title={`Vote untuk ${votedTerritory.name}`}
-                      >
-                        <Vote className="h-2.5 w-2.5 shrink-0" />
-                        <span className="truncate">{votedTerritory.name}</span>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <FactionOwnerMark
+                        faction={faction}
+                        fallbackLabel={String(state.turnOrder.indexOf(sId) + 1)}
+                        color={getSeatColor(sId)}
+                        className="h-4 w-4 shrink-0"
+                      />
+                      <span className="font-display uppercase tracking-[0.06em] text-[#EFE6D5] truncate">
+                        <span className="sr-only">Pemain {state.turnOrder.indexOf(sId) + 1}: </span>
+                        {p.name}
                       </span>
-                    )}
-                    {!viewOnly && !elim && (
-                      <span
-                        className={`text-[9px] px-1 rounded ${
-                          voted
-                            ? 'bg-[#4B6352] text-[#FFFDF7]'
-                            : 'bg-[#3C3C3C] text-[#D9D9D9]'
-                        }`}
-                      >
-                        {voted ? 'Vote ✓' : '...'}
+                      <span className="inline-flex items-center gap-0.5 font-display text-[#C9A66B] shrink-0">
+                        <Crown className="w-2.5 h-2.5" />
+                        {terrCount}
                       </span>
-                    )}
-                    {isCoalTarget && (
-                      <span className="text-[8px] font-bold px-1 rounded bg-[#7E2422] text-[#FFFDF7]">
-                        TARGET KOALISI
-                      </span>
-                    )}
-                    {!viewOnly && !isEliminated && !elim && sId !== state.viewerSeatId && onMarkCoalition && (
-                      <button
-                        type="button"
-                        onClick={() => onMarkCoalition(sId)}
-                        title="Tandai sebagai Target Koalisi (+2 poin bagi penyerang jika disepakati ≥2 Lord)"
-                        className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-semibold border cursor-pointer transition ${
-                          markedByMe
-                            ? 'bg-[#7E2422] border-[#E06D6B] text-[#FFFDF7]'
-                            : 'bg-[#141313] border-[#3C3C3C] text-[#D9D9D9] hover:border-[#E06D6B]'
-                        }`}
-                      >
-                        <Crosshair className="w-2.5 h-2.5" />
-                        <span>{coalCount > 0 ? coalCount : 'Koalisi'}</span>
-                      </button>
-                    )}
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {votedTerritory && (
+                        <span
+                          className="inline-flex max-w-[100px] items-center gap-1 rounded-[2px] bg-[#1D1714] border border-[#C9A66B]/30 px-1.5 py-0.5 text-[9px] text-[#C9A66B]"
+                          title={`Vote untuk ${votedTerritory.name}`}
+                        >
+                          <Vote className="h-2.5 w-2.5 shrink-0" />
+                          <span className="truncate">{votedTerritory.name}</span>
+                        </span>
+                      )}
+                      {!viewOnly && !elim && (
+                        <span
+                          className={`font-display text-[8px] uppercase tracking-wider px-1.5 py-0.5 rounded-[2px] border ${
+                            voted
+                              ? 'bg-[#241B14] border-[#C9A66B]/65 text-[#C9A66B]'
+                              : 'bg-[#181615] border-[#3C3C3C] text-[#9E9489]'
+                          }`}
+                        >
+                          {voted ? 'Siap' : '...'}
+                        </span>
+                      )}
+                      {isCoalTarget && (
+                        <span className="text-[8px] font-display uppercase px-1 rounded-[2px] bg-[#6A1B1A] text-[#FFFDF7]">
+                          Koalisi
+                        </span>
+                      )}
+                      {!viewOnly && !isEliminated && !elim && sId !== state.viewerSeatId && onMarkCoalition && (
+                        <button
+                          type="button"
+                          onClick={() => onMarkCoalition(sId)}
+                          title="Tandai sebagai Target Koalisi (+2 poin bagi penyerang jika disepakati ≥2 Lord)"
+                          className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[2px] text-[9px] font-display uppercase border cursor-pointer transition ${
+                            markedByMe
+                              ? 'bg-[#6A1B1A] border-[#C9A66B] text-[#FFFDF7]'
+                              : 'bg-[#141313] border-[#C9A66B]/25 text-[#D9D2C5] hover:border-[#C9A66B]'
+                          }`}
+                        >
+                          <Crosshair className="w-2.5 h-2.5" />
+                          <span>{coalCount > 0 ? coalCount : 'Koalisi'}</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 );
               })}
             </div>
           </div>
 
-          {/* Right Panel: Diablo-Style Gold-Framed Territory Dossier + Quick Diplomacy */}
-          <div className="shrink-0 landscape:shrink md:shrink min-w-0 landscape:col-span-5 md:col-span-5 p-2 sm:p-3 flex flex-col gap-2 bg-[#141212] border-l border-[#A6834B]/30 landscape:overflow-y-auto md:overflow-y-auto slim-scroll">
+          {/* Right Panel: Territory Dossier + Your Active Passives + Diplomacy */}
+          <div className="shrink-0 landscape:shrink md:shrink min-w-0 landscape:col-span-5 md:col-span-5 p-2 sm:p-3 flex flex-col gap-2.5 bg-[#131110] border-l border-[#C9A66B]/22 landscape:overflow-y-auto md:overflow-y-auto slim-scroll">
             {selectedTerritory && (
-              <div className="rounded-xl border border-[#A6834B]/70 bg-[#191514] p-2.5 space-y-2 shadow-lg">
+              <div className="grimoire-frame rounded-[2px] p-2.5 space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-[#D4A351]">
+                    <div className="inline-flex items-center gap-1 font-display text-[9px] uppercase tracking-[0.18em] text-[#C9A66B]">
                       <MapPin className="w-3 h-3" />
                       Wilayah {selectedTerritory.regionLabel}
                     </div>
@@ -504,59 +606,90 @@ export function ConquestMapModal({
                     <button
                       type="button"
                       onClick={() => onCastVote(selectedTerritory.id)}
-                      className={`inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-semibold cursor-pointer shrink-0 ${
+                      className={`inline-flex items-center gap-1 rounded-[2px] border px-3 py-1.5 font-display text-[11px] uppercase tracking-[0.12em] cursor-pointer shrink-0 transition ${
                         myVote === selectedTerritory.id
-                          ? 'bg-[#4B6352] text-[#FFFDF7]'
-                          : 'bg-[#7E2422] hover:bg-[#551414] text-[#FFFDF7]'
+                          ? 'bg-[#241B14] border-[#C9A66B] text-[#C9A66B]'
+                          : 'bg-[#6A1B1A] hover:bg-[#7E2422] border-[#C9A66B]/80 text-[#FFFDF7]'
                       }`}
                     >
                       <Vote className="w-3.5 h-3.5" />
-                      {myVote === selectedTerritory.id ? 'Dipilih ✓' : 'Vote Serang'}
+                      {myVote === selectedTerritory.id ? 'Dipilih' : 'Vote Serang'}
                     </button>
                   )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 text-[11px]">
-                  <div className="rounded bg-[#141313] border border-[#3C3C3C] p-2">
-                    <div className="text-[9px] text-[#D9D9D9]/70">Pemilik Saat Ini</div>
-                    <div className="font-semibold text-[#FFFDF7] mt-0.5 flex items-center gap-1">
-                      <Shield className="w-3 h-3 text-[#A6834B]" />
+                  <div className="rounded-[2px] bg-[#141211] border border-[#C9A66B]/20 p-2">
+                    <div className="text-[9px] font-display uppercase tracking-wider text-[#D9D2C5]/60">Pemilik</div>
+                    <div className="font-medium text-[#EFE6D5] mt-0.5 flex items-center gap-1">
+                      <Shield className="w-3 h-3 text-[#C9A66B]" />
                       {selectedTerritory.ownerSeatId
                         ? state.players[selectedTerritory.ownerSeatId]?.name ?? 'Lord'
-                        : 'Wilayah Netral (Kosong)'}
+                        : 'Wilayah Netral'}
                     </div>
                   </div>
-                  <div className="rounded bg-[#141313] border border-[#3C3C3C] p-2">
-                    <div className="text-[9px] text-[#D9D9D9]/70">Efek Arena</div>
-                    <div className="font-semibold text-[#FFFDF7] mt-0.5 flex items-center gap-1">
-                      <Swords className="w-3 h-3 text-[#E06D6B]" />
+                  <div className="rounded-[2px] bg-[#141211] border border-[#C9A66B]/20 p-2">
+                    <div className="text-[9px] font-display uppercase tracking-wider text-[#D9D2C5]/60">Efek Arena</div>
+                    <div className="font-medium text-[#EFE6D5] mt-0.5 flex items-center gap-1">
+                      <Swords className="w-3 h-3 text-[#C9A66B]" />
                       {ARENAS[selectedTerritory.arena].name}
                     </div>
                   </div>
                 </div>
 
                 {selectedTerritory.bgmUrl && (
-                  <div className="flex items-center gap-1.5 rounded bg-[#211A14] border border-[#A6834B]/50 px-2.5 py-2 text-[10px] text-[#FDE68A]">
+                  <div className="flex items-center gap-1.5 rounded-[2px] bg-[#1C1612] border border-[#C9A66B]/35 px-2.5 py-1.5 text-[10px] text-[#C9A66B]">
                     <Music className="w-3.5 h-3.5 shrink-0" />
                     Lagu wilayah ini diputar saat menjadi arena aktif.
                   </div>
                 )}
 
-                <div className="rounded bg-[#141313] border border-[#551414]/80 px-2.5 py-2 text-[11px]">
-                  <span className="font-semibold text-[#D4A351]">
-                    Pasif Pemilik ({selectedTerritory.passiveLabel}):
+                <div className="border-l-2 border-[#C9A66B]/70 bg-[#151211] pl-2.5 pr-2 py-1.5 text-[11px]">
+                  <span className="font-display text-[10px] uppercase tracking-wider text-[#C9A66B]">
+                    Pasif ({selectedTerritory.passiveLabel}):
                   </span>{' '}
-                  <span className="text-[#D9D9D9]">
+                  <span className="font-quill text-xs text-[#EFE6D5]/90">
                     {selectedTerritory.passiveDesc}
                   </span>
                 </div>
                 {selectedTerritory.ownerSeatId && (
-                  <div className="text-[10px] text-[#7AA384]">
-                    ✦ Bonus Tuan Rumah: Pemilik mendapat +{cq.settings.defenderBonus} poin pada unit pertamanya bila wilayah ini diserang.
+                  <div className="font-quill italic text-xs text-[#C9A66B]/85">
+                    Bonus Tuan Rumah: Pemilik mendapat +{cq.settings.defenderBonus} poin pada unit pertamanya bila wilayah ini diserang.
                   </div>
                 )}
               </div>
             )}
+
+            {/* Your Active Territory Passives Summary */}
+            {(() => {
+              const myOwned = cq.territories.filter(
+                (t) => t.ownerSeatId === state.viewerSeatId
+              );
+              if (myOwned.length === 0) return null;
+              return (
+                <div className="rounded-[2px] border border-[#C9A66B]/25 bg-[#151312] px-2.5 py-2 space-y-1">
+                  <div className="font-display text-[9px] uppercase tracking-[0.18em] text-[#C9A66B] flex items-center justify-between">
+                    <span>Pasif Wilayah Aktif Anda</span>
+                    <span>{myOwned.length} Wilayah</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {myOwned.map((t) => (
+                      <button
+                        key={`own_${t.id}`}
+                        type="button"
+                        onClick={() => setSelectedTerritoryId(t.id)}
+                        title={t.passiveDesc}
+                        className="antique-tag px-1.5 py-0.5 text-[9px] hover:border-[#C9A66B] cursor-pointer"
+                      >
+                        <Crown className="w-2.5 h-2.5 text-[#C9A66B]" />
+                        <span className="normal-case tracking-normal text-[#EFE6D5]">{t.name}</span>
+                        <span className="text-[#C9A66B]">({t.passiveLabel})</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Council Diplomacy Box */}
             <div className="flex-1 min-h-[160px] rounded-lg border border-[#551414] bg-[#141313] p-3 flex flex-col justify-between gap-2">

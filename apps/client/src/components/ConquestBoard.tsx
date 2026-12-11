@@ -2916,11 +2916,16 @@ export function ConquestBoard({
           )}
         </main>
 
-        {/* Desktop Right Inspector */}
-        <aside className="hidden xl:flex w-64 shrink-0 border-l border-[#551414] bg-[#141313] p-3 flex-col gap-2 overflow-y-auto slim-scroll">
-          <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-[#D9D9D9]/70 font-semibold">
-            <Info className="w-3 h-3 text-[#7E2422]" />
-            Inspeksi Kartu
+        {/* Desktop Right Inspector & Live Battle Intel */}
+        <aside className="hidden xl:flex w-64 shrink-0 border-l border-[#C9A66B]/22 bg-[#110F0E] p-3 flex-col gap-2.5 overflow-y-auto slim-scroll">
+          <div className="flex items-center justify-between gap-1.5 border-b border-[#C9A66B]/18 pb-1.5">
+            <span className="inline-flex items-center gap-1.5 font-display text-[10px] uppercase tracking-[0.16em] text-[#C9A66B]">
+              <Info className="w-3 h-3" />
+              {inspectedData ? 'Inspeksi Kartu' : 'Laporan Medan'}
+            </span>
+            <span className="font-display text-[8px] uppercase tracking-[0.16em] text-[#D9D2C5]/50">
+              GFX {gameSettings.graphicsQuality}
+            </span>
           </div>
           {inspectedData ? (
             <CardTooltip
@@ -2930,8 +2935,60 @@ export function ConquestBoard({
               fxEnabled={fxEnabled}
             />
           ) : (
-            <div className="rounded-lg border border-dashed border-[#3C3C3C] p-3 text-xs text-[#5F5F5F] font-quill italic">
-              Ketuk kartu di tangan atau di meja Lord mana saja untuk membaca detailnya.
+            <div className="space-y-3 text-xs">
+              <div className="border-l-2 border-[#C9A66B]/70 bg-[#161312] pl-2.5 pr-2 py-2 space-y-1">
+                <div className="font-display text-[9px] uppercase tracking-[0.16em] text-[#C9A66B]">
+                  Arena · {ARENAS[state.arena].name}
+                </div>
+                <p className="font-quill text-xs text-[#EFE6D5]/80 leading-snug">
+                  {ARENAS[state.arena].description}
+                </p>
+              </div>
+
+              {contestedTerritory && (
+                <div className="border-l-2 border-[#7E2422] bg-[#161212] pl-2.5 pr-2 py-2 space-y-1">
+                  <div className="font-display text-[9px] uppercase tracking-[0.16em] text-[#D88280]">
+                    Perebutan · {contestedTerritory.name}
+                  </div>
+                  <p className="font-quill text-xs text-[#EFE6D5]/80 leading-snug">
+                    {contestedTerritory.passiveLabel}: {contestedTerritory.passiveDesc}
+                  </p>
+                </div>
+              )}
+
+              <div className="space-y-1.5 pt-1 border-t border-[#C9A66B]/15">
+                <div className="font-display text-[9px] uppercase tracking-[0.16em] text-[#C9A66B]/85">
+                  Kronik Aksi Terbaru
+                </div>
+                {state.actionLog.length === 0 ? (
+                  <p className="font-quill italic text-xs text-[#8C847B]">
+                    Menunggu langkah pertama para Lord...
+                  </p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {state.actionLog.slice(-5).reverse().map((entry) => (
+                      <div
+                        key={entry.id}
+                        className="border-l border-[#C9A66B]/30 pl-2 text-[10px] leading-snug text-[#D9D2C5]/80"
+                      >
+                        <div className="font-semibold text-[#EFE6D5]">{entry.title}</div>
+                        {entry.subtitle && (
+                          <div className="text-[#D9D2C5]/65">{entry.subtitle}</div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-2 border-t border-[#C9A66B]/15 font-quill italic text-[11px] text-[#8C847B]">
+                Ketuk kartu mana saja untuk membuka detail &amp; skill.
+                {gameSettings.graphicsQuality === 'low' && (
+                  <span className="block mt-1 text-[#C9A66B]/75">
+                    Tip: Ubah Grafis ke Medium/Full di Pengaturan untuk efek salju &amp; VFX penuh.
+                  </span>
+                )}
+              </div>
             </div>
           )}
         </aside>
