@@ -271,27 +271,43 @@ export function GuestEntry({
   };
 
   return (
-    <div className="h-[100dvh] w-full overflow-hidden bg-obsidian-grain text-[#FFFDF7] flex flex-col justify-between safe-x-pad sm:px-6 py-1.5 sm:py-3 relative select-none">
-      {/* Ambient gothic backdrop */}
+    <div className="h-[100dvh] w-full overflow-hidden bg-[#0E0D0C] text-[#EFE6D5] flex flex-col justify-between safe-x-pad sm:px-8 lg:px-12 py-2 sm:py-4 relative select-none">
+      {/* Full-Bleed Viewport Artwork (Zero box trapping the world art) */}
+      {(uiSettings.homeHeroBgUrl ||
+        spotlightFaction?.bannerImageUrl ||
+        spotlightFaction?.leader.artImageUrl) && (
+        <img
+          src={
+            uiSettings.homeHeroBgUrl ||
+            spotlightFaction?.bannerImageUrl ||
+            spotlightFaction?.leader.artImageUrl
+          }
+          alt={spotlightFaction?.leader.name ?? 'Literary Board'}
+          className="pointer-events-none fixed inset-0 w-full h-full object-cover object-center opacity-55 sm:opacity-65 transition-opacity duration-500"
+          draggable={false}
+        />
+      )}
+      <LancetArchBackdrop className="pointer-events-none fixed top-0 left-0 w-full h-36 opacity-20" />
+      {/* Cinematic directional vignette for crisp readability on portrait & landscape */}
       <div
-        className="pointer-events-none fixed inset-0 opacity-70"
+        className="pointer-events-none fixed inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 75% 55% at 28% 50%, rgba(126,36,34,0.22), transparent 72%), radial-gradient(ellipse 70% 45% at 80% 85%, rgba(166,131,75,0.14), transparent 70%)',
+            'linear-gradient(100deg, rgba(11,10,10,0.88) 0%, rgba(11,10,10,0.46) 46%, rgba(11,10,10,0.92) 100%), linear-gradient(180deg, rgba(11,10,10,0.62) 0%, rgba(11,10,10,0.18) 38%, rgba(11,10,10,0.92) 100%)',
         }}
       />
 
-      {/* Top Game HUD */}
-      <header className="relative z-10 shrink-0 w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 pb-1.5 sm:pb-2 short-ls-compact-py border-b border-[#551414]/60">
-        <div className="flex items-center gap-2 min-w-0">
-          <TowerCrest className="w-7 h-8 shrink-0 hidden sm:block" />
+      {/* Minimalist Borderless Top Bar (No 7 rounded-full SaaS pills) */}
+      <header className="relative z-10 shrink-0 w-full max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 pb-2 short-ls-compact-py border-b border-[#C9A66B]/20">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <TowerCrest className="w-6 h-7 shrink-0 hidden sm:block opacity-90" />
           {editingName ? (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 setEditingName(false);
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#D4A351] bg-[#181414] px-2.5 py-1"
+              className="inline-flex items-center gap-1.5 border-b border-[#C9A66B] bg-transparent px-1 py-0.5"
             >
               <input
                 type="text"
@@ -300,12 +316,12 @@ export function GuestEntry({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 onBlur={() => setEditingName(false)}
-                className="w-24 sm:w-32 bg-transparent text-xs font-semibold text-[#FFFDF7] focus:outline-none"
+                className="w-24 sm:w-32 bg-transparent text-xs font-medium text-[#FFFDF7] focus:outline-none"
                 placeholder="Nama..."
               />
               <button
                 type="submit"
-                className="rounded-full bg-[#7E2422] px-2 py-0.5 text-[10px] font-bold text-[#FFFDF7] cursor-pointer"
+                className="text-[10px] font-display uppercase tracking-wider text-[#C9A66B] hover:text-[#FFFDF7] cursor-pointer"
               >
                 OK
               </button>
@@ -314,19 +330,23 @@ export function GuestEntry({
             <button
               type="button"
               onClick={() => setEditingName(true)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#551414] bg-[#161313]/95 hover:border-[#D4A351] px-2.5 py-1 text-xs font-semibold text-[#FFFDF7] transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#EFE6D5]/90 hover:text-[#C9A66B] transition cursor-pointer"
               title="Ketuk untuk ubah Nickname"
             >
               <CrimsonStar className="w-2.5 h-2.5 shrink-0" />
-              <span className="truncate max-w-[100px] sm:max-w-[150px]">{cleanName}</span>
-              <Pencil className="w-2.5 h-2.5 text-[#D4A351]" />
+              <span className="truncate max-w-[100px] sm:max-w-[150px] font-display tracking-wide">
+                {cleanName}
+              </span>
+              <Pencil className="w-2.5 h-2.5 opacity-65" strokeWidth={1.5} />
             </button>
           )}
+
+          <span className="text-[#C9A66B]/30 text-xs">/</span>
 
           <button
             type="button"
             onClick={() => setShowProfile(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#A6834B]/60 bg-[#181412]/95 hover:border-[#FDE68A] px-2.5 py-1 text-xs font-semibold text-[#FDE68A] transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs text-[#EFE6D5]/80 hover:text-[#C9A66B] transition cursor-pointer"
             title={`Rank ${playerRank.rank.label} • ${playerProfile.wins} Menang`}
           >
             {homeRankBadgeUrl ? (
@@ -339,241 +359,177 @@ export function GuestEntry({
             ) : (
               <Trophy
                 className="w-3.5 h-3.5 shrink-0"
+                strokeWidth={1.5}
                 style={{ color: playerRank.rank.color }}
               />
             )}
             <span
-              className="hidden sm:inline"
+              className="hidden sm:inline font-display text-[11px]"
               style={{ color: playerRank.rank.color }}
             >
               {playerRank.rank.label}
             </span>
-            <span>{playerProfile.wins}M</span>
-            <span className="hidden md:inline text-[#D9D9D9]/70 font-normal">• Profil</span>
+            <span className="text-[11px] text-[#C9A66B]/90">{playerProfile.wins}M</span>
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <nav className="flex items-center gap-3 sm:gap-4 text-[11px] uppercase tracking-[0.14em] text-[#EFE6D5]/75">
           {featuredFactions.length > 0 && (
             <button
               type="button"
               onClick={() => setShowVault(true)}
-              className="inline-flex items-center gap-1 rounded-full border border-[#A6834B]/70 bg-[#1A1613]/95 hover:bg-[#261E18] px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-[#FDE68A] cursor-pointer"
+              className="inline-flex items-center gap-1 hover:text-[#C9A66B] transition cursor-pointer"
               title="Buka Vault Koleksi Kartu"
             >
-              <BookOpen className="w-3.5 h-3.5 text-[#D4A351]" />
+              <BookOpen className="w-3.5 h-3.5 text-[#C9A66B]/85" strokeWidth={1.5} />
               <span className="hidden sm:inline">Vault</span>
             </button>
           )}
           <button
             type="button"
+            onClick={() => setShowCodex(true)}
+            className="inline-flex items-center gap-1 hover:text-[#C9A66B] transition cursor-pointer"
+            title="Buka Codex Elemen, Efek, Order & Kata Kunci"
+          >
+            <span className="sm:hidden">Codex</span>
+            <span className="hidden sm:inline">Codex</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setShowPatchNotes(true)}
-            className="inline-flex items-center gap-1 rounded-full border border-[#7E2422] bg-[#1E1314]/95 hover:border-[#D4A351] hover:bg-[#2B191B] px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-[#FDE68A] cursor-pointer"
+            className="inline-flex items-center gap-1 hover:text-[#C9A66B] transition cursor-pointer"
             title={`Lihat Patch Notes terbaru (v${latestPatchVersion})`}
           >
-            <FileText className="w-3.5 h-3.5 text-[#D4A351]" />
-            <span className="hidden md:inline font-mono">v{latestPatchVersion}</span>
+            <FileText className="w-3.5 h-3.5 text-[#C9A66B]/85" strokeWidth={1.5} />
+            <span className="hidden md:inline text-[10px]">v{latestPatchVersion}</span>
             <span className="md:hidden">Patch</span>
           </button>
           <button
             type="button"
-            onClick={() => setShowCodex(true)}
-            className="inline-flex items-center gap-1 rounded-full border border-[#D4A351]/70 bg-[#231914]/95 hover:bg-[#322219] px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-[#FDE68A] cursor-pointer"
-            title="Buka Codex Elemen, Efek, Order & Kata Kunci"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-[#D4A351]" />
-            <span>Codex</span>
-          </button>
-          <button
-            type="button"
             onClick={() => setShowTutorial(true)}
-            className="inline-flex items-center gap-1 rounded-full border border-[#A6834B]/70 bg-[#1A1613]/95 hover:bg-[#261E18] px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-[#FDE68A] cursor-pointer"
+            className="inline-flex items-center gap-1 hover:text-[#C9A66B] transition cursor-pointer"
+            title="Panduan Bermain"
           >
-            <GraduationCap className="w-3.5 h-3.5 text-[#D4A351]" />
-            <span>Tutorial</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowPuzzles(true)}
-            className="inline-flex items-center gap-1 rounded-full border border-[#3C3C3C] bg-[#161313]/95 hover:border-[#A6834B] px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-[#D9D9D9] hover:text-[#FDE68A] cursor-pointer"
-          >
-            <Swords className="w-3.5 h-3.5 text-[#D4A351]" />
-            <span className="hidden sm:inline">Campaign</span>
+            <GraduationCap className="w-3.5 h-3.5 text-[#C9A66B]/85" strokeWidth={1.5} />
+            <span className="hidden sm:inline">Tutorial</span>
           </button>
           <button
             type="button"
             onClick={() => void enterFullscreenLandscape()}
-            className="inline-flex items-center gap-1 rounded-full border border-[#551414] bg-[#161313]/95 hover:bg-[#551414]/40 px-2.5 py-1 text-[11px] sm:text-xs text-[#D9D9D9] cursor-pointer"
+            className="inline-flex items-center gap-1 hover:text-[#C9A66B] transition cursor-pointer"
             title="Mode Layar Penuh Landscape"
           >
-            <Maximize2 className="w-3.5 h-3.5 text-[#E06D6B]" />
-            <span className="hidden md:inline">Layar Penuh</span>
+            <Maximize2 className="w-3.5 h-3.5 text-[#C9A66B]/85" strokeWidth={1.5} />
+            <span className="hidden lg:inline">Fullscreen</span>
           </button>
-        </div>
+        </nav>
       </header>
 
-      {/* Main Zero-Scroll Sanctuary Stage (Split Hero + Bento Menu) */}
-      <main className="relative z-10 flex-1 min-h-0 w-full max-w-6xl mx-auto py-1.5 sm:py-2.5 lg:py-4 flex flex-col landscape:grid landscape:grid-cols-12 md:grid md:grid-cols-12 gap-2.5 lg:gap-5 items-stretch overflow-y-auto landscape:overflow-hidden md:overflow-hidden slim-scroll">
-        {/* Alerts & Resume Strip (compact) */}
-        {(error || savedSession) && (
-          <div className="landscape:col-span-12 md:col-span-12 shrink-0 flex flex-col sm:flex-row gap-2">
-            {error && (
-              <div className="flex-1 rounded-xl bg-[#551414]/70 border border-[#7E2422] px-3 py-1.5 text-xs text-[#FFFDF7] flex items-center justify-center">
-                {error}
-              </div>
-            )}
-            {savedSession && onRejoinSaved && (
-              <div className="flex-1 rounded-xl border border-[#D4A351] bg-[#211A14]/95 px-3 py-1.5 flex items-center justify-between gap-2 shadow-lg">
-                <div className="text-xs font-bold text-[#FDE68A] truncate">
-                  Sesi Aktif: <span className="font-mono">{savedSession.roomCode}</span>
+      {/* Full-Bleed Title Screen Stage (Left: Title & World Lore, Right: Vertical Menu) */}
+      <main className="relative z-10 flex-1 min-h-0 w-full max-w-7xl mx-auto py-2 sm:py-4 lg:py-6 flex flex-col landscape:flex-row md:flex-row items-stretch justify-between gap-4 lg:gap-10 overflow-y-auto landscape:overflow-hidden md:overflow-hidden slim-scroll">
+        {/* Left Side: Dramatic Title Masthead & Spotlight Credit (No enclosing box) */}
+        <section className="flex-1 min-w-0 flex flex-col justify-between gap-3 py-1 sm:py-3">
+          {(error || savedSession) && (
+            <div className="flex flex-col sm:flex-row gap-2 max-w-xl">
+              {error && (
+                <div className="flex-1 rounded-[2px] bg-[#551414]/85 border border-[#7E2422] px-3 py-1.5 text-xs text-[#FFFDF7]">
+                  {error}
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    disabled={loading}
-                    onClick={() => {
-                      autoMobileFullscreen();
-                      onRejoinSaved();
-                    }}
-                    className="rounded-lg bg-[#D4A351] hover:bg-[#FDE68A] text-[#141313] font-bold text-[11px] px-3 py-1 cursor-pointer disabled:opacity-50"
-                  >
-                    Gabung Ulang
-                  </button>
-                  {onDismissSavedSession && (
+              )}
+              {savedSession && onRejoinSaved && (
+                <div className="flex-1 grimoire-frame rounded-[2px] px-3 py-1.5 flex items-center justify-between gap-2">
+                  <div className="text-xs font-medium text-[#EFE6D5] truncate">
+                    Sesi Aktif · <span className="font-display text-[#C9A66B]">{savedSession.roomCode}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
-                      onClick={onDismissSavedSession}
-                      className="rounded-lg border border-[#3C3C3C] bg-[#141313] px-2 py-1 text-[11px] text-[#D9D9D9] cursor-pointer"
+                      disabled={loading}
+                      onClick={() => {
+                        autoMobileFullscreen();
+                        onRejoinSaved();
+                      }}
+                      className="rounded-[2px] bg-[#7E2422] border border-[#C9A66B]/70 hover:bg-[#962B28] text-[#FFFDF7] font-display text-[10px] uppercase tracking-wider px-2.5 py-1 cursor-pointer disabled:opacity-50"
                     >
-                      Tutup
+                      Gabung Ulang
                     </button>
-                  )}
+                    {onDismissSavedSession && (
+                      <button
+                        type="button"
+                        onClick={onDismissSavedSession}
+                        className="text-[11px] text-[#D9D2C5]/70 hover:text-[#FFFDF7] px-1.5 py-1 cursor-pointer"
+                      >
+                        Tutup
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Left Column: Sanctum Character Spotlight & Game Title */}
-        <section className="landscape:col-span-5 md:col-span-5 lg:col-span-6 shrink-0 portrait:min-h-[175px] landscape:min-h-0 md:min-h-0 relative grimoire-frame grimoire-frame-crimson rounded-[2px] overflow-hidden p-3 sm:p-4 lg:p-5 flex flex-col justify-between">
-          <LancetArchBackdrop className="absolute top-0 left-0 w-full h-24 opacity-30" />
-          {(uiSettings.homeHeroBgUrl ||
-            spotlightFaction?.bannerImageUrl ||
-            spotlightFaction?.leader.artImageUrl) && (
-            <>
-              <img
-                src={
-                  uiSettings.homeHeroBgUrl ||
-                  spotlightFaction?.bannerImageUrl ||
-                  spotlightFaction?.leader.artImageUrl
-                }
-                alt={spotlightFaction?.leader.name ?? 'Hero Literary Board'}
-                className={
-                  uiSettings.homeHeroBgUrl
-                    ? 'pointer-events-none absolute inset-0 w-full h-full object-cover opacity-50'
-                    : 'pointer-events-none absolute right-0 bottom-0 h-[92%] w-auto object-cover opacity-35 sm:opacity-50 [mask-image:linear-gradient(to_left,black_45%,transparent_100%)]'
-                }
-              />
-              {uiSettings.homeHeroBgUrl && (
-                <div
-                  className="pointer-events-none absolute inset-0"
-                  style={{
-                    background:
-                      'linear-gradient(125deg, rgba(16,12,13,0.92) 22%, rgba(16,12,13,0.45) 100%)',
-                  }}
-                />
               )}
-            </>
+            </div>
           )}
 
-          <div className="relative z-10 space-y-1 sm:space-y-1.5 max-w-[88%] sm:max-w-[78%]">
-            <div className="inline-flex items-center gap-1.5 text-[9px] sm:text-[10px] font-quill italic tracking-[0.2em] uppercase text-[#C9A66B]">
-              <CrimsonStar className="w-2 h-2" />
-              <span>Issue #1 • The Another Continent</span>
+          <div className="my-auto space-y-2 sm:space-y-3 max-w-xl">
+            <div className="inline-flex items-center gap-2 text-[10px] sm:text-xs font-display tracking-[0.26em] uppercase text-[#C9A66B]">
+              <span className="w-6 h-[1px] bg-[#C9A66B]/70" />
+              <span>Issue #1 — The Another Continent</span>
             </div>
-            <h1 className="font-gothic text-2xl sm:text-3xl lg:text-5xl text-[#EFE6D5] leading-[0.95] drop-shadow-[0_3px_12px_rgba(0,0,0,0.75)]">
-              Literary Board <span className="text-[#9E2B28]">Online</span>
+            <h1 className="font-gothic text-4xl sm:text-5xl lg:text-7xl text-[#FFFDF7] leading-[0.9] drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)]">
+              Literary Board
+              <span className="block text-[#A3312E] text-2xl sm:text-3xl lg:text-4xl mt-1 font-display tracking-[0.22em] uppercase">
+                Tactical Chronicle
+              </span>
             </h1>
-            <p className="font-quill text-xs sm:text-sm text-[#D9D2C5]/85 leading-snug line-clamp-2">
-              Kuasai rantai elemen, gertakan Phantom, dan ritual kosmik — main seketika tanpa akun.
+            <p className="font-quill italic text-sm sm:text-base lg:text-lg text-[#EFE6D5]/80 max-w-md leading-snug short-ls-hide">
+              Where Nightmares Come Alive — duel taktis antar faksi, rantai elemen, dan ritual kosmik.
             </p>
           </div>
 
-          {spotlightFaction ? (
-            <div className="relative z-10 mt-2 pt-2 border-t border-[#C9A66B]/25 flex items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-2 min-w-0">
-                {spotlightFaction.emblemImageUrl && (
-                  <img
-                    src={spotlightFaction.emblemImageUrl}
-                    alt={spotlightFaction.authorName}
-                    className="w-7 h-7 rounded-[2px] object-cover border border-[#C9A66B]/60 shrink-0"
-                  />
-                )}
-                <div className="min-w-0">
-                  <div className="text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-[#C9A66B] font-semibold truncate">
-                    Faksi Sorotan • {spotlightFaction.authorName}
-                  </div>
-                  <div className="text-[11px] sm:text-xs font-medium text-[#EFE6D5] truncate">
-                    {spotlightFaction.leader.name} — <span className="font-quill italic text-[#C9A66B]">{spotlightFaction.leader.skillName}</span>
-                  </div>
+          {spotlightFaction && (
+            <div className="flex items-center gap-3 pt-2 border-t border-[#C9A66B]/20 max-w-md shrink-0">
+              {spotlightFaction.emblemImageUrl && (
+                <img
+                  src={spotlightFaction.emblemImageUrl}
+                  alt={spotlightFaction.authorName}
+                  className="w-8 h-8 rounded-[2px] object-cover border border-[#C9A66B]/55 shrink-0"
+                />
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="text-[9px] font-display uppercase tracking-[0.2em] text-[#C9A66B]/90 truncate">
+                  {spotlightFaction.authorName}
+                </div>
+                <div className="font-quill italic text-xs sm:text-sm text-[#EFE6D5]/85 truncate">
+                  {spotlightFaction.leader.name} — {spotlightFaction.leader.skillName}
                 </div>
               </div>
               {featuredFactions.length > 1 && (
                 <button
                   type="button"
                   onClick={() => setSpotlightIdx((i) => i + 1)}
-                  className="shrink-0 rounded-[2px] border border-[#C9A66B]/45 bg-[#151211]/90 hover:border-[#C9A66B] hover:bg-[#221C18] px-2.5 py-1 text-[10px] uppercase tracking-wider font-semibold text-[#EFE6D5] cursor-pointer transition"
+                  className="shrink-0 text-[10px] font-display uppercase tracking-[0.18em] text-[#C9A66B] hover:text-[#FFFDF7] transition cursor-pointer"
                 >
-                  Ganti
+                  Ganti →
                 </button>
               )}
-            </div>
-          ) : (
-            <div className="relative z-10 mt-2 pt-2 border-t border-[#C9A66B]/20 text-[11px] font-quill italic text-[#D9D2C5]/70 shrink-0">
-              Mode Android Landscape Ready — ketuk bab di samping untuk masuk arena.
             </div>
           )}
         </section>
 
-        {/* Right Column: Editorial Chapter Modes + Launch Strip */}
-        <section className="landscape:col-span-7 md:col-span-7 lg:col-span-6 shrink-0 landscape:min-h-0 md:min-h-0 flex flex-col justify-between gap-2 lg:gap-3">
-          <div className="grid grid-cols-2 landscape:grid-rows-2 md:grid-rows-2 gap-2 lg:gap-3 flex-1 min-h-0">
+        {/* Right Side: Clean Vertical Game Title Menu (Zero Bento Cards, Zero Over-Explaining) */}
+        <section className="w-full landscape:w-[320px] md:w-[340px] lg:w-[380px] shrink-0 flex flex-col justify-center gap-3 lg:gap-4">
+          <div className="space-y-0.5">
             <button
               type="button"
               disabled={loading}
               onClick={() => setActiveSheet('create')}
-              className="group relative overflow-hidden grimoire-frame grimoire-frame-crimson rounded-[2px] p-2.5 sm:p-3.5 lg:p-4 short-ls-compact-card min-h-[96px] landscape:min-h-0 text-left transition hover:border-[#C9A66B] active:scale-[0.98] disabled:opacity-50 cursor-pointer flex flex-col justify-between"
+              className="title-menu-item group cursor-pointer disabled:opacity-50"
             >
-              {uiSettings.homeCreateCardBgUrl && (
-                <>
-                  <img
-                    src={uiSettings.homeCreateCardBgUrl}
-                    alt=""
-                    className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-45 group-hover:opacity-60 group-hover:scale-105 transition duration-300"
-                  />
-                  <div
-                    className="pointer-events-none absolute inset-0"
-                    style={{
-                      background:
-                        'linear-gradient(to top, rgba(16,13,12,0.96) 20%, rgba(16,13,12,0.42) 100%)',
-                    }}
-                  />
-                </>
-              )}
-              <div className="relative z-10 flex items-center justify-between gap-1">
-                <span className="antique-tag px-1.5 py-0.5 text-[9px] font-semibold text-[#C9A66B]">
-                  I · Host Arena
+              <div className="flex items-baseline gap-3 min-w-0">
+                <span className="font-display text-[11px] text-[#C9A66B]/80 w-5 shrink-0">I</span>
+                <span className="font-display text-base sm:text-lg lg:text-xl font-semibold tracking-[0.12em] uppercase truncate">
+                  Arena Duel
                 </span>
-                <PlusCircle className="w-4 h-4 lg:w-5 lg:h-5 text-[#C9A66B]/85 group-hover:text-[#EFE6D5] transition-colors shrink-0" strokeWidth={1.6} />
               </div>
-              <div className="relative z-10 mt-1 lg:mt-2 min-w-0">
-                <h2 className="font-gothic text-base sm:text-xl lg:text-2xl text-[#EFE6D5] leading-tight truncate">
-                  Buat Pertandingan
-                </h2>
-                <p className="text-[10px] lg:text-[11px] text-[#D9D2C5]/75 line-clamp-1 lg:line-clamp-2 mt-0.5 short-ls-hide">
-                  Room 2P–6P, All of One, Event Kosmik, atau lawan Bot AI.
-                </p>
-              </div>
+              <PlusCircle className="w-4 h-4 text-[#C9A66B]/65 group-hover:text-[#EFE6D5] shrink-0" strokeWidth={1.4} />
             </button>
 
             <button
@@ -583,38 +539,34 @@ export function GuestEntry({
                 void refreshRooms();
                 setActiveSheet('join');
               }}
-              className="group relative overflow-hidden grimoire-frame rounded-[2px] p-2.5 sm:p-3.5 lg:p-4 short-ls-compact-card min-h-[96px] landscape:min-h-0 text-left transition hover:border-[#C9A66B] active:scale-[0.98] disabled:opacity-50 cursor-pointer flex flex-col justify-between"
+              className="title-menu-item group cursor-pointer disabled:opacity-50"
             >
-              {uiSettings.homeJoinCardBgUrl && (
-                <>
-                  <img
-                    src={uiSettings.homeJoinCardBgUrl}
-                    alt=""
-                    className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-45 group-hover:opacity-60 group-hover:scale-105 transition duration-300"
-                  />
-                  <div
-                    className="pointer-events-none absolute inset-0"
-                    style={{
-                      background:
-                        'linear-gradient(to top, rgba(16,13,12,0.96) 20%, rgba(16,13,12,0.42) 100%)',
-                    }}
-                  />
-                </>
-              )}
-              <div className="relative z-10 flex items-center justify-between gap-1">
-                <span className="antique-tag px-1.5 py-0.5 text-[9px] font-semibold text-[#EFE6D5]">
-                  II · {rooms.length > 0 ? `${rooms.length} Aktif` : 'Cari Room'}
+              <div className="flex items-baseline gap-3 min-w-0">
+                <span className="font-display text-[11px] text-[#C9A66B]/80 w-5 shrink-0">II</span>
+                <span className="font-display text-base sm:text-lg lg:text-xl font-semibold tracking-[0.12em] uppercase truncate">
+                  Gabung Room
                 </span>
-                <LogIn className="w-4 h-4 lg:w-5 lg:h-5 text-[#C9A66B]/85 group-hover:text-[#EFE6D5] transition-colors shrink-0" strokeWidth={1.6} />
+                {rooms.length > 0 && (
+                  <span className="text-[10px] font-quill italic text-[#C9A66B]">
+                    {rooms.length} aktif
+                  </span>
+                )}
               </div>
-              <div className="relative z-10 mt-1 lg:mt-2 min-w-0">
-                <h2 className="font-gothic text-base sm:text-xl lg:text-2xl text-[#EFE6D5] leading-tight truncate">
-                  Gabung / Tonton
-                </h2>
-                <p className="text-[10px] lg:text-[11px] text-[#D9D2C5]/75 line-clamp-1 lg:line-clamp-2 mt-0.5 short-ls-hide">
-                  Isi kode undangan, telusuri room, atau Tonton Live.
-                </p>
+              <LogIn className="w-4 h-4 text-[#C9A66B]/65 group-hover:text-[#EFE6D5] shrink-0" strokeWidth={1.4} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowPuzzles(true)}
+              className="title-menu-item group cursor-pointer"
+            >
+              <div className="flex items-baseline gap-3 min-w-0">
+                <span className="font-display text-[11px] text-[#C9A66B]/80 w-5 shrink-0">III</span>
+                <span className="font-display text-base sm:text-lg lg:text-xl font-semibold tracking-[0.12em] uppercase truncate">
+                  Campaign
+                </span>
               </div>
+              <Swords className="w-4 h-4 text-[#C9A66B]/65 group-hover:text-[#EFE6D5] shrink-0" strokeWidth={1.4} />
             </button>
 
             <button
@@ -624,79 +576,19 @@ export function GuestEntry({
                 autoMobileFullscreen();
                 onCreatePractice(cleanName, 2, false, true);
               }}
-              className="group relative overflow-hidden grimoire-frame rounded-[2px] p-2.5 sm:p-3.5 lg:p-4 short-ls-compact-card min-h-[96px] landscape:min-h-0 text-left transition hover:border-[#C9A66B] active:scale-[0.98] disabled:opacity-50 cursor-pointer flex flex-col justify-between"
+              className="title-menu-item group cursor-pointer disabled:opacity-50"
             >
-              {uiSettings.homeSandboxCardBgUrl && (
-                <>
-                  <img
-                    src={uiSettings.homeSandboxCardBgUrl}
-                    alt=""
-                    className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-45 group-hover:opacity-60 group-hover:scale-105 transition duration-300"
-                  />
-                  <div
-                    className="pointer-events-none absolute inset-0"
-                    style={{
-                      background:
-                        'linear-gradient(to top, rgba(16,13,12,0.96) 20%, rgba(16,13,12,0.42) 100%)',
-                    }}
-                  />
-                </>
-              )}
-              <div className="relative z-10 flex items-center justify-between gap-1">
-                <span className="antique-tag px-1.5 py-0.5 text-[9px] font-semibold text-[#C9A66B]">
-                  III · 99.999G
+              <div className="flex items-baseline gap-3 min-w-0">
+                <span className="font-display text-[11px] text-[#C9A66B]/80 w-5 shrink-0">IV</span>
+                <span className="font-display text-base sm:text-lg lg:text-xl font-semibold tracking-[0.12em] uppercase truncate">
+                  Sandbox
                 </span>
-                <Wrench className="w-4 h-4 lg:w-5 lg:h-5 text-[#C9A66B]/85 group-hover:text-[#EFE6D5] transition-colors shrink-0" strokeWidth={1.6} />
               </div>
-              <div className="relative z-10 mt-1 lg:mt-2 min-w-0">
-                <h2 className="font-gothic text-base sm:text-xl lg:text-2xl text-[#EFE6D5] leading-tight truncate">
-                  Mode Sandbox
-                </h2>
-                <p className="text-[10px] lg:text-[11px] text-[#D9D2C5]/75 line-clamp-1 lg:line-clamp-2 mt-0.5 short-ls-hide">
-                  Susun dek kustom bebas, uji kombo &amp; cuaca sepuasnya.
-                </p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowPuzzles(true)}
-              className="group relative overflow-hidden grimoire-frame rounded-[2px] p-2.5 sm:p-3.5 lg:p-4 short-ls-compact-card min-h-[96px] landscape:min-h-0 text-left transition hover:border-[#C9A66B] active:scale-[0.98] cursor-pointer flex flex-col justify-between"
-            >
-              {uiSettings.homePuzzleCardBgUrl && (
-                <>
-                  <img
-                    src={uiSettings.homePuzzleCardBgUrl}
-                    alt=""
-                    className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-45 group-hover:opacity-60 group-hover:scale-105 transition duration-300"
-                  />
-                  <div
-                    className="pointer-events-none absolute inset-0"
-                    style={{
-                      background:
-                        'linear-gradient(to top, rgba(16,13,12,0.96) 20%, rgba(16,13,12,0.42) 100%)',
-                    }}
-                  />
-                </>
-              )}
-              <div className="relative z-10 flex items-center justify-between gap-1">
-                <span className="antique-tag px-1.5 py-0.5 text-[9px] font-semibold text-[#EFE6D5]">
-                  IV · Cerita
-                </span>
-                <Swords className="w-4 h-4 lg:w-5 lg:h-5 text-[#C9A66B]/85 group-hover:text-[#EFE6D5] transition-colors shrink-0" strokeWidth={1.6} />
-              </div>
-              <div className="relative z-10 mt-1 lg:mt-2 min-w-0">
-                <h2 className="font-gothic text-base sm:text-xl lg:text-2xl text-[#EFE6D5] leading-tight truncate">
-                  Campaign
-                </h2>
-                <p className="text-[10px] lg:text-[11px] text-[#D9D2C5]/75 line-clamp-1 lg:line-clamp-2 mt-0.5 short-ls-hide">
-                  Kisah Orchestrator &amp; Exy menghentikan perang di tengah Black Gate.
-                </p>
-              </div>
+              <Wrench className="w-4 h-4 text-[#C9A66B]/65 group-hover:text-[#EFE6D5] shrink-0" strokeWidth={1.4} />
             </button>
           </div>
 
-          {/* Primary Launch Banner */}
+          {/* Single Confident Primary CTA */}
           <button
             type="button"
             disabled={loading}
@@ -708,51 +600,33 @@ export function GuestEntry({
                 onCreateVsBot(cleanName, 2, false, false);
               }
             }}
-            className="shrink-0 group relative overflow-hidden grimoire-frame rounded-[2px] border-[#C9A66B]/70 bg-[#2A1313] px-3.5 py-2 sm:py-2.5 lg:py-3.5 text-left transition hover:border-[#EFE6D5] active:scale-[0.99] disabled:opacity-50 cursor-pointer flex items-center justify-between gap-2.5"
+            className="group relative overflow-hidden rounded-[2px] border border-[#C9A66B]/80 bg-[#6A1B1A]/95 hover:bg-[#7E2422] px-4 py-3 text-left transition active:scale-[0.98] disabled:opacity-50 cursor-pointer flex items-center justify-between gap-3 shadow-[0_8px_24px_rgba(0,0,0,0.6)]"
           >
-            {uiSettings.homeQuickStartBgUrl && (
-              <>
-                <img
-                  src={uiSettings.homeQuickStartBgUrl}
-                  alt=""
-                  className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-35 group-hover:opacity-50 transition"
-                />
-                <div
-                  className="pointer-events-none absolute inset-0"
-                  style={{
-                    background:
-                      'linear-gradient(to right, rgba(42,16,15,0.94) 38%, rgba(20,16,15,0.68) 100%)',
-                  }}
-                />
-              </>
-            )}
-            <div className="relative z-10 flex items-center gap-2.5 min-w-0">
-              <div className="rounded-[2px] border border-[#C9A66B]/60 bg-[#7E2422] p-1.5 sm:p-2 text-[#EFE6D5] shrink-0">
-                <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
-              </div>
+            <div className="flex items-center gap-3 min-w-0">
+              <Play className="w-4 h-4 text-[#C9A66B] fill-current shrink-0" />
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-gothic text-lg sm:text-xl lg:text-2xl text-[#EFE6D5] leading-none truncate">
-                    Mulai Cepat: Duel 1v1 Bot
-                  </span>
+                <div className="font-display text-sm sm:text-base font-bold tracking-[0.14em] uppercase text-[#FFFDF7] truncate">
+                  Mulai Cepat · 1v1 Bot
                 </div>
-                <p className="font-quill text-xs text-[#C9A66B]/95 truncate mt-0.5 short-ls-hide sm:block">
-                  Masuk arena 1v1 melawan Bot santai dengan Coach panduan aktif.
-                </p>
+                <div className="font-quill italic text-xs text-[#EFE6D5]/75 truncate short-ls-hide">
+                  Langsung masuk meja duel dengan panduan Coach
+                </div>
               </div>
             </div>
-            <div className="relative z-10 shrink-0 inline-flex items-center gap-1 text-sm sm:text-base text-[#C9A66B] group-hover:translate-x-1 transition-transform">
-              <Bot className="w-4 h-4 sm:w-5 sm:h-5 hidden sm:inline" strokeWidth={1.6} />
-              <ChevronRight className="w-5 h-5" />
+            <div className="shrink-0 inline-flex items-center gap-1 text-[#C9A66B] group-hover:translate-x-1 transition-transform">
+              <Bot className="w-4 h-4 hidden sm:inline" strokeWidth={1.5} />
+              <ChevronRight className="w-4 h-4" />
             </div>
           </button>
         </section>
       </main>
 
       {/* Bottom Micro Bar */}
-      <footer className="relative z-10 shrink-0 w-full max-w-6xl mx-auto pt-1 sm:pt-1.5 short-ls-hide flex items-center justify-between gap-2 text-[10px] text-[#D9D2C5]/55 border-t border-[#C9A66B]/20">
-        <span>Putar HP ke Landscape &amp; ketuk Layar Penuh untuk kenyamanan maksimal.</span>
-        <span className="hidden sm:inline font-quill italic">Literary Board • Issue #1</span>
+      <footer className="relative z-10 shrink-0 w-full max-w-7xl mx-auto pt-1.5 short-ls-hide flex items-center justify-between gap-2 text-[10px] text-[#D9D2C5]/50 border-t border-[#C9A66B]/15">
+        <span className="font-quill italic">Putar HP ke Landscape untuk pengalaman papan terbaik.</span>
+        <span className="hidden sm:inline font-display tracking-[0.18em] uppercase text-[9px]">
+          Literary Board · Issue #1
+        </span>
       </footer>
 
       {/* Sheet Modal: Create Room */}

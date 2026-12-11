@@ -20,6 +20,11 @@
   font-family: 'Cormorant Garamond', Georgia, serif;
 }
 
+.font-display {
+  font-family: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+  letter-spacing: 0.06em;
+}
+
 .bg-obsidian-grain {
   background-color: #141313;
   background-image:
@@ -1686,4 +1691,63 @@ button,
 
 .wax-seal-btn:active:not(:disabled) {
   transform: scale(0.96);
+}
+
+/* Full-Bleed Title Screen Vertical Menu Item (Zero SaaS box) */
+.title-menu-item {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.55rem 0.25rem 0.55rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid rgba(201, 166, 107, 0.16);
+  background: transparent;
+  color: #EFE6D5;
+  transition: color 0.18s ease, padding-left 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.title-menu-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 2px;
+  background: #C9A66B;
+  opacity: 0;
+  transform: scaleY(0.3);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.title-menu-item:hover:not(:disabled),
+.title-menu-item:focus-visible {
+  padding-left: 1.15rem;
+  border-bottom-color: rgba(201, 166, 107, 0.52);
+  background: linear-gradient(90deg, rgba(126, 36, 34, 0.22) 0%, transparent 90%);
+  color: #FFFDF7;
+}
+
+.title-menu-item:hover:not(:disabled)::before,
+.title-menu-item:focus-visible::before {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+.title-menu-item:active:not(:disabled) {
+  transform: translateX(2px);
+}
+
+/* Borderless Tabletop Lane */
+.tabletop-lane {
+  background: linear-gradient(
+    90deg,
+    rgba(20, 17, 15, 0.72) 0%,
+    rgba(28, 22, 19, 0.36) 50%,
+    rgba(20, 17, 15, 0.72) 100%
+  );
+  border-top: 1px solid rgba(201, 166, 107, 0.14);
+  border-bottom: 1px solid rgba(201, 166, 107, 0.14);
 }

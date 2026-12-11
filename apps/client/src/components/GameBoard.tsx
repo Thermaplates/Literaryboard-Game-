@@ -1736,21 +1736,21 @@ export function GameBoard({
         data-drop-seat={seatId}
         data-drop-row={row}
         onClick={() => handleRowClick(seatId, row)}
-        className={`relative shrink-0 lg:flex-1 board-row-lane rounded-lg border px-2 sm:px-3 py-1.5 transition flex flex-col justify-between ${cards.length === 0 ? 'board-row-empty' : ''} ${sideAccent} ${
+        className={`relative shrink-0 lg:flex-1 board-row-lane tabletop-lane rounded-[2px] px-2 sm:px-3 py-1.5 transition flex flex-col justify-between ${cards.length === 0 ? 'board-row-empty' : ''} ${sideAccent} ${
           canPickEnemyRow
-            ? 'border-2 border-[#EF4444] ring-2 ring-[#EF4444]/60 bg-[#551414]/30 cursor-pointer hover:bg-[#7E2422]/40'
+            ? 'border border-[#A3312E] ring-1 ring-[#A3312E]/70 bg-[#551414]/35 cursor-pointer hover:bg-[#7E2422]/45'
             : isDropHovered
-              ? 'border-2 border-[#FFFDF7] ring-2 ring-[#A6834B] bg-[#A6834B]/28'
+              ? 'border border-[#EFE6D5] ring-1 ring-[#C9A66B] bg-[#C9A66B]/20'
               : legal
-                ? 'border-2 border-[#A6834B] bg-[#A6834B]/12 cursor-pointer hover:bg-[#A6834B]/20'
+                ? 'border border-[#C9A66B]/75 bg-[#C9A66B]/10 cursor-pointer hover:bg-[#C9A66B]/18'
                 : getRowWeatherTone(weather)
         }`}
       >
         <RowWeatherFX weather={weather} fxEnabled={fxEnabled} />
         {canPickEnemyRow && (
           <div className="relative z-20 mb-1 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#7E2422] border border-[#FCA5A5] text-[10px] font-bold text-[#FFFDF7] shadow animate-pulse">
-              🔥 Klik untuk {selectedCardDef?.effect === 'destroy_enemy_row' ? 'Hanguskan' : 'Scorch'} Baris Ini ({rowTargetValidCount})
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] bg-[#7E2422] border border-[#C9A66B]/75 text-[10px] font-display uppercase tracking-wider text-[#FFFDF7] shadow animate-pulse">
+              Klik untuk {selectedCardDef?.effect === 'destroy_enemy_row' ? 'Hanguskan' : 'Scorch'} Baris Ini ({rowTargetValidCount})
             </span>
           </div>
         )}
@@ -1993,24 +1993,24 @@ export function GameBoard({
         </div>
 
         {/* Row Info Strip Below Cards (label, weather, scar, OL, count, score) */}
-        <div className="relative z-10 flex items-center justify-between gap-1.5 shrink-0 border-t border-[#3C3C3C]/50 pt-1 mt-0.5">
+        <div className="relative z-10 flex items-center justify-between gap-1.5 shrink-0 border-t border-[#C9A66B]/15 pt-1 mt-0.5">
           <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-            <span className="font-gothic text-xs sm:text-sm tracking-wide text-[#D9D9D9] truncate">
+            <span className="font-display text-[10px] sm:text-xs uppercase tracking-[0.14em] text-[#C9A66B]/90 truncate">
               {label}
             </span>
             {renderWeatherPill(weather, cosmicMode)}
             {scar && (
-              <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-[#A6834B]/20 text-[#FFFDF7] border border-[#A6834B]">
-                <Sparkles className="w-2.5 h-2.5 text-[#A6834B]" />
+              <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded-[2px] bg-[#C9A66B]/15 text-[#EFE6D5] border border-[#C9A66B]/55">
+                <Sparkles className="w-2.5 h-2.5 text-[#C9A66B]" />
                 {ELEMENT_META[scar]?.label ?? scar}
               </span>
             )}
             {rowBreakdown?.overloadTriggered ? (
               <span
                 title={`Baris melebihi batas ${rowBreakdown.overloadThreshold} (total mentah ${rowBreakdown.rawTotal})`}
-                className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-[#7E2422] border border-[#FCA5A5]/60 text-[#FFFDF7]"
+                className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded-[2px] bg-[#7E2422] border border-[#C9A66B]/60 text-[#FFFDF7]"
               >
-                <Zap className="w-2.5 h-2.5 text-[#FDE68A]" />
+                <Zap className="w-2.5 h-2.5 text-[#EFE6D5]" />
                 OL -{rowBreakdown.overloadedUid ? Math.abs(rowBreakdown.units[rowBreakdown.overloadedUid]?.overloadPenalty ?? 0) : 0}
               </span>
             ) : (
@@ -2019,9 +2019,9 @@ export function GameBoard({
               rowBreakdown.rawTotal >= Math.floor(rowBreakdown.overloadThreshold * 0.8) && (
                 <span
                   title={`Mendekati batas Overload (${rowBreakdown.overloadThreshold})`}
-                  className="inline-flex items-center gap-0.5 text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded-full bg-[#2B1D0E] border border-[#F59E0B]/60 text-[#FDE68A]"
+                  className="inline-flex items-center gap-0.5 text-[9px] font-display font-semibold px-1.5 py-0.5 rounded-[2px] bg-[#241910] border border-[#C9A66B]/60 text-[#EFE6D5]"
                 >
-                  <Zap className="w-2.5 h-2.5 text-[#F59E0B]" />
+                  <Zap className="w-2.5 h-2.5 text-[#C9A66B]" />
                   {rowBreakdown.rawTotal}/{rowBreakdown.overloadThreshold}
                 </span>
               )
@@ -2057,10 +2057,10 @@ export function GameBoard({
               </span>
             )}
             <span
-              className={`text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded border leading-none ${
+              className={`text-[9px] font-display font-semibold px-1.5 py-0.5 rounded-[2px] leading-none ${
                 isFull
-                  ? 'bg-[#7E2422] border-[#E06D6B] text-[#FFFDF7]'
-                  : 'bg-[#181616] border-[#3C3C3C] text-[#D9D9D9]/80'
+                  ? 'bg-[#7E2422]/85 text-[#FFFDF7]'
+                  : 'text-[#D9D2C5]/65'
               }`}
               title={`Batas baris: ${cards.length} dari ${loopActive ? '∞' : MAX_ROW_CARDS} kartu`}
             >
@@ -2070,7 +2070,7 @@ export function GameBoard({
                   ? `PENUH ${cards.length}/${MAX_ROW_CARDS}`
                   : `${cards.length}/${MAX_ROW_CARDS}`}
             </span>
-            <span className="font-gothic text-sm sm:text-base text-[#FFFDF7] bg-[#1E1C1C] border border-[#551414] px-2 py-0.5 rounded leading-none">
+            <span className="font-display text-base sm:text-lg font-bold text-[#EFE6D5] border-l border-[#C9A66B]/35 pl-2 leading-none drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
               {rowBreakdown?.hasInfinite ? '∞' : rowBreakdown?.total ?? 0}
             </span>
           </div>
