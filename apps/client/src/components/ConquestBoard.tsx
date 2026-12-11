@@ -310,10 +310,21 @@ export function ConquestBoard({
   };
   const lastHandledEventIdRef = useRef<string | null>(null);
   const bannerTimerRef = useRef<number | null>(null);
+  const [chapterBanner, setChapterBanner] = useState<{
+    key: string;
+    tag: string;
+    title: string;
+    subtitle: string;
+  } | null>(null);
+  const lastChapterKeyRef = useRef<string>('');
+  const chapterTimerRef = useRef<number | null>(null);
   useEffect(() => {
     return () => {
       if (bannerTimerRef.current !== null) {
         window.clearTimeout(bannerTimerRef.current);
+      }
+      if (chapterTimerRef.current !== null) {
+        window.clearTimeout(chapterTimerRef.current);
       }
     };
   }, []);
@@ -1414,6 +1425,33 @@ export function ConquestBoard({
     (t) => t.id === cq.contestedTerritoryId
   );
 
+  useEffect(() => {
+    if (state.phase !== 'council_vote' && state.phase !== 'playing') return;
+    const key = `${state.round}:${state.phase}:${contestedTerritory?.id ?? ''}`;
+    if (lastChapterKeyRef.current === key) return;
+    lastChapterKeyRef.current = key;
+    const tag =
+      state.phase === 'council_vote'
+        ? `DEWAN PERANG · RONDE ${state.round}`
+        : `BABAK ${state.round} · PEREBUTAN WILAYAH`;
+    const title =
+      state.phase === 'council_vote'
+        ? 'Pemilihan Target Penaklukan'
+        : contestedTerritory?.name ?? 'Medan Perang Lord';
+    const subtitle =
+      state.phase === 'council_vote'
+        ? 'Para Lord menentukan wilayah yang akan diperebutkan ronde ini'
+        : `Arena ${ARENAS[state.arena].name} — rebut kendali wilayah sebelum lawan!`;
+    setChapterBanner({ key, tag, title, subtitle });
+    if (chapterTimerRef.current !== null) {
+      window.clearTimeout(chapterTimerRef.current);
+    }
+    chapterTimerRef.current = window.setTimeout(() => {
+      setChapterBanner((prev) => (prev?.key === key ? null : prev));
+      chapterTimerRef.current = null;
+    }, 1650);
+  }, [state.round, state.phase, contestedTerritory?.id, contestedTerritory?.name, state.arena]);
+
   const envWeatherPreview: RowWeatherState | null = useMemo(() => {
     const ek = cq?.environmentEvent?.effectKind;
     if (ek) {
@@ -1798,10 +1836,14 @@ export function ConquestBoard({
                 </button>
               )
             )}
-            <span className="text-[10px] font-mono text-[#D4A351]">
-              🏰 {terrCount}
+            <span
+              className="inline-flex items-center gap-0.5 text-[10px] font-display font-semibold text-[#C9A66B]"
+              title={`${terrCount} Wilayah dikuasai`}
+            >
+              <Crown className="w-3 h-3" strokeWidth={1.6} />
+              {terrCount}
             </span>
-            <span className="text-[9px] text-[#D9D9D9]/70">
+            <span className="text-[9px] text-[#D9D2C5]/60">
               ({p.handCount})
             </span>
             {((total?.startingBonus ?? 0) +
@@ -1810,7 +1852,7 @@ export function ConquestBoard({
               (total?.shopBonus ?? 0)) >
               0 && (
               <span
-                className="text-[9px] font-mono px-1 rounded bg-[#362814] border border-[#A6834B]/60 text-[#FDE68A]"
+                className="text-[9px] font-display px-1 rounded-[2px] bg-[#241B14] border border-[#C9A66B]/45 text-[#C9A66B]"
                 title={`Bonus Wilayah: +${total?.startingBonus ?? 0} | Bonus Rantai: +${total?.linkBonus ?? 0} | Teknologi/Event: +${total?.techBonus ?? 0} | Toko: +${total?.shopBonus ?? 0}`}
               >
                 +
@@ -1820,7 +1862,7 @@ export function ConquestBoard({
                   (total?.shopBonus ?? 0)}
               </span>
             )}
-            <span className="font-gothic text-base px-1.5 py-0.2 rounded bg-[#1E1A1A] border border-[#551414] text-[#FFFDF7] leading-none">
+            <span className="font-display text-base font-bold text-[#EFE6D5] border-l border-[#C9A66B]/30 pl-1.5 leading-none">
               {total?.hasInfinite ? '∞' : total?.total ?? 0}
             </span>
             {focusedLordSeatId !== seatId && (
@@ -2022,6 +2064,24 @@ export function ConquestBoard({
         factionsSnapshot={state.factionsSnapshot}
         fxEnabled={fxEnabled && gameSettings.cutInEnabled}
       />
+      {chapterBanner && (
+        <div className="pointer-events-none fixed inset-x-0 top-16 z-[65] flex justify-center px-4 select-none">
+          <div
+            onClick={() => setChapterBanner(null)}
+            className="pointer-events-auto cursor-pointer animate-reveal-pop w-full max-w-md rounded-[2px] border-y border-[#C9A66B]/85 bg-[#120F0E]/96 px-6 py-2.5 text-center shadow-[0_14px_36px_rgba(0,0,0,0.88)]"
+          >
+            <div className="font-display text-[9px] uppercase tracking-[0.26em] text-[#C9A66B]">
+              {chapterBanner.tag}
+            </div>
+            <div className="font-gothic text-xl sm:text-2xl text-[#FFFDF7] leading-tight mt-0.5">
+              {chapterBanner.title}
+            </div>
+            <div className="font-quill italic text-xs text-[#D9D2C5]/80 mt-0.5">
+              {chapterBanner.subtitle}
+            </div>
+          </div>
+        </div>
+      )}
       {/* Compact Top Bar */}
       <header className="shrink-0 bg-[#110F0E]/96 border-b border-[#C9A66B]/25 px-2.5 sm:px-4 py-1.5 flex flex-nowrap sm:flex-wrap items-center justify-between gap-2 z-30">
         <div className="flex flex-1 items-center gap-2 min-w-0">
@@ -2119,9 +2179,9 @@ export function ConquestBoard({
           <button
             type="button"
             onClick={() => setMapOpen(true)}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#1A1717] border border-[#A6834B]/70 text-[10px] font-semibold text-[#D4A351] cursor-pointer"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-[2px] bg-[#171413] border border-[#C9A66B]/45 hover:border-[#C9A66B] font-display uppercase tracking-[0.1em] text-[10px] text-[#EFE6D5] transition cursor-pointer"
           >
-            <MapIcon className="w-3 h-3" />
+            <MapIcon className="w-3 h-3 text-[#C9A66B]" />
             <span>Peta</span>
           </button>
 
@@ -2138,16 +2198,16 @@ export function ConquestBoard({
               <button
                 type="button"
                 onClick={() => setTechPanelOpen(true)}
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded bg-[#1A1717] border text-[10px] font-semibold cursor-pointer ${
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded-[2px] bg-[#171413] border font-display uppercase tracking-[0.1em] text-[10px] transition cursor-pointer ${
                   canAfford
-                    ? 'border-[#D4A351] text-[#FDE68A] ring-1 ring-[#D4A351]/60'
-                    : 'border-[#38BDF8]/60 text-[#BAE6FD]'
+                    ? 'border-[#C9A66B] text-[#FFFDF7]'
+                    : 'border-[#C9A66B]/30 text-[#D9D2C5]/85 hover:border-[#C9A66B]/70'
                 }`}
                 title="Panel Pohon Teknologi Faksi & Statistik Event Random"
               >
-                <Cpu className="w-3 h-3" />
-                <span>Teknologi</span>
-                <span className="px-1 rounded bg-[#141313] font-mono text-[9px] text-[#FDE68A]">
+                <Cpu className="w-3 h-3 text-[#C9A66B]" />
+                <span>Tech</span>
+                <span className="text-[9px] text-[#C9A66B]">
                   {myTp}TP
                 </span>
               </button>
@@ -2158,13 +2218,13 @@ export function ConquestBoard({
             <button
               type="button"
               onClick={() => setShopOpen(true)}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#211A14] border border-[#D4A351] text-[10px] font-semibold text-[#FDE68A] hover:bg-[#2E241A] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-[2px] bg-[#1B1613] border border-[#C9A66B]/65 hover:border-[#C9A66B] font-display uppercase tracking-[0.1em] text-[10px] text-[#EFE6D5] transition cursor-pointer"
               title="Buka Toko Wilayah & Perbekalan"
             >
-              <ShoppingBag className="w-3 h-3 text-[#D4A351]" />
+              <ShoppingBag className="w-3 h-3 text-[#C9A66B]" />
               <span>Toko</span>
-              <span className="px-1 rounded bg-[#141313] font-mono text-[9px] text-[#FDE68A]">
-                {state.config.isPractice ? '∞ 99k' : `${cq?.gold?.[state.viewerSeatId] ?? 0}G`}
+              <span className="text-[9px] text-[#C9A66B]">
+                {state.config.isPractice ? '∞' : `${cq?.gold?.[state.viewerSeatId] ?? 0}G`}
               </span>
             </button>
           )}
@@ -2173,16 +2233,16 @@ export function ConquestBoard({
             <button
               type="button"
               onClick={() => setShareModalOpen(true)}
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded bg-[#1A1717] border text-[10px] font-semibold cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-[2px] bg-[#171413] border font-display uppercase tracking-[0.1em] text-[10px] transition cursor-pointer ${
                 canShareNow
-                  ? 'border-[#D4A351] text-[#FDE68A] ring-1 ring-[#D4A351]/50'
-                  : 'border-[#3C3C3C] text-[#D9D9D9]/75'
+                  ? 'border-[#C9A66B] text-[#FFFDF7]'
+                  : 'border-[#C9A66B]/25 text-[#D9D2C5]/65'
               }`}
               title="Berbagi 1 kartu ke Lord lain (3–6 pemain)"
             >
-              <Gift className="w-3 h-3" />
+              <Gift className="w-3 h-3 text-[#C9A66B]" />
               <span className="hidden sm:inline">Berbagi</span>
-              <span className="px-1 rounded bg-[#141313] font-mono text-[9px] text-[#FDE68A]">
+              <span className="text-[9px] text-[#C9A66B]">
                 {sharesLeft}
               </span>
             </button>
@@ -3051,22 +3111,42 @@ export function ConquestBoard({
                 )}
                 <button
                   type="button"
+                  onClick={() => setMapOpen(true)}
+                  className="inline-flex items-center gap-1 px-1.5 py-1 rounded-[2px] bg-[#171413] border border-[#C9A66B]/45 text-[10px] font-display uppercase text-[#EFE6D5] cursor-pointer"
+                  title="Buka Peta Wilayah"
+                >
+                  <MapIcon className="w-3 h-3 text-[#C9A66B]" />
+                  <span className="hidden sm:inline">Peta</span>
+                </button>
+                {cq?.settings.techTreeEnabled !== false && (
+                  <button
+                    type="button"
+                    onClick={() => setTechPanelOpen(true)}
+                    className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded-[2px] bg-[#171413] border border-[#C9A66B]/45 text-[10px] font-display text-[#C9A66B] cursor-pointer"
+                    title="Pohon Teknologi Faksi"
+                  >
+                    <Cpu className="w-3 h-3" />
+                    <span>{cq?.techPoints?.[state.viewerSeatId] ?? 0}TP</span>
+                  </button>
+                )}
+                <button
+                  type="button"
                   onClick={() => setGraveyardOpen(true)}
-                  className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded bg-[#1A1717] border border-[#551414] text-[10px] text-[#C084FC] cursor-pointer"
+                  className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded-[2px] bg-[#171413] border border-[#C9A66B]/30 text-[10px] font-display text-[#D9D2C5] cursor-pointer"
                   title="Kuburan & Deck"
                 >
-                  <Skull className="w-3 h-3" />
+                  <Skull className="w-3 h-3 text-[#C9A66B]" />
                   <span>{me.discardCount}</span>
-                  <span className="text-[#D9D9D9]/60">/{me.deckCount}D</span>
+                  <span className="text-[#D9D2C5]/55">/{me.deckCount}D</span>
                 </button>
                 {!isEliminated && (
                   <button
                     type="button"
                     onClick={() => setShopOpen(true)}
-                    className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded bg-[#211A14] border border-[#D4A351] text-[10px] font-mono font-bold text-[#FDE68A] cursor-pointer"
+                    className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded-[2px] bg-[#1D1713] border border-[#C9A66B]/70 text-[10px] font-display font-bold text-[#C9A66B] cursor-pointer"
                     title="Toko Wilayah & Perbekalan"
                   >
-                    <ShoppingBag className="w-3 h-3 text-[#D4A351]" />
+                    <ShoppingBag className="w-3 h-3 text-[#C9A66B]" />
                     <span>{state.config.isPractice ? '∞' : `${cq?.gold?.[state.viewerSeatId] ?? 0}G`}</span>
                   </button>
                 )}

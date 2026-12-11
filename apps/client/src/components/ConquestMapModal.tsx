@@ -167,17 +167,17 @@ export function ConquestMapModal({
         className="w-full max-w-6xl h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] min-h-0 grimoire-dialog animate-reveal-pop flex flex-col overflow-hidden text-[#EFE6D5] sm:h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-2rem)]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Ultra-Slim Grimoire Top HUD Bar */}
-        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-1.5 sm:py-2 short-ls-compact-py grimoire-dialog-header">
+        {/* Ultra-Slim Grimoire War-Table Top HUD Bar */}
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 short-ls-compact-py grimoire-dialog-header">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="px-2 py-0.5 rounded bg-[#7E2422] text-[10px] font-bold uppercase tracking-wider text-[#FFFDF7] shrink-0">
+            <span className="px-2 py-0.5 rounded-[2px] bg-[#6A1B1A] border border-[#C9A66B]/70 font-display text-[10px] font-bold uppercase tracking-[0.14em] text-[#FFFDF7] shrink-0">
               R{state.round}/{state.config.maxRounds ?? cq.settings.defaultMaxRounds}
             </span>
-            <h2 className="font-gothic text-base sm:text-xl text-[#FDE68A] leading-none truncate">
-              {viewOnly ? 'Peta Wilayah' : 'Dewan & Peta Wilayah'}
+            <h2 className="font-display text-sm sm:text-lg uppercase tracking-[0.14em] text-[#EFE6D5] leading-none truncate">
+              {viewOnly ? 'Peta Wilayah' : 'Dewan Perang · Peta Wilayah'}
             </h2>
-            <span className="hidden sm:inline text-[10px] text-[#D9D9D9]/65 truncate">
-              • {cq.territories.length} Wilayah
+            <span className="hidden sm:inline font-quill italic text-xs text-[#C9A66B]/85 truncate">
+              · {cq.territories.length} Wilayah
             </span>
           </div>
 
@@ -186,34 +186,34 @@ export function ConquestMapModal({
               <button
                 type="button"
                 onClick={onOpenShop}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-semibold border bg-[#211A14] border-[#D4A351]/80 text-[#FDE68A] hover:bg-[#2F241A] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] font-display text-[10px] uppercase tracking-[0.12em] border bg-[#1B1613] border-[#C9A66B]/65 text-[#EFE6D5] hover:border-[#C9A66B] cursor-pointer"
                 title="Buka Toko Wilayah"
               >
-                <ShoppingBag className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                <span>{state.config.isPractice ? '∞ 99k' : `${myGold}G`}</span>
+                <ShoppingBag className="w-3 h-3 text-[#C9A66B]" />
+                <span>{state.config.isPractice ? '∞' : `${myGold}G`}</span>
               </button>
             )}
             {state.turnOrder.length > 2 && !isEliminated && onOpenShareCard && (
               <button
                 type="button"
                 onClick={onOpenShareCard}
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold border cursor-pointer ${
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded-[2px] font-display text-[10px] uppercase tracking-[0.12em] border cursor-pointer ${
                   sharesLeft > 0
-                    ? 'bg-[#211A14] border-[#D4A351] text-[#FDE68A] hover:bg-[#2F241A]'
-                    : 'bg-[#141313] border-[#3C3C3C] text-[#D9D9D9]/75'
+                    ? 'bg-[#1B1613] border-[#C9A66B]/65 text-[#EFE6D5] hover:border-[#C9A66B]'
+                    : 'bg-[#141211] border-[#3C3C3C] text-[#D9D2C5]/60'
                 }`}
                 title="Berbagi 1 kartu ke Lord lain"
               >
-                <Gift className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                <Gift className="w-3 h-3 text-[#C9A66B]" />
                 <span>{sharesLeft}/1</span>
               </button>
             )}
             {!viewOnly && (
               <span
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-mono font-bold ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] font-display text-[10px] font-bold uppercase tracking-[0.12em] border ${
                   state.phaseDeadline
-                    ? 'bg-[#7E2422] text-[#FFFDF7]'
-                    : 'bg-[#1B1919] border border-[#A6834B]/60 text-[#FDE68A]'
+                    ? 'bg-[#6A1B1A] border-[#C9A66B]/75 text-[#FFFDF7]'
+                    : 'bg-[#161413] border-[#C9A66B]/45 text-[#C9A66B]'
                 }`}
               >
                 <Clock className="w-3 h-3" />
@@ -224,7 +224,7 @@ export function ConquestMapModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 rounded-lg bg-[#141313] border border-[#3C3C3C] text-[#D9D9D9] hover:text-[#FFFDF7] cursor-pointer"
+                className="grimoire-close-btn"
               >
                 <X className="w-4 h-4" />
               </button>
