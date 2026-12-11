@@ -1693,23 +1693,30 @@ export function ConquestBoard({
             placeCard(selectedCardInst, selectedCardDef, seatId, autoRow);
           }
         }}
-        style={{ borderColor: isTurn ? '#D4A351' : isMe ? '#4B6352' : color }}
-        className={`relative rounded-xl border-2 bg-[#141313]/92 p-2 flex flex-col gap-1.5 transition shadow-lg ${
+        style={{ borderColor: isTurn ? '#C9A66B' : isMe ? 'rgba(201,166,107,0.55)' : color }}
+        className={`relative grimoire-frame rounded-[2px] p-2 flex flex-col gap-1.5 transition ${
           elim ? 'opacity-45 grayscale' : ''
         } ${
           mode === 'compact' && (autoRow || needsCompactRowChoice)
-            ? 'ring-2 ring-[#A6834B] bg-[#A6834B]/12 cursor-pointer hover:bg-[#A6834B]/20'
+            ? 'lane-drop-legal cursor-pointer'
             : ''
-        } ${isTurn ? 'shadow-[0_0_16px_rgba(212,163,81,0.3)]' : ''}`}
+        }`}
       >
+        {mode === 'compact' && (autoRow || needsCompactRowChoice) && (
+          <div className="pointer-events-none absolute top-1 right-2 z-20">
+            <span className="inline-flex items-center gap-1 rounded-[2px] bg-[#6A1B1A]/95 border border-[#C9A66B] px-1.5 py-0.5 font-display text-[8px] font-bold uppercase tracking-[0.14em] text-[#FFFDF7]">
+              + Taruh Di Sini
+            </span>
+          </div>
+        )}
         {/* Lord Header */}
-        <div className="flex items-center justify-between gap-1.5 border-b border-[#3C3C3C]/70 pb-1">
+        <div className="flex items-center justify-between gap-1.5 border-b border-[#C9A66B]/18 pb-1">
           <div className="flex items-center gap-1.5 min-w-0">
             <span
-              className="w-2.5 h-2.5 rounded-full shrink-0"
+              className="w-2 h-2 rotate-45 shrink-0"
               style={{ backgroundColor: color }}
             />
-            <span className="font-gothic text-sm text-[#FFFDF7] truncate">
+            <span className="font-display text-xs uppercase tracking-[0.08em] text-[#EFE6D5] truncate">
               {isMe && <PlayerRankBadge size="xs" className="mr-1 align-middle" />}
               {p.name}
               {isMe ? ' (Anda)' : ''}
@@ -1868,9 +1875,9 @@ export function ConquestBoard({
                         e.stopPropagation();
                         handleTargetEnemyRow(seatId, rk);
                       }}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#7E2422] hover:bg-[#991B1B] border border-[#FCA5A5] text-[10px] font-bold text-[#FFFDF7] cursor-pointer shadow animate-pulse"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] bg-[#6A1B1A] hover:bg-[#7E2422] border border-[#C9A66B]/80 font-display text-[9px] uppercase tracking-wider text-[#FFFDF7] cursor-pointer shadow animate-pulse"
                     >
-                      🔥 {selectedCardDef?.effect === 'destroy_enemy_row' ? 'Hanguskan' : 'Scorch'}{' '}
+                      {selectedCardDef?.effect === 'destroy_enemy_row' ? 'Hanguskan' : 'Scorch'}{' '}
                       {rk === 'front' ? 'Depan' : 'Belakang'} ({validCount})
                     </button>
                   );
@@ -1924,15 +1931,22 @@ export function ConquestBoard({
                       placeCard(selectedCardInst, selectedCardDef, seatId, rk);
                     }
                   }}
-                  className={`relative rounded border px-1.5 py-1 transition ${rowCards.length === 0 ? 'cq-row-empty' : ''} ${
+                  className={`relative rounded-[2px] px-1.5 py-1 transition ${rowCards.length === 0 ? 'cq-row-empty' : ''} ${
                     canPickEnemyRow
-                      ? 'border-2 border-[#EF4444] ring-2 ring-[#EF4444]/60 bg-[#551414]/30 cursor-pointer hover:bg-[#7E2422]/40'
+                      ? 'lane-drop-danger cursor-pointer'
                       : legalRow
-                        ? 'border-[#A6834B] bg-[#A6834B]/15 cursor-pointer'
-                        : 'border-[#3C3C3C]/80 bg-[#100F0F]/85'
+                        ? 'lane-drop-legal cursor-pointer'
+                        : 'tabletop-lane'
                   }`}
                 >
                   <RowWeatherFX weather={rowWeather} fxEnabled={fxEnabled} />
+                  {legalRow && !canPickEnemyRow && (
+                    <div className="pointer-events-none absolute top-0.5 right-1.5 z-20">
+                      <span className="inline-flex items-center rounded-[2px] bg-[#6A1B1A]/95 border border-[#C9A66B] px-1.5 py-0.2 font-display text-[8px] font-bold uppercase tracking-[0.12em] text-[#FFFDF7]">
+                        + Taruh
+                      </span>
+                    </div>
+                  )}
                   <div className="relative z-10 flex items-center justify-between text-[9px] text-[#D9D9D9]/75 mb-0.5">
                     <div className="flex items-center gap-1.5">
                       <span>
@@ -2009,31 +2023,31 @@ export function ConquestBoard({
         fxEnabled={fxEnabled && gameSettings.cutInEnabled}
       />
       {/* Compact Top Bar */}
-      <header className="shrink-0 bg-[#141313]/95 border-b border-[#551414] px-2.5 sm:px-4 py-1.5 flex flex-nowrap sm:flex-wrap items-center justify-between gap-2 z-30">
+      <header className="shrink-0 bg-[#110F0E]/96 border-b border-[#C9A66B]/25 px-2.5 sm:px-4 py-1.5 flex flex-nowrap sm:flex-wrap items-center justify-between gap-2 z-30">
         <div className="flex flex-1 items-center gap-2 min-w-0">
-          <span className="font-gothic text-sm px-2 py-0.5 rounded bg-[#7E2422] text-[#FFFDF7] shrink-0">
+          <span className="font-display text-xs font-bold tracking-[0.14em] px-2 py-0.5 rounded-[2px] bg-[#6A1B1A] border border-[#C9A66B]/70 text-[#FFFDF7] shrink-0">
             R{state.round}/{state.config.maxRounds ?? cq?.settings.defaultMaxRounds ?? 6}
           </span>
           {state.config.allOfOne && (
-            <span className="px-1.5 py-0.5 rounded bg-[#D4A351] text-[#141313] text-[9px] font-bold shrink-0">
-              ✦ ALL OF ONE
+            <span className="antique-tag px-1.5 py-0.5 text-[8px] font-bold text-[#C9A66B] shrink-0">
+              ALL OF ONE
             </span>
           )}
           {state.phase === 'playing' && turnCountdown > 0 && (
             <span
-              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border shrink-0 ${
+              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] text-[10px] font-display font-bold border shrink-0 ${
                 turnCountdown <= 10
                   ? 'bg-[#551414] border-[#E06D6B] text-[#FCA5A5] animate-pulse'
-                  : 'bg-[#1A1717] border-[#A6834B]/70 text-[#FDE68A]'
+                  : 'bg-[#171413] border-[#C9A66B]/55 text-[#EFE6D5]'
               }`}
               title="Batas waktu giliran online"
             >
-              <Timer className="w-3 h-3" />
+              <Timer className="w-3 h-3 text-[#C9A66B]" />
               {turnCountdown}s
             </span>
           )}
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-[#D4A351] truncate flex items-center gap-1">
+            <div className="font-display text-xs uppercase tracking-[0.12em] text-[#C9A66B] truncate flex items-center gap-1">
               <Crown className="w-3 h-3 shrink-0" />
               <span>{contestedTerritory?.name ?? 'Perang Lord'}</span>
             </div>
@@ -2689,7 +2703,7 @@ export function ConquestBoard({
                   : leftRival || rightRival
                     ? 'lg:col-span-9'
                     : 'lg:col-span-12'
-              } relative rounded-xl border-2 border-[#A6834B]/80 bg-[#181414] px-3 py-2.5 overflow-hidden flex flex-col justify-between gap-2 shadow-xl`}
+              } relative grimoire-frame rounded-[2px] px-3 py-2.5 overflow-hidden flex flex-col justify-between gap-2`}
             >
               <RowWeatherFX weather={envWeatherPreview} fxEnabled={fxEnabled} />
               <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
@@ -2794,7 +2808,7 @@ export function ConquestBoard({
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="w-24 h-2 rounded-full bg-[#141313] overflow-hidden border border-[#3C3C3C]">
                         <div
-                          className="h-full bg-gradient-to-r from-[#A3E635] to-[#EF4444]"
+                          className="h-full bg-gradient-to-r from-[#7E2422] to-[#C9A66B]"
                           style={{
                             width: `${Math.round((goblinRaid.bossHp / Math.max(1, goblinRaid.maxHp)) * 100)}%`,
                           }}
@@ -3083,14 +3097,14 @@ export function ConquestBoard({
                         ? 'Tidak dapat Pass di Ronde 1 — mainkan kartu di tangan Anda'
                         : 'Pass Ronde'
                   }
-                  className="rounded bg-[#7E2422] hover:bg-[#551414] disabled:bg-[#3C3C3C] disabled:text-[#D9D9D9]/50 text-[#FFFDF7] font-semibold px-2.5 py-1 text-[11px] cursor-pointer disabled:cursor-not-allowed"
+                  className="wax-seal-btn disabled:opacity-45 disabled:grayscale font-display uppercase tracking-wider px-3 py-1 text-[10px] cursor-pointer disabled:cursor-not-allowed"
                 >
                   {loopActive
                     ? 'Terkunci ∞'
                     : state.round === 1 && (me.hand?.length ?? 0) > 0
                       ? 'Terkunci R1'
                       : me.passed
-                        ? 'Pass ✓'
+                        ? 'Pass'
                         : 'Pass'}
                 </button>
               </div>
@@ -3182,7 +3196,7 @@ export function ConquestBoard({
           onClick={() => setDrawer('none')}
         >
           <div
-            className="w-72 max-h-[85dvh] bg-[#141313] border border-[#7E2422] rounded-xl p-3 space-y-2 overflow-y-auto"
+            className="w-72 max-h-[85dvh] grimoire-dialog animate-reveal-pop p-3 space-y-2 overflow-y-auto slim-scroll"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#551414] pb-1.5">
@@ -3280,7 +3294,7 @@ export function ConquestBoard({
           onClick={() => setFocusedLordSeatId(null)}
         >
           <div
-            className="w-full max-w-3xl max-h-[90dvh] bg-[#141313] border border-[#A6834B] rounded-xl shadow-2xl flex flex-col overflow-hidden"
+            className="w-full max-w-3xl max-h-[90dvh] grimoire-dialog animate-reveal-pop flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[#551414] bg-[#181515]">
@@ -3352,7 +3366,7 @@ export function ConquestBoard({
           onClick={() => setExitModalOpen(false)}
         >
           <div
-            className="w-full max-w-sm rounded-xl border border-[#7E2422] bg-[#141313] p-5 space-y-3 shadow-2xl"
+            className="w-full max-w-sm grimoire-dialog animate-reveal-pop p-5 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -3439,7 +3453,7 @@ export function ConquestBoard({
           {(() => {
             const latest = state.roundHistory[state.roundHistory.length - 1];
             return (
-              <div className="w-full max-w-xl bg-[#141313] border border-[#7E2422] rounded-xl p-5 space-y-4 shadow-2xl max-h-[90dvh] overflow-y-auto">
+              <div className="w-full max-w-xl grimoire-dialog animate-reveal-pop p-5 space-y-4 max-h-[90dvh] overflow-y-auto">
                 <div className="text-center space-y-1">
                   <div className="text-xs font-quill italic text-[#D4A351]">
                     ✦ Hasil Ronde {latest.round} — {contestedTerritory?.name ?? 'Wilayah'} ✦
@@ -3563,7 +3577,7 @@ export function ConquestBoard({
         return (
           <>
         <div className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-[#141313] border border-[#7E2422] rounded-xl p-6 space-y-4 shadow-2xl max-h-[90dvh] overflow-y-auto">
+          <div className="w-full max-w-lg grimoire-dialog animate-reveal-pop p-6 space-y-4 max-h-[90dvh] overflow-y-auto">
             <div className="text-center space-y-2">
               <Trophy className="w-10 h-10 text-[#D4A351] mx-auto" />
               <h2 className="font-gothic text-3xl text-[#FFFDF7]">
@@ -3726,7 +3740,7 @@ export function ConquestBoard({
           onClick={() => setGraveyardOpen(false)}
         >
           <div
-            className="w-full max-w-xl max-h-[82dvh] bg-[#141313] border border-[#7E2422] rounded-xl shadow-2xl flex flex-col overflow-hidden"
+            className="w-full max-w-xl max-h-[82dvh] grimoire-dialog animate-reveal-pop flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-[#551414] bg-[#181515]">
