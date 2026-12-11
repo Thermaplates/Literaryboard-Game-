@@ -1989,24 +1989,27 @@ export function ConquestBoard({
                       </span>
                     </div>
                   )}
-                  <div className="relative z-10 flex items-center justify-between text-[9px] text-[#D9D9D9]/75 mb-0.5">
+                  <div className="relative z-10 flex items-center justify-between text-[9px] text-[#D9D2C5]/75 mb-0.5 border-b border-[#C9A66B]/12 pb-0.5">
                     <div className="flex items-center gap-1.5">
-                      <span>
-                        {rk === 'front' ? 'Depan' : 'Belakang'} ({rowCards.length}/{loopActive ? '∞' : MAX_ROW_CARDS})
+                      <span className="font-display text-[9px] uppercase tracking-[0.14em] text-[#C9A66B]/85">
+                        {rk === 'front' ? 'Garda Depan' : 'Baris Belakang'}
+                      </span>
+                      <span className="text-[9px] text-[#D9D2C5]/45">
+                        {rowCards.length}/{loopActive ? '∞' : MAX_ROW_CARDS}
                       </span>
                       {canPickEnemyRow && (
-                        <span className="px-1.5 py-0.2 rounded bg-[#7E2422] border border-[#FCA5A5] text-[9px] font-bold text-[#FFFDF7] animate-pulse">
-                          🔥 Klik untuk {selectedCardDef?.effect === 'destroy_enemy_row' ? 'Hanguskan' : 'Scorch'} Baris Ini
+                        <span className="px-1.5 py-0.2 rounded-[2px] bg-[#6A1B1A] border border-[#C9A66B] font-display text-[8px] uppercase tracking-wider text-[#FFFDF7] animate-pulse">
+                          Klik untuk {selectedCardDef?.effect === 'destroy_enemy_row' ? 'Hanguskan' : 'Scorch'} Baris Ini
                         </span>
                       )}
                     </div>
                     <div className="flex items-center gap-1.5">
                       {rowCards.length > MAX_ROW_CARDS && (
-                        <span className="text-[8px] font-semibold px-1 rounded bg-[#2B1830] text-[#F5D0FE] border border-[#E879F9]/50">
+                        <span className="text-[8px] font-display uppercase px-1 rounded-[2px] bg-[#241A15] text-[#C9A66B] border border-[#C9A66B]/45">
                           Geser →
                         </span>
                       )}
-                      <span className="font-mono font-bold text-[#FFFDF7]">
+                      <span className="font-display text-xs font-bold text-[#EFE6D5]">
                         {total?.[rk].hasInfinite ? '∞' : total ? total[rk].total : 0}
                       </span>
                     </div>
@@ -2020,8 +2023,12 @@ export function ConquestBoard({
                   >
                     {rowCards.length === 0 &&
                     !vanishedGhosts.some((g) => g.seatId === seatId && g.row === rk) ? (
-                      <span className="text-[9px] italic text-[#5F5F5F]">
-                        {legalRow ? 'Klik untuk taruh...' : 'Kosong'}
+                      <span className="font-quill italic text-[11px] text-[#9E9489]/55 pl-1">
+                        {legalRow
+                          ? '+ Klik atau seret kartu ke baris ini'
+                          : rk === 'front'
+                            ? '— Baris Depan —'
+                            : '— Baris Belakang —'}
                       </span>
                     ) : (
                       <>
@@ -2250,28 +2257,8 @@ export function ConquestBoard({
 
           <button
             type="button"
-            onClick={() => setBgmOn(sfx.toggleBgm())}
-            className={`p-1.5 rounded bg-[#1A1717] border cursor-pointer ${
-              bgmOn ? 'border-[#A6834B]/80 text-[#D4A351]' : 'border-[#3C3C3C] text-[#5F5F5F]'
-            }`}
-            title="Musik Gothic"
-          >
-            <Music className="w-3 h-3" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMuted(sfx.toggleMuted())}
-            className="p-1.5 rounded bg-[#1A1717] border border-[#3C3C3C] text-[#D9D9D9] cursor-pointer"
-            title="Efek Suara"
-          >
-            {muted ? <VolumeX className="w-3 h-3 text-[#5F5F5F]" /> : <Volume2 className="w-3 h-3" />}
-          </button>
-
-          <button
-            type="button"
             onClick={() => setShowSettingsModal(true)}
-            className="p-1.5 rounded-[2px] bg-[#1A1717] border border-[#C9A66B]/45 text-[#C9A66B] hover:border-[#C9A66B] cursor-pointer"
+            className="p-1.5 rounded-[2px] bg-[#171413] border border-[#C9A66B]/55 text-[#C9A66B] hover:border-[#C9A66B] cursor-pointer"
             title={`Pengaturan Grafis (${gameSettings.graphicsQuality.toUpperCase()}) & Suara`}
           >
             <Settings className="w-3 h-3" />
@@ -3107,26 +3094,6 @@ export function ConquestBoard({
                     title="Overclock"
                   >
                     <Timer className="w-3 h-3 text-[#7E2422]" />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setMapOpen(true)}
-                  className="inline-flex items-center gap-1 px-1.5 py-1 rounded-[2px] bg-[#171413] border border-[#C9A66B]/45 text-[10px] font-display uppercase text-[#EFE6D5] cursor-pointer"
-                  title="Buka Peta Wilayah"
-                >
-                  <MapIcon className="w-3 h-3 text-[#C9A66B]" />
-                  <span className="hidden sm:inline">Peta</span>
-                </button>
-                {cq?.settings.techTreeEnabled !== false && (
-                  <button
-                    type="button"
-                    onClick={() => setTechPanelOpen(true)}
-                    className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded-[2px] bg-[#171413] border border-[#C9A66B]/45 text-[10px] font-display text-[#C9A66B] cursor-pointer"
-                    title="Pohon Teknologi Faksi"
-                  >
-                    <Cpu className="w-3 h-3" />
-                    <span>{cq?.techPoints?.[state.viewerSeatId] ?? 0}TP</span>
                   </button>
                 )}
                 <button

@@ -1923,3 +1923,94 @@ html[data-reduced-motion='1'] *::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.05ms !important;
 }
+
+/* ============================================================
+   Lightweight GPU-Composited Row Weather FX (Med / Full tiers)
+   ============================================================ */
+@keyframes wx-snow-fall {
+  0% {
+    transform: translate3d(0, -14px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: var(--wx-op, 0.85);
+  }
+  85% {
+    opacity: var(--wx-op, 0.85);
+  }
+  100% {
+    transform: translate3d(var(--wx-drift, 26px), 125px, 0) rotate(180deg);
+    opacity: 0;
+  }
+}
+
+@keyframes wx-rain-fall {
+  0% {
+    transform: translate3d(0, -24px, 0) rotate(16deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--wx-op, 0.72);
+  }
+  88% {
+    opacity: var(--wx-op, 0.72);
+  }
+  100% {
+    transform: translate3d(-34px, 130px, 0) rotate(16deg);
+    opacity: 0;
+  }
+}
+
+@keyframes wx-ember-rise {
+  0% {
+    transform: translate3d(0, 118px, 0) scale(0.75);
+    opacity: 0;
+  }
+  20% {
+    opacity: var(--wx-op, 0.85);
+  }
+  80% {
+    opacity: var(--wx-op, 0.7);
+  }
+  100% {
+    transform: translate3d(var(--wx-drift, 18px), -14px, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes wx-storm-flash {
+  0%, 88%, 100% {
+    opacity: 0;
+  }
+  91% {
+    opacity: 0.22;
+  }
+  93% {
+    opacity: 0.04;
+  }
+  95% {
+    opacity: 0.16;
+  }
+}
+
+.wx-snow-flake {
+  animation: wx-snow-fall var(--wx-dur, 4.2s) linear infinite;
+  animation-delay: var(--wx-delay, 0s);
+  will-change: transform, opacity;
+}
+
+.wx-rain-drop {
+  animation: wx-rain-fall var(--wx-dur, 1.1s) linear infinite;
+  animation-delay: var(--wx-delay, 0s);
+  will-change: transform, opacity;
+}
+
+.wx-ember-mote {
+  animation: wx-ember-rise var(--wx-dur, 3.4s) ease-out infinite;
+  animation-delay: var(--wx-delay, 0s);
+  will-change: transform, opacity;
+}
+
+.wx-storm-flash {
+  animation: wx-storm-flash 5.4s ease-in-out infinite;
+}
