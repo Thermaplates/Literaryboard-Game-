@@ -24,6 +24,7 @@ import {
   Music,
   RotateCcw,
   ScrollText,
+  Settings,
   Shield,
   ShoppingBag,
   Skull,
@@ -102,6 +103,8 @@ import { MythicCutInOverlay } from './MythicCutInOverlay';
 import { RelicBar } from './RelicBar';
 import { useRoundDissolve } from '../utils/useRoundDissolve';
 import { vibrateTap, vibrateTurn } from '../utils/haptics';
+import { useGameSettings } from '../utils/gameSettings';
+import { GameSettingsModal } from './GameSettingsModal';
 
 interface ConquestBoardProps {
   state: ClientGameState;
@@ -332,13 +335,13 @@ export function ConquestBoard({
   >({});
   const [muted, setMuted] = useState(() => sfx.isMuted());
   const [bgmOn, setBgmOn] = useState(() => sfx.isBgmEnabled());
-  const [fxEnabled, setFxEnabled] = useState(() => {
-    try {
-      return localStorage.getItem('lb_fx_enabled') !== 'false';
-    } catch {
-      return true;
-    }
-  });
+  const { settings: gameSettings, updateSettings, fxEnabled } = useGameSettings();
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const cycleGfx = () => {
+    const order = ['low', 'medium', 'full'] as const;
+    const nextIdx = (order.indexOf(gameSettings.graphicsQuality) + 1) % order.length;
+    updateSettings({ graphicsQuality: order[nextIdx] });
+  };
   const [summaryCountdown, setSummaryCountdown] = useState(8);
   const [turnCountdown, setTurnCountdown] = useState(0);
   const [dragState, setDragState] = useState<{
@@ -1993,7 +1996,7 @@ export function ConquestBoard({
       <MythicCutInOverlay
         event={lastServerEvent}
         factionsSnapshot={state.factionsSnapshot}
-        fxEnabled={fxEnabled}
+        fxEnabled={fxEnabled && gameSettings.cutInEnabled}
       />
       {/* Compact Top Bar */}
       <header className="shrink-0 bg-[#141313]/95 border-b border-[#551414] px-2.5 sm:px-4 py-1.5 flex flex-nowrap sm:flex-wrap items-center justify-between gap-2 z-30">
@@ -2183,13 +2186,11 @@ export function ConquestBoard({
 
           <button
             type="button"
-            onClick={() => setFxEnabled((f) => !f)}
-            className={`p-1.5 rounded bg-[#1A1717] border cursor-pointer ${
-              fxEnabled ? 'border-[#A6834B]/80 text-[#D4A351]' : 'border-[#3C3C3C] text-[#5F5F5F]'
-            }`}
-            title="Toggle Shader & Cuaca"
+            onClick={() => setShowSettingsModal(true)}
+            className="p-1.5 rounded-[2px] bg-[#1A1717] border border-[#C9A66B]/45 text-[#C9A66B] hover:border-[#C9A66B] cursor-pointer"
+            title={`Pengaturan Grafis (${gameSettings.graphicsQuality.toUpperCase()}) & Suara`}
           >
-            <Sparkles className="w-3 h-3" />
+            <Settings className="w-3 h-3" />
           </button>
 
           <button
@@ -2348,11 +2349,19 @@ export function ConquestBoard({
             </button>
             <button
               type="button"
-              onClick={() => setFxEnabled((enabled) => !enabled)}
-              className="flex w-full min-w-0 items-center gap-1.5 rounded px-2 py-2 text-left text-[10px] leading-tight text-[#D9D9D9] hover:bg-[#2B2222]"
+              onClick={cycleGfx}
+              className="flex w-full min-w-0 items-center gap-1.5 rounded-[2px] px-2 py-2 text-left text-[10px] leading-tight text-[#EFE6D5] hover:bg-[#2B2222]"
             >
-              <Sparkles className="h-3.5 w-3.5 shrink-0" />
-              {fxEnabled ? 'Matikan efek visual' : 'Nyalakan efek visual'}
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#C9A66B]" />
+              Grafis: {gameSettings.graphicsQuality.toUpperCase()}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowSettingsModal(true)}
+              className="flex w-full min-w-0 items-center gap-1.5 rounded-[2px] px-2 py-2 text-left text-[10px] leading-tight text-[#C9A66B] hover:bg-[#2B2222]"
+            >
+              <Settings className="h-3.5 w-3.5 shrink-0" />
+              Pengaturan Lengkap
             </button>
             <button
               type="button"
@@ -3835,6 +3844,9 @@ export function ConquestBoard({
         open={showHowToPlay}
         onClose={() => setShowHowToPlay(false)}
       />
+      {showSettingsModal && (
+        <GameSettingsModal onClose={() => setShowSettingsModal(false)} />
+      )}
     </div>
   );
 }

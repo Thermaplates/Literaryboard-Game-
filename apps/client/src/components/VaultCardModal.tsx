@@ -34,6 +34,7 @@ import { CrimsonStar } from './GothicOrnaments';
 import { CardRelationGraph } from './CardRelationGraph';
 import { CardStatsRadar } from './CardStatsRadar';
 import { sfx } from '../audio/sfx';
+import { useGameSettings } from '../utils/gameSettings';
 
 interface VaultCardModalProps {
   factions: FactionDefinition[];
@@ -107,6 +108,7 @@ export function VaultCardModal({
   const [elementFilter, setElementFilter] = useState<ElementType | 'all'>('all');
   const [sortBy, setSortBy] = useState<SortKey>('power');
   const { elementLogoUrls } = useUiSettings();
+  const { fxEnabled, fullGfxEnabled } = useGameSettings();
 
   const activeFaction =
     factions.find((f) => f.id === activeFactionId) ?? factions[0];
@@ -770,7 +772,9 @@ export function VaultCardModal({
                           <CardView
                             card={selectedCard}
                             faction={activeFaction}
+                            fxEnabled={fxEnabled}
                             enableHologram={
+                              fullGfxEnabled &&
                               !isDraggingCard &&
                               (rarity === 'legendary' || rarity === 'mythic')
                             }

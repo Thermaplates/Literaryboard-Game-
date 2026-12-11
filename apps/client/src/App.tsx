@@ -29,6 +29,7 @@ import { GuestEntry } from './components/GuestEntry';
 import { IntroLoadingScene } from './components/IntroLoadingScene';
 import { sfx } from './audio/sfx';
 import { UiSettingsProvider } from './contexts/UiSettingsContext';
+import { initGameSettings } from './utils/gameSettings';
 
 const Lobby = lazy(() =>
   import('./components/Lobby').then((m) => ({ default: m.Lobby }))
@@ -71,6 +72,7 @@ export default function App() {
   });
 
   useEffect(() => {
+    initGameSettings();
     void sfx.loadSettings();
     sfx.installGlobalButtonSfx();
   }, []);

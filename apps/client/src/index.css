@@ -1858,3 +1858,29 @@ button,
   border-color: #C9A66B;
   outline: none;
 }
+
+/* ============================================================
+   Graphics Quality Tiers (Default: low -> mobile-safe 60fps)
+   ============================================================ */
+html[data-gfx='low'] .holo-foil-idle,
+html[data-gfx='low'] .rarity-arc-border,
+html[data-gfx='low'] .legendary-ring-mask::before {
+  animation: none !important;
+}
+
+html[data-gfx='low'] .holo-foil-overlay,
+html[data-gfx='low'] .holo-glare-overlay {
+  display: none !important;
+}
+
+html[data-gfx='medium'] .holo-foil-idle {
+  animation: none !important;
+}
+
+html[data-reduced-motion='1'] *,
+html[data-reduced-motion='1'] *::before,
+html[data-reduced-motion='1'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.05ms !important;
+}

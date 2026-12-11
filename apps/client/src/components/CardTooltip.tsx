@@ -12,6 +12,7 @@ import { CrimsonStar } from './GothicOrnaments';
 import { CardView } from './CardView';
 import { CardRelationGraph } from './CardRelationGraph';
 import { CardStatsRadar } from './CardStatsRadar';
+import { useGameSettings } from '../utils/gameSettings';
 
 interface CardTooltipProps {
   card: ClientBoardCard | { previewDef: CardDefinition; faction?: FactionDefinition };
@@ -222,20 +223,21 @@ export function CardTooltip({
   fxEnabled = true,
 }: CardTooltipProps) {
   const isDesktop = typeof window === 'undefined' || window.innerWidth >= 1024;
+  const { fullGfxEnabled } = useGameSettings();
   if ('previewDef' in card) {
     return (
-      <div className="w-full rounded-lg bg-[#141313] border border-[#551414] p-3 text-xs space-y-2">
+      <div className="w-full grimoire-frame rounded-[2px] p-3 text-xs space-y-2">
         <div className="w-32 mx-auto">
           <CardView
             card={card.previewDef}
             faction={card.faction}
-            enableWebGLShader={isDesktop}
-            enableHologram={isDesktop}
+            enableWebGLShader={isDesktop && fullGfxEnabled}
+            enableHologram={isDesktop && fullGfxEnabled}
             interactive
             fxEnabled={fxEnabled}
           />
         </div>
-        <div className="flex items-center justify-between gap-2 border-b border-[#551414] pb-2">
+        <div className="flex items-center justify-between gap-2 border-b border-[#C9A66B]/20 pb-2">
           <div>
             <div className="font-gothic text-lg text-[#FFFDF7] leading-none">
               {card.previewDef.name}
@@ -318,7 +320,7 @@ export function CardTooltip({
   const fmt = (val: number) => (val >= 0 ? `+${val}` : `${val}`);
 
   return (
-    <div className="w-full rounded-lg bg-[#141313] border border-[#551414] p-3 text-xs space-y-2">
+    <div className="w-full grimoire-frame rounded-[2px] p-3 text-xs space-y-2">
       <div className="w-32 mx-auto">
         <CardView
           card={def}
@@ -333,13 +335,13 @@ export function CardTooltip({
           taunt={card.faceDown ? false : card.taunt}
           tempPower={card.faceDown ? 0 : card.tempPower}
           locked={card.faceDown ? false : card.locked}
-          enableWebGLShader={isDesktop}
-          enableHologram={isDesktop}
+          enableWebGLShader={isDesktop && fullGfxEnabled}
+          enableHologram={isDesktop && fullGfxEnabled}
           interactive
           fxEnabled={fxEnabled}
         />
       </div>
-      <div className="flex items-center justify-between gap-2 border-b border-[#551414] pb-2">
+      <div className="flex items-center justify-between gap-2 border-b border-[#C9A66B]/20 pb-2">
         <div>
           <div className="font-gothic text-lg text-[#FFFDF7] leading-none">
             {def.name}

@@ -25,6 +25,7 @@ import {
   Music,
   RotateCcw,
   ScrollText,
+  Settings,
   Skull,
   Sparkles,
   Sun,
@@ -100,6 +101,8 @@ import {
 } from '../utils/fullscreen';
 import { useRoundDissolve } from '../utils/useRoundDissolve';
 import { vibrateTap, vibrateTurn } from '../utils/haptics';
+import { useGameSettings } from '../utils/gameSettings';
+import { GameSettingsModal } from './GameSettingsModal';
 
 interface GameBoardProps {
   state: ClientGameState;
@@ -286,13 +289,8 @@ export function GameBoard({
   const [highlightedUid, setHighlightedUid] = useState<string | null>(null);
   const [muted, setMuted] = useState(() => sfx.isMuted());
   const [bgmOn, setBgmOn] = useState(() => sfx.isBgmEnabled());
-  const [fxEnabled, setFxEnabled] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('lb_fx_enabled') !== 'false';
-    } catch {
-      return true;
-    }
-  });
+  const { settings: gameSettings, updateSettings, fxEnabled } = useGameSettings();
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [fsActive, setFsActive] = useState(() => isFullscreen());
   const [summaryCountdown, setSummaryCountdown] = useState(8);
   const [turnCountdown, setTurnCountdown] = useState(0);
@@ -364,15 +362,9 @@ export function GameBoard({
   });
 
   const toggleFx = () => {
-    setFxEnabled((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('lb_fx_enabled', String(next));
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
+    const order = ['low', 'medium', 'full'] as const;
+    const nextIdx = (order.indexOf(gameSettings.graphicsQuality) + 1) % order.length;
+    updateSettings({ graphicsQuality: order[nextIdx] });
   };
 
   const isSpectator = state.viewerSeatId === 'spectator';
@@ -2176,10 +2168,18 @@ export function GameBoard({
               <button
                 type="button"
                 onClick={toggleFx}
-                className="flex w-full items-center gap-2 rounded px-2.5 py-2 text-left text-xs text-[#D9D9D9] hover:bg-[#2B2222]"
+                className="flex w-full items-center gap-2 rounded-[2px] px-2.5 py-2 text-left text-xs text-[#EFE6D5] hover:bg-[#2B2222]"
               >
-                <Sparkles className="h-3.5 w-3.5" />
-                {fxEnabled ? 'Matikan efek visual' : 'Nyalakan efek visual'}
+                <Sparkles className="h-3.5 w-3.5 text-[#C9A66B]" />
+                Grafis: {gameSettings.graphicsQuality.toUpperCase()}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowSettingsModal(true)}
+                className="flex w-full items-center gap-2 rounded-[2px] px-2.5 py-2 text-left text-xs text-[#C9A66B] hover:bg-[#2B2222]"
+              >
+                <Settings className="h-3.5 w-3.5" />
+                Pengaturan Lengkap
               </button>
               <button
                 type="button"
@@ -2405,12 +2405,18 @@ export function GameBoard({
                   <button
                     type="button"
                     onClick={toggleFx}
-                    className={`flex w-full min-w-0 items-center gap-1.5 rounded px-2 py-2 text-left text-[10px] leading-tight hover:bg-[#2B2222] cursor-pointer ${
-                      fxEnabled ? 'text-[#FDE68A]' : 'text-[#D9D9D9]'
-                    }`}
+                    className="flex w-full min-w-0 items-center gap-1.5 rounded-[2px] px-2 py-2 text-left text-[10px] leading-tight text-[#EFE6D5] hover:bg-[#2B2222] cursor-pointer"
                   >
-                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#D4A351]" />
-                    {fxEnabled ? 'Efek 3D: ON' : 'Efek 3D: OFF'}
+                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#C9A66B]" />
+                    GFX: {gameSettings.graphicsQuality.toUpperCase()}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowSettingsModal(true)}
+                    className="flex w-full min-w-0 items-center gap-1.5 rounded-[2px] px-2 py-2 text-left text-[10px] leading-tight text-[#C9A66B] hover:bg-[#2B2222] cursor-pointer"
+                  >
+                    <Settings className="h-3.5 w-3.5 shrink-0 text-[#C9A66B]" />
+                    Pengaturan
                   </button>
                   <button
                     type="button"
@@ -2508,19 +2514,19 @@ export function GameBoard({
           </div>
 
           {opp && (
-            <div className="rounded-lg bg-[#191616] border border-[#551414] px-2.5 py-1.5 space-y-1">
+            <div className="border-l-2 border-[#7E2422] bg-[#161212]/90 pl-2.5 pr-2 py-1.5 space-y-1">
               <div className="flex items-center justify-between gap-1">
                 <div className="min-w-0">
-                  <div className="font-gothic text-sm text-[#FFFDF7] truncate leading-none">
+                  <div className="font-display text-xs uppercase tracking-[0.08em] text-[#EFE6D5] truncate leading-none">
                     {opp.name}
                   </div>
                   {oppFaction && (
-                    <div className="text-[9px] font-quill italic text-[#D9D9D9]/70 truncate">
+                    <div className="text-[10px] font-quill italic text-[#D9D2C5]/70 truncate mt-0.5">
                       {oppFaction.authorName}
                     </div>
                   )}
                 </div>
-                <span className="font-gothic text-lg text-[#FFFDF7] bg-[#141313] border border-[#551414] px-2 py-0.5 rounded leading-none">
+                <span className="font-display text-lg font-bold text-[#EFE6D5] leading-none">
                   {oppTotals?.hasInfinite ? '∞' : oppTotals?.total ?? 0}
                 </span>
               </div>
@@ -2580,20 +2586,20 @@ export function GameBoard({
           )}
 
           {me && (
-            <div className="rounded-lg bg-[#191616] border border-[#4B6352] px-2.5 py-1.5 space-y-1">
+            <div className="border-l-2 border-[#C9A66B] bg-[#171412]/90 pl-2.5 pr-2 py-1.5 space-y-1">
               <div className="flex items-center justify-between gap-1">
                 <div className="min-w-0">
-                  <div className="font-gothic text-sm text-[#FFFDF7] truncate leading-none flex items-center gap-1">
+                  <div className="font-display text-xs uppercase tracking-[0.08em] text-[#FFFDF7] truncate leading-none flex items-center gap-1">
                     <PlayerRankBadge size="xs" />
                     <span className="truncate">{me.name}</span>
                   </div>
                   {myFaction && (
-                    <div className="text-[9px] font-quill italic text-[#D9D9D9]/70 truncate">
+                    <div className="text-[10px] font-quill italic text-[#C9A66B]/85 truncate mt-0.5">
                       {myFaction.authorName}
                     </div>
                   )}
                 </div>
-                <span className="font-gothic text-lg text-[#FFFDF7] bg-[#141313] border border-[#4B6352] px-2 py-0.5 rounded leading-none">
+                <span className="font-display text-lg font-bold text-[#C9A66B] leading-none">
                   {myTotals?.hasInfinite ? '∞' : myTotals?.total ?? 0}
                 </span>
               </div>
@@ -2724,7 +2730,7 @@ export function GameBoard({
         <MythicCutInOverlay
           event={lastServerEvent}
           factionsSnapshot={state.factionsSnapshot}
-          fxEnabled={fxEnabled}
+          fxEnabled={fxEnabled && gameSettings.cutInEnabled}
         />
         {!isSpectator && me && (
           <RelicBar
@@ -4057,6 +4063,9 @@ export function GameBoard({
             </div>
           </div>
         </div>
+      )}
+      {showSettingsModal && (
+        <GameSettingsModal onClose={() => setShowSettingsModal(false)} />
       )}
     </div>
   );

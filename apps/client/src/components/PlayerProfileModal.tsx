@@ -158,51 +158,51 @@ export function PlayerProfileModal({
         </div>
 
         <div className="flex-1 min-h-0 flex flex-col landscape:grid landscape:grid-cols-12 md:grid md:grid-cols-12 overflow-y-auto landscape:overflow-hidden md:overflow-hidden slim-scroll p-3 sm:p-4 gap-3 sm:gap-4">
-          {/* Left Column: Stats & Achievements */}
+          {/* Left Column: War Ledger & Rank Seal */}
           <div className="shrink-0 landscape:shrink md:shrink landscape:col-span-5 md:col-span-5 landscape:overflow-y-auto md:overflow-y-auto slim-scroll space-y-3 pr-0.5">
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-[2px] border border-[#C9A66B]/22 bg-[#161413] p-2.5 text-center">
-                <div className="text-[9px] font-display uppercase tracking-[0.14em] text-[#D9D2C5]/65">Total Match</div>
-                <div className="font-display text-xl font-bold text-[#EFE6D5] mt-0.5">
+            {/* Single Horizontal War Ledger Strip (No 2x2 SaaS KPI boxes) */}
+            <div className="grid grid-cols-4 divide-x divide-[#C9A66B]/20 border-y border-[#C9A66B]/30 bg-[#151312] py-2.5 text-center">
+              <div className="px-1">
+                <div className="text-[8px] font-display uppercase tracking-[0.14em] text-[#D9D2C5]/60">Match</div>
+                <div className="font-display text-lg font-bold text-[#EFE6D5] mt-0.5">
                   {profile.matches}
                 </div>
               </div>
-              <div className="rounded-[2px] border border-[#C9A66B]/30 bg-[#161413] p-2.5 text-center">
-                <div className="text-[9px] font-display uppercase tracking-[0.14em] text-[#C9A66B]">Menang / WR</div>
-                <div className="font-display text-xl font-bold text-[#EFE6D5] mt-0.5">
-                  {profile.wins}{' '}
-                  <span className="text-xs font-normal text-[#C9A66B]">({winRate}%)</span>
+              <div className="px-1">
+                <div className="text-[8px] font-display uppercase tracking-[0.14em] text-[#C9A66B]">Win Rate</div>
+                <div className="font-display text-lg font-bold text-[#EFE6D5] mt-0.5">
+                  {winRate}%
                 </div>
               </div>
-              <div className="rounded-[2px] border border-[#C9A66B]/22 bg-[#161413] p-2.5 text-center">
-                <div className="text-[9px] font-display uppercase tracking-[0.14em] text-[#D9D2C5]/65">Rekor Ronde</div>
-                <div className="font-display text-xl font-bold text-[#C9A66B] mt-0.5">
+              <div className="px-1">
+                <div className="text-[8px] font-display uppercase tracking-[0.14em] text-[#D9D2C5]/60">Rekor</div>
+                <div className="font-display text-lg font-bold text-[#C9A66B] mt-0.5">
                   {profile.highestRoundScore}
                 </div>
               </div>
-              <div className="rounded-[2px] border border-[#7E2422]/60 bg-[#191212] p-2.5 text-center">
-                <div className="text-[10px] text-[#E879F9]">Ritual The Null</div>
-                <div className="font-gothic text-2xl text-[#E879F9]">
+              <div className="px-1">
+                <div className="text-[8px] font-display uppercase tracking-[0.14em] text-[#D88280]">The Null</div>
+                <div className="font-display text-lg font-bold text-[#EFE6D5] mt-0.5">
                   {profile.nullSummons}x
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#3C3C3C] bg-[#181616] px-3 py-2 text-[11px]">
-              <span>
-                M: <strong className="text-[#86EFAC]">{profile.wins}</strong> • K:{' '}
-                <strong className="text-[#FCA5A5]">{profile.losses}</strong> • S:{' '}
-                <strong className="text-[#D9D9D9]">{profile.draws}</strong>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#C9A66B]/18 pb-2 px-1 text-[11px]">
+              <span className="font-display text-[10px] uppercase tracking-wider text-[#D9D2C5]/80">
+                M <strong className="text-[#C9A66B]">{profile.wins}</strong> · K{' '}
+                <strong className="text-[#D88280]">{profile.losses}</strong> · S{' '}
+                <strong className="text-[#EFE6D5]">{profile.draws}</strong>
               </span>
               {favFaction && (
-                <span className="text-[#D4A351] truncate">
-                  Favorit: <strong>{resolveFactionName(favFaction[0])}</strong> ({favFaction[1]}x)
+                <span className="font-quill italic text-xs text-[#C9A66B] truncate">
+                  Faksi Utama: <strong>{resolveFactionName(favFaction[0])}</strong> ({favFaction[1]}x)
                 </span>
               )}
             </div>
 
             {/* Rank Progress */}
-            <div className="rounded-xl border border-[#A6834B]/70 bg-gradient-to-br from-[#231B13] to-[#151210] p-3 space-y-2">
+            <div className="grimoire-frame rounded-[2px] p-3 space-y-2">
               <div className="flex items-center gap-3">
                 {rankBadgeUrl ? (
                   <img

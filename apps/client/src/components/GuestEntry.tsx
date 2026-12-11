@@ -14,6 +14,7 @@ import {
   Play,
   PlusCircle,
   RefreshCw,
+  Settings,
   Sparkles,
   Swords,
   Trophy,
@@ -34,6 +35,7 @@ import {
 } from '../utils/fullscreen';
 import { loadPlayerProfile, getPlayerRankProgress } from '../utils/playerProfile';
 import { useUiSettings } from '../contexts/UiSettingsContext';
+import { useGameSettings } from '../utils/gameSettings';
 import type { CampaignBattleLaunchOptions } from './CampaignModal';
 import { loadCampaignProgress } from '../data/campaign';
 
@@ -54,6 +56,9 @@ const CodexModal = lazy(() =>
 );
 const PatchNotesModal = lazy(() =>
   import('./PatchNotesModal').then((m) => ({ default: m.PatchNotesModal }))
+);
+const GameSettingsModal = lazy(() =>
+  import('./GameSettingsModal').then((m) => ({ default: m.GameSettingsModal }))
 );
 
 interface ListedRoom {
@@ -162,7 +167,9 @@ export function GuestEntry({
   const [showVault, setShowVault] = useState(false);
   const [showCodex, setShowCodex] = useState(false);
   const [showPatchNotes, setShowPatchNotes] = useState(false);
-  const [latestPatchVersion, setLatestPatchVersion] = useState<string>('1.02.0812.226');
+  const [showSettings, setShowSettings] = useState(false);
+  const [latestPatchVersion, setLatestPatchVersion] = useState<string>('4.05.1112.226');
+  const { settings: gameSettings } = useGameSettings();
   const [roomModeFilter, setRoomModeFilter] = useState<'all' | 'duel' | 'conquest'>('all');
   const joinPasswordInput = useRef<HTMLInputElement>(null);
 
@@ -297,10 +304,11 @@ export function GuestEntry({
         }}
       />
 
-      {/* Minimalist Borderless Top Bar (No 7 rounded-full SaaS pills) */}
-      <header className="relative z-10 shrink-0 w-full max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 pb-2 short-ls-compact-py border-b border-[#C9A66B]/20">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <TowerCrest className="w-6 h-7 shrink-0 hidden sm:block opacity-90" />
+      {/* Diegetic Corner HUD (No Web Navbar Horizontal Line) */}
+      <header className="relative z-10 shrink-0 w-full flex flex-wrap items-center justify-between gap-2 pt-0.5 short-ls-compact-py">
+        {/* Top-Left Floating Callsign & Rank Plaque */}
+        <div className="inline-flex items-center gap-2.5 bg-[#110F0E]/80 border-l-2 border-[#C9A66B] px-2.5 py-1 min-w-0">
+          <TowerCrest className="w-5 h-6 shrink-0 hidden sm:block opacity-90" />
           {editingName ? (
             <form
               onSubmit={(e) => {
@@ -330,7 +338,7 @@ export function GuestEntry({
             <button
               type="button"
               onClick={() => setEditingName(true)}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#EFE6D5]/90 hover:text-[#C9A66B] transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#EFE6D5]/95 hover:text-[#C9A66B] transition cursor-pointer"
               title="Ketuk untuk ubah Nickname"
             >
               <CrimsonStar className="w-2.5 h-2.5 shrink-0" />
@@ -341,12 +349,12 @@ export function GuestEntry({
             </button>
           )}
 
-          <span className="text-[#C9A66B]/30 text-xs">/</span>
+          <span className="text-[#C9A66B]/30 text-xs">|</span>
 
           <button
             type="button"
             onClick={() => setShowProfile(true)}
-            className="inline-flex items-center gap-1.5 text-xs text-[#EFE6D5]/80 hover:text-[#C9A66B] transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs text-[#EFE6D5]/85 hover:text-[#C9A66B] transition cursor-pointer"
             title={`Rank ${playerRank.rank.label} • ${playerProfile.wins} Menang`}
           >
             {homeRankBadgeUrl ? (
@@ -369,11 +377,12 @@ export function GuestEntry({
             >
               {playerRank.rank.label}
             </span>
-            <span className="text-[11px] text-[#C9A66B]/90">{playerProfile.wins}M</span>
+            <span className="text-[11px] font-display text-[#C9A66B]">{playerProfile.wins}W</span>
           </button>
         </div>
 
-        <nav className="flex items-center gap-3 sm:gap-4 text-[11px] uppercase tracking-[0.14em] text-[#EFE6D5]/75">
+        {/* Top-Right Diegetic Game Utility Cluster */}
+        <nav className="inline-flex items-center gap-2.5 sm:gap-3.5 bg-[#110F0E]/75 border-r-2 border-[#C9A66B]/70 px-3 py-1 text-[10px] font-display uppercase tracking-[0.15em] text-[#EFE6D5]/80">
           {featuredFactions.length > 0 && (
             <button
               type="button"
@@ -381,7 +390,7 @@ export function GuestEntry({
               className="inline-flex items-center gap-1 hover:text-[#C9A66B] transition cursor-pointer"
               title="Buka Vault Koleksi Kartu"
             >
-              <BookOpen className="w-3.5 h-3.5 text-[#C9A66B]/85" strokeWidth={1.5} />
+              <BookOpen className="w-3.5 h-3.5 text-[#C9A66B]" strokeWidth={1.5} />
               <span className="hidden sm:inline">Vault</span>
             </button>
           )}
@@ -391,8 +400,7 @@ export function GuestEntry({
             className="inline-flex items-center gap-1 hover:text-[#C9A66B] transition cursor-pointer"
             title="Buka Codex Elemen, Efek, Order & Kata Kunci"
           >
-            <span className="sm:hidden">Codex</span>
-            <span className="hidden sm:inline">Codex</span>
+            <span>Codex</span>
           </button>
           <button
             type="button"
@@ -400,9 +408,8 @@ export function GuestEntry({
             className="inline-flex items-center gap-1 hover:text-[#C9A66B] transition cursor-pointer"
             title={`Lihat Patch Notes terbaru (v${latestPatchVersion})`}
           >
-            <FileText className="w-3.5 h-3.5 text-[#C9A66B]/85" strokeWidth={1.5} />
-            <span className="hidden md:inline text-[10px]">v{latestPatchVersion}</span>
-            <span className="md:hidden">Patch</span>
+            <FileText className="w-3.5 h-3.5 text-[#C9A66B]" strokeWidth={1.5} />
+            <span className="hidden md:inline">Patch</span>
           </button>
           <button
             type="button"
@@ -410,8 +417,17 @@ export function GuestEntry({
             className="inline-flex items-center gap-1 hover:text-[#C9A66B] transition cursor-pointer"
             title="Panduan Bermain"
           >
-            <GraduationCap className="w-3.5 h-3.5 text-[#C9A66B]/85" strokeWidth={1.5} />
-            <span className="hidden sm:inline">Tutorial</span>
+            <GraduationCap className="w-3.5 h-3.5 text-[#C9A66B]" strokeWidth={1.5} />
+            <span className="hidden lg:inline">Tutorial</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowSettings(true)}
+            className="inline-flex items-center gap-1 text-[#C9A66B] hover:text-[#FFFDF7] transition cursor-pointer"
+            title="Pengaturan Grafis, Suara & Kontrol"
+          >
+            <Settings className="w-3.5 h-3.5" strokeWidth={1.6} />
+            <span className="hidden sm:inline">Setting</span>
           </button>
           <button
             type="button"
@@ -419,8 +435,7 @@ export function GuestEntry({
             className="inline-flex items-center gap-1 hover:text-[#C9A66B] transition cursor-pointer"
             title="Mode Layar Penuh Landscape"
           >
-            <Maximize2 className="w-3.5 h-3.5 text-[#C9A66B]/85" strokeWidth={1.5} />
-            <span className="hidden lg:inline">Fullscreen</span>
+            <Maximize2 className="w-3.5 h-3.5 text-[#C9A66B]" strokeWidth={1.5} />
           </button>
         </nav>
       </header>
@@ -586,6 +601,27 @@ export function GuestEntry({
               </div>
               <Wrench className="w-4 h-4 text-[#C9A66B]/65 group-hover:text-[#EFE6D5] shrink-0" strokeWidth={1.4} />
             </button>
+
+            <button
+              type="button"
+              onClick={() => setShowSettings(true)}
+              className="title-menu-item group cursor-pointer"
+            >
+              <div className="flex items-baseline gap-3 min-w-0">
+                <span className="font-display text-[11px] text-[#C9A66B]/80 w-5 shrink-0">V</span>
+                <span className="font-display text-base sm:text-lg lg:text-xl font-semibold tracking-[0.12em] uppercase truncate">
+                  Pengaturan
+                </span>
+                <span className="text-[9px] font-display uppercase tracking-[0.16em] text-[#C9A66B]/80">
+                  {gameSettings.graphicsQuality === 'full'
+                    ? 'Full'
+                    : gameSettings.graphicsQuality === 'medium'
+                      ? 'Med'
+                      : 'Low'}
+                </span>
+              </div>
+              <Settings className="w-4 h-4 text-[#C9A66B]/65 group-hover:text-[#EFE6D5] shrink-0" strokeWidth={1.4} />
+            </button>
           </div>
 
           {/* Single Confident Primary CTA */}
@@ -621,11 +657,11 @@ export function GuestEntry({
         </section>
       </main>
 
-      {/* Bottom Micro Bar */}
-      <footer className="relative z-10 shrink-0 w-full max-w-7xl mx-auto pt-1.5 short-ls-hide flex items-center justify-between gap-2 text-[10px] text-[#D9D2C5]/50 border-t border-[#C9A66B]/15">
-        <span className="font-quill italic">Putar HP ke Landscape untuk pengalaman papan terbaik.</span>
-        <span className="hidden sm:inline font-display tracking-[0.18em] uppercase text-[9px]">
-          Literary Board · Issue #1
+      {/* Diegetic Corner Watermark (No Web Footer Border) */}
+      <footer className="relative z-10 shrink-0 w-full pt-0.5 short-ls-hide flex items-center justify-between gap-2 text-[10px] text-[#D9D2C5]/45">
+        <span className="font-quill italic">Landscape disarankan untuk arena duel.</span>
+        <span className="font-display tracking-[0.2em] uppercase text-[9px] text-[#C9A66B]/75">
+          v{latestPatchVersion} · GFX {gameSettings.graphicsQuality.toUpperCase()}
         </span>
       </footer>
 
@@ -1068,6 +1104,10 @@ export function GuestEntry({
             open={showPatchNotes}
             onClose={() => setShowPatchNotes(false)}
           />
+        )}
+
+        {showSettings && (
+          <GameSettingsModal onClose={() => setShowSettings(false)} />
         )}
       </Suspense>
     </div>

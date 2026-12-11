@@ -17,6 +17,7 @@ import {
   Lock,
   LogOut,
   Maximize2,
+  Settings,
   Shield,
   Sliders,
   Sparkles,
@@ -82,6 +83,9 @@ const CodexModal = lazy(() =>
 );
 const PatchNotesModal = lazy(() =>
   import('./PatchNotesModal').then((m) => ({ default: m.PatchNotesModal }))
+);
+const GameSettingsModal = lazy(() =>
+  import('./GameSettingsModal').then((m) => ({ default: m.GameSettingsModal }))
 );
 import {
   DEFAULT_CAMPAIGN_CONFIG,
@@ -204,6 +208,8 @@ export function Lobby({
     Record<string, FactionBalanceStatus>
   >({});
   const [showPatchNotes, setShowPatchNotes] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [showTacticalAnalysis, setShowTacticalAnalysis] = useState(false);
   const [latestPatchVersion, setLatestPatchVersion] = useState<string>('4.05.1112.226');
   const [editionFilter, setEditionFilter] = useState<'all' | FactionEditionId>('all');
 
@@ -504,36 +510,50 @@ export function Lobby({
     updateConfig({ bannedCardIds: nextBannedIds });
   };
 
+  const warRoomBackdropUrl =
+    myFaction?.bannerImageUrl ||
+    myFaction?.leader.artImageUrl ||
+    uiSettings.lobbyBgUrl ||
+    '';
+
   return (
-    <div className="relative h-[100dvh] w-full overflow-hidden bg-obsidian-grain text-[#FFFDF7] flex flex-col justify-between select-none">
-      {uiSettings.lobbyBgUrl && (
+    <div className="relative h-[100dvh] w-full overflow-hidden bg-[#0E0D0C] text-[#EFE6D5] flex flex-col justify-between select-none">
+      {warRoomBackdropUrl && (
         <img
-          src={uiSettings.lobbyBgUrl}
+          src={warRoomBackdropUrl}
           alt=""
-          className="pointer-events-none fixed inset-0 w-full h-full object-cover opacity-20"
+          className="pointer-events-none fixed inset-0 w-full h-full object-cover opacity-30 transition-opacity duration-500"
+          draggable={false}
         />
       )}
-      {/* 1. Top Sanctum Navigation HUD */}
-      <header className="relative z-10 shrink-0 border-b border-[#551414]/80 bg-[#121011]/95 safe-x-pad sm:px-5 pt-1.5 pb-1 short-ls-compact-py flex flex-col gap-1">
+      <div
+        className="pointer-events-none fixed inset-0"
+        style={{
+          background:
+            'radial-gradient(ellipse at 50% 35%, rgba(16,13,12,0.52) 0%, rgba(11,10,10,0.93) 78%), linear-gradient(180deg, rgba(11,10,10,0.82) 0%, rgba(11,10,10,0.45) 40%, rgba(11,10,10,0.95) 100%)',
+        }}
+      />
+      {/* 1. Top War Room Diegetic HUD */}
+      <header className="relative z-10 shrink-0 border-b border-[#C9A66B]/20 bg-[#110F0E]/90 safe-x-pad sm:px-5 pt-1.5 pb-1 short-ls-compact-py flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
           {/* Left: Room Code + Mode + Copy */}
           <div className="flex items-center gap-2 min-w-0">
-            <div className="flex items-center gap-1.5 rounded-lg border border-[#7E2422] bg-[#1D1314] px-2.5 py-0.5 sm:py-1">
+            <div className="flex items-center gap-1.5 rounded-[2px] border border-[#C9A66B]/55 bg-[#191413] px-2.5 py-0.5 sm:py-1">
               <CrimsonStar className="w-2.5 h-2.5 shrink-0" />
-              <span className="font-mono text-xs sm:text-base font-extrabold tracking-[0.16em] text-[#FFFDF7]">
+              <span className="font-display text-xs sm:text-sm font-bold tracking-[0.2em] text-[#FFFDF7]">
                 {state.roomCode}
               </span>
             </div>
             <div className="hidden md:flex flex-col leading-tight min-w-0">
-              <span className="text-[11px] font-bold text-[#FDE68A] truncate">
+              <span className="font-display text-[10px] uppercase tracking-[0.14em] text-[#C9A66B] truncate">
                 {state.config.mode === 'conquest'
-                  ? `Perang Lord • ${state.config.maxSeats}P • ${state.config.maxRounds ?? 6}R`
-                  : `Duel Klasik • ${state.config.maxSeats}P`}
-                {state.config.vsBot ? ' (vs Bot)' : ' (Online)'}
+                  ? `Perang Lord · ${state.config.maxSeats}P · ${state.config.maxRounds ?? 6}R`
+                  : `Duel Klasik · ${state.config.maxSeats}P`}
+                {state.config.vsBot ? ' · Bot' : ' · Online'}
               </span>
               {state.config.allOfOne && (
-                <span className="text-[9px] text-[#D4A351] font-semibold">
-                  ✦ Mode All of One Aktif
+                <span className="text-[9px] font-quill italic text-[#EFE6D5]/80">
+                  All of One Aktif
                 </span>
               )}
               {state.config.mode !== 'conquest' &&
@@ -542,7 +562,7 @@ export function Lobby({
                 !state.config.allOfOne && (
                   <span
                     title="Faksi lawan disembunyikan hingga kedua pemain siap"
-                    className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#1F1517] border border-[#A6834B]/50 text-[9px] text-[#FDE68A] font-semibold w-fit"
+                    className="text-[9px] font-quill italic text-[#C9A66B]/85"
                   >
                     Blind Pick
                   </span>
@@ -552,10 +572,10 @@ export function Lobby({
               <button
                 type="button"
                 onClick={copyInvite}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#7E2422] hover:bg-[#551414] px-2 sm:px-2.5 py-1 text-[11px] font-semibold text-[#FFFDF7] transition cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1 rounded-[2px] border border-[#C9A66B]/55 bg-[#6A1B1A] hover:bg-[#7E2422] px-2 sm:px-2.5 py-1 font-display uppercase tracking-[0.1em] text-[10px] text-[#FFFDF7] transition cursor-pointer shrink-0"
               >
                 {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                <span className="hidden sm:inline">{copied ? 'Tersalin!' : 'Undangan'}</span>
+                <span className="hidden sm:inline">{copied ? 'Tersalin' : 'Undang'}</span>
               </button>
             )}
           </div>
@@ -566,11 +586,20 @@ export function Lobby({
             <button
               type="button"
               onClick={() => setShowTutorial(true)}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#1A1717] hover:bg-[#241E1E] border border-[#A6834B]/70 px-2 py-1 text-[11px] font-medium text-[#FDE68A] cursor-pointer"
+              className="inline-flex items-center gap-1 px-1.5 py-1 text-[11px] uppercase tracking-[0.12em] text-[#EFE6D5]/75 hover:text-[#C9A66B] transition cursor-pointer"
               title="Tutorial"
             >
-              <GraduationCap className="w-3.5 h-3.5 text-[#D4A351]" />
+              <GraduationCap className="w-3.5 h-3.5 text-[#C9A66B]/85" strokeWidth={1.5} />
               <span className="hidden sm:inline">Tutorial</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowSettings(true)}
+              className="inline-flex items-center gap-1 px-1.5 py-1 text-[11px] uppercase tracking-[0.12em] text-[#C9A66B] hover:text-[#FFFDF7] transition cursor-pointer"
+              title="Pengaturan Grafis & Suara"
+            >
+              <Settings className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <span className="hidden lg:inline">Setting</span>
             </button>
             <button
               type="button"
@@ -889,120 +918,166 @@ export function Lobby({
               </div>
             </section>
 
-            {/* Right: Dossier Card Details */}
+            {/* Right: Heroic Faction Showcase Stage (Game Character-Select Layout) */}
             <section
-              className={`landscape:col-span-5 md:col-span-5 flex-1 landscape:flex-none md:flex-none flex-col min-h-0 rounded-2xl border-2 border-[#A6834B]/70 bg-[#181514]/95 overflow-hidden shadow-2xl ${
+              className={`landscape:col-span-5 md:col-span-5 flex-1 landscape:flex-none md:flex-none flex-col min-h-0 grimoire-frame rounded-[2px] overflow-hidden ${
                 mobileFaksiPane === 'roster' ? 'hidden landscape:flex md:flex' : 'flex'
               }`}
             >
               {myFaction ? (() => {
                 const analysis = analyzeFaction(myFaction);
                 const fMeta = metaStats?.factions[myFaction.id];
+                const showcaseArt =
+                  myFaction.bannerImageUrl ||
+                  myFaction.leader.artImageUrl ||
+                  myFaction.emblemImageUrl;
                 return (
                   <>
-                    {/* Header Banner */}
-                    <div className="shrink-0 relative p-2 lg:p-3 border-b border-[#3C3C3C] bg-[#1E1816] flex items-center gap-2.5 overflow-hidden">
-                      {myFaction.emblemImageUrl || myFaction.leader.artImageUrl ? (
-                        <img
-                          src={myFaction.emblemImageUrl || myFaction.leader.artImageUrl}
-                          alt={myFaction.authorName}
-                          className="w-10 h-12 lg:w-14 lg:h-16 rounded-lg object-cover border border-[#D4A351] bg-[#141313] shrink-0"
-                        />
-                      ) : (
-                        <div
-                          className="w-10 h-12 lg:w-14 lg:h-16 rounded-lg border border-[#D4A351] flex items-center justify-center shrink-0"
-                          style={{ backgroundColor: myFaction.themeColor }}
-                        >
-                          <Crown className="w-5 h-5 lg:w-6 lg:h-6 text-[#D4A351]" />
-                        </div>
+                    {/* Heroic Leader Splash Header */}
+                    <div className="shrink-0 relative min-h-[112px] lg:min-h-[148px] p-3 lg:p-4 border-b border-[#C9A66B]/22 bg-[#161211] flex flex-col justify-end overflow-hidden">
+                      {showcaseArt && (
+                        <>
+                          <img
+                            src={showcaseArt}
+                            alt={myFaction.authorName}
+                            className="pointer-events-none absolute inset-0 w-full h-full object-cover object-top opacity-55"
+                            draggable={false}
+                          />
+                          <div
+                            className="pointer-events-none absolute inset-0"
+                            style={{
+                              background:
+                                'linear-gradient(180deg, rgba(16,13,12,0.18) 0%, rgba(16,13,12,0.94) 92%)',
+                            }}
+                          />
+                        </>
                       )}
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[9px] sm:text-[10px] font-quill italic text-[#D4A351] truncate">
-                          {myFaction.universeTitle}
-                        </div>
-                        <h2 className="font-gothic text-lg lg:text-2xl text-[#FFFDF7] leading-tight truncate">
-                          {myFaction.authorName}
-                        </h2>
-                        <div className="flex flex-wrap items-center gap-1 mt-0.5">
-                          <span className="rounded bg-[#2A1D12] border border-[#D4A351]/70 px-1.5 py-0.5 text-[9px] font-bold text-[#FDE68A]">
-                            {analysis.specialty}
-                          </span>
-                          {fMeta && fMeta.matches > 0 && (
-                            <span className="rounded bg-[#132419] border border-[#4B6352] px-1.5 py-0.5 text-[9px] font-bold text-[#86EFAC]">
-                              WR {Math.round(fMeta.winRate)}% ({fMeta.matches}M)
+                      <div className="relative z-10 flex items-end gap-3">
+                        {myFaction.emblemImageUrl ? (
+                          <img
+                            src={myFaction.emblemImageUrl}
+                            alt={myFaction.authorName}
+                            className="w-11 h-11 lg:w-12 lg:h-12 rounded-[2px] object-cover border border-[#C9A66B]/75 bg-[#12100F] shrink-0"
+                          />
+                        ) : (
+                          <div
+                            className="w-11 h-11 lg:w-12 lg:h-12 rounded-[2px] border border-[#C9A66B]/75 flex items-center justify-center shrink-0"
+                            style={{ backgroundColor: myFaction.themeColor }}
+                          >
+                            <Crown className="w-5 h-5 text-[#C9A66B]" />
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[9px] font-display uppercase tracking-[0.2em] text-[#C9A66B] truncate">
+                            {myFaction.universeTitle}
+                          </div>
+                          <h2 className="font-gothic text-xl lg:text-3xl text-[#FFFDF7] leading-none truncate mt-0.5">
+                            {myFaction.authorName}
+                          </h2>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                            <span className="antique-tag px-1.5 py-0.5 text-[8px] font-semibold text-[#C9A66B]">
+                              {analysis.specialty}
                             </span>
-                          )}
+                            {fMeta && fMeta.matches > 0 && (
+                              <span className="antique-tag px-1.5 py-0.5 text-[8px] text-[#EFE6D5]/85">
+                                WR {Math.round(fMeta.winRate)}%
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </div>
 
-                    {/* Scrollable Dossier Body */}
-                    <div className="flex-1 min-h-0 overflow-y-auto slim-scroll p-2 lg:p-3 space-y-2 text-xs">
-                      <div className="grid grid-cols-4 gap-1.5 text-center">
-                        <div className="rounded-lg bg-[#141313] border border-[#3C3C3C] py-1 px-1">
-                          <div className="text-[9px] text-[#D9D9D9]/65">Avg Power</div>
-                          <div className="font-mono font-bold text-[#FFFDF7]">{analysis.avgPower}</div>
-                        </div>
-                        <div className="rounded-lg bg-[#141313] border border-[#3C3C3C] py-1 px-1">
-                          <div className="text-[9px] text-[#FCA5A5]">Kontrol</div>
-                          <div className="font-mono font-bold text-[#FFFDF7]">{analysis.controlCount}</div>
-                        </div>
-                        <div className="rounded-lg bg-[#141313] border border-[#3C3C3C] py-1 px-1">
-                          <div className="text-[9px] text-[#7DD3FC]">Bertahan</div>
-                          <div className="font-mono font-bold text-[#FFFDF7]">{analysis.defenseCount}</div>
-                        </div>
-                        <div className="rounded-lg bg-[#141313] border border-[#3C3C3C] py-1 px-1">
-                          <div className="text-[9px] text-[#C4B5FD]">Kombo</div>
-                          <div className="font-mono font-bold text-[#FFFDF7]">{analysis.comboCount}</div>
-                        </div>
-                      </div>
+                    {/* Scrollable Faction Lore & Leader Decree (Clean Game Showcase; Analytics Collapsible) */}
+                    <div className="flex-1 min-h-0 overflow-y-auto slim-scroll p-3 lg:p-4 space-y-3 text-xs">
+                      {myFaction.description && (
+                        <p className="font-quill italic text-xs sm:text-sm text-[#D9D2C5]/85 leading-relaxed">
+                          {myFaction.description}
+                        </p>
+                      )}
 
-                      <div className="border-l-2 border-[#C9A66B]/65 pl-2.5 py-1 space-y-0.5">
-                        <div className="font-display text-[11px] uppercase tracking-[0.12em] text-[#C9A66B] flex items-center gap-1.5">
+                      <div className="border-l-2 border-[#C9A66B]/75 bg-[#171312]/80 pl-3 pr-2 py-2 space-y-1">
+                        <div className="font-display text-[10px] uppercase tracking-[0.16em] text-[#C9A66B] flex items-center gap-1.5">
                           <Crown className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
-                          <span className="truncate">{myFaction.leader.skillName}</span>
+                          <span className="truncate">
+                            {myFaction.leader.name} · {myFaction.leader.skillName}
+                          </span>
                         </div>
-                        <p className="font-quill italic text-xs text-[#EFE6D5]/85 leading-snug">
+                        <p className="text-[11px] text-[#EFE6D5]/85 leading-snug">
                           {myFaction.leader.description}
                         </p>
                       </div>
 
-                      <CardRelationGraph
-                        factions={Object.values(state.factionsSnapshot)}
-                        factionId={myFaction.id}
-                        compact
-                      />
-
-                      <CardStatsRadar
-                        factions={Object.values(state.factionsSnapshot)}
-                        factionId={myFaction.id}
-                        compact
-                      />
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px] pt-1 border-t border-[#C9A66B]/15">
-                        <div className="border-l-2 border-[#C9A66B]/60 pl-2.5 space-y-1">
-                          <div className="inline-flex items-center gap-1 font-display uppercase tracking-[0.14em] text-[10px] text-[#C9A66B]">
-                            <TrendingUp className="w-3 h-3" strokeWidth={1.5} />
-                            Kelebihan
-                          </div>
-                          <ul className="space-y-0.5 text-[#EFE6D5]/80 list-disc pl-3.5">
-                            {analysis.strengths.map((s) => (
-                              <li key={s}>{s}</li>
-                            ))}
-                          </ul>
-                        </div>
-                        <div className="border-l-2 border-[#7E2422] pl-2.5 space-y-1">
-                          <div className="inline-flex items-center gap-1 font-display uppercase tracking-[0.14em] text-[10px] text-[#D88280]">
-                            <TrendingDown className="w-3 h-3" strokeWidth={1.5} />
-                            Kelemahan
-                          </div>
-                          <ul className="space-y-0.5 text-[#EFE6D5]/80 list-disc pl-3.5">
-                            {analysis.weaknesses.map((w) => (
-                              <li key={w}>{w}</li>
-                            ))}
-                          </ul>
-                        </div>
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setShowTacticalAnalysis((v) => !v)}
+                          className="w-full flex items-center justify-between py-1.5 border-t border-b border-[#C9A66B]/18 font-display text-[10px] uppercase tracking-[0.16em] text-[#C9A66B]/90 hover:text-[#FFFDF7] transition cursor-pointer"
+                        >
+                          <span>Analisis Taktis Dek ({myFaction.cards.length} Kartu)</span>
+                          <span>{showTacticalAnalysis ? 'Tutup −' : 'Buka +'}</span>
+                        </button>
                       </div>
+
+                      {showTacticalAnalysis && (
+                        <div className="space-y-3 pt-1 animate-reveal-pop">
+                          <div className="grid grid-cols-4 divide-x divide-[#C9A66B]/20 border border-[#C9A66B]/20 bg-[#141211] py-1.5 text-center">
+                            <div className="px-1">
+                              <div className="text-[8px] font-display uppercase tracking-wider text-[#D9D2C5]/60">Power</div>
+                              <div className="font-display font-bold text-[#EFE6D5]">{analysis.avgPower}</div>
+                            </div>
+                            <div className="px-1">
+                              <div className="text-[8px] font-display uppercase tracking-wider text-[#D88280]">Kontrol</div>
+                              <div className="font-display font-bold text-[#EFE6D5]">{analysis.controlCount}</div>
+                            </div>
+                            <div className="px-1">
+                              <div className="text-[8px] font-display uppercase tracking-wider text-[#C9A66B]">Tahan</div>
+                              <div className="font-display font-bold text-[#EFE6D5]">{analysis.defenseCount}</div>
+                            </div>
+                            <div className="px-1">
+                              <div className="text-[8px] font-display uppercase tracking-wider text-[#D9D2C5]">Kombo</div>
+                              <div className="font-display font-bold text-[#EFE6D5]">{analysis.comboCount}</div>
+                            </div>
+                          </div>
+
+                          <CardRelationGraph
+                            factions={Object.values(state.factionsSnapshot)}
+                            factionId={myFaction.id}
+                            compact
+                          />
+
+                          <CardStatsRadar
+                            factions={Object.values(state.factionsSnapshot)}
+                            factionId={myFaction.id}
+                            compact
+                          />
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px] pt-1 border-t border-[#C9A66B]/15">
+                            <div className="border-l-2 border-[#C9A66B]/60 pl-2.5 space-y-1">
+                              <div className="inline-flex items-center gap-1 font-display uppercase tracking-[0.14em] text-[10px] text-[#C9A66B]">
+                                <TrendingUp className="w-3 h-3" strokeWidth={1.5} />
+                                Kelebihan
+                              </div>
+                              <ul className="space-y-0.5 text-[#EFE6D5]/80 list-disc pl-3.5">
+                                {analysis.strengths.map((s) => (
+                                  <li key={s}>{s}</li>
+                                ))}
+                              </ul>
+                            </div>
+                            <div className="border-l-2 border-[#7E2422] pl-2.5 space-y-1">
+                              <div className="inline-flex items-center gap-1 font-display uppercase tracking-[0.14em] text-[10px] text-[#D88280]">
+                                <TrendingDown className="w-3 h-3" strokeWidth={1.5} />
+                                Kelemahan
+                              </div>
+                              <ul className="space-y-0.5 text-[#EFE6D5]/80 list-disc pl-3.5">
+                                {analysis.weaknesses.map((w) => (
+                                  <li key={w}>{w}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     {/* Bottom Dossier Action Row */}
@@ -1521,7 +1596,7 @@ export function Lobby({
         {/* TAB 4: PRESET & META */}
         {activeTab === 'preset' && (
           <div className="h-full flex flex-col overflow-y-auto slim-scroll landscape:grid landscape:grid-cols-12 md:grid md:grid-cols-12 landscape:overflow-hidden md:overflow-hidden gap-2.5 lg:gap-3 min-h-0">
-            <section className="shrink-0 landscape:shrink md:shrink landscape:col-span-6 md:col-span-6 landscape:overflow-y-auto md:overflow-y-auto slim-scroll rounded-2xl border border-[#3C3C3C] bg-[#161414] p-3 sm:p-3.5 space-y-2.5 sm:space-y-3">
+            <section className="shrink-0 landscape:shrink md:shrink landscape:col-span-6 md:col-span-6 landscape:overflow-y-auto md:overflow-y-auto slim-scroll grimoire-frame rounded-[2px] p-3 sm:p-3.5 space-y-2.5 sm:space-y-3">
               <div className="flex items-center gap-2 border-b border-[#2C2828] pb-2">
                 <Bookmark className="w-4 h-4 text-[#D4A351]" />
                 <div>
@@ -1622,7 +1697,7 @@ export function Lobby({
                       setShowImportForm(false);
                       applySavedSetup(parsed.setup, parsed.name);
                     }}
-                    className="rounded-md bg-[#0369A1] hover:bg-[#0284C7] px-3 py-1.5 text-xs font-semibold text-[#FFFDF7] cursor-pointer"
+                    className="rounded-[2px] bg-[#6A1B1A] border border-[#C9A66B]/65 hover:bg-[#7E2422] px-3 py-1.5 font-display uppercase tracking-wider text-[10px] text-[#FFFDF7] cursor-pointer"
                   >
                     Muat &amp; Simpan
                   </button>
@@ -1684,7 +1759,7 @@ export function Lobby({
               )}
             </section>
 
-            <section className="shrink-0 landscape:shrink md:shrink landscape:col-span-6 md:col-span-6 landscape:overflow-y-auto md:overflow-y-auto slim-scroll rounded-2xl border border-[#3C3C3C] bg-[#161414] p-3 sm:p-3.5 space-y-2.5 sm:space-y-3">
+            <section className="shrink-0 landscape:shrink md:shrink landscape:col-span-6 md:col-span-6 landscape:overflow-y-auto md:overflow-y-auto slim-scroll grimoire-frame rounded-[2px] p-3 sm:p-3.5 space-y-2.5 sm:space-y-3">
               <div className="flex items-center justify-between border-b border-[#2C2828] pb-2">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-[#FDE68A]">
                   <Trophy className="w-4 h-4 text-[#D4A351]" />
@@ -1760,40 +1835,42 @@ export function Lobby({
         )}
       </main>
 
-      {/* 3. Persistent Bottom Command Bar */}
-      <footer className="relative z-10 shrink-0 border-t border-[#551414]/80 bg-[#121011]/95 safe-x-pad sm:px-6 py-1.5 sm:py-2 short-ls-compact-py flex items-center justify-between gap-3">
+      {/* 3. Persistent Bottom War Command Bar */}
+      <footer className="relative z-10 shrink-0 border-t border-[#C9A66B]/22 bg-[#110F0E]/95 safe-x-pad sm:px-6 py-1.5 sm:py-2 short-ls-compact-py flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             {seats.map((s) => (
               <span
                 key={s.seatId}
                 title={`${s.name}: ${s.ready ? 'Siap' : 'Menunggu'}`}
-                className={`w-2.5 h-2.5 rounded-full border ${
+                className={`w-2 h-2 rotate-45 border ${
                   s.ready
-                    ? 'bg-[#86EFAC] border-[#BBF7D0]'
-                    : 'bg-[#2A2626] border-[#5F5F5F]'
+                    ? 'bg-[#C9A66B] border-[#EFE6D5]'
+                    : 'bg-[#1D1918] border-[#5F5A54]'
                 }`}
               />
             ))}
           </div>
-          <div className="text-xs text-[#D9D9D9] truncate">
+          <div className="text-xs text-[#EFE6D5] truncate">
             {isSpectator ? (
-              <span className="text-[#FDE68A] font-semibold">
-                Mode Penonton Live — menunggu para pemain memulai duel.
+              <span className="font-display text-[11px] uppercase tracking-[0.14em] text-[#C9A66B]">
+                Mode Penonton Live — menunggu duel dimulai
               </span>
             ) : (
               <>
-                <strong className="text-[#FDE68A]">{myFaction?.authorName ?? 'Faksi'}</strong>
-                <span className="hidden sm:inline text-[#D9D9D9]/70">
+                <strong className="font-display uppercase tracking-[0.12em] text-[#C9A66B]">
+                  {myFaction?.authorName ?? 'Faksi'}
+                </strong>
+                <span className="hidden sm:inline font-quill italic text-[#D9D2C5]/75">
                   {' '}
-                  • Preset {state.config.preset.toUpperCase()} •{' '}
+                  · {state.config.preset.toUpperCase()} ·{' '}
                   {seats.length < state.config.maxSeats
                     ? `Menunggu ${state.config.maxSeats - seats.length} pemain lagi...`
                     : duplicateFactionIds.size > 0
                       ? 'Mode Wilayah: pilih faksi berbeda'
                       : seats.every((s) => s.ready)
-                      ? 'Memulai duel...'
-                      : 'Siap untuk bertempur!'}
+                        ? 'Memulai pertempuran...'
+                        : 'Siap memasuki arena'}
                 </span>
               </>
             )}
@@ -1805,14 +1882,14 @@ export function Lobby({
             type="button"
             onClick={onToggleReady}
             disabled={!me?.ready && duplicateFactionIds.size > 0}
-            className={`shrink-0 inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl px-4 sm:px-7 py-1.5 sm:py-2.5 text-xs sm:text-sm font-extrabold tracking-wide transition cursor-pointer shadow-xl ${
+            className={`shrink-0 inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-[2px] px-4 sm:px-7 py-1.5 sm:py-2.5 font-display text-xs sm:text-sm font-bold uppercase tracking-[0.16em] transition cursor-pointer shadow-xl ${
               me?.ready
-                ? 'bg-[#1A1616] hover:bg-[#262020] text-[#D9D9D9] border-2 border-[#7E2422]'
-                : 'bg-gradient-to-r from-[#7E2422] via-[#991B1B] to-[#B45309] hover:brightness-110 text-[#FFFDF7] border-2 border-[#D4A351]'
+                ? 'bg-[#171413] hover:bg-[#221D1B] text-[#D9D2C5] border border-[#C9A66B]/45'
+                : 'bg-[#6A1B1A] hover:bg-[#7E2422] text-[#FFFDF7] border border-[#C9A66B]'
             } disabled:cursor-not-allowed disabled:opacity-50`}
           >
-            <UserCheck className="w-4 h-4" />
-            <span>{me?.ready ? 'BATALKAN SIAP' : 'SIAP BERTEMPUR'}</span>
+            <UserCheck className="w-4 h-4 text-[#C9A66B]" strokeWidth={1.6} />
+            <span>{me?.ready ? 'Batalkan Siap' : 'Siap Bertempur'}</span>
           </button>
         )}
       </footer>
@@ -1894,6 +1971,10 @@ export function Lobby({
             open={showPatchNotes}
             onClose={() => setShowPatchNotes(false)}
           />
+        )}
+
+        {showSettings && (
+          <GameSettingsModal onClose={() => setShowSettings(false)} />
         )}
       </Suspense>
     </div>
