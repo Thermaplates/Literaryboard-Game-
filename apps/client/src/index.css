@@ -2014,3 +2014,132 @@ html[data-reduced-motion='1'] *::after {
 .wx-storm-flash {
   animation: wx-storm-flash 5.4s ease-in-out infinite;
 }
+
+/* ============================================================
+   Precision SVG Combat Skill & Projectile FX (Medium / Full)
+   ============================================================ */
+@keyframes vfx-proj-shoot {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0.95;
+  }
+  42% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+
+@keyframes vfx-siphon-pull {
+  0% {
+    stroke-dashoffset: -100;
+    opacity: 0.9;
+  }
+  50% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+}
+
+@keyframes vfx-impact-burst {
+  0% {
+    transform: scale(0.28);
+    opacity: 0.95;
+  }
+  55% {
+    transform: scale(1.08);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.48);
+    opacity: 0;
+  }
+}
+
+@keyframes vfx-slash-cut {
+  0% {
+    stroke-dashoffset: 60;
+    opacity: 1;
+  }
+  45% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes vfx-sigil-pulse {
+  0% {
+    transform: scale(0.45) rotate(-18deg);
+    opacity: 0;
+  }
+  30% {
+    transform: scale(1.02) rotate(0deg);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.32) rotate(24deg);
+    opacity: 0;
+  }
+}
+
+@keyframes vfx-void-collapse {
+  0% {
+    transform: scale(1.45) rotate(0deg);
+    opacity: 0.9;
+  }
+  65% {
+    transform: scale(0.55) rotate(-120deg);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(0.12) rotate(-210deg);
+    opacity: 0;
+  }
+}
+
+.vfx-proj-path {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: vfx-proj-shoot 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.vfx-siphon-path {
+  stroke-dasharray: 100;
+  stroke-dashoffset: -100;
+  animation: vfx-siphon-pull 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.vfx-impact-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vfx-impact-burst 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.vfx-slash-cross {
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+  animation: vfx-slash-cut 0.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.vfx-sigil-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vfx-sigil-pulse 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.vfx-void-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vfx-void-collapse 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}

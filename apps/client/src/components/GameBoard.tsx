@@ -93,6 +93,7 @@ import {
   type VanishedCardGhost,
 } from './CardRemovalGhost';
 import { MythicCutInOverlay } from './MythicCutInOverlay';
+import { CombatSkillVfxLayer } from './CombatSkillVfxLayer';
 import { RelicBar } from './RelicBar';
 import {
   enterFullscreenLandscape,
@@ -2751,6 +2752,12 @@ export function GameBoard({
           event={lastServerEvent}
           factionsSnapshot={state.factionsSnapshot}
           fxEnabled={fxEnabled && gameSettings.cutInEnabled}
+        />
+        <CombatSkillVfxLayer
+          event={lastServerEvent}
+          factionsSnapshot={state.factionsSnapshot}
+          affectedCardUids={Object.keys(combatFloats)}
+          fxEnabled={fxEnabled}
         />
         {!isSpectator && me && (
           <RelicBar

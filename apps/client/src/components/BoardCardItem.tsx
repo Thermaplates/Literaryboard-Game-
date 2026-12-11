@@ -66,6 +66,7 @@ export function BoardCardItem({
   if ('hidden' in card && card.hidden) {
     return (
       <div
+        data-card-uid={card.uid}
         onMouseEnter={() => onInspect?.(card, breakdown, false)}
         onClick={(e) => {
           e.stopPropagation();
@@ -154,6 +155,7 @@ export function BoardCardItem({
 
   return (
     <div
+      data-card-uid={card.uid}
       onMouseEnter={() => onInspect?.(card, breakdown, false)}
       onClick={(e) => {
         e.stopPropagation();

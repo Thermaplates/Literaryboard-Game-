@@ -100,6 +100,7 @@ import {
   type VanishedCardGhost,
 } from './CardRemovalGhost';
 import { MythicCutInOverlay } from './MythicCutInOverlay';
+import { CombatSkillVfxLayer } from './CombatSkillVfxLayer';
 import { RelicBar } from './RelicBar';
 import { useRoundDissolve } from '../utils/useRoundDissolve';
 import { vibrateTap, vibrateTurn } from '../utils/haptics';
@@ -2070,6 +2071,12 @@ export function ConquestBoard({
         event={lastServerEvent}
         factionsSnapshot={state.factionsSnapshot}
         fxEnabled={fxEnabled && gameSettings.cutInEnabled}
+      />
+      <CombatSkillVfxLayer
+        event={lastServerEvent}
+        factionsSnapshot={state.factionsSnapshot}
+        affectedCardUids={Object.keys(combatFloats)}
+        fxEnabled={fxEnabled}
       />
       {chapterBanner && (
         <div className="pointer-events-none fixed inset-x-0 top-16 z-[65] flex justify-center px-4 select-none">
