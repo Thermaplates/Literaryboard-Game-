@@ -133,7 +133,7 @@ export function ShopModal({ state, onClose, onBuyItem }: ShopModalProps) {
                     onClick={() => setSelectedItemId(item.id)}
                     className={`group rounded-xl border p-2.5 sm:p-3 text-center flex flex-col items-center justify-between gap-2 transition cursor-pointer ${
                       isSelected
-                        ? 'bg-gradient-to-b from-[#261D15] to-[#141112] border-[#D4A351] ring-1 ring-[#D4A351]/70 shadow-[0_0_16px_rgba(212,163,81,0.18)]'
+                        ? 'bg-[#1D1713] border-[#C9A66B] ring-1 ring-[#C9A66B]/60'
                         : 'bg-[#141213] border-[#3C3C3C]/85 hover:border-[#A6834B]/70'
                     }`}
                   >

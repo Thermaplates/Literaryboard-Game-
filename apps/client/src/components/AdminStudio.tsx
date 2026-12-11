@@ -540,29 +540,29 @@ export function AdminStudio() {
 
   if (!unlocked) {
     return (
-      <div className="min-h-screen bg-obsidian-grain text-[#FFFDF7] flex items-center justify-center p-4">
+      <div className="min-h-screen admin-atelier text-[#EFE6D5] flex items-center justify-center p-4">
         <form
           onSubmit={handleUnlock}
-          className="w-full max-w-md bg-[#141313] border border-[#7E2422] rounded-xl p-6 space-y-5 shadow-2xl"
+          className="w-full max-w-md grimoire-dialog p-6 space-y-5 animate-reveal-pop"
         >
-          <div className="text-center space-y-1">
-            <Lock className="w-8 h-8 text-[#7E2422] mx-auto" />
-            <div className="text-xs font-quill italic uppercase tracking-widest text-[#D9D9D9]/80">
-              ✦ Creator Studio Panel ✦
+          <div className="text-center space-y-1.5 pb-3 border-b border-[#C9A66B]/20">
+            <Lock className="w-7 h-7 text-[#C9A66B] mx-auto" strokeWidth={1.5} />
+            <div className="text-[10px] font-display uppercase tracking-[0.24em] text-[#C9A66B]">
+              Archivist Atelier
             </div>
-            <h1 className="font-gothic text-3xl text-[#FFFDF7]">
-              Akses Admin / Faksi
+            <h1 className="font-display text-2xl uppercase tracking-[0.14em] text-[#EFE6D5]">
+              Akses Admin Studio
             </h1>
           </div>
 
           {authError && (
-            <div className="rounded-md bg-[#551414]/40 border border-[#7E2422] px-3 py-2 text-xs text-[#FFFDF7]">
+            <div className="rounded-[2px] bg-[#551414]/60 border border-[#7E2422] px-3 py-2 text-xs text-[#FFFDF7]">
               {authError}
             </div>
           )}
 
           <div className="space-y-1.5">
-            <label className="block text-xs uppercase tracking-widest text-[#D9D9D9]">
+            <label className="block text-[10px] font-display uppercase tracking-[0.18em] text-[#C9A66B]">
               Admin PIN
             </label>
             <input
@@ -570,16 +570,16 @@ export function AdminStudio() {
               value={pin}
               onChange={(e) => setPin(e.target.value)}
               placeholder="Masukkan ADMIN_PIN"
-              className="w-full rounded-md bg-[#FFFDF7] border border-[#3C3C3C] px-4 py-2.5 text-[#141313] font-mono focus:outline-none focus:ring-2 focus:ring-[#7E2422]"
+              className="w-full rounded-[2px] bg-[#171514] border border-[#C9A66B]/35 px-4 py-2.5 text-[#EFE6D5] placeholder:text-[#8C847B] focus:outline-none focus:border-[#C9A66B]"
             />
           </div>
 
           <div className="flex gap-2">
             <a
               href="/"
-              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#141313] border border-[#3C3C3C] px-4 py-2.5 text-sm text-[#D9D9D9]"
+              className="inline-flex items-center justify-center gap-1.5 rounded-[2px] bg-[#161413] border border-[#C9A66B]/30 hover:border-[#C9A66B] px-4 py-2.5 font-display uppercase tracking-[0.12em] text-xs text-[#EFE6D5] transition"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4 text-[#C9A66B]" strokeWidth={1.5} />
               Game
             </a>
             <button
@@ -868,10 +868,10 @@ export function AdminStudio() {
   );
 
   return (
-    <div className="min-h-screen bg-obsidian-grain text-[#FFFDF7] flex">
+    <div className="min-h-screen admin-atelier text-[#EFE6D5] flex">
       {/* Desktop Collapsible Left Sidebar */}
       <aside
-        className={`hidden lg:block shrink-0 sticky top-0 h-screen transition-all duration-200 ${
+        className={`hidden lg:block shrink-0 sticky top-0 h-screen border-r border-[#C9A66B]/20 transition-all duration-200 ${
           sidebarCollapsed ? 'w-16' : 'w-64'
         }`}
       >
@@ -881,11 +881,11 @@ export function AdminStudio() {
       {/* Mobile Slide-Over Sidebar Drawer */}
       {mobileNavOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex"
+          className="lg:hidden fixed inset-0 z-50 grimoire-backdrop flex"
           onClick={() => setMobileNavOpen(false)}
         >
           <div
-            className="w-72 max-w-[85vw] h-full shadow-2xl"
+            className="w-72 max-w-[85vw] h-full border-r border-[#C9A66B]/30 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {renderSidebarContent(false)}
@@ -896,27 +896,27 @@ export function AdminStudio() {
       {/* Main Dynamic Workspace Column */}
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
         {/* Sticky Top Utility Bar */}
-        <header className="sticky top-0 z-30 h-14 shrink-0 bg-[#141313]/95 backdrop-blur-md border-b border-[#551414] px-3 sm:px-6 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-30 h-14 shrink-0 grimoire-dialog-header px-3 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="lg:hidden inline-flex p-1.5 rounded-md border border-[#3C3C3C] bg-[#181515] hover:border-[#A6834B] text-[#FDE68A] cursor-pointer shrink-0"
+              className="lg:hidden inline-flex p-1.5 rounded-[2px] border border-[#C9A66B]/35 bg-[#161413] hover:border-[#C9A66B] text-[#EFE6D5] cursor-pointer shrink-0"
               aria-label="Buka menu navigasi"
             >
               <Menu className="w-4 h-4" />
             </button>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-[10px] text-[#D9D9D9]/65 truncate">
-                <span className="uppercase tracking-wider text-[#A6834B]">
+              <div className="flex items-center gap-1.5 text-[9px] font-display uppercase tracking-[0.18em] text-[#D9D2C5]/60 truncate">
+                <span className="text-[#C9A66B]">
                   {activeNavMeta.groupLabel}
                 </span>
                 <span>/</span>
-                <span className="text-[#FFFDF7] font-semibold truncate">
+                <span className="text-[#EFE6D5] truncate">
                   {activeNavMeta.label}
                 </span>
               </div>
-              <h1 className="font-gothic text-lg sm:text-2xl text-[#FFFDF7] leading-tight truncate">
+              <h1 className="font-display text-base sm:text-xl uppercase tracking-[0.12em] text-[#EFE6D5] leading-tight truncate">
                 {activeNavMeta.label}
               </h1>
             </div>

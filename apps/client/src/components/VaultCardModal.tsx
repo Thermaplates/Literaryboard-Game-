@@ -392,7 +392,7 @@ export function VaultCardModal({
                 <span
                   className={`w-2.5 h-2.5 rotate-45 border shrink-0 transition ${
                     elementFilter === 'all'
-                      ? 'bg-[#86EFAC] border-[#BBF7D0] shadow-[0_0_8px_rgba(134,239,172,0.85)]'
+                      ? 'bg-[#C9A66B] border-[#EFE6D5]'
                       : 'bg-[#141717] border-[#8F7A52]/70'
                   }`}
                 />
@@ -417,7 +417,7 @@ export function VaultCardModal({
                     <span
                       className={`w-2.5 h-2.5 rotate-45 border shrink-0 transition ${
                         active
-                          ? 'bg-[#D4A351] border-[#FDE68A] shadow-[0_0_8px_rgba(212,163,81,0.85)]'
+                          ? 'bg-[#C9A66B] border-[#EFE6D5]'
                           : 'bg-[#141717] border-[#8F7A52]/60'
                       }`}
                     />
@@ -669,7 +669,7 @@ export function VaultCardModal({
                     <span
                       className={`w-2.5 h-2.5 rotate-45 border shrink-0 transition ${
                         active
-                          ? 'bg-[#86EFAC] border-[#BBF7D0] shadow-[0_0_8px_rgba(134,239,172,0.9)]'
+                          ? 'bg-[#C9A66B] border-[#EFE6D5]'
                           : 'bg-[#141717] border-[#8F7A52]/70'
                       }`}
                     />
@@ -795,7 +795,7 @@ export function VaultCardModal({
                       onClick={() =>
                         setCardRotY((prev) => Math.round(prev / 180) * 180 + 180)
                       }
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#8F7A52]/60 bg-[#141717]/90 hover:bg-[#232826] px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-[#FDE68A] transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#C9A66B]/55 bg-[#161413] hover:border-[#C9A66B] hover:bg-[#221D19] px-3 py-1 font-display uppercase tracking-[0.12em] text-[10px] text-[#EFE6D5] transition cursor-pointer"
                       title="Putar kartu depan / belakang (atau geser kartu)"
                     >
                       <RotateCw className="w-3.5 h-3.5" />
@@ -1053,7 +1053,7 @@ export function VaultCardModal({
                                   onClick={() => setSkillSlotIdx(idx as 0 | 1 | 2)}
                                   className={`relative rounded-lg border py-2 flex flex-col items-center justify-center gap-1 transition cursor-pointer ${
                                     isPicked
-                                      ? 'border-[#D4A351] bg-[#2B1617] text-[#FFFDF7] shadow-[0_0_12px_rgba(212,163,81,0.22)]'
+                                      ? 'border-[#C9A66B] bg-[#241414] text-[#FFFDF7]'
                                       : slot.active
                                         ? 'border-[#551414] bg-[#1C1717] text-[#EAE6DF] hover:border-[#A6834B]'
                                         : 'border-[#2C2828] bg-[#121111] text-[#7A7570]'

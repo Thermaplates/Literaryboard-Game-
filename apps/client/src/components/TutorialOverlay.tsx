@@ -177,7 +177,7 @@ export function TutorialOverlay({
                   <span
                     className={`w-2.5 h-2.5 rotate-45 border shrink-0 transition ${
                       active
-                        ? 'bg-[#86EFAC] border-[#BBF7D0] shadow-[0_0_8px_rgba(134,239,172,0.85)]'
+                        ? 'bg-[#C9A66B] border-[#EFE6D5]'
                         : visited
                           ? 'bg-[#D4A351] border-[#FDE68A]'
                           : 'bg-[#141717] border-[#8F7A52]/70'

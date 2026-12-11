@@ -400,7 +400,7 @@ export function ConquestMapStudio({
           {showPinDetails && selectedTerritory && (
             <div
               onClick={(event) => event.stopPropagation()}
-              className="absolute bottom-2 right-2 z-20 max-h-[58%] w-[min(18rem,calc(100%-1rem))] overflow-y-auto rounded-lg border border-[#A6834B]/80 bg-[#141313]/95 p-2.5 text-[#FFFDF7] shadow-xl backdrop-blur-sm sm:bottom-3 sm:right-3 sm:p-3"
+              className="absolute bottom-2 right-2 z-20 max-h-[58%] w-[min(18rem,calc(100%-1rem))] overflow-y-auto grimoire-dialog p-2.5 text-[#EFE6D5] sm:bottom-3 sm:right-3 sm:p-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">

@@ -1981,7 +1981,7 @@ export function ConquestBoard({
 
   return (
     <div
-      className="relative h-[100dvh] w-full overflow-hidden bg-obsidian-grain text-[#FFFDF7] flex flex-col"
+      className="relative h-[100dvh] w-full overflow-hidden tabletop-surface text-[#EFE6D5] flex flex-col"
     >
       <CosmicAmbientOverlay
         activeWeathers={activeWeathers}
@@ -2443,7 +2443,7 @@ export function ConquestBoard({
           <div
             onClick={skipDissolve}
             title="Klik untuk lewati animasi"
-            className={`animate-reveal-pop rounded-xl px-5 py-2.5 text-center shadow-2xl border cursor-pointer backdrop-blur-md ${
+            className={`animate-reveal-pop rounded-[2px] px-5 py-2.5 text-center shadow-2xl border cursor-pointer ${
               state.eternalLoop?.resolvedByNullSeatId
                 ? 'bg-[#170D28]/95 border-[#C084FC] text-[#F5D0FE]'
                 : 'bg-[#1A1312]/95 border-[#D4A351] text-[#FDE68A]'
@@ -2494,7 +2494,7 @@ export function ConquestBoard({
         return (
           <div className="fixed top-14 left-1/2 -translate-x-1/2 z-40 pointer-events-none px-4 w-full max-w-lg">
             <div
-              className={`animate-reveal-pop rounded-xl shadow-2xl px-4 py-2.5 text-center border-2 backdrop-blur-md ${
+              className={`animate-reveal-pop rounded-[2px] shadow-2xl px-4 py-2.5 text-center border ${
                 isDramatic
                   ? 'bg-gradient-to-r from-[#2D0E12]/95 via-[#1C1124]/95 to-[#2D0E12]/95 border-[#D4A351] ring-2 ring-[#7E2422]/60'
                   : 'bg-[#141313]/95 border-[#7E2422]'
@@ -3255,7 +3255,7 @@ export function ConquestBoard({
 
       {focusedLordSeatId && state.players[focusedLordSeatId] && (
         <div
-          className="fixed inset-0 z-40 bg-[#141313]/90 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
+          className="fixed inset-0 z-40 grimoire-backdrop flex items-center justify-center p-2 sm:p-4"
           onClick={() => setFocusedLordSeatId(null)}
         >
           <div
@@ -3327,7 +3327,7 @@ export function ConquestBoard({
 
       {exitModalOpen && (
         <div
-          className="fixed inset-0 z-[75] bg-[#141313]/88 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[75] grimoire-backdrop flex items-center justify-center p-4"
           onClick={() => setExitModalOpen(false)}
         >
           <div
@@ -3414,7 +3414,7 @@ export function ConquestBoard({
       {state.phase === 'round_summary' &&
         dissolveStage === 'idle' &&
         state.roundHistory.length > 0 && (
-        <div className="fixed inset-0 z-50 bg-[#141313]/88 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-4">
           {(() => {
             const latest = state.roundHistory[state.roundHistory.length - 1];
             return (
@@ -3541,7 +3541,7 @@ export function ConquestBoard({
 
         return (
           <>
-        <div className="fixed inset-0 z-50 bg-[#141313]/92 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-4">
           <div className="w-full max-w-lg bg-[#141313] border border-[#7E2422] rounded-xl p-6 space-y-4 shadow-2xl max-h-[90dvh] overflow-y-auto">
             <div className="text-center space-y-2">
               <Trophy className="w-10 h-10 text-[#D4A351] mx-auto" />
@@ -3620,7 +3620,7 @@ export function ConquestBoard({
             }`}
           >
             <div
-              className={`w-full max-w-2xl rounded-2xl border border-[#A6834B]/70 bg-[#100E0F] px-6 py-10 text-center shadow-[0_0_80px_rgba(212,163,81,0.12)] transition-all duration-700 ease-out sm:px-12 ${
+              className={`w-full max-w-2xl grimoire-dialog px-6 py-10 text-center transition-all duration-700 ease-out sm:px-12 ${
                 endingResultStage === 'hold'
                   ? 'translate-y-0 scale-100 opacity-100'
                   : 'translate-y-3 scale-95 opacity-0'

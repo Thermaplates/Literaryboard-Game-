@@ -136,16 +136,14 @@ export function PlayerProfileModal({
         className="w-full max-w-4xl max-h-[94dvh] grimoire-dialog animate-reveal-pop flex flex-col overflow-hidden text-[#EFE6D5]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="shrink-0 flex items-center justify-between px-4 py-2 sm:py-3 short-ls-compact-py border-b border-[#551414] bg-gradient-to-r from-[#1D1415] via-[#181515] to-[#141313]">
+        <div className="shrink-0 flex items-center justify-between px-4 py-2.5 sm:py-3 short-ls-compact-py grimoire-dialog-header">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[#2A1D12] border border-[#D4A351]/70 flex items-center justify-center shrink-0">
-              <Trophy className="w-4 h-4 text-[#D4A351]" />
-            </div>
+            <Trophy className="w-4 h-4 text-[#C9A66B] shrink-0" strokeWidth={1.5} />
             <div className="min-w-0">
-              <div className="text-[10px] uppercase tracking-widest text-[#D4A351] font-semibold">
+              <div className="text-[9px] font-display uppercase tracking-[0.2em] text-[#C9A66B]">
                 Catatan Pertempuran Lord
               </div>
-              <h2 className="font-gothic text-lg sm:text-xl leading-none truncate">
+              <h2 className="font-display text-base sm:text-lg uppercase tracking-[0.12em] text-[#EFE6D5] leading-tight truncate">
                 {playerName || 'Pemain'}
               </h2>
             </div>
@@ -153,7 +151,7 @@ export function PlayerProfileModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg bg-[#1A1717] border border-[#3C3C3C] text-[#D9D9D9] hover:text-[#FFFDF7] cursor-pointer"
+            className="grimoire-close-btn"
           >
             <X className="w-4 h-4" />
           </button>
@@ -163,26 +161,26 @@ export function PlayerProfileModal({
           {/* Left Column: Stats & Achievements */}
           <div className="shrink-0 landscape:shrink md:shrink landscape:col-span-5 md:col-span-5 landscape:overflow-y-auto md:overflow-y-auto slim-scroll space-y-3 pr-0.5">
             <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-xl border border-[#3C3C3C] bg-gradient-to-br from-[#1C1818] to-[#141313] p-2.5 text-center">
-                <div className="text-[10px] text-[#D9D9D9]/70">Total Match</div>
-                <div className="font-gothic text-2xl text-[#FFFDF7]">
+              <div className="rounded-[2px] border border-[#C9A66B]/22 bg-[#161413] p-2.5 text-center">
+                <div className="text-[9px] font-display uppercase tracking-[0.14em] text-[#D9D2C5]/65">Total Match</div>
+                <div className="font-display text-xl font-bold text-[#EFE6D5] mt-0.5">
                   {profile.matches}
                 </div>
               </div>
-              <div className="rounded-xl border border-[#4B6352] bg-gradient-to-br from-[#16241A] to-[#121613] p-2.5 text-center">
-                <div className="text-[10px] text-[#86EFAC]">Menang / Win Rate</div>
-                <div className="font-gothic text-2xl text-[#86EFAC]">
+              <div className="rounded-[2px] border border-[#C9A66B]/30 bg-[#161413] p-2.5 text-center">
+                <div className="text-[9px] font-display uppercase tracking-[0.14em] text-[#C9A66B]">Menang / WR</div>
+                <div className="font-display text-xl font-bold text-[#EFE6D5] mt-0.5">
                   {profile.wins}{' '}
-                  <span className="text-xs font-mono">({winRate}%)</span>
+                  <span className="text-xs font-normal text-[#C9A66B]">({winRate}%)</span>
                 </div>
               </div>
-              <div className="rounded-xl border border-[#A6834B]/70 bg-gradient-to-br from-[#231B13] to-[#151210] p-2.5 text-center">
-                <div className="text-[10px] text-[#FDE68A]">Rekor Skor Ronde</div>
-                <div className="font-gothic text-2xl text-[#FDE68A]">
+              <div className="rounded-[2px] border border-[#C9A66B]/22 bg-[#161413] p-2.5 text-center">
+                <div className="text-[9px] font-display uppercase tracking-[0.14em] text-[#D9D2C5]/65">Rekor Ronde</div>
+                <div className="font-display text-xl font-bold text-[#C9A66B] mt-0.5">
                   {profile.highestRoundScore}
                 </div>
               </div>
-              <div className="rounded-xl border border-[#6D28D9]/70 bg-gradient-to-br from-[#1E142D] to-[#14111B] p-2.5 text-center">
+              <div className="rounded-[2px] border border-[#7E2422]/60 bg-[#191212] p-2.5 text-center">
                 <div className="text-[10px] text-[#E879F9]">Ritual The Null</div>
                 <div className="font-gothic text-2xl text-[#E879F9]">
                   {profile.nullSummons}x

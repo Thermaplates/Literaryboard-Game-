@@ -240,24 +240,22 @@ export function CodexModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <header className="shrink-0 px-4 py-3 border-b border-[#3C3C3C] bg-gradient-to-r from-[#221415] via-[#181515] to-[#211A12] flex items-center justify-between gap-3">
+        <header className="shrink-0 px-4 py-3 grimoire-dialog-header flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-lg border border-[#D4A351]/70 bg-[#2A1D14] flex items-center justify-center text-[#FDE68A] shrink-0">
-              <BookOpen className="w-5 h-5" />
-            </div>
+            <BookOpen className="w-5 h-5 text-[#C9A66B] shrink-0" strokeWidth={1.5} />
             <div className="min-w-0">
-              <h2 className="font-gothic text-lg sm:text-xl text-[#FDE68A] leading-tight truncate">
-                Codex Ensiklopedia Literary Board
+              <h2 className="font-display text-base sm:text-lg uppercase tracking-[0.14em] text-[#EFE6D5] leading-tight truncate">
+                Codex Ensiklopedia
               </h2>
-              <p className="text-[10px] sm:text-xs text-[#D9D9D9]/70 truncate">
-                {contextLabel} • Panduan lengkap elemen, efek kartu, Order, kata kunci, cuaca &amp; Leader
+              <p className="font-quill italic text-xs text-[#C9A66B]/85 truncate">
+                {contextLabel} · Panduan elemen, efek kartu, Order, kata kunci, cuaca &amp; Leader
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg border border-[#3C3C3C] bg-[#1C1818] hover:border-[#D4A351] flex items-center justify-center text-[#D9D9D9] hover:text-white cursor-pointer shrink-0"
+            className="grimoire-close-btn shrink-0"
             aria-label="Tutup Codex"
           >
             <X className="w-4 h-4" />
@@ -265,7 +263,7 @@ export function CodexModal({
         </header>
 
         {/* Search + Tabs */}
-        <div className="shrink-0 px-4 py-2.5 border-b border-[#2C2828] bg-[#181515] space-y-2">
+        <div className="shrink-0 px-4 py-2.5 border-b border-[#C9A66B]/18 bg-[#12100F] space-y-2">
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-[#A6834B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input

@@ -2761,7 +2761,7 @@ export function GameBoard({
           return (
             <div className="fixed top-3 left-1/2 -translate-x-1/2 z-40 pointer-events-none px-4 w-full max-w-lg">
               <div
-                className={`animate-reveal-pop rounded-xl shadow-2xl px-4 py-2.5 text-center border-2 backdrop-blur-md ${
+                className={`animate-reveal-pop rounded-[2px] shadow-2xl px-4 py-2.5 text-center border ${
                   isDramatic
                     ? 'bg-gradient-to-r from-[#2D0E12]/95 via-[#1C1124]/95 to-[#2D0E12]/95 border-[#D4A351] ring-2 ring-[#7E2422]/60'
                     : 'bg-[#141313]/95 border-[#7E2422]'
@@ -2833,7 +2833,7 @@ export function GameBoard({
             <div
               onClick={skipDissolve}
               title="Klik untuk lewati animasi"
-              className={`animate-reveal-pop rounded-xl px-5 py-2.5 text-center shadow-2xl border cursor-pointer backdrop-blur-md ${
+              className={`animate-reveal-pop rounded-[2px] px-5 py-2.5 text-center shadow-2xl border cursor-pointer ${
                 state.eternalLoop?.resolvedByNullSeatId
                   ? 'bg-[#170D28]/95 border-[#C084FC] text-[#F5D0FE]'
                   : 'bg-[#1A1312]/95 border-[#D4A351] text-[#FDE68A]'
@@ -3081,7 +3081,7 @@ export function GameBoard({
 
         {/* Bottom Hand Bar (Sticky on Portrait, Extra Top Clearance so cards NEVER clip the top border) */}
         {me && (
-          <div className="sticky bottom-0 z-20 shrink-0 bg-[#141313]/95 backdrop-blur-xs border-t border-[#551414] pt-1 pb-1.5 space-y-1">
+          <div className="sticky bottom-0 z-20 shrink-0 bg-[#12100F]/96 border-t border-[#C9A66B]/25 pt-1 pb-1.5 space-y-1">
             {/* Inline Selected Hand Card Description + Phantom Control Bar */}
             {selectedCardDef && (
               <div
@@ -3459,7 +3459,7 @@ export function GameBoard({
 
       {/* Challenge Phantom Modal */}
       {challengeTarget && (
-        <div className="fixed inset-0 z-50 bg-[#141313]/85 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-4">
           <div className="w-full max-w-sm bg-[#141313] border border-[#7E2422] rounded-xl p-5 space-y-4 shadow-2xl">
             <h3 className="font-gothic text-2xl text-[#FFFDF7]">
               Tantang Kartu Tertutup?
@@ -3512,7 +3512,7 @@ export function GameBoard({
       {state.phase === 'round_summary' &&
         dissolveStage === 'idle' &&
         state.roundHistory.length > 0 && (
-        <div className="fixed inset-0 z-50 bg-[#141313]/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-4">
           {(() => {
             const latest = state.roundHistory[state.roundHistory.length - 1];
             const myScore = latest.scores[state.viewerSeatId] ?? 0;
@@ -3660,7 +3660,7 @@ export function GameBoard({
 
       {/* Match Over Modal */}
       {state.phase === 'match_over' && dissolveStage === 'idle' && (
-        <div className="fixed inset-0 z-50 bg-[#141313]/90 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-4">
           <div className="w-full max-w-lg bg-[#141313] border border-[#7E2422] rounded-xl p-6 space-y-5 shadow-2xl max-h-[92dvh] overflow-y-auto">
             <div className="text-center space-y-2">
               <Trophy className="w-10 h-10 text-[#7E2422] mx-auto" />
@@ -3883,7 +3883,7 @@ export function GameBoard({
       {/* Graveyard Viewer Modal */}
       {graveyardOpen && me && (
         <div
-          className="fixed inset-0 z-50 bg-[#141313]/88 backdrop-blur-xs flex items-center justify-center p-3"
+          className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-3"
           onClick={() => setGraveyardOpen(false)}
         >
           <div
@@ -4002,7 +4002,7 @@ export function GameBoard({
 
       {exitModalOpen && (
         <div
-          className="fixed inset-0 z-[75] bg-[#141313]/88 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[75] grimoire-backdrop flex items-center justify-center p-4"
           onClick={() => setExitModalOpen(false)}
         >
           <div

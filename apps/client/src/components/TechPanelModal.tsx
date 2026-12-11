@@ -225,9 +225,9 @@ export function TechPanelModal({
                                 <div
                                   className={`w-10 h-10 sm:w-11 sm:h-11 rotate-45 rounded-lg border-2 flex items-center justify-center transition ${
                                     isUnlocked
-                                      ? 'bg-[#19281D] border-[#86EFAC] shadow-[0_0_12px_rgba(134,239,172,0.3)]'
+                                      ? 'bg-[#1B1914] border-[#C9A66B]/75'
                                       : isSelected
-                                        ? 'bg-[#2B1617] border-[#D4A351] ring-2 ring-[#D4A351]/50 shadow-[0_0_12px_rgba(212,163,81,0.3)]'
+                                        ? 'bg-[#261515] border-[#C9A66B] ring-1 ring-[#C9A66B]/55'
                                         : canUnlock
                                           ? 'bg-[#231B13] border-[#D4A351]'
                                           : 'bg-[#151314] border-[#3C3C3C] opacity-75 group-hover:border-[#A6834B]'

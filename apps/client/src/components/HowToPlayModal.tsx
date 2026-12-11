@@ -100,7 +100,7 @@ export function HowToPlayModal({ open, onClose }: HowToPlayModalProps) {
                   <span
                     className={`w-2 h-2 rotate-45 border shrink-0 transition ${
                       active
-                        ? 'bg-[#86EFAC] border-[#BBF7D0] shadow-[0_0_8px_rgba(134,239,172,0.85)]'
+                        ? 'bg-[#C9A66B] border-[#EFE6D5]'
                         : 'bg-[#141717] border-[#8F7A52]/70'
                     }`}
                   />

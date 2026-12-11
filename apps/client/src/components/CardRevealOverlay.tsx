@@ -74,7 +74,7 @@ export function CardRevealOverlay({
 
         {/* Dual Counter-Racing Perimeter Aura on the Card */}
         {fxEnabled && isHighTier && (
-          <div className="pointer-events-none absolute -inset-1.5 rounded-2xl overflow-hidden opacity-85">
+          <div className="pointer-events-none absolute -inset-1.5 rounded-[4px] overflow-hidden opacity-85">
             <div className="w-full h-full rarity-arc-border" />
           </div>
         )}

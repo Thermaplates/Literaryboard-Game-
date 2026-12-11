@@ -85,7 +85,7 @@ export function AudioMixerButton({
 
       {open && (
         <div
-          className={`absolute right-0 z-[80] w-60 rounded-xl border border-[#A6834B]/80 bg-[#141213]/96 backdrop-blur-md p-3 shadow-2xl space-y-2.5 text-left text-xs text-[#FFFDF7] ${
+          className={`absolute right-0 z-[80] w-60 grimoire-dialog p-3 space-y-2.5 text-left text-xs text-[#EFE6D5] ${
             placement === 'up' ? 'bottom-full mb-2' : 'top-full mt-2'
           }`}
         >

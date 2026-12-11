@@ -1830,3 +1830,31 @@ button,
   background-color: #6A1B1A;
   color: #FFFDF7;
 }
+
+/* Global Anti-AI Sharpening inside Grimoire Dialogs & Admin Atelier (Mobile-Light) */
+.grimoire-dialog .rounded-2xl,
+.grimoire-dialog .rounded-xl,
+.admin-atelier .rounded-2xl,
+.admin-atelier .rounded-xl {
+  border-radius: 2px;
+}
+
+.admin-atelier {
+  background-color: #100F0E;
+  background-image:
+    radial-gradient(ellipse at 18% 0%, rgba(126, 36, 34, 0.12) 0%, transparent 52%),
+    radial-gradient(ellipse at 88% 100%, rgba(201, 166, 107, 0.08) 0%, transparent 55%);
+}
+
+.admin-atelier input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+.admin-atelier select,
+.admin-atelier textarea {
+  border-radius: 2px;
+}
+
+.admin-atelier input:focus,
+.admin-atelier select:focus,
+.admin-atelier textarea:focus {
+  border-color: #C9A66B;
+  outline: none;
+}

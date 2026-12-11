@@ -1802,7 +1802,7 @@ export function CardAnalyticsStudio({
                                                 aria-pressed={selectedTreeCardId === card.id}
                                                 className={`flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 text-left transition ${
                                                   selectedTreeCardId === card.id
-                                                    ? 'border-[#C084FC]/45 bg-[#2E1065]/35 text-white shadow-[0_0_16px_rgba(192,132,252,0.12)]'
+                                                    ? 'border-[#C9A66B]/65 bg-[#241618] text-[#EFE6D5]'
                                                     : 'border-transparent text-[#D9D9D9] hover:border-white/10 hover:bg-[#181515]'
                                                 }`}
                                               >
