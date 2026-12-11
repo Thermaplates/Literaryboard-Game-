@@ -168,7 +168,7 @@ export function GuestEntry({
   const [showCodex, setShowCodex] = useState(false);
   const [showPatchNotes, setShowPatchNotes] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const [latestPatchVersion, setLatestPatchVersion] = useState<string>('4.05.1112.226');
+  const [latestPatchVersion, setLatestPatchVersion] = useState<string>('5.06.1212.226');
   const { settings: gameSettings } = useGameSettings();
   const [roomModeFilter, setRoomModeFilter] = useState<'all' | 'duel' | 'conquest'>('all');
   const joinPasswordInput = useRef<HTMLInputElement>(null);

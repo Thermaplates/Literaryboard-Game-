@@ -1,28 +1,31 @@
 [
   {
-    "id": "patch_5_06_1212_226",
-    "version": "5.06.1212.226",
+    "id": "patch-5-06-1212-226",
     "patchNumber": 5,
-    "title": "Issue #1 Expansion — Undead, Abyssal Corsairs & Bloodveil Hunters",
-    "summary": "3 faksi baru Issue #1 (The Ossuary of Bone, The Abyssal Corsairs, The Bloodveil Hunters), efek proyektil SVG presisi, cuaca realistis berjenjang (Low/Medium/Full Game), dan sistem Pengaturan Permainan.",
-    "releasedAt": "2026-12-12T00:15:00+07:00",
-    "sections": [
+    "version": "5.06.1212.226",
+    "title": "Issue #1 Expansion — Undead (Zugo), Abyssal Corsairs (Ruebeu) & Bloodveil Hunters (Vrey)",
+    "summary": "3 faksi baru Issue #1 (The Ossuary of Bone, The Abyssal Corsairs, The Bloodveil Hunters), efek proyektil & skill SVG presisi, cuaca baris realistis berjenjang (Low/Medium/Full Game), dan menu Pengaturan Permainan.",
+    "publishedAt": "2026-12-12T00:15:00.000Z",
+    "items": [
       {
-        "category": "feature",
-        "heading": "3 Faksi Baru Issue #1 — The Another Continent Where Nightmares Come Alive",
-        "items": [
-          "The Ossuary of Bone (Undead) — Dipimpin Zugo, The Boneeater: bangkit terus-menerus lebih kuat dari pembunuhnya, mencuri buff terkuat lintas faksi, Order pasca-bangkit mengeksekusi SEMUA kartu berelemen Aether; seluruh Undead lain memiliki 1x kesempatan hidup.",
-          "The Abyssal Corsairs (Pirates) — Dipimpin Captain Ruebeu donn Edolf: memanggil The Abyssal Kraken (Taunt, Shield, tahan 3x Execute), menjarah kartu musuh yang kena Lock/Bounty/poin merah ke Deck sendiri, dan mengelak kembali ke Deck pada eliminasi pertama (deploy kedua aktifkan ulang semua skill).",
-          "The Bloodveil Hunters (Demon/Devil/Bounty Hunters) — Dipimpin Vrey Unggrous Bloodveil: kombinasi Execute, Banish, Scorch, Piercing Scorch, dan Judgement (Banish semua Undead/Shadow & melemahkan Void), serta mekanik Hunter Mark & tembakan tembus depan ke belakang (maks 4 kartu belakang)."
-        ]
+        "category": "new",
+        "target": "Faksi Issue #1: The Ossuary of Bone (Undead) — Zugo, The Boneeater",
+        "summary": "Seluruh pasukan Undead memiliki 1x kesempatan hidup kembali saat gugur. Zugo bangkit terus-menerus dengan Power lebih tinggi dari pembunuhnya, mencuri buff terkuat lintas semua faksi, dan membuka Order pasca-bangkit untuk mengeksekusi SEMUA kartu berelemen Aether."
       },
       {
-        "category": "adjust",
-        "heading": "Visual Grimoire, Pengaturan Grafis & Combat VFX",
-        "items": [
-          "Menu Pengaturan Permainan di Title Screen, Lobby & Arena: pilih tier Grafis Low (default ringan HP), Medium, atau Full Game, plus kontrol Suara & Haptics.",
-          "Efek Cuaca Baris Realistis (Salju, Hujan, Bara Api) & Garis Serangan / Proyektil SVG presisi (Medium & Full Game)."
-        ]
+        "category": "new",
+        "target": "Faksi Issue #1: The Abyssal Corsairs (Pirates) — Captain Ruebeu donn Edolf",
+        "summary": "Memanggil The Abyssal Kraken (Taunt, Shield, 220 Armor, tahan 3x Eksekusi), menjarah kartu musuh yang terkena Lock, Bounty, atau berpoin merah ke Deck sendiri, serta mengelak kembali ke Deck pada eliminasi pertama (deploy kedua mengaktifkan ulang semua skill)."
+      },
+      {
+        "category": "new",
+        "target": "Faksi Issue #1: The Bloodveil Hunters — Vrey Unggrous Bloodveil",
+        "summary": "Ordo Demonhunter, Devil Hunter & Bounty Hunter dengan mekanik Hunter Mark (meledakkan baris seberang saat target gugur & tembakan depan menembus maks 4 kartu baris belakang). Vrey memadukan Judgement (Banish semua Undead/Shadow & melemahkan Void -260), Piercing Scorch, dan Execute."
+      },
+      {
+        "category": "new",
+        "target": "Pengaturan Permainan, Efek Cuaca Realistis & Garis Serangan SVG",
+        "summary": "Menu Pengaturan Grafis (Low default ringan HP / Medium / Full Game), Suara, & Haptics. Efek cuaca baris realistis (Salju, Hujan, Bara) serta garis proyektil / tebasan SVG presisi dari kartu penyerang ke target di tier Medium & Full Game."
       }
     ]
   },

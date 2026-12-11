@@ -42,6 +42,41 @@ function isPatchNoteEntry(value: unknown): value is PatchNoteEntry {
 
 export const INITIAL_PATCH_NOTES: PatchNoteEntry[] = [
   {
+    id: 'patch-5-06-1212-226',
+    patchNumber: 5,
+    version: '5.06.1212.226',
+    title: 'Issue #1 Expansion — Undead (Zugo), Abyssal Corsairs (Ruebeu) & Bloodveil Hunters (Vrey)',
+    summary:
+      '3 faksi baru Issue #1 (The Ossuary of Bone, The Abyssal Corsairs, The Bloodveil Hunters), efek proyektil & skill SVG presisi, cuaca baris realistis berjenjang (Low/Medium/Full Game), dan menu Pengaturan Permainan.',
+    publishedAt: '2026-12-12T00:15:00.000Z',
+    items: [
+      {
+        category: 'new',
+        target: 'Faksi Issue #1: The Ossuary of Bone (Undead) — Zugo, The Boneeater',
+        summary:
+          'Seluruh pasukan Undead memiliki 1x kesempatan hidup kembali saat gugur. Zugo bangkit terus-menerus dengan Power lebih tinggi dari pembunuhnya, mencuri buff terkuat lintas semua faksi, dan membuka Order pasca-bangkit untuk mengeksekusi SEMUA kartu berelemen Aether.',
+      },
+      {
+        category: 'new',
+        target: 'Faksi Issue #1: The Abyssal Corsairs (Pirates) — Captain Ruebeu donn Edolf',
+        summary:
+          'Memanggil The Abyssal Kraken (Taunt, Shield, 220 Armor, tahan 3x Eksekusi), menjarah kartu musuh yang terkena Lock, Bounty, atau berpoin merah ke Deck sendiri, serta mengelak kembali ke Deck pada eliminasi pertama (deploy kedua mengaktifkan ulang semua skill).',
+      },
+      {
+        category: 'new',
+        target: 'Faksi Issue #1: The Bloodveil Hunters — Vrey Unggrous Bloodveil',
+        summary:
+          'Ordo Demonhunter, Devil Hunter & Bounty Hunter dengan mekanik Hunter Mark (meledakkan baris seberang saat target gugur & tembakan depan menembus maks 4 kartu baris belakang). Vrey memadukan Judgement (Banish semua Undead/Shadow & melemahkan Void -260), Piercing Scorch, dan Execute.',
+      },
+      {
+        category: 'new',
+        target: 'Pengaturan Permainan, Efek Cuaca Realistis & Garis Serangan SVG',
+        summary:
+          'Menu Pengaturan Grafis (Low default ringan HP / Medium / Full Game), Suara, & Haptics. Efek cuaca baris realistis (Salju, Hujan, Bara) serta garis proyektil / tebasan SVG presisi dari kartu penyerang ke target di tier Medium & Full Game.',
+      },
+    ],
+  },
+  {
     id: 'patch-4-05-1112-226',
     patchNumber: 4,
     version: '4.05.1112.226',

@@ -210,7 +210,7 @@ export function Lobby({
   const [showPatchNotes, setShowPatchNotes] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showTacticalAnalysis, setShowTacticalAnalysis] = useState(false);
-  const [latestPatchVersion, setLatestPatchVersion] = useState<string>('4.05.1112.226');
+  const [latestPatchVersion, setLatestPatchVersion] = useState<string>('5.06.1212.226');
   const [editionFilter, setEditionFilter] = useState<'all' | FactionEditionId>('all');
 
   const fetchFactions = useCallback(async () => {
