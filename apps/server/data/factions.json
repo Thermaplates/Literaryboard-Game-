@@ -8865,5 +8865,1262 @@
     "emblemImageUrl": "/uploads/art/1796664263669_7a57d30e4f5b614e68bdb2869d59416e.webp",
     "bannerImageUrl": "/uploads/art/1796664340352_42f11f6bd19ec74914e4be304d42cf56.webp",
     "edition": "issue_1"
+  },
+  {
+    "id": "faction_undead",
+    "authorName": "The Ossuary of Bone",
+    "universeTitle": "Nightmare Undead Legion",
+    "edition": "issue_1",
+    "description": "Faksi mayat hidup dari benua mimpi buruk yang dipimpin Zugo, The Boneeater. Seluruh pasukan Undead memiliki kesempatan hidup 1x, sementara Zugo bangkit terus-menerus lebih kuat dari pembunuhnya, mencuri buff terkuat lintas faksi, dan mengeksekusi seluruh kartu Aether setelah bangkit.",
+    "themeColor": "#191A18",
+    "accentColor": "#9CA3AF",
+    "defaultBorderImageUrl": "",
+    "cardBackImageUrl": "",
+    "leader": {
+      "id": "und_leader_zugo",
+      "name": "Zugo, The Boneeater",
+      "skillName": "Feast of Endless Marrow",
+      "scope": "match",
+      "effect": "shield_tp_bastion",
+      "effectValue": 170,
+      "artImageUrl": "",
+      "description": "1x per Duel: Pesta Sumsum Abadi — Beri Shield 1x, +170 TP & +170 Armor ke seluruh pasukan Undead di Baris Depan."
+    },
+    "cards": [
+      {
+        "id": "und_zugo",
+        "name": "Zugo, The Boneeater",
+        "type": "unit",
+        "row": "front",
+        "power": 500,
+        "element": "shadow",
+        "effect": "zugo_boneeater",
+        "effectValue": 160,
+        "extraSkills": [
+          {
+            "effect": "damage_row_all",
+            "effectValue": 90
+          }
+        ],
+        "orderEffect": "execute_aether_all",
+        "orderValue": 1,
+        "armor": 140,
+        "shield": true,
+        "overloadImmune": true,
+        "zugoUndying": true,
+        "rarity": "mythic",
+        "tags": [
+          "Undead",
+          "Ossuary",
+          "Boss"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "BANGKIT TERUS-MENERUS (Power selalu lebih tinggi dari pembunuhnya + curi buff terkuat lintas faksi) • Deploy (2 Skill): Curi buff terkuat di papan + -90 sebaris. ORDER (setelah bangkit): EKSEKUSI SEMUA KARTU BERELEMEN AETHER di papan lawan!",
+        "lore": "Raja kanibal tulang dari benua mimpi buruk. Setiap kali tubuhnya dihancurkan, Zugo melahap tulang dan sisa sihir pembunuhnya untuk bangkit jauh lebih buas, membenci cahaya Aether di atas segalanya."
+      },
+      {
+        "id": "und_lich",
+        "name": "Archlich Malakor",
+        "type": "unit",
+        "row": "back",
+        "power": 410,
+        "element": "void",
+        "effect": "summon_graveyard",
+        "effectValue": 1,
+        "orderEffect": "damage_enemy",
+        "orderValue": 140,
+        "armor": 100,
+        "shield": true,
+        "undyingOnce": true,
+        "rarity": "legendary",
+        "tags": [
+          "Undead",
+          "Ossuary"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "UNDYING 1X • Shield • 100 Armor. Deploy: Bangkitkan 1 unit dari Kuburan. Order: -140 kerusakan."
+      },
+      {
+        "id": "und_behemoth",
+        "name": "Carrion Bone Behemoth",
+        "type": "unit",
+        "row": "front",
+        "power": 440,
+        "element": "shadow",
+        "effect": "buff_row_all",
+        "effectValue": 70,
+        "armor": 160,
+        "taunt": true,
+        "undyingOnce": true,
+        "rarity": "legendary",
+        "tags": [
+          "Undead",
+          "Ossuary"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "UNDYING 1X • Taunt • 160 Armor. Deploy: +70 Power ke seluruh sekutu sebaris."
+      },
+      {
+        "id": "und_revenant",
+        "name": "Dreadblade Revenant",
+        "type": "unit",
+        "row": "front",
+        "power": 370,
+        "element": "shadow",
+        "effect": "execute_choose",
+        "effectValue": 320,
+        "undyingOnce": true,
+        "rarity": "legendary",
+        "tags": [
+          "Undead",
+          "Ossuary"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "UNDYING 1X. Deploy: Eksekusi 1 unit musuh dengan Power <= 320."
+      },
+      {
+        "id": "und_banshee",
+        "name": "Wailing Sepulcher Banshee",
+        "type": "unit",
+        "row": "back",
+        "power": 330,
+        "element": "void",
+        "effect": "lock_unit",
+        "effectValue": 110,
+        "undyingOnce": true,
+        "rarity": "epic",
+        "tags": [
+          "Undead",
+          "Ossuary"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "UNDYING 1X. Deploy: Lock 1 unit musuh & beri -110 kerusakan."
+      },
+      {
+        "id": "und_ghoul_lord",
+        "name": "Marrow-Gnawer Lord",
+        "type": "unit",
+        "row": "front",
+        "power": 340,
+        "element": "shadow",
+        "effect": "drain_choose",
+        "effectValue": 120,
+        "undyingOnce": true,
+        "rarity": "epic",
+        "tags": [
+          "Undead",
+          "Ossuary"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "UNDYING 1X. Deploy: Serap 120 Power dari 1 unit musuh."
+      },
+      {
+        "id": "und_plague",
+        "name": "Plague Censer Bearer",
+        "type": "unit",
+        "row": "back",
+        "power": 300,
+        "element": "venom",
+        "effect": "damage_row_all",
+        "effectValue": 75,
+        "undyingOnce": true,
+        "rarity": "epic",
+        "tags": [
+          "Undead",
+          "Ossuary"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "UNDYING 1X. Deploy: -75 kerusakan ke seluruh unit di 1 baris musuh."
+      },
+      {
+        "id": "und_knight",
+        "name": "Ossuary Death Knight",
+        "type": "unit",
+        "row": "front",
+        "power": 320,
+        "element": "steel",
+        "effect": "shield_row_all",
+        "effectValue": 80,
+        "armor": 110,
+        "undyingOnce": true,
+        "rarity": "epic",
+        "tags": [
+          "Undead",
+          "Ossuary"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "UNDYING 1X • 110 Armor. Deploy: Beri Shield & +80 Armor sebaris."
+      },
+      {
+        "id": "und_necro",
+        "name": "Crypt Ossuary Scribe",
+        "type": "unit",
+        "row": "back",
+        "power": 260,
+        "element": "void",
+        "effect": "boost_per_tag",
+        "effectValue": 40,
+        "undyingOnce": true,
+        "rarity": "rare",
+        "tags": [
+          "Undead",
+          "Ossuary"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "UNDYING 1X. Deploy: +40 Power per unit Undead di papan."
+      },
+      {
+        "id": "und_stalker",
+        "name": "Graveyard Bone Stalker",
+        "type": "unit",
+        "row": "front",
+        "power": 270,
+        "element": "shadow",
+        "effect": "damage_choose",
+        "effectValue": 130,
+        "undyingOnce": true,
+        "rarity": "rare",
+        "tags": [
+          "Undead",
+          "Ossuary"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "UNDYING 1X. Deploy: -130 kerusakan ke 1 unit musuh."
+      },
+      {
+        "id": "und_wight",
+        "name": "Frostbitten Barrow Wight",
+        "type": "unit",
+        "row": "front",
+        "power": 250,
+        "element": "frost",
+        "effect": "damage_enemy_top",
+        "effectValue": 120,
+        "undyingOnce": true,
+        "rarity": "rare",
+        "tags": [
+          "Undead",
+          "Ossuary"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "UNDYING 1X. Deploy: -120 kerusakan ke musuh terkuat."
+      },
+      {
+        "id": "und_harvester",
+        "name": "Soul Scythe Harvester",
+        "type": "unit",
+        "row": "back",
+        "power": 260,
+        "element": "shadow",
+        "effect": "steal_buff_choose",
+        "effectValue": 100,
+        "undyingOnce": true,
+        "rarity": "rare",
+        "tags": [
+          "Undead",
+          "Ossuary"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "UNDYING 1X. Deploy: Curi buff dari 1 unit musuh."
+      },
+      {
+        "id": "und_sentinel",
+        "name": "Risen Ribcage Sentinel",
+        "type": "unit",
+        "row": "front",
+        "power": 230,
+        "element": "steel",
+        "effect": "grant_tp_row",
+        "effectValue": 60,
+        "taunt": true,
+        "armor": 90,
+        "undyingOnce": true,
+        "rarity": "common",
+        "tags": [
+          "Undead",
+          "Ossuary"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "UNDYING 1X • Taunt • 90 Armor. Deploy: +60 TP sebaris."
+      },
+      {
+        "id": "und_archer",
+        "name": "Skeletal Marrow Archer",
+        "type": "unit",
+        "row": "back",
+        "power": 210,
+        "element": "shadow",
+        "effect": "damage_choose",
+        "effectValue": 95,
+        "undyingOnce": true,
+        "rarity": "common",
+        "tags": [
+          "Undead",
+          "Ossuary"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "UNDYING 1X. Deploy: -95 kerusakan ke 1 musuh."
+      },
+      {
+        "id": "und_ghoul",
+        "name": "Ravenous Crypt Ghoul",
+        "type": "unit",
+        "row": "front",
+        "power": 220,
+        "element": "shadow",
+        "effect": "buff_row_top",
+        "effectValue": 75,
+        "undyingOnce": true,
+        "rarity": "common",
+        "tags": [
+          "Undead",
+          "Ossuary"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "UNDYING 1X. Deploy: +75 Power ke sekutu terkuat sebaris."
+      },
+      {
+        "id": "und_acol",
+        "name": "Charnel Bell Acolyte",
+        "type": "unit",
+        "row": "back",
+        "power": 195,
+        "element": "void",
+        "effect": "purify_row",
+        "effectValue": 50,
+        "undyingOnce": true,
+        "rarity": "common",
+        "tags": [
+          "Undead",
+          "Ossuary"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "UNDYING 1X. Deploy: Purify sebaris & +50 Power."
+      },
+      {
+        "id": "und_hound",
+        "name": "Skeletal War Hound",
+        "type": "unit",
+        "row": "front",
+        "power": 205,
+        "element": "shadow",
+        "effect": "damage_enemy_top",
+        "effectValue": 85,
+        "undyingOnce": true,
+        "rarity": "common",
+        "tags": [
+          "Undead",
+          "Ossuary"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "UNDYING 1X. Deploy: -85 kerusakan ke musuh terkuat."
+      },
+      {
+        "id": "und_crawler",
+        "name": "Bone Pile Crawler",
+        "type": "unit",
+        "row": "front",
+        "power": 190,
+        "element": "earth",
+        "effect": "engine_neighbor",
+        "effectValue": 35,
+        "undyingOnce": true,
+        "rarity": "common",
+        "tags": [
+          "Undead",
+          "Ossuary"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "UNDYING 1X. Deploy: +35 Power ke tetangga kiri & kanan."
+      },
+      {
+        "id": "und_wx_blood",
+        "name": "Bloodmoon of the Ossuary",
+        "type": "weather",
+        "row": "any",
+        "power": 0,
+        "element": "shadow",
+        "effect": "weather_bloodmoon",
+        "effectValue": 1,
+        "rarity": "rare",
+        "tags": [
+          "Weather",
+          "Ossuary"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Cuaca: Memanggil Bloodmoon di baris target."
+      },
+      {
+        "id": "und_wx_eclipse",
+        "name": "Shroud of Endless Crypt",
+        "type": "weather",
+        "row": "any",
+        "power": 0,
+        "element": "void",
+        "effect": "weather_eclipse",
+        "effectValue": 1,
+        "rarity": "rare",
+        "tags": [
+          "Weather",
+          "Ossuary"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Cuaca: Memanggil Eclipse di baris target."
+      }
+    ]
+  },
+  {
+    "id": "faction_pirates",
+    "authorName": "The Abyssal Corsairs",
+    "universeTitle": "Cursed Fleet of the Nightmare Sea",
+    "edition": "issue_1",
+    "description": "Armada bajak laut terkutuk yang dipimpin Captain Ruebeu donn Edolf—kapten kecil androgini pemanggil The Abyssal Kraken. Spesialis menjarah kartu lawan yang terkena Lock, Bounty, atau berpoin merah langsung ke Deck sendiri, serta mengelak dari eliminasi pertama.",
+    "themeColor": "#101B22",
+    "accentColor": "#38BDF8",
+    "defaultBorderImageUrl": "",
+    "cardBackImageUrl": "",
+    "leader": {
+      "id": "pir_leader_ruebeu",
+      "name": "Captain Ruebeu donn Edolf",
+      "skillName": "Broadside of the Black Tide",
+      "scope": "match",
+      "effect": "shield_tp_bastion",
+      "effectValue": 180,
+      "artImageUrl": "",
+      "description": "1x per Duel: Tembakan Sisi Kapal — Beri Shield 1x, +180 TP & +180 Armor ke seluruh kru di Baris Depan."
+    },
+    "cards": [
+      {
+        "id": "pir_ruebeu",
+        "name": "Captain Ruebeu donn Edolf",
+        "type": "unit",
+        "row": "back",
+        "power": 480,
+        "element": "water",
+        "effect": "summon_kraken",
+        "effectValue": 460,
+        "extraSkills": [
+          {
+            "effect": "plunder_weak_to_deck",
+            "effectValue": 2
+          }
+        ],
+        "orderEffect": "damage_enemy",
+        "orderValue": 180,
+        "armor": 130,
+        "shield": true,
+        "evadeToDeckOnce": true,
+        "overloadImmune": true,
+        "rarity": "mythic",
+        "tags": [
+          "Pirate",
+          "Corsair",
+          "Captain"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "MENGELAK ELIMINASI PERTAMA (kembali ke Deck; deploy kedua bisa dieliminasi tapi seluruh skill aktif lagi!) • Deploy (2 Skill): Panggil The Abyssal Kraken (Taunt, Shield, Tahan 3x Eksekusi) + Jarah maks 2 kartu musuh yang kena Lock/Bounty/poin merah ke Deck Anda!",
+        "lore": "Kapten kecil androgini dengan tatapan tajam dan senyum licik yang menaklukkan lautan mimpi buruk. Bahkan maut sendiri kesulitan menangkap Ruebeu—saat terpojok, ia lenyap ke dalam kabut garam dan memanggil Kraken dari dasar palung."
+      },
+      {
+        "id": "pir_kraken_token",
+        "name": "The Abyssal Kraken",
+        "type": "unit",
+        "row": "front",
+        "power": 460,
+        "element": "water",
+        "effect": "shield_row_all",
+        "effectValue": 120,
+        "armor": 220,
+        "shield": true,
+        "taunt": true,
+        "overloadImmune": true,
+        "executeResist": 3,
+        "tempPower": 100,
+        "rarity": "legendary",
+        "tags": [
+          "Pirate",
+          "Kraken",
+          "Sea Monster"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "TAHAN 3X EKSEKUSI • Taunt • Shield • 220 Armor • 100 TP. Tameng hidup armada Ruebeu yang sangat sulit dibunuh meski dieksekusi berkali-kali!"
+      },
+      {
+        "id": "pir_quartermaster",
+        "name": "Quartermaster Vane",
+        "type": "unit",
+        "row": "front",
+        "power": 380,
+        "element": "steel",
+        "effect": "plunder_weak_to_deck",
+        "effectValue": 1,
+        "armor": 120,
+        "rarity": "legendary",
+        "tags": [
+          "Pirate",
+          "Corsair"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "120 Armor. Deploy: Jarah 1 kartu musuh yang terkena Lock, Bounty, atau berpoin merah ke Deck Anda."
+      },
+      {
+        "id": "pir_seawitch",
+        "name": "Tidecaller Calypso",
+        "type": "unit",
+        "row": "back",
+        "power": 350,
+        "element": "water",
+        "effect": "lock_unit",
+        "effectValue": 130,
+        "orderEffect": "damage_enemy",
+        "orderValue": 120,
+        "rarity": "legendary",
+        "tags": [
+          "Pirate",
+          "Corsair"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: Lock 1 unit musuh & -130 kerusakan (pembuka jarahan Ruebeu!). Order: -120 kerusakan."
+      },
+      {
+        "id": "pir_cannoneer",
+        "name": "Blackpowder Master Gunner",
+        "type": "unit",
+        "row": "back",
+        "power": 330,
+        "element": "fire",
+        "effect": "damage_row_all",
+        "effectValue": 95,
+        "rarity": "epic",
+        "tags": [
+          "Pirate",
+          "Corsair"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: -95 kerusakan ke seluruh unit di 1 baris musuh (memerahkan poin untuk dijarah!)."
+      },
+      {
+        "id": "pir_harpooner",
+        "name": "Leviathan Harpooner",
+        "type": "unit",
+        "row": "front",
+        "power": 320,
+        "element": "steel",
+        "effect": "push_enemy_row",
+        "effectValue": 120,
+        "rarity": "epic",
+        "tags": [
+          "Pirate",
+          "Corsair"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: Dorong mundur 1 baris musuh & beri -120 kerusakan."
+      },
+      {
+        "id": "pir_navigator",
+        "name": "Sextant Navigator Orrin",
+        "type": "unit",
+        "row": "back",
+        "power": 290,
+        "element": "storm",
+        "effect": "spy_draw",
+        "effectValue": 1,
+        "rarity": "epic",
+        "tags": [
+          "Pirate",
+          "Corsair"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: Tarik kartu tambahan dari Deck (mencari Ruebeu kembali!)."
+      },
+      {
+        "id": "pir_corsair_cap",
+        "name": "Cutlass Boarding Officer",
+        "type": "unit",
+        "row": "front",
+        "power": 310,
+        "element": "steel",
+        "effect": "damage_choose",
+        "effectValue": 140,
+        "armor": 90,
+        "rarity": "epic",
+        "tags": [
+          "Pirate",
+          "Corsair"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "90 Armor. Deploy: -140 kerusakan ke 1 target musuh."
+      },
+      {
+        "id": "pir_bounty_man",
+        "name": "Black Spot Enforcer",
+        "type": "unit",
+        "row": "back",
+        "power": 270,
+        "element": "shadow",
+        "effect": "lock_unit",
+        "effectValue": 100,
+        "rarity": "rare",
+        "tags": [
+          "Pirate",
+          "Corsair"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: Lock 1 unit musuh & -100 kerusakan."
+      },
+      {
+        "id": "pir_siren",
+        "name": "Foghorn Reef Siren",
+        "type": "unit",
+        "row": "back",
+        "power": 260,
+        "element": "water",
+        "effect": "damage_enemy_top",
+        "effectValue": 135,
+        "rarity": "rare",
+        "tags": [
+          "Pirate",
+          "Corsair"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: -135 kerusakan ke musuh terkuat."
+      },
+      {
+        "id": "pir_bosun",
+        "name": "Ironhook Bosun",
+        "type": "unit",
+        "row": "front",
+        "power": 275,
+        "element": "steel",
+        "effect": "buff_row_all",
+        "effectValue": 55,
+        "armor": 80,
+        "rarity": "rare",
+        "tags": [
+          "Pirate",
+          "Corsair"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "80 Armor. Deploy: +55 Power ke seluruh sekutu sebaris."
+      },
+      {
+        "id": "pir_smuggler",
+        "name": "Bilgewater Smuggler",
+        "type": "unit",
+        "row": "back",
+        "power": 245,
+        "element": "water",
+        "effect": "steal_buff_choose",
+        "effectValue": 90,
+        "rarity": "rare",
+        "tags": [
+          "Pirate",
+          "Corsair"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: Curi buff dari 1 unit musuh."
+      },
+      {
+        "id": "pir_deckhand",
+        "name": "Cursed Deckhand",
+        "type": "unit",
+        "row": "front",
+        "power": 225,
+        "element": "water",
+        "effect": "grant_tp_row",
+        "effectValue": 55,
+        "rarity": "common",
+        "tags": [
+          "Pirate",
+          "Corsair"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: +55 TP sebaris."
+      },
+      {
+        "id": "pir_powder",
+        "name": "Powder Keg Runner",
+        "type": "unit",
+        "row": "front",
+        "power": 215,
+        "element": "fire",
+        "effect": "damage_choose",
+        "effectValue": 110,
+        "rarity": "common",
+        "tags": [
+          "Pirate",
+          "Corsair"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: -110 kerusakan ke 1 unit musuh."
+      },
+      {
+        "id": "pir_lookout",
+        "name": "Crow Nest Sharpshooter",
+        "type": "unit",
+        "row": "back",
+        "power": 210,
+        "element": "storm",
+        "effect": "damage_enemy_top",
+        "effectValue": 100,
+        "rarity": "common",
+        "tags": [
+          "Pirate",
+          "Corsair"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: -100 kerusakan ke musuh terkuat."
+      },
+      {
+        "id": "pir_carpenter",
+        "name": "Hull-Mender Carpenter",
+        "type": "unit",
+        "row": "back",
+        "power": 200,
+        "element": "earth",
+        "effect": "shield_row_all",
+        "effectValue": 65,
+        "rarity": "common",
+        "tags": [
+          "Pirate",
+          "Corsair"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: Beri Shield & +65 Armor sebaris."
+      },
+      {
+        "id": "pir_buccaneer",
+        "name": "Saltblood Buccaneer",
+        "type": "unit",
+        "row": "front",
+        "power": 230,
+        "element": "steel",
+        "effect": "buff_row_top",
+        "effectValue": 70,
+        "rarity": "common",
+        "tags": [
+          "Pirate",
+          "Corsair"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: +70 Power ke sekutu terkuat sebaris."
+      },
+      {
+        "id": "pir_parrot",
+        "name": "Omen Albatross",
+        "type": "unit",
+        "row": "back",
+        "power": 190,
+        "element": "storm",
+        "effect": "purify_row",
+        "effectValue": 50,
+        "rarity": "common",
+        "tags": [
+          "Pirate",
+          "Corsair"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: Purify sebaris & +50 Power."
+      },
+      {
+        "id": "pir_wx_storm",
+        "name": "Maelstrom Squall",
+        "type": "weather",
+        "row": "any",
+        "power": 0,
+        "element": "storm",
+        "effect": "weather_storm",
+        "effectValue": 1,
+        "rarity": "rare",
+        "tags": [
+          "Weather",
+          "Corsair"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Cuaca: Memanggil Storm di baris target."
+      },
+      {
+        "id": "pir_wx_frost",
+        "name": "Deadman Sea Fog",
+        "type": "weather",
+        "row": "any",
+        "power": 0,
+        "element": "water",
+        "effect": "weather_frost",
+        "effectValue": 1,
+        "rarity": "rare",
+        "tags": [
+          "Weather",
+          "Corsair"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Cuaca: Memanggil Frost di baris target."
+      }
+    ]
+  },
+  {
+    "id": "faction_hunters",
+    "authorName": "The Bloodveil Hunters",
+    "universeTitle": "Order of Demon, Devil & Bounty Hunters",
+    "edition": "issue_1",
+    "description": "Ordo pemburu iblis, devil hunter, dan bounty hunter yang dipimpin Vrey Unggrous Bloodveil. Ahli Execute, Banish, Scorch, Lock, serta mekanik unik Hunter Mark (menandai musuh agar baris seberangnya meledak saat gugur & tembakan depan menembus hingga 4 kartu baris belakang).",
+    "themeColor": "#1E1113",
+    "accentColor": "#DC2626",
+    "defaultBorderImageUrl": "",
+    "cardBackImageUrl": "",
+    "leader": {
+      "id": "hun_leader_vrey",
+      "name": "Vrey Unggrous Bloodveil",
+      "skillName": "Sanction of the Bloodveil",
+      "scope": "match",
+      "effect": "shield_tp_bastion",
+      "effectValue": 185,
+      "artImageUrl": "",
+      "description": "1x per Duel: Sanksi Bloodveil — Beri Shield 1x, +185 TP & +185 Armor ke seluruh pemburu di Baris Depan."
+    },
+    "cards": [
+      {
+        "id": "hun_vrey",
+        "name": "Vrey Unggrous Bloodveil",
+        "type": "unit",
+        "row": "front",
+        "power": 520,
+        "element": "fire",
+        "effect": "judgement_banish",
+        "effectValue": 260,
+        "extraSkills": [
+          {
+            "effect": "piercing_row_scorch",
+            "effectValue": 220
+          },
+          {
+            "effect": "execute_choose",
+            "effectValue": 550
+          }
+        ],
+        "orderEffect": "execute_enemy",
+        "orderValue": 1,
+        "armor": 160,
+        "shield": true,
+        "overloadImmune": true,
+        "rarity": "mythic",
+        "tags": [
+          "Hunter",
+          "Devil Hunter",
+          "Bloodveil"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "JUDGEMENT • PIERCING SCORCH • EXECUTE • Shield • 160 Armor. Deploy (3 Skill Pembunuhan): Judgement (BANISH semua Undead & Shadow di papan + -260 Power ke Void!) + Piercing Scorch (220) + Execute (<=550). Order: Execute 1 unit musuh!",
+        "lore": "Pemimpin tertinggi para Devil Hunter di benua mimpi buruk. Mantel merah darah Vrey adalah vonis mati bagi setiap iblis, mayat hidup, dan entitas bayangan—memadukan seluruh teknik pembunuhan dan Penghakiman suci dalam satu bilah."
+      },
+      {
+        "id": "hun_inquisitor",
+        "name": "Grand Demonhunter Kael",
+        "type": "unit",
+        "row": "front",
+        "power": 410,
+        "element": "steel",
+        "effect": "hunter_mark_shot",
+        "effectValue": 190,
+        "orderEffect": "execute_enemy",
+        "orderValue": 1,
+        "armor": 120,
+        "shield": true,
+        "rarity": "legendary",
+        "tags": [
+          "Hunter",
+          "Demonhunter",
+          "Bloodveil"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "HUNTER MARK • Shield • 120 Armor. Deploy: Tandai & tembak (-190; jika Baris Depan, menembus maks 4 kartu Baris Belakang!). Order: Execute musuh."
+      },
+      {
+        "id": "hun_bounty_king",
+        "name": "Silas, The Silver-Tongued Bounty",
+        "type": "unit",
+        "row": "back",
+        "power": 390,
+        "element": "fire",
+        "effect": "scorch_highest",
+        "effectValue": 200,
+        "extraSkills": [
+          {
+            "effect": "hunter_mark_shot",
+            "effectValue": 150
+          }
+        ],
+        "rarity": "legendary",
+        "tags": [
+          "Hunter",
+          "Bounty Hunter",
+          "Bloodveil"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy (2 Skill): Scorch musuh terkuat + Hunter Mark (-150 & tembus 4 kartu belakang)."
+      },
+      {
+        "id": "hun_exorcist",
+        "name": "Sister Mireille, Banisher",
+        "type": "unit",
+        "row": "back",
+        "power": 375,
+        "element": "aether",
+        "effect": "banish_choose",
+        "effectValue": 380,
+        "rarity": "legendary",
+        "tags": [
+          "Hunter",
+          "Devil Hunter",
+          "Bloodveil"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: Banish 1 unit musuh dengan Power <= 380 secara permanen."
+      },
+      {
+        "id": "hun_crossbow",
+        "name": "Bloodbolt Arbalest",
+        "type": "unit",
+        "row": "back",
+        "power": 330,
+        "element": "steel",
+        "effect": "hunter_mark_shot",
+        "effectValue": 170,
+        "rarity": "epic",
+        "tags": [
+          "Hunter",
+          "Bounty Hunter",
+          "Bloodveil"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "HUNTER MARK. Deploy: Tandai & tembak (-170; jika depan, tembus maks 4 kartu belakang!)."
+      },
+      {
+        "id": "hun_pyro",
+        "name": "Cinderstake Witch-Hunter",
+        "type": "unit",
+        "row": "front",
+        "power": 325,
+        "element": "fire",
+        "effect": "piercing_row_scorch",
+        "effectValue": 150,
+        "rarity": "epic",
+        "tags": [
+          "Hunter",
+          "Demonhunter",
+          "Bloodveil"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: Scorch Penembus Area (-150 kerusakan sebaris musuh)."
+      },
+      {
+        "id": "hun_warden",
+        "name": "Iron-Chain Lockwarden",
+        "type": "unit",
+        "row": "front",
+        "power": 315,
+        "element": "steel",
+        "effect": "lock_unit",
+        "effectValue": 130,
+        "armor": 110,
+        "rarity": "epic",
+        "tags": [
+          "Hunter",
+          "Bounty Hunter",
+          "Bloodveil"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "110 Armor. Deploy: Lock 1 unit musuh & beri -130 kerusakan."
+      },
+      {
+        "id": "hun_executioner",
+        "name": "Crimson Guillotine Stalker",
+        "type": "unit",
+        "row": "front",
+        "power": 320,
+        "element": "fire",
+        "effect": "execute_choose",
+        "effectValue": 310,
+        "rarity": "epic",
+        "tags": [
+          "Hunter",
+          "Devil Hunter",
+          "Bloodveil"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: Execute 1 unit musuh dengan Power <= 310."
+      },
+      {
+        "id": "hun_tracker",
+        "name": "Night-Scent Tracker",
+        "type": "unit",
+        "row": "back",
+        "power": 270,
+        "element": "steel",
+        "effect": "hunter_mark_shot",
+        "effectValue": 135,
+        "rarity": "rare",
+        "tags": [
+          "Hunter",
+          "Bounty Hunter",
+          "Bloodveil"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "HUNTER MARK. Deploy: Tandai & tembak (-135; tembus maks 4 kartu belakang)."
+      },
+      {
+        "id": "hun_slayer",
+        "name": "Silver-Edge Fiendslayer",
+        "type": "unit",
+        "row": "front",
+        "power": 280,
+        "element": "aether",
+        "effect": "damage_enemy_top",
+        "effectValue": 145,
+        "rarity": "rare",
+        "tags": [
+          "Hunter",
+          "Demonhunter",
+          "Bloodveil"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: -145 kerusakan ke musuh terkuat."
+      },
+      {
+        "id": "hun_trapper",
+        "name": "Snarewire Trapper",
+        "type": "unit",
+        "row": "back",
+        "power": 255,
+        "element": "steel",
+        "effect": "lock_unit",
+        "effectValue": 95,
+        "rarity": "rare",
+        "tags": [
+          "Hunter",
+          "Bounty Hunter",
+          "Bloodveil"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: Lock 1 unit musuh & -95 kerusakan."
+      },
+      {
+        "id": "hun_torch",
+        "name": "Pyre Purifier",
+        "type": "unit",
+        "row": "front",
+        "power": 265,
+        "element": "fire",
+        "effect": "damage_row_all",
+        "effectValue": 80,
+        "rarity": "rare",
+        "tags": [
+          "Hunter",
+          "Demonhunter",
+          "Bloodveil"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: -80 kerusakan ke seluruh unit di 1 baris musuh."
+      },
+      {
+        "id": "hun_sniper",
+        "name": "Rooftop Silver Sniper",
+        "type": "unit",
+        "row": "back",
+        "power": 225,
+        "element": "steel",
+        "effect": "hunter_mark_shot",
+        "effectValue": 110,
+        "rarity": "common",
+        "tags": [
+          "Hunter",
+          "Bounty Hunter",
+          "Bloodveil"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "HUNTER MARK. Deploy: Tandai & tembak (-110; tembus 4 kartu belakang)."
+      },
+      {
+        "id": "hun_houndmaster",
+        "name": "Bloodhound Handler",
+        "type": "unit",
+        "row": "front",
+        "power": 230,
+        "element": "fire",
+        "effect": "buff_row_all",
+        "effectValue": 55,
+        "rarity": "common",
+        "tags": [
+          "Hunter",
+          "Bloodveil"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: +55 Power ke seluruh pemburu sebaris."
+      },
+      {
+        "id": "hun_blade",
+        "name": "Alleyway Devil-Blade",
+        "type": "unit",
+        "row": "front",
+        "power": 220,
+        "element": "steel",
+        "effect": "damage_choose",
+        "effectValue": 115,
+        "rarity": "common",
+        "tags": [
+          "Hunter",
+          "Devil Hunter",
+          "Bloodveil"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: -115 kerusakan ke 1 unit musuh."
+      },
+      {
+        "id": "hun_medic",
+        "name": "Vial-Bearer Alchemist",
+        "type": "unit",
+        "row": "back",
+        "power": 205,
+        "element": "aether",
+        "effect": "shield_row_all",
+        "effectValue": 70,
+        "rarity": "common",
+        "tags": [
+          "Hunter",
+          "Bloodveil"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: Beri Shield & +70 Armor sebaris."
+      },
+      {
+        "id": "hun_scout",
+        "name": "Lantern Vanguard Scout",
+        "type": "unit",
+        "row": "front",
+        "power": 215,
+        "element": "fire",
+        "effect": "grant_tp_row",
+        "effectValue": 60,
+        "rarity": "common",
+        "tags": [
+          "Hunter",
+          "Bloodveil"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Deploy: +60 TP sebaris."
+      },
+      {
+        "id": "hun_sentry",
+        "name": "Crossguard Sentry",
+        "type": "unit",
+        "row": "front",
+        "power": 210,
+        "element": "steel",
+        "effect": "purify_row",
+        "effectValue": 50,
+        "armor": 80,
+        "rarity": "common",
+        "tags": [
+          "Hunter",
+          "Bloodveil"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "80 Armor. Deploy: Purify sebaris & +50 Power."
+      },
+      {
+        "id": "hun_wx_blood",
+        "name": "Hunt of the Crimson Moon",
+        "type": "weather",
+        "row": "any",
+        "power": 0,
+        "element": "fire",
+        "effect": "weather_bloodmoon",
+        "effectValue": 1,
+        "rarity": "rare",
+        "tags": [
+          "Weather",
+          "Bloodveil"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Cuaca: Memanggil Bloodmoon di baris target."
+      },
+      {
+        "id": "hun_wx_rally",
+        "name": "Bell of the Bloodveil",
+        "type": "weather",
+        "row": "any",
+        "power": 0,
+        "element": "aether",
+        "effect": "weather_rally",
+        "effectValue": 1,
+        "rarity": "rare",
+        "tags": [
+          "Weather",
+          "Bloodveil"
+        ],
+        "artImageUrl": "",
+        "borderImageUrl": "",
+        "description": "Cuaca: Memanggil Rally di baris target."
+      }
+    ]
   }
 ]

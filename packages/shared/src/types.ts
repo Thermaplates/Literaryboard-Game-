@@ -125,6 +125,11 @@ export type CardEffectType =
   | 'siphon_ally_to_one'
   | 'sunclair'
   | 'shuten_mass_execute'
+  | 'zugo_boneeater'
+  | 'summon_kraken'
+  | 'plunder_weak_to_deck'
+  | 'hunter_mark_shot'
+  | 'judgement_banish'
   | 'nullify_eternal_loop'
   | 'weather_frost'
   | 'weather_rally'
@@ -143,7 +148,8 @@ export type OrderEffectType =
   | 'clone_self'
   | 'last_stand_scorch'
   | 'temporal_stasis'
-  | 'execute_enemy';
+  | 'execute_enemy'
+  | 'execute_aether_all';
 
 export type DeathwishEffectType =
   | 'none'
@@ -196,6 +202,10 @@ export interface CardDefinition {
   adaptive?: boolean;
   chaosMode?: boolean;
   resilientRoundsLeft?: number;
+  undyingOnce?: boolean;
+  zugoUndying?: boolean;
+  evadeToDeckOnce?: boolean;
+  executeResist?: number;
   taunt?: boolean;
   tempPower?: number;
   ritualOnly?: boolean;
@@ -759,6 +769,14 @@ export interface BoardCard {
   adaptive?: boolean;
   chaosMode?: boolean;
   resilientRoundsLeft?: number;
+  undyingOnce?: boolean;
+  undyingUsed?: boolean;
+  zugoUndying?: boolean;
+  reviveCount?: number;
+  evadeToDeckOnce?: boolean;
+  evadedOnce?: boolean;
+  executeResistLeft?: number;
+  hunterMarked?: boolean;
   taunt?: boolean;
   tempPower?: number;
   absorbedHitsValue?: number;
@@ -826,6 +844,7 @@ export interface ServerPlayerState {
   activeRelic?: RelicId | null;
   relicChoices?: RelicId[];
   relicUsedThisRound?: boolean;
+  evadedCardIds?: string[];
 }
 
 export interface ClientPlayerState {
@@ -861,6 +880,7 @@ export interface ClientPlayerState {
   activeRelic?: RelicId | null;
   relicChoices?: RelicId[];
   relicUsedThisRound?: boolean;
+  evadedCardIds?: string[];
 }
 
 export interface RevealedPhantomInfo {

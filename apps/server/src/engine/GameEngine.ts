@@ -1218,6 +1218,17 @@ function createBoardCard(
     repeatOrder: Boolean(cardDef.repeatOrder),
     adaptive: Boolean(cardDef.adaptive),
     chaosMode: false,
+    undyingOnce: Boolean(cardDef.undyingOnce),
+    undyingUsed: false,
+    zugoUndying: Boolean(cardDef.zugoUndying),
+    reviveCount: 0,
+    evadeToDeckOnce: Boolean(cardDef.evadeToDeckOnce),
+    evadedOnce: false,
+    executeResistLeft:
+      typeof cardDef.executeResist === 'number' && cardDef.executeResist > 0
+        ? Math.floor(cardDef.executeResist)
+        : undefined,
+    hunterMarked: false,
     taunt: Boolean(cardDef.taunt),
     tempPower: Math.max(0, Math.floor(cardDef.tempPower ?? 0)),
     infinitePower: Boolean(cardDef.infinitePower),
@@ -2338,6 +2349,194 @@ function triggerHelenaChaosModeIfDimitriDied(
   }
 }
 
+function handleIssue1UnitElimination(
+  state: ServerGameState,
+  ownerSeatId: string,
+  row: BoardRowKey,
+  card: BoardCard
+): void {
+  const owner = state.players[ownerSeatId];
+  const rowArr = state.board[ownerSeatId]?.[row];
+  if (!owner || !rowArr) return;
+
+  // 1. Hunter Mark Detonation: when a marked unit dies, blast opposite row (up to 4 units)
+  if (card.hunterMarked) {
+    const oppRowKey: BoardRowKey = row === 'front' ? 'back' : 'front';
+    const oppRowArr = state.board[ownerSeatId]?.[oppRowKey] ?? [];
+    let blasted = 0;
+    for (const u of oppRowArr) {
+      if (u.faceDown || isCosmicIndestructible(u)) continue;
+      if (blasted >= 4) break;
+      const dmg = 140;
+      u.permanentBonus -= dmg;
+      u.bonusHistory.push({ label: 'Ledakan Hunter Mark', delta: -dmg });
+      blasted += 1;
+    }
+    if (blasted > 0) {
+      pushEvent(state, {
+        id: nextEventId(),
+        timestamp: Date.now(),
+        actorSeatId: ownerSeatId,
+        kind: 'deathwish',
+        title: 'HUNTER MARK TERPICU!',
+        subtitle: `Tanda pemburu meledak ke baris ${oppRowKey === 'front' ? 'Depan' : 'Belakang'} (${blasted} unit terkena -140 Power)!`,
+        cardId: card.cardId,
+        targetRow: { seatId: ownerSeatId, row: oppRowKey },
+      });
+    }
+  }
+
+  // 2. Abyssal Kraken Execute Resistance: resists elimination up to executeResistLeft times
+  if ((card.executeResistLeft ?? 0) > 0 && !card.locked) {
+    const remaining = (card.executeResistLeft ?? 1) - 1;
+    // Pop from discardPile if it was just added
+    const dIdx = owner.discardPile.findIndex((d) => d.uid === card.uid);
+    if (dIdx !== -1) owner.discardPile.splice(dIdx, 1);
+    const revivedKraken: BoardCard = {
+      ...card,
+      executeResistLeft: remaining,
+      shield: true,
+      armor: Math.max(80, Math.floor((card.armor ?? 120) * 0.75)),
+      permanentBonus: card.permanentBonus - 35,
+      bonusHistory: [
+        ...card.bonusHistory,
+        { label: `Kraken Tahan Eksekusi (sisa ${remaining}x)`, delta: -35 },
+      ],
+    };
+    rowArr.push(revivedKraken);
+    pushEvent(state, {
+      id: nextEventId(),
+      timestamp: Date.now(),
+      actorSeatId: ownerSeatId,
+      kind: 'system',
+      title: 'ABYSSAL KRAKEN MENAHAN EKSEKUSI!',
+      subtitle: `Tentakel Kraken menolak gugur! Perisai pulih kembali (sisa tahan ${remaining}x).`,
+      cardId: card.cardId,
+      highlightCardUid: revivedKraken.uid,
+      targetRow: { seatId: ownerSeatId, row },
+    });
+    return;
+  }
+
+  // 3. Captain Ruebeu First-Elimination Evasion: dodges into Deck on first elimination
+  if (card.evadeToDeckOnce && !card.evadedOnce) {
+    const alreadyEvaded = owner.evadedCardIds?.includes(card.cardId);
+    if (!alreadyEvaded) {
+      owner.evadedCardIds = [...(owner.evadedCardIds ?? []), card.cardId];
+      const dIdx = owner.discardPile.findIndex((d) => d.uid === card.uid);
+      if (dIdx !== -1) owner.discardPile.splice(dIdx, 1);
+      owner.deck.push({
+        uid: `evade_${card.cardId}_${Date.now()}_${Math.floor(Math.random() * 999)}`,
+        cardId: card.cardId,
+      });
+      pushEvent(state, {
+        id: nextEventId(),
+        timestamp: Date.now(),
+        actorSeatId: ownerSeatId,
+        kind: 'play_card',
+        title: 'RUEBEU MENGELAK KE DECK!',
+        subtitle: 'Captain Ruebeu donn Edolf lolos dari eliminasi pertama dan kembali ke Deck (deploy kedua mengaktifkan ulang semua skill!).',
+        cardId: card.cardId,
+        targetRow: { seatId: ownerSeatId, row },
+      });
+      return;
+    }
+  }
+
+  // 4. Zugo, The Boneeater Endless Revival: revives stronger than killer + steals strongest buff + unlocks Aether Execute Order
+  if (card.zugoUndying) {
+    const dIdx = owner.discardPile.findIndex((d) => d.uid === card.uid);
+    if (dIdx !== -1) owner.discardPile.splice(dIdx, 1);
+    // Find strongest enemy power on board (proxy for killer power) + strongest buff across all factions
+    let killerPower = card.power;
+    let bestBuffUnit: BoardCard | null = null;
+    let bestBuffVal = 0;
+    for (const sId of state.turnOrder) {
+      for (const rk of ['front', 'back'] as BoardRowKey[]) {
+        for (const u of state.board[sId]?.[rk] ?? []) {
+          if (u.faceDown || u.uid === card.uid) continue;
+          const total = Math.max(1, u.power + u.permanentBonus + (u.tempPower ?? 0));
+          if (sId !== ownerSeatId && total > killerPower) killerPower = total;
+          if (u.permanentBonus > bestBuffVal) {
+            bestBuffVal = u.permanentBonus;
+            bestBuffUnit = u;
+          }
+        }
+      }
+    }
+    let stolenBuff = 0;
+    if (bestBuffUnit && bestBuffVal > 0) {
+      stolenBuff = bestBuffVal;
+      bestBuffUnit.permanentBonus -= stolenBuff;
+      bestBuffUnit.bonusHistory.push({ label: 'Dicuri Zugo The Boneeater', delta: -stolenBuff });
+    }
+    const nextPower = Math.max(card.power + 90, killerPower + 60);
+    const nextReviveCount = (card.reviveCount ?? 0) + 1;
+    const revivedZugo: BoardCard = {
+      ...card,
+      power: nextPower,
+      permanentBonus: stolenBuff,
+      shield: true,
+      locked: false,
+      reviveCount: nextReviveCount,
+      orderReady: true,
+      orderUsed: false,
+      deathwishTriggered: false,
+      bonusHistory: [
+        ...card.bonusHistory,
+        {
+          label: `Bangkit #${nextReviveCount} (Power ${nextPower}${stolenBuff > 0 ? ` + Curi Buff ${stolenBuff}` : ''})`,
+          delta: nextPower - card.power + stolenBuff,
+        },
+      ],
+    };
+    rowArr.push(revivedZugo);
+    pushEvent(state, {
+      id: nextEventId(),
+      timestamp: Date.now(),
+      actorSeatId: ownerSeatId,
+      kind: 'play_card',
+      title: 'ZUGO THE BONEEATER BANGKIT!',
+      subtitle: `Bangkit #${nextReviveCount} dengan ${nextPower} Power${stolenBuff > 0 ? ` & mencuri +${stolenBuff} buff terkuat` : ''}! Order Eksekusi Aether kini SIAP!`,
+      cardId: card.cardId,
+      highlightCardUid: revivedZugo.uid,
+      targetRow: { seatId: ownerSeatId, row },
+    });
+    return;
+  }
+
+  // 5. Undead Faction 1x Undying Revival (bypassed if undyingUsed was marked true by Judgement Banish)
+  if (card.undyingOnce && !card.undyingUsed && !card.locked) {
+    const dIdx = owner.discardPile.findIndex((d) => d.uid === card.uid);
+    if (dIdx !== -1) owner.discardPile.splice(dIdx, 1);
+    const revivedPower = Math.max(40, Math.round(card.power * 0.6));
+    const revivedUnit: BoardCard = {
+      ...card,
+      power: revivedPower,
+      permanentBonus: 0,
+      shield: false,
+      undyingUsed: true,
+      reviveCount: (card.reviveCount ?? 0) + 1,
+      bonusHistory: [
+        ...card.bonusHistory,
+        { label: 'Kebangkitan Undead (1x)', delta: 0 },
+      ],
+    };
+    rowArr.push(revivedUnit);
+    pushEvent(state, {
+      id: nextEventId(),
+      timestamp: Date.now(),
+      actorSeatId: ownerSeatId,
+      kind: 'play_card',
+      title: 'MAYAT HIDUP BANGKIT (1X)!',
+      subtitle: `Unit Undead bangkit kembali ke baris dengan ${revivedPower} Power!`,
+      cardId: card.cardId,
+      highlightCardUid: revivedUnit.uid,
+      targetRow: { seatId: ownerSeatId, row },
+    });
+  }
+}
+
 function triggerDeathwish(
   state: ServerGameState,
   ownerSeatId: string,
@@ -2347,6 +2546,7 @@ function triggerDeathwish(
   alreadyRemoved: boolean
 ): void {
   triggerHelenaChaosModeIfDimitriDied(state, ownerSeatId, card);
+  handleIssue1UnitElimination(state, ownerSeatId, row, card);
   if (card.faceDown || card.locked || card.deathwishTriggered) return;
   const res = findCardInFactions(
     state.factionsSnapshot,
@@ -6825,6 +7025,168 @@ export function playCard(
       } else {
         effectSubtitle = 'Tidak ada sekutu lain di papan untuk dikuras poinnya.';
       }
+    } else if (cardDef.effect === 'zugo_boneeater') {
+      // Steal strongest buff (permanentBonus) from any unit across all factions on the board
+      let bestUnit: BoardCard | null = null;
+      let bestVal = 0;
+      for (const sId of state.turnOrder) {
+        for (const rk of ['front', 'back'] as BoardRowKey[]) {
+          for (const u of state.board[sId]?.[rk] ?? []) {
+            if (u.faceDown || u.uid === boardCard.uid) continue;
+            if (u.permanentBonus > bestVal) {
+              bestVal = u.permanentBonus;
+              bestUnit = u;
+            }
+          }
+        }
+      }
+      if (bestUnit && bestVal > 0) {
+        bestUnit.permanentBonus -= bestVal;
+        bestUnit.bonusHistory.push({ label: `Buff Dicuri (${cardDef.name})`, delta: -bestVal });
+        boardCard.permanentBonus += bestVal;
+        boardCard.bonusHistory.push({ label: `Curi Buff Terkuat (+${bestVal})`, delta: bestVal });
+        effectSubtitle = `ZUGO BONEEATER! Mencuri +${bestVal} buff terkuat di papan ke ${cardDef.name}!`;
+      } else {
+        boardCard.permanentBonus += val;
+        boardCard.bonusHistory.push({ label: `Lapar Tulang (+${val})`, delta: val });
+        effectSubtitle = `${cardDef.name} menyerap +${val} Power (belum ada buff lawan untuk dicuri).`;
+      }
+    } else if (cardDef.effect === 'summon_kraken') {
+      // Captain Ruebeu summons The Abyssal Kraken token onto Front Row (Taunt, Shield, 3x Execute Resist)
+      const krakenUid = `kraken_${seatId}_${Date.now()}_${Math.floor(Math.random() * 999)}`;
+      const krakenCard: BoardCard = {
+        uid: krakenUid,
+        cardId: 'pir_kraken_token',
+        factionId: 'faction_pirates',
+        ownerSeatId: seatId,
+        faceDown: false,
+        claim: null,
+        power: Math.max(320, val || 460),
+        element: 'water',
+        armor: 220,
+        shield: true,
+        resilient: false,
+        immune: false,
+        overloadImmune: true,
+        chronoImmune: false,
+        immortal: false,
+        taunt: true,
+        tempPower: 100,
+        executeResistLeft: 3,
+        locked: false,
+        orderReady: false,
+        orderUsed: false,
+        bounty: false,
+        deathwishTriggered: false,
+        permanentBonus: 0,
+        revealBonus: 0,
+        bonusHistory: [{ label: 'Dipanggil Captain Ruebeu', delta: 0 }],
+      };
+      state.board[seatId].front.push(krakenCard);
+      effectSubtitle = `PANGGIL KRAKEN! The Abyssal Kraken (${krakenCard.power} Power, Taunt, Shield, Tahan 3x Eksekusi) muncul di Baris Depan!`;
+    } else if (cardDef.effect === 'plunder_weak_to_deck') {
+      // Steal enemy cards that are Locked, Bountied, or low/red Power into owner's Deck
+      const maxSteals = Math.max(1, Math.min(3, val || 2));
+      const owner = state.players[seatId];
+      const stolenNames: string[] = [];
+      for (const oppId of state.turnOrder) {
+        if (oppId === seatId || stolenNames.length >= maxSteals) continue;
+        for (const rk of ['front', 'back'] as BoardRowKey[]) {
+          const rowArr = state.board[oppId]?.[rk] ?? [];
+          for (let i = rowArr.length - 1; i >= 0 && stolenNames.length < maxSteals; i--) {
+            const u = rowArr[i];
+            if (u.faceDown || isCosmicIndestructible(u)) continue;
+            const effScore = Math.max(1, u.power + u.permanentBonus);
+            const isRedOrLow = u.permanentBonus < 0 || effScore <= 140;
+            if (u.locked || u.bounty || isRedOrLow) {
+              rowArr.splice(i, 1);
+              owner.deck.push({
+                uid: `plunder_${u.cardId}_${Date.now()}_${i}`,
+                cardId: u.cardId,
+              });
+              const uRes = findCardInFactions(state.factionsSnapshot, u.cardId, u.factionId);
+              stolenNames.push(uRes?.card.name ?? u.cardId);
+            }
+          }
+        }
+      }
+      effectSubtitle =
+        stolenNames.length > 0
+          ? `JARAH BAJAK LAUT! Mencuri ${stolenNames.join(', ')} langsung ke Deck Anda!`
+          : 'Tidak ada kartu musuh yang terkena Lock, Bounty, atau berpoin merah untuk dijarah.';
+    } else if (cardDef.effect === 'hunter_mark_shot') {
+      // Marks enemy target with Hunter Mark + deals damage; if Front Row, splashes up to 4 Back Row units!
+      const preferredSeat =
+        payload.targetUnitSeatId && payload.targetUnitSeatId !== seatId
+          ? payload.targetUnitSeatId
+          : undefined;
+      const chosen = payload.targetCardUid
+        ? findEnemyUnitByUidAcrossOpponents(state, seatId, payload.targetCardUid, preferredSeat, false)
+        : null;
+      const targetEnemy = resolveEnemyTargetWithTaunt(
+        state,
+        seatId,
+        chosen ?? findStrongestOpponentUnit(state, seatId, preferredSeat, false, true)
+      );
+      if (targetEnemy) {
+        const tCard = targetEnemy.card;
+        tCard.hunterMarked = true;
+        const dmg = Math.max(80, val || 160);
+        tCard.permanentBonus -= dmg;
+        tCard.bonusHistory.push({ label: `Hunter Mark (${cardDef.name})`, delta: -dmg });
+        let splashHits = 0;
+        if (targetEnemy.row === 'front') {
+          const backRow = state.board[targetEnemy.seatId]?.back ?? [];
+          const splashDmg = Math.max(60, Math.round(dmg * 0.65));
+          for (const bCard of backRow) {
+            if (bCard.faceDown || isCosmicIndestructible(bCard)) continue;
+            if (splashHits >= 4) break;
+            bCard.permanentBonus -= splashDmg;
+            bCard.bonusHistory.push({ label: `Tembakan Tembus (${cardDef.name})`, delta: -splashDmg });
+            splashHits += 1;
+          }
+        }
+        const tRes = findCardInFactions(state.factionsSnapshot, tCard.cardId, tCard.factionId);
+        effectSubtitle = `HUNTER MARK! Menandai ${tRes?.card.name ?? 'target'} (-${dmg})${splashHits > 0 ? ` & menembus ${splashHits} kartu Baris Belakang!` : '!'}`;
+      } else {
+        effectSubtitle = 'Hunter Mark aktif, namun tidak ada target lawan di papan.';
+      }
+    } else if (cardDef.effect === 'judgement_banish') {
+      // Vrey's Judgement: Banishes ALL enemy Undead or Shadow units (bypassing Undead 1x revival!) & reduces Void units!
+      let banishedCount = 0;
+      let voidWeakened = 0;
+      const voidReduction = Math.max(180, val || 260);
+      for (const oppId of state.turnOrder) {
+        if (oppId === seatId) continue;
+        for (const rk of ['front', 'back'] as BoardRowKey[]) {
+          const rowArr = state.board[oppId]?.[rk] ?? [];
+          for (let i = rowArr.length - 1; i >= 0; i--) {
+            const u = rowArr[i];
+            if (u.faceDown || isCosmicIndestructible(u)) continue;
+            const uRes = findCardInFactions(state.factionsSnapshot, u.cardId, u.factionId);
+            const isUndead =
+              u.factionId === 'faction_undead' ||
+              Boolean(u.undyingOnce) ||
+              Boolean(uRes?.card.tags?.some((tg) => tg.toLowerCase() === 'undead'));
+            const isShadow = u.element === 'shadow';
+            const isVoid = u.element === 'void';
+            if (isUndead || isShadow) {
+              // Judgement bypasses 1x Undead revival (Zugo's endless undying still revives if zugoUndying)
+              u.undyingUsed = true;
+              rowArr.splice(i, 1);
+              if (u.zugoUndying) {
+                handleIssue1UnitElimination(state, oppId, rk, u);
+              }
+              banishedCount += 1;
+            } else if (isVoid) {
+              u.permanentBonus -= voidReduction;
+              u.bonusHistory.push({ label: `Judgement vs Void (${cardDef.name})`, delta: -voidReduction });
+              voidWeakened += 1;
+            }
+          }
+        }
+      }
+      effectSubtitle = `JUDGEMENT! Mem-Banish ${banishedCount} unit Undead/Shadow & melemahkan ${voidWeakened} unit Void (-${voidReduction} Power)!`;
     } else if (cardDef.effect === 'sunclair') {
       // Amaterasu Sunclair: straight beam across enemy Front + Back rows (max 6 cards total).
       // Non-Fire units without >100 Armor/TP shield drop to 1 Power (Common/Rare/Epic) or 50 (Legendary/Mythic)!
@@ -8244,6 +8606,33 @@ export function activateUnitOrder(
     } else {
       subtitle = 'Temporal Stasis aktif, namun tidak ada unit lawan untuk dibekukan.';
     }
+  } else if (orderEffect === 'execute_aether_all') {
+    // Zugo's Revived Order: Executes ALL enemy units with element === 'aether'
+    let killed = 0;
+    for (const oppId of state.turnOrder) {
+      if (oppId === seatId) continue;
+      for (const rk of ['front', 'back'] as BoardRowKey[]) {
+        const rowArr = state.board[oppId]?.[rk] ?? [];
+        for (let i = rowArr.length - 1; i >= 0; i--) {
+          const u = rowArr[i];
+          if (u.faceDown || u.element !== 'aether' || isCosmicIndestructible(u)) continue;
+          if (u.shield) {
+            u.shield = false;
+            u.bonusHistory.push({ label: `Order Zugo: Perisai Pecah`, delta: 0 });
+            continue;
+          }
+          rowArr.splice(i, 1);
+          recordDiscard(state.players[oppId], u);
+          triggerDeathwish(state, oppId, rk, u, i, true);
+          claimBountyIfMarked(state, seatId, oppId, u);
+          killed += 1;
+        }
+      }
+    }
+    subtitle =
+      killed > 0
+        ? `ORDER EKSEKUSI AETHER! ${resolved.card.name} mengeksekusi ${killed} kartu berelemen Aether di papan lawan!`
+        : 'Order Eksekusi Aether aktif, namun tidak ada kartu Aether lawan yang rentan.';
   } else if (orderEffect === 'execute_enemy') {
     const preferredSeat =
       payload.targetUnitSeatId && payload.targetUnitSeatId !== seatId

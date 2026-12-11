@@ -1,5 +1,32 @@
 [
   {
+    "id": "patch_5_06_1212_226",
+    "version": "5.06.1212.226",
+    "patchNumber": 5,
+    "title": "Issue #1 Expansion — Undead, Abyssal Corsairs & Bloodveil Hunters",
+    "summary": "3 faksi baru Issue #1 (The Ossuary of Bone, The Abyssal Corsairs, The Bloodveil Hunters), efek proyektil SVG presisi, cuaca realistis berjenjang (Low/Medium/Full Game), dan sistem Pengaturan Permainan.",
+    "releasedAt": "2026-12-12T00:15:00+07:00",
+    "sections": [
+      {
+        "category": "feature",
+        "heading": "3 Faksi Baru Issue #1 — The Another Continent Where Nightmares Come Alive",
+        "items": [
+          "The Ossuary of Bone (Undead) — Dipimpin Zugo, The Boneeater: bangkit terus-menerus lebih kuat dari pembunuhnya, mencuri buff terkuat lintas faksi, Order pasca-bangkit mengeksekusi SEMUA kartu berelemen Aether; seluruh Undead lain memiliki 1x kesempatan hidup.",
+          "The Abyssal Corsairs (Pirates) — Dipimpin Captain Ruebeu donn Edolf: memanggil The Abyssal Kraken (Taunt, Shield, tahan 3x Execute), menjarah kartu musuh yang kena Lock/Bounty/poin merah ke Deck sendiri, dan mengelak kembali ke Deck pada eliminasi pertama (deploy kedua aktifkan ulang semua skill).",
+          "The Bloodveil Hunters (Demon/Devil/Bounty Hunters) — Dipimpin Vrey Unggrous Bloodveil: kombinasi Execute, Banish, Scorch, Piercing Scorch, dan Judgement (Banish semua Undead/Shadow & melemahkan Void), serta mekanik Hunter Mark & tembakan tembus depan ke belakang (maks 4 kartu belakang)."
+        ]
+      },
+      {
+        "category": "adjust",
+        "heading": "Visual Grimoire, Pengaturan Grafis & Combat VFX",
+        "items": [
+          "Menu Pengaturan Permainan di Title Screen, Lobby & Arena: pilih tier Grafis Low (default ringan HP), Medium, atau Full Game, plus kontrol Suara & Haptics.",
+          "Efek Cuaca Baris Realistis (Salju, Hujan, Bara Api) & Garis Serangan / Proyektil SVG presisi (Medium & Full Game)."
+        ]
+      }
+    ]
+  },
+  {
     "id": "patch-4-05-1112-226",
     "patchNumber": 4,
     "version": "4.05.1112.226",
