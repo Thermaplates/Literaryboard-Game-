@@ -2082,7 +2082,7 @@ export function GameBoard({
   return (
     <div
       style={arenaBackdropStyle}
-      className="relative h-[100dvh] overflow-hidden w-full bg-obsidian-grain text-[#FFFDF7] flex flex-col landscape:flex-row lg:flex-row"
+      className="relative h-[100dvh] overflow-hidden w-full tabletop-surface text-[#EFE6D5] flex flex-col landscape:flex-row lg:flex-row"
     >
       <CosmicAmbientOverlay
         activeWeathers={activeWeathers}
@@ -2092,11 +2092,11 @@ export function GameBoard({
         fxEnabled={fxEnabled}
       />
       {/* Mobile Portrait 2-Row Compact Top HUD (Zero Overlap at 360px+) */}
-      <header className="landscape:hidden lg:hidden sticky top-0 z-30 bg-[#141313]/95 border-b border-[#551414] px-2.5 py-2 space-y-1.5">
+      <header className="landscape:hidden lg:hidden sticky top-0 z-30 bg-[#12100F]/96 border-b border-[#C9A66B]/30 px-2.5 py-2 space-y-1.5">
         {/* Row 1: Round + Arena + Opponent + Utility Icons */}
         <div className="flex items-center justify-between gap-1.5">
           <div className="flex items-center gap-1.5 min-w-0">
-            <span className="font-gothic text-sm px-2 py-0.5 rounded bg-[#1E1919] border border-[#7E2422] text-[#FFFDF7] shrink-0">
+            <span className="font-gothic text-sm px-2 py-0.5 rounded-[2px] bg-[#1A1615] border border-[#C9A66B]/55 text-[#EFE6D5] shrink-0">
               R{state.round}
             </span>
             {state.phase === 'playing' && turnCountdown > 0 && (
@@ -2338,14 +2338,14 @@ export function GameBoard({
                       ? 'Tidak dapat Pass di Ronde 1 — mainkan kartu di tangan Anda'
                       : 'Pass Ronde'
                 }
-                className="rounded bg-[#7E2422] hover:bg-[#551414] disabled:bg-[#3C3C3C] disabled:text-[#D9D9D9]/50 text-[#FFFDF7] font-semibold px-2.5 py-1 text-[11px]"
+                className="wax-seal-btn disabled:opacity-45 disabled:grayscale font-semibold px-3 py-1 text-[11px] uppercase tracking-wider cursor-pointer disabled:cursor-not-allowed"
               >
                 {loopActive
                   ? 'Terkunci ∞'
                   : state.round === 1 && (me.hand?.length ?? 0) > 0
                     ? 'Terkunci R1'
                     : me.passed
-                      ? 'Pass ✓'
+                      ? 'Pass'
                       : 'Pass'}
               </button>
             </div>
@@ -2705,7 +2705,7 @@ export function GameBoard({
                     ? 'Tidak dapat Pass di Ronde 1 — mainkan kartu di tangan Anda'
                     : 'Pass Ronde'
               }
-              className="rounded-md bg-[#7E2422] hover:bg-[#551414] disabled:bg-[#3C3C3C] disabled:text-[#D9D9D9]/50 text-[#FFFDF7] font-semibold px-3 py-2 text-xs transition cursor-pointer disabled:cursor-not-allowed"
+              className="wax-seal-btn disabled:opacity-45 disabled:grayscale font-gothic tracking-wider px-4 py-2 text-sm cursor-pointer disabled:cursor-not-allowed"
             >
               {loopActive
                 ? 'Pass Terkunci (Loop ∞)'
@@ -2713,7 +2713,7 @@ export function GameBoard({
                   ? 'Pass Terkunci (Ronde 1)'
                   : me.passed
                     ? 'Sudah Pass'
-                    : 'Pass Ronde'}
+                    : 'Segel Pass Ronde'}
             </button>
           </div>
         )}

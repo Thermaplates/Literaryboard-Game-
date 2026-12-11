@@ -455,7 +455,7 @@ export function GuestEntry({
         )}
 
         {/* Left Column: Sanctum Character Spotlight & Game Title */}
-        <section className="landscape:col-span-5 md:col-span-5 lg:col-span-6 shrink-0 portrait:min-h-[175px] landscape:min-h-0 md:min-h-0 relative rounded-2xl border border-[#551414]/90 bg-gradient-to-br from-[#1C1415]/95 via-[#141213]/95 to-[#121111]/95 overflow-hidden p-3 sm:p-4 lg:p-5 flex flex-col justify-between shadow-2xl">
+        <section className="landscape:col-span-5 md:col-span-5 lg:col-span-6 shrink-0 portrait:min-h-[175px] landscape:min-h-0 md:min-h-0 relative grimoire-frame grimoire-frame-crimson rounded-[2px] overflow-hidden p-3 sm:p-4 lg:p-5 flex flex-col justify-between">
           <LancetArchBackdrop className="absolute top-0 left-0 w-full h-24 opacity-30" />
           {(uiSettings.homeHeroBgUrl ||
             spotlightFaction?.bannerImageUrl ||
@@ -486,35 +486,35 @@ export function GuestEntry({
             </>
           )}
 
-          <div className="relative z-10 space-y-1 sm:space-y-1.5 max-w-[86%] sm:max-w-[75%]">
-            <div className="inline-flex items-center gap-1.5 text-[9px] sm:text-[10px] font-quill italic tracking-[0.2em] uppercase text-[#D4A351]">
+          <div className="relative z-10 space-y-1 sm:space-y-1.5 max-w-[88%] sm:max-w-[78%]">
+            <div className="inline-flex items-center gap-1.5 text-[9px] sm:text-[10px] font-quill italic tracking-[0.2em] uppercase text-[#C9A66B]">
               <CrimsonStar className="w-2 h-2" />
-              <span>Duel 2P • Perang Lord 3–6P</span>
+              <span>Issue #1 • The Another Continent</span>
             </div>
-            <h1 className="font-gothic text-2xl sm:text-3xl lg:text-5xl text-[#FFFDF7] leading-[0.95] drop-shadow-[0_4px_18px_rgba(126,36,34,0.55)]">
-              Literary Board <span className="text-[#B8322F]">Online</span>
+            <h1 className="font-gothic text-2xl sm:text-3xl lg:text-5xl text-[#EFE6D5] leading-[0.95] drop-shadow-[0_3px_12px_rgba(0,0,0,0.75)]">
+              Literary Board <span className="text-[#9E2B28]">Online</span>
             </h1>
-            <p className="text-[11px] lg:text-xs text-[#D9D9D9]/80 leading-snug line-clamp-2">
+            <p className="font-quill text-xs sm:text-sm text-[#D9D2C5]/85 leading-snug line-clamp-2">
               Kuasai rantai elemen, gertakan Phantom, dan ritual kosmik — main seketika tanpa akun.
             </p>
           </div>
 
           {spotlightFaction ? (
-            <div className="relative z-10 mt-2 pt-2 border-t border-[#3C3C3C]/70 flex items-center justify-between gap-2 shrink-0">
+            <div className="relative z-10 mt-2 pt-2 border-t border-[#C9A66B]/25 flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 {spotlightFaction.emblemImageUrl && (
                   <img
                     src={spotlightFaction.emblemImageUrl}
                     alt={spotlightFaction.authorName}
-                    className="w-7 h-7 rounded-md object-cover border border-[#D4A351]/70 shrink-0"
+                    className="w-7 h-7 rounded-[2px] object-cover border border-[#C9A66B]/60 shrink-0"
                   />
                 )}
                 <div className="min-w-0">
-                  <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-[#A6834B] font-bold truncate">
+                  <div className="text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-[#C9A66B] font-semibold truncate">
                     Faksi Sorotan • {spotlightFaction.authorName}
                   </div>
-                  <div className="text-[11px] sm:text-xs font-semibold text-[#FFFDF7] truncate">
-                    {spotlightFaction.leader.name} — <span className="text-[#D4A351]">{spotlightFaction.leader.skillName}</span>
+                  <div className="text-[11px] sm:text-xs font-medium text-[#EFE6D5] truncate">
+                    {spotlightFaction.leader.name} — <span className="font-quill italic text-[#C9A66B]">{spotlightFaction.leader.skillName}</span>
                   </div>
                 </div>
               </div>
@@ -522,27 +522,27 @@ export function GuestEntry({
                 <button
                   type="button"
                   onClick={() => setSpotlightIdx((i) => i + 1)}
-                  className="shrink-0 rounded-lg border border-[#A6834B]/60 bg-[#181515]/90 hover:bg-[#28211B] px-2 py-1 text-[10px] font-semibold text-[#FDE68A] cursor-pointer"
+                  className="shrink-0 rounded-[2px] border border-[#C9A66B]/45 bg-[#151211]/90 hover:border-[#C9A66B] hover:bg-[#221C18] px-2.5 py-1 text-[10px] uppercase tracking-wider font-semibold text-[#EFE6D5] cursor-pointer transition"
                 >
                   Ganti
                 </button>
               )}
             </div>
           ) : (
-            <div className="relative z-10 mt-2 pt-2 border-t border-[#3C3C3C]/70 text-[11px] text-[#D9D9D9]/70 shrink-0">
-              Mode Android Landscape Ready • Sentuh tombol untuk masuk arena.
+            <div className="relative z-10 mt-2 pt-2 border-t border-[#C9A66B]/20 text-[11px] font-quill italic text-[#D9D2C5]/70 shrink-0">
+              Mode Android Landscape Ready — ketuk bab di samping untuk masuk arena.
             </div>
           )}
         </section>
 
-        {/* Right Column: Bento Game Modes + Glowing Launch Strip */}
+        {/* Right Column: Editorial Chapter Modes + Launch Strip */}
         <section className="landscape:col-span-7 md:col-span-7 lg:col-span-6 shrink-0 landscape:min-h-0 md:min-h-0 flex flex-col justify-between gap-2 lg:gap-3">
           <div className="grid grid-cols-2 landscape:grid-rows-2 md:grid-rows-2 gap-2 lg:gap-3 flex-1 min-h-0">
             <button
               type="button"
               disabled={loading}
               onClick={() => setActiveSheet('create')}
-              className="group relative overflow-hidden rounded-2xl border-2 border-[#7E2422] bg-gradient-to-br from-[#281416] to-[#141213] p-2.5 sm:p-3.5 lg:p-4 short-ls-compact-card min-h-[96px] landscape:min-h-0 text-left shadow-xl transition hover:border-[#E06D6B] active:scale-[0.98] disabled:opacity-50 cursor-pointer flex flex-col justify-between"
+              className="group relative overflow-hidden grimoire-frame grimoire-frame-crimson rounded-[2px] p-2.5 sm:p-3.5 lg:p-4 short-ls-compact-card min-h-[96px] landscape:min-h-0 text-left transition hover:border-[#C9A66B] active:scale-[0.98] disabled:opacity-50 cursor-pointer flex flex-col justify-between"
             >
               {uiSettings.homeCreateCardBgUrl && (
                 <>
@@ -555,22 +555,22 @@ export function GuestEntry({
                     className="pointer-events-none absolute inset-0"
                     style={{
                       background:
-                        'linear-gradient(to top, rgba(18,12,13,0.95) 18%, rgba(18,12,13,0.38) 100%)',
+                        'linear-gradient(to top, rgba(16,13,12,0.96) 20%, rgba(16,13,12,0.42) 100%)',
                     }}
                   />
                 </>
               )}
               <div className="relative z-10 flex items-center justify-between gap-1">
-                <span className="rounded-full bg-[#7E2422] px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-[#FFFDF7]">
-                  Host Arena
+                <span className="antique-tag px-1.5 py-0.5 text-[9px] font-semibold text-[#C9A66B]">
+                  I · Host Arena
                 </span>
-                <PlusCircle className="w-4 h-4 lg:w-5 lg:h-5 text-[#E06D6B] group-hover:scale-110 transition-transform shrink-0" />
+                <PlusCircle className="w-4 h-4 lg:w-5 lg:h-5 text-[#C9A66B]/85 group-hover:text-[#EFE6D5] transition-colors shrink-0" strokeWidth={1.6} />
               </div>
               <div className="relative z-10 mt-1 lg:mt-2 min-w-0">
-                <h2 className="font-gothic text-base sm:text-xl lg:text-2xl text-[#FFFDF7] leading-tight truncate">
+                <h2 className="font-gothic text-base sm:text-xl lg:text-2xl text-[#EFE6D5] leading-tight truncate">
                   Buat Pertandingan
                 </h2>
-                <p className="text-[10px] lg:text-[11px] text-[#D9D9D9]/75 line-clamp-1 lg:line-clamp-2 mt-0.5 short-ls-hide">
+                <p className="text-[10px] lg:text-[11px] text-[#D9D2C5]/75 line-clamp-1 lg:line-clamp-2 mt-0.5 short-ls-hide">
                   Room 2P–6P, All of One, Event Kosmik, atau lawan Bot AI.
                 </p>
               </div>
@@ -583,7 +583,7 @@ export function GuestEntry({
                 void refreshRooms();
                 setActiveSheet('join');
               }}
-              className="group relative overflow-hidden rounded-2xl border-2 border-[#4B6352] bg-gradient-to-br from-[#16221B] to-[#121413] p-2.5 sm:p-3.5 lg:p-4 short-ls-compact-card min-h-[96px] landscape:min-h-0 text-left shadow-xl transition hover:border-[#86EFAC] active:scale-[0.98] disabled:opacity-50 cursor-pointer flex flex-col justify-between"
+              className="group relative overflow-hidden grimoire-frame rounded-[2px] p-2.5 sm:p-3.5 lg:p-4 short-ls-compact-card min-h-[96px] landscape:min-h-0 text-left transition hover:border-[#C9A66B] active:scale-[0.98] disabled:opacity-50 cursor-pointer flex flex-col justify-between"
             >
               {uiSettings.homeJoinCardBgUrl && (
                 <>
@@ -596,22 +596,22 @@ export function GuestEntry({
                     className="pointer-events-none absolute inset-0"
                     style={{
                       background:
-                        'linear-gradient(to top, rgba(14,20,16,0.95) 18%, rgba(14,20,16,0.38) 100%)',
+                        'linear-gradient(to top, rgba(16,13,12,0.96) 20%, rgba(16,13,12,0.42) 100%)',
                     }}
                   />
                 </>
               )}
               <div className="relative z-10 flex items-center justify-between gap-1">
-                <span className="rounded-full bg-[#243B2D] border border-[#4B6352] px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-[#BBF7D0]">
-                  {rooms.length > 0 ? `${rooms.length} Aktif` : 'Cari Room'}
+                <span className="antique-tag px-1.5 py-0.5 text-[9px] font-semibold text-[#EFE6D5]">
+                  II · {rooms.length > 0 ? `${rooms.length} Aktif` : 'Cari Room'}
                 </span>
-                <LogIn className="w-4 h-4 lg:w-5 lg:h-5 text-[#86EFAC] group-hover:scale-110 transition-transform shrink-0" />
+                <LogIn className="w-4 h-4 lg:w-5 lg:h-5 text-[#C9A66B]/85 group-hover:text-[#EFE6D5] transition-colors shrink-0" strokeWidth={1.6} />
               </div>
               <div className="relative z-10 mt-1 lg:mt-2 min-w-0">
-                <h2 className="font-gothic text-base sm:text-xl lg:text-2xl text-[#FFFDF7] leading-tight truncate">
+                <h2 className="font-gothic text-base sm:text-xl lg:text-2xl text-[#EFE6D5] leading-tight truncate">
                   Gabung / Tonton
                 </h2>
-                <p className="text-[10px] lg:text-[11px] text-[#D9D9D9]/75 line-clamp-1 lg:line-clamp-2 mt-0.5 short-ls-hide">
+                <p className="text-[10px] lg:text-[11px] text-[#D9D2C5]/75 line-clamp-1 lg:line-clamp-2 mt-0.5 short-ls-hide">
                   Isi kode undangan, telusuri room, atau Tonton Live.
                 </p>
               </div>
@@ -624,7 +624,7 @@ export function GuestEntry({
                 autoMobileFullscreen();
                 onCreatePractice(cleanName, 2, false, true);
               }}
-              className="group relative overflow-hidden rounded-2xl border border-[#A6834B]/70 bg-gradient-to-br from-[#231B12] to-[#141211] p-2.5 sm:p-3.5 lg:p-4 short-ls-compact-card min-h-[96px] landscape:min-h-0 text-left shadow-xl transition hover:border-[#FDE68A] active:scale-[0.98] disabled:opacity-50 cursor-pointer flex flex-col justify-between"
+              className="group relative overflow-hidden grimoire-frame rounded-[2px] p-2.5 sm:p-3.5 lg:p-4 short-ls-compact-card min-h-[96px] landscape:min-h-0 text-left transition hover:border-[#C9A66B] active:scale-[0.98] disabled:opacity-50 cursor-pointer flex flex-col justify-between"
             >
               {uiSettings.homeSandboxCardBgUrl && (
                 <>
@@ -637,22 +637,22 @@ export function GuestEntry({
                     className="pointer-events-none absolute inset-0"
                     style={{
                       background:
-                        'linear-gradient(to top, rgba(22,17,12,0.95) 18%, rgba(22,17,12,0.38) 100%)',
+                        'linear-gradient(to top, rgba(16,13,12,0.96) 20%, rgba(16,13,12,0.42) 100%)',
                     }}
                   />
                 </>
               )}
               <div className="relative z-10 flex items-center justify-between gap-1">
-                <span className="rounded-full bg-[#78350F] px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-[#FDE68A]">
-                  99.999G
+                <span className="antique-tag px-1.5 py-0.5 text-[9px] font-semibold text-[#C9A66B]">
+                  III · 99.999G
                 </span>
-                <Wrench className="w-4 h-4 lg:w-5 lg:h-5 text-[#F59E0B] group-hover:scale-110 transition-transform shrink-0" />
+                <Wrench className="w-4 h-4 lg:w-5 lg:h-5 text-[#C9A66B]/85 group-hover:text-[#EFE6D5] transition-colors shrink-0" strokeWidth={1.6} />
               </div>
               <div className="relative z-10 mt-1 lg:mt-2 min-w-0">
-                <h2 className="font-gothic text-base sm:text-xl lg:text-2xl text-[#FFFDF7] leading-tight truncate">
+                <h2 className="font-gothic text-base sm:text-xl lg:text-2xl text-[#EFE6D5] leading-tight truncate">
                   Mode Sandbox
                 </h2>
-                <p className="text-[10px] lg:text-[11px] text-[#D9D9D9]/75 line-clamp-1 lg:line-clamp-2 mt-0.5 short-ls-hide">
+                <p className="text-[10px] lg:text-[11px] text-[#D9D2C5]/75 line-clamp-1 lg:line-clamp-2 mt-0.5 short-ls-hide">
                   Susun dek kustom bebas, uji kombo &amp; cuaca sepuasnya.
                 </p>
               </div>
@@ -661,7 +661,7 @@ export function GuestEntry({
             <button
               type="button"
               onClick={() => setShowPuzzles(true)}
-              className="group relative overflow-hidden rounded-2xl border border-[#3C3C3C] bg-gradient-to-br from-[#1C1822] to-[#131214] p-2.5 sm:p-3.5 lg:p-4 short-ls-compact-card min-h-[96px] landscape:min-h-0 text-left shadow-xl transition hover:border-[#C084FC] active:scale-[0.98] cursor-pointer flex flex-col justify-between"
+              className="group relative overflow-hidden grimoire-frame rounded-[2px] p-2.5 sm:p-3.5 lg:p-4 short-ls-compact-card min-h-[96px] landscape:min-h-0 text-left transition hover:border-[#C9A66B] active:scale-[0.98] cursor-pointer flex flex-col justify-between"
             >
               {uiSettings.homePuzzleCardBgUrl && (
                 <>
@@ -674,29 +674,29 @@ export function GuestEntry({
                     className="pointer-events-none absolute inset-0"
                     style={{
                       background:
-                        'linear-gradient(to top, rgba(19,16,24,0.95) 18%, rgba(19,16,24,0.38) 100%)',
+                        'linear-gradient(to top, rgba(16,13,12,0.96) 20%, rgba(16,13,12,0.42) 100%)',
                     }}
                   />
                 </>
               )}
               <div className="relative z-10 flex items-center justify-between gap-1">
-                <span className="rounded-full bg-[#2E1065] px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-[#E9D5FF]">
-                  Cerita • Vilia
+                <span className="antique-tag px-1.5 py-0.5 text-[9px] font-semibold text-[#EFE6D5]">
+                  IV · Cerita
                 </span>
-                <Swords className="w-4 h-4 lg:w-5 lg:h-5 text-[#C084FC] group-hover:scale-110 transition-transform shrink-0" />
+                <Swords className="w-4 h-4 lg:w-5 lg:h-5 text-[#C9A66B]/85 group-hover:text-[#EFE6D5] transition-colors shrink-0" strokeWidth={1.6} />
               </div>
               <div className="relative z-10 mt-1 lg:mt-2 min-w-0">
-                <h2 className="font-gothic text-base sm:text-xl lg:text-2xl text-[#FFFDF7] leading-tight truncate">
+                <h2 className="font-gothic text-base sm:text-xl lg:text-2xl text-[#EFE6D5] leading-tight truncate">
                   Campaign
                 </h2>
-                <p className="text-[10px] lg:text-[11px] text-[#D9D9D9]/75 line-clamp-1 lg:line-clamp-2 mt-0.5 short-ls-hide">
+                <p className="text-[10px] lg:text-[11px] text-[#D9D2C5]/75 line-clamp-1 lg:line-clamp-2 mt-0.5 short-ls-hide">
                   Kisah Orchestrator &amp; Exy menghentikan perang di tengah Black Gate.
                 </p>
               </div>
             </button>
           </div>
 
-          {/* Glowing Primary Launch Banner */}
+          {/* Primary Launch Banner */}
           <button
             type="button"
             disabled={loading}
@@ -708,41 +708,41 @@ export function GuestEntry({
                 onCreateVsBot(cleanName, 2, false, false);
               }
             }}
-            className="shrink-0 group relative overflow-hidden rounded-2xl border-2 border-[#D4A351] bg-gradient-to-r from-[#551414] via-[#7E2422] to-[#92400E] px-3.5 py-2 sm:py-2.5 lg:py-3.5 text-left shadow-2xl transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50 cursor-pointer flex items-center justify-between gap-2.5"
+            className="shrink-0 group relative overflow-hidden grimoire-frame rounded-[2px] border-[#C9A66B]/70 bg-[#2A1313] px-3.5 py-2 sm:py-2.5 lg:py-3.5 text-left transition hover:border-[#EFE6D5] active:scale-[0.99] disabled:opacity-50 cursor-pointer flex items-center justify-between gap-2.5"
           >
             {uiSettings.homeQuickStartBgUrl && (
               <>
                 <img
                   src={uiSettings.homeQuickStartBgUrl}
                   alt=""
-                  className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-40 group-hover:opacity-55 transition"
+                  className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-35 group-hover:opacity-50 transition"
                 />
                 <div
                   className="pointer-events-none absolute inset-0"
                   style={{
                     background:
-                      'linear-gradient(to right, rgba(65,16,16,0.92) 35%, rgba(92,40,12,0.55) 100%)',
+                      'linear-gradient(to right, rgba(42,16,15,0.94) 38%, rgba(20,16,15,0.68) 100%)',
                   }}
                 />
               </>
             )}
             <div className="relative z-10 flex items-center gap-2.5 min-w-0">
-              <div className="rounded-xl bg-[#D4A351] p-1.5 sm:p-2 text-[#141313] shadow shrink-0">
+              <div className="rounded-[2px] border border-[#C9A66B]/60 bg-[#7E2422] p-1.5 sm:p-2 text-[#EFE6D5] shrink-0">
                 <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-gothic text-lg sm:text-xl lg:text-2xl text-[#FFFDF7] leading-none truncate">
-                    Mulai Cepat: Belajar 1v1 Bot
+                  <span className="font-gothic text-lg sm:text-xl lg:text-2xl text-[#EFE6D5] leading-none truncate">
+                    Mulai Cepat: Duel 1v1 Bot
                   </span>
                 </div>
-                <p className="text-[10px] sm:text-[11px] text-[#FDE68A]/90 truncate mt-0.5 short-ls-hide sm:block">
-                  Langsung masuk arena 1v1 melawan Bot santai dengan Coach panduan aktif.
+                <p className="font-quill text-xs text-[#C9A66B]/95 truncate mt-0.5 short-ls-hide sm:block">
+                  Masuk arena 1v1 melawan Bot santai dengan Coach panduan aktif.
                 </p>
               </div>
             </div>
-            <div className="relative z-10 shrink-0 inline-flex items-center gap-0.5 font-extrabold text-sm sm:text-base text-[#FDE68A] group-hover:translate-x-1 transition-transform">
-              <Bot className="w-4 h-4 sm:w-5 sm:h-5 hidden sm:inline" />
+            <div className="relative z-10 shrink-0 inline-flex items-center gap-1 text-sm sm:text-base text-[#C9A66B] group-hover:translate-x-1 transition-transform">
+              <Bot className="w-4 h-4 sm:w-5 sm:h-5 hidden sm:inline" strokeWidth={1.6} />
               <ChevronRight className="w-5 h-5" />
             </div>
           </button>
@@ -750,19 +750,19 @@ export function GuestEntry({
       </main>
 
       {/* Bottom Micro Bar */}
-      <footer className="relative z-10 shrink-0 w-full max-w-6xl mx-auto pt-1 sm:pt-1.5 short-ls-hide flex items-center justify-between gap-2 text-[10px] text-[#D9D9D9]/55 border-t border-[#3C3C3C]/50">
+      <footer className="relative z-10 shrink-0 w-full max-w-6xl mx-auto pt-1 sm:pt-1.5 short-ls-hide flex items-center justify-between gap-2 text-[10px] text-[#D9D2C5]/55 border-t border-[#C9A66B]/20">
         <span>Putar HP ke Landscape &amp; ketuk Layar Penuh untuk kenyamanan maksimal.</span>
-        <span className="hidden sm:inline font-quill italic">Literary Board • Tactical Deck Game</span>
+        <span className="hidden sm:inline font-quill italic">Literary Board • Issue #1</span>
       </footer>
 
       {/* Sheet Modal: Create Room */}
       {activeSheet === 'create' && (
         <div
-          className="fixed inset-0 z-50 bg-[#0B090A]/88 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#0B090A]/90 flex items-center justify-center p-2 sm:p-4"
           onClick={() => setActiveSheet('none')}
         >
           <div
-            className="w-full max-w-2xl max-h-[94dvh] flex flex-col overflow-hidden rounded-2xl border border-[#7E2422] bg-[#141313] shadow-2xl"
+            className="w-full max-w-2xl max-h-[94dvh] flex flex-col overflow-hidden grimoire-frame grimoire-frame-crimson rounded-[2px]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Sticky Header */}

@@ -8293,7 +8293,7 @@
           "Troublemaker",
           "Rondina"
         ],
-        "artImageUrl": "/uploads/art/1796913795084_Helena.webp",
+        "artImageUrl": "/uploads/art/1796960097430_Helena.webp",
         "borderImageUrl": "",
         "description": "IMMORTAL • CHAOS MODE (jika Dimitri gugur: Shield & TP dilebur jadi Power besar, lalu hilang setelah ronde & kembali ke Deck saat Dimitri di Deck lagi) • ANTI-KEEP • ADAPTASI (+25/giliran, +20 saat diserang) • REPEAT ORDER • Kebal Chrono • Shield • Taunt • 140 Armor • 120 TP. Deploy (2 Skill): Rantai Chaos Cleaner (< 700) + beri Shield & +110 Armor sebaris.",
         "armor": 140,
@@ -8311,7 +8311,7 @@
             "effectValue": 110
           }
         ],
-        "lore": "Setengah dewa kekacauan yang tubuhnya terukir segel rune kuno, berbalut jubah ungu gelap, grimoire terlarang, dan rantai emas yang mampu menyeret bahkan entitas bayangan sekalipun hingga berdarah. Ditakuti oleh para dewa, bangsawan, dan monster dari segala alam, Helena justru menganggap Dimitri Shostakovich sebagai ayahnya sendiri—karena hanya Dimitri satu-satunya sosok yang tak pernah gentar menatap kekuatannya yang tak terbendung.",
+        "lore": "Setengah dewa kekacauan yang tubuhnya terukir segel rune kuno, berbalut jubah merah gelap,  dan rantai hitam yang mampu menyeret bahkan entitas bayangan sekalipun hingga berdarah. Ditakuti oleh para dewa, bangsawan, dan monster dari segala alam, Helena justru menganggap Dimitri Shostakovich sebagai ayahnya sendiri—karena hanya Dimitri satu-satunya sosok yang tak pernah gentar menatap kekuatannya yang tak terbendung.",
         "immortal": true,
         "repeatOrder": true,
         "adaptive": true

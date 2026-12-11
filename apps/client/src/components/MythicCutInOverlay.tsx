@@ -57,7 +57,7 @@ function extractCutIn(
     : isTrueDmg
       ? 'TRUE DAMAGE 5000'
       : isSunclair
-        ? 'SINCLAIR SOLAR'
+        ? 'SUNCLAIR SOLAR'
         : isChrono
           ? 'CHRONOBREAK'
           : isLastStand
@@ -69,14 +69,14 @@ function extractCutIn(
                 : 'MYTHIC SKILL';
 
   const accent = isChaosMode
-    ? '#A855F7'
+    ? '#9B6B9E'
     : isTrueDmg || isLastStand || isShuten
-      ? '#EF4444'
+      ? '#A3312E'
       : isSunclair
-        ? '#FACC15'
+        ? '#C9A66B'
         : isChrono
-          ? '#38BDF8'
-          : '#D4A351';
+          ? '#6E9BB3'
+          : '#C9A66B';
 
   return {
     id: event.id,
@@ -111,22 +111,21 @@ export function MythicCutInOverlay({
   return (
     <div className="pointer-events-none fixed inset-x-0 top-1/2 -translate-y-1/2 z-[75] flex justify-center px-3 select-none">
       <div
-        className="relative w-full max-w-xl overflow-hidden rounded-xl border-y-2 bg-[#0E0B0C]/92 backdrop-blur-sm shadow-[0_0_40px_rgba(0,0,0,0.9)] animate-reveal-pop"
+        className="relative w-full max-w-xl overflow-hidden rounded-[2px] border-y bg-[#12100F]/96 shadow-[0_14px_38px_rgba(0,0,0,0.88)] animate-reveal-pop"
         style={{
           borderColor: active.accent,
-          boxShadow: `0 0 28px ${active.accent}55, 0 12px 32px rgba(0,0,0,0.85)`,
         }}
       >
         <div
-          className="absolute inset-0 opacity-25 pointer-events-none"
+          className="absolute inset-0 opacity-20 pointer-events-none"
           style={{
-            background: `linear-gradient(105deg, ${active.accent}55 0%, transparent 48%, ${active.accent}33 100%)`,
+            background: `linear-gradient(105deg, ${active.accent}44 0%, transparent 52%, ${active.accent}22 100%)`,
           }}
         />
         <div className="relative z-10 flex items-center gap-3 px-4 py-2.5">
           {active.artUrl && (
             <div
-              className="w-14 h-16 sm:w-16 sm:h-20 rounded-lg overflow-hidden border-2 shrink-0 shadow-lg"
+              className="w-14 h-16 sm:w-16 sm:h-20 rounded-[2px] overflow-hidden border shrink-0 shadow-md"
               style={{ borderColor: active.accent }}
             >
               <img
@@ -139,15 +138,15 @@ export function MythicCutInOverlay({
           )}
           <div className="min-w-0 flex-1">
             <span
-              className="inline-block rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.2em] text-[#0E0B0C]"
+              className="inline-block rounded-[2px] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.2em] text-[#11100F]"
               style={{ backgroundColor: active.accent }}
             >
               {active.tag}
             </span>
-            <div className="mt-1 font-gothic text-lg sm:text-2xl text-[#FFFDF7] leading-tight truncate">
+            <div className="mt-1 font-gothic text-lg sm:text-2xl text-[#EFE6D5] leading-tight truncate">
               {active.title}
             </div>
-            <p className="mt-0.5 text-[11px] sm:text-xs text-[#E5E0D8]/90 line-clamp-2">
+            <p className="mt-0.5 font-quill italic text-xs sm:text-sm text-[#D9D2C5]/90 line-clamp-2">
               {active.subtitle}
             </p>
           </div>

@@ -738,7 +738,7 @@ export function Lobby({
               </div>
 
               {/* Edition / Issue Filter Tabs */}
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
                 {(
                   [
                     { id: 'all', label: 'Semua Edisi', title: 'Tampilkan seluruh faksi' },
@@ -757,12 +757,12 @@ export function Lobby({
                       type="button"
                       title={tab.title}
                       onClick={() => setEditionFilter(tab.id)}
-                      className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition cursor-pointer ${
+                      className={`rounded-[2px] border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider transition cursor-pointer ${
                         activeTabBtn
                           ? tab.id === 'issue_1'
-                            ? 'border-[#F43F5E] bg-[#4C0519]/90 text-[#FFE4E6]'
-                            : 'border-[#D4A351] bg-[#2B2016] text-[#FDE68A]'
-                          : 'border-[#3C3C3C] bg-[#161414] text-[#D9D9D9]/75 hover:border-[#A6834B]'
+                            ? 'border-[#C9A66B] bg-[#551414] text-[#EFE6D5]'
+                            : 'border-[#C9A66B] bg-[#241C16] text-[#EFE6D5]'
+                          : 'border-[#3C3C3C] bg-[#141211] text-[#D9D2C5]/70 hover:border-[#C9A66B]/55 hover:text-[#EFE6D5]'
                       }`}
                     >
                       {tab.label}
@@ -770,7 +770,7 @@ export function Lobby({
                   );
                 })}
                 {editionFilter === 'issue_1' && (
-                  <span className="text-[10px] font-quill italic text-[#FDA4AF]/90 truncate">
+                  <span className="text-[10px] font-quill italic text-[#C9A66B] truncate">
                     {FACTION_EDITIONS.issue_1.label}
                   </span>
                 )}
@@ -805,12 +805,12 @@ export function Lobby({
                       onClick={() => {
                         if (!lockedByCampaign) onSetFaction(f.id);
                       }}
-                      className={`group relative overflow-hidden rounded-xl border-2 text-left transition flex flex-col justify-between min-h-[84px] lg:min-h-[132px] ${
+                      className={`group relative overflow-hidden rounded-[2px] border text-left transition flex flex-col justify-between min-h-[84px] lg:min-h-[132px] ${
                         !valid || takenByOther || lockedByCampaign
                           ? 'opacity-40 cursor-not-allowed border-[#2D2A2A] bg-[#121111]'
                           : active
-                            ? 'border-[#D4A351] ring-2 ring-[#7E2422]/70 bg-[#221617] shadow-xl cursor-pointer'
-                            : 'border-[#3C3C3C] bg-[#171515] hover:border-[#A6834B] cursor-pointer'
+                            ? 'border-[#C9A66B] ring-1 ring-[#7E2422] bg-[#1F1515] shadow-lg cursor-pointer'
+                            : 'border-[#3C3C3C]/85 bg-[#151313] hover:border-[#C9A66B]/70 cursor-pointer'
                       }`}
                     >
                       {(f.bannerImageUrl || f.leader.artImageUrl) && (
@@ -844,7 +844,7 @@ export function Lobby({
                           {fEdition === 'issue_1' && (
                             <span
                               title={FACTION_EDITIONS.issue_1.label}
-                              className="rounded bg-[#881337]/95 border border-[#FB7185]/70 px-1 py-0.2 text-[7px] font-extrabold tracking-wider text-[#FFE4E6]"
+                              className="rounded-[2px] bg-[#551414]/95 border border-[#C9A66B]/70 px-1 py-0.2 text-[7px] font-bold uppercase tracking-[0.14em] text-[#EFE6D5]"
                             >
                               ISSUE #1
                             </span>

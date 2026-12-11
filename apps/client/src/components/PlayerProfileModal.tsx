@@ -278,19 +278,22 @@ export function PlayerProfileModal({
                 {titles.map((t) => (
                   <div
                     key={t.id}
-                    className={`rounded-xl border p-2 flex items-start gap-2 ${
+                    className={`rounded-[2px] border p-2 flex items-start gap-2 ${
                       t.unlocked
-                        ? 'border-[#A6834B]/80 bg-[#1E1A15]'
-                        : 'border-[#2D2A2A] bg-[#141313] opacity-50'
+                        ? 'border-[#C9A66B]/55 bg-[#1B1714]'
+                        : 'border-[#2D2A2A] bg-[#141313] opacity-55'
                     }`}
                   >
                     <CrimsonStar className="w-3 h-3 mt-1 shrink-0" />
                     <div className="min-w-0">
                       <div
-                        className="text-xs font-bold"
+                        className="text-xs font-bold flex items-center gap-1.5"
                         style={{ color: t.unlocked ? t.color : '#8C8C8C' }}
                       >
-                        {t.label} {t.unlocked ? '✓' : '🔒'}
+                        <span>{t.label}</span>
+                        <span className="text-[9px] uppercase tracking-wider opacity-75">
+                          {t.unlocked ? 'Terbuka' : 'Terkunci'}
+                        </span>
                       </div>
                       <div className="text-[10px] text-[#D9D9D9]/80">
                         {t.description}
@@ -303,15 +306,15 @@ export function PlayerProfileModal({
           </div>
 
           {/* Right Column: Tabs (Riwayat / Statistik Faksi / Galeri Ending) */}
-          <div className="shrink-0 landscape:shrink md:shrink landscape:col-span-7 md:col-span-7 landscape:overflow-y-auto md:overflow-y-auto slim-scroll rounded-xl border border-[#3C3C3C] bg-[#161414] p-3 space-y-2.5">
-            <div className="flex flex-wrap items-center gap-1.5 border-b border-[#2C2828] pb-2">
+          <div className="shrink-0 landscape:shrink md:shrink landscape:col-span-7 md:col-span-7 landscape:overflow-y-auto md:overflow-y-auto slim-scroll grimoire-frame rounded-[2px] p-3 space-y-2.5">
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-[#C9A66B]/20 pb-2">
               <button
                 type="button"
                 onClick={() => setRightTab('history')}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider border cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] text-[11px] font-bold uppercase tracking-wider border cursor-pointer transition ${
                   rightTab === 'history'
-                    ? 'bg-[#7E2422] border-[#D4A351] text-[#FFFDF7]'
-                    : 'bg-[#121011] border-[#3C3C3C] text-[#D9D9D9]/75 hover:text-[#FFFDF7]'
+                    ? 'bg-[#7E2422] border-[#C9A66B] text-[#FFFDF7]'
+                    : 'bg-[#121011] border-[#3C3C3C] text-[#D9D9D9]/75 hover:border-[#C9A66B]/45 hover:text-[#FFFDF7]'
                 }`}
               >
                 <History className="w-3.5 h-3.5" />
@@ -320,10 +323,10 @@ export function PlayerProfileModal({
               <button
                 type="button"
                 onClick={() => setRightTab('factions')}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider border cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] text-[11px] font-bold uppercase tracking-wider border cursor-pointer transition ${
                   rightTab === 'factions'
-                    ? 'bg-[#7E2422] border-[#D4A351] text-[#FFFDF7]'
-                    : 'bg-[#121011] border-[#3C3C3C] text-[#D9D9D9]/75 hover:text-[#FFFDF7]'
+                    ? 'bg-[#7E2422] border-[#C9A66B] text-[#FFFDF7]'
+                    : 'bg-[#121011] border-[#3C3C3C] text-[#D9D9D9]/75 hover:border-[#C9A66B]/45 hover:text-[#FFFDF7]'
                 }`}
               >
                 <BarChart3 className="w-3.5 h-3.5" />
@@ -332,10 +335,10 @@ export function PlayerProfileModal({
               <button
                 type="button"
                 onClick={() => setRightTab('endings')}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider border cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] text-[11px] font-bold uppercase tracking-wider border cursor-pointer transition ${
                   rightTab === 'endings'
-                    ? 'bg-[#7E2422] border-[#D4A351] text-[#FFFDF7]'
-                    : 'bg-[#121011] border-[#3C3C3C] text-[#D9D9D9]/75 hover:text-[#FFFDF7]'
+                    ? 'bg-[#7E2422] border-[#C9A66B] text-[#FFFDF7]'
+                    : 'bg-[#121011] border-[#3C3C3C] text-[#D9D9D9]/75 hover:border-[#C9A66B]/45 hover:text-[#FFFDF7]'
                 }`}
               >
                 <Film className="w-3.5 h-3.5" />
