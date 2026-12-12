@@ -665,8 +665,8 @@
           "id": "lovecraft_ending_3",
           "artUrl": "/uploads/art/1796397351841_36c5f2d908341c8410c8ebef68e64abd.webp",
           "captionTitle": "III. Mimpi Sang Pendeta Agung",
-          "speaker": "Cthulhu / Narator",
-          "text": "Langit retak di bawah tatapan Yog-Sothoth, sementara alunan seruling gila dari istana Azathoth menggema di kepala setiap makhluk hidup yang tersisa. Dunia kini sepenuhnya milik para Great Old Ones. Ph'nglui mglw'nafh Cthulhu R'lyeh wgah'nagl fhtagn—yang mati bukanlah abadi, dan kini sang pemimpi telah terjaga.",
+          "speaker": "Cthulhu",
+          "text": "\"Kalian pernah mengira dunia ini adalah milik kalian. Kalian membangun kota. Menciptakan agama. Menuliskan sejarah seolah-olah keberadaan kalian memiliki arti bagi semesta. Namun, jauh sebelum kalian mengenal cahaya... kami telah tertidur di bawah lautan. Kini, R'lyeh telah bangkit. Segel telah runtuh. Dan panggilan dari kedalaman telah mencapai seluruh penjuru dunia. Pikiran kalian akan retak. Keyakinan kalian akan hancur. Kalian akan menyaksikan betapa kecilnya dunia yang selama ini kalian puja. Ph'nglui mglw'nafh Cthulhu R'lyeh wgah'nagl fhtagn!\"",
           "voiceUrl": "/uploads/audio/1796397336478_3.mp3",
           "kenBurns": "zoom_out"
         }
@@ -702,8 +702,8 @@
           "id": "kosemen_ending_3",
           "artUrl": "/uploads/art/1796558055117_d1a3b794b89edbdf82679e4bce10c6d5.jpg",
           "captionTitle": "III. Masa Depan di Luar Manusia",
-          "speaker": "Pengamat Sejarah (Author)",
-          "text": "Jutaan tahun kemudian, di atas puing peradaban lama yang telah lama dilupakan, hanya makhluk-makhluk pasca-manusia dan para Asteromorph di kehampaan yang masih mengingat bahwa spesies mereka pernah berdiri tegak. Segala kejayaan lama telah punah; yang abadi hanyalah evolusi yang tak kenal ampun.",
+          "speaker": "The Qu",
+          "text": "\"Kalian pernah menganggap bentuk tubuh kalian sebagai puncak dari kesempurnaan. Betapa terbatasnya pemahaman itu. Daging dapat dibentuk. Tulang dapat diubah. Pikiran dapat diarahkan. Bahkan identitas suatu spesies dapat ditulis ulang sesuai kehendak kami. Peradaban kalian bukanlah akhir dari evolusi. Ia hanyalah bahan mentah bagi rancangan berikutnya. Kami telah mengubah keturunan kalian menjadi bentuk-bentuk kehidupan yang tidak pernah kalian bayangkan. Tidak ada lagi manusia yang menentukan masa depannya sendiri. Kehidupan akan mengambil bentuk yang kami kehendaki.\"",
           "voiceUrl": "/uploads/audio/1796558082050_3.mp3",
           "kenBurns": "zoom_out"
         }
@@ -740,7 +740,7 @@
           "artUrl": "/uploads/art/1796397399874_a2743cf25bff7ded17e845291b8edbbf.webp",
           "captionTitle": "III. Hanya Satu, Tanpa Tuhan",
           "speaker": "Unity",
-          "text": "Tidak ada surga di atas, tidak ada neraka di bawah, dan tidak ada pencipta yang berhak menghakimi. Seluruh eksistensi telah disatukan ke dalam satu kesadaran sunyi yang berputar selamanya. Di dunia ini, akhirnya terbukti satu kebenaran mutlak: tidak ada Tuhan.",
+          "text": "\"Kalian dahulu menyebut diri kalian sebagai individu. Memiliki nama. Memiliki kehendak. Memiliki keinginan untuk menjadi berbeda dari yang lain. Kalian membangun kerajaan untuk memisahkan diri. Kalian menciptakan dewa untuk memberikan makna pada keberadaan. Namun, semua perbedaan hanyalah ilusi. Tidak ada lagi aku. Tidak ada lagi kamu. Tidak ada lagi mereka. Waktu telah melipat dirinya sendiri. Segala sesuatu telah kembali ke dalam satu kesadaran. Tidak ada perlawanan. Tidak ada kesendirian. Hanya kesatuan yang abadi.\"",
           "voiceUrl": "/uploads/audio/1796397413534_3.mp3",
           "kenBurns": "zoom_out"
         }
@@ -777,7 +777,7 @@
           "artUrl": "/uploads/art/1796397432686_57d00daf04bcae93234ac89fb55f332f.webp",
           "captionTitle": "III. Janji Avalon",
           "speaker": "Raja Arthur",
-          "text": "\"Mereka mengira era para ksatria telah berakhir. Namun selama Meja Bundar masih berdiri dan Excalibur masih berpihak pada kebenaran, tidak ada monster maupun dewa kegelapan yang sanggup meruntuhkan tanah ini. Camelot akan berdiri abadi.\"",
+          "text": "\"Pedang ini telah menyaksikan kejayaan dan kehancuran. Ia telah menyaksikan sumpah yang ditepati... dan pengkhianatan yang mengorbankan segalanya. Namun, selama masih ada mereka yang percaya pada kehormatan, Camelot tidak akan pernah benar-benar jatuh. Para ksatria Meja Bundar telah kembali berdiri. Excalibur kembali bersinar, dan Avalon kembali menjadi simbol harapan. Aku tidak kembali untuk merebut takhta semata. Aku kembali untuk menyatukan negeri-negeri yang telah tercerai-berai. Biarlah seluruh Vilia mendengar sumpah ini! Selama pedang ini masih berada di tanganku... Camelot akan tetap menjadi cahaya bagi dunia!\"",
           "voiceUrl": "/uploads/audio/1796397445608_3.mp3",
           "kenBurns": "zoom_out"
         }
@@ -813,8 +813,8 @@
           "id": "greek_ending_3",
           "artUrl": "/uploads/art/1796562259282_016fedaf118acbbcf7d4dfeadd616949.jpg",
           "captionTitle": "III. Titah Raja Para Dewa",
-          "speaker": "Narator",
-          "text": "\"Fana maupun monster asing—semuanya sama saja saat berani menantang langit. Benang takdir para Moirai telah ditenun ulang, dan mulai hari ini, setiap jengkal daratan serta lautan hanya bernapas atas izin Olympus.\"",
+          "speaker": "Zeus",
+          "text": "\"Lihatlah langit itu! Petirku telah menghancurkan para pemberontak. Lautan telah tunduk pada kehendak Poseidon. Kebijaksanaan Athena telah menuntun pasukan kami menuju kemenangan. Bahkan gerbang dunia bawah pun tidak mampu melindungi mereka dari murka Olympus. Kalian pernah mengira bahwa kerajaan dan dewa dapat berdiri sejajar. Betapa bodohnya. Aku adalah Zeus! Penguasa petir, pemegang takhta tertinggi Olympus! Biarlah seluruh dunia mengingat satu hukum! Tidak ada yang berdiri di atas para dewa... dan tidak ada yang menentang kehendakku!\"",
           "voiceUrl": "/uploads/audio/1796397729492_3.mp3",
           "kenBurns": "zoom_out"
         }
@@ -851,7 +851,7 @@
           "artUrl": "/uploads/art/1796562476767_968752bb2f909380ec78690bae9ed2ce.webp",
           "captionTitle": "III. Kebijaksanaan Sang Bapa Segalanya",
           "speaker": "Odin",
-          "text": "\"Ragnarök memang telah diramalkan, namun hari ini bukan hari kejatuhan kita. Huginn dan Muninn telah melaporkan kemenangan dari seluruh penjuru dunia—kini Sembilan Alam berdiri utuh di bawah genggaman Asgard.\"",
+          "text": "\"Sembilan alam telah menyaksikan peperangan yang tak terhitung jumlahnya. Darah para pejuang telah membasahi tanah. Nama-nama para pahlawan telah diukir dalam kisah yang tak akan pernah dilupakan. Kini, Bifröst kembali terbentang. Para Valkyrie kembali terbang di bawah panji Asgard. Fenrir telah dirantai. Jörmungandr telah ditundukkan. Dan para musuh yang dahulu mengancam takhta para dewa telah berlutut. Aku telah melihat akhir dari banyak zaman... dan aku tahu bahwa kedamaian tidak pernah datang tanpa pengorbanan. Biarlah seluruh sembilan alam mendengar titahku! Selama takhtaku masih berdiri... Asgard tidak akan pernah tunduk!\"",
           "voiceUrl": "/uploads/audio/1796399583846_3.mp3",
           "kenBurns": "zoom_out"
         }
@@ -887,8 +887,8 @@
           "id": "egypt_ending_3",
           "artUrl": "/uploads/art/1796409304782_0353b3b725048b758e8c93c994aa3d77.webp",
           "captionTitle": "III. Dinasti Abadi di Bawah Mata Horus",
-          "speaker": "Ra / Horus",
-          "text": "Piramida dan obelisk emas kini menjulang di seluruh penjuru peta. Tidak ada kegelapan yang sanggup menelan fajar, sebab selama Mata Horus masih terjaga, dunia ini akan abadi dalam tatanan suci Khamiet.",
+          "speaker": "Ra",
+          "text": "\"Kekacauan telah ditaklukkan. Bayangan Apophis telah lenyap dari cakrawala. Cahaya matahari kembali menyinari seluruh daratan. Sungai kembali mengalir, dan kehidupan kembali tumbuh di bawah perlindungan para dewa. Hati para penguasa telah ditimbang. Mereka yang tidak layak telah diserahkan kepada penghakiman Duat. Keadilan Ma'at telah ditegakkan. Tatanan dunia telah dipulihkan. Dengarkanlah titah Sang Matahari! Di bawah perlindungan Ra dan Horus, Khamiet akan berdiri melampaui segala zaman. Sebab selama matahari masih terbit... kejayaan kami tidak akan pernah berakhir.\"",
           "voiceUrl": "/uploads/audio/1796554656150_3.mp3",
           "kenBurns": "zoom_out"
         }
@@ -925,7 +925,7 @@
           "artUrl": "/uploads/art/1796409686763_5559b9ca3613624e84897acd2541efd8.webp",
           "captionTitle": "III. Fajar Siklus Matahari Baru",
           "speaker": "Penguasa Xibalba",
-          "text": "Zaman lama telah berakhir dan dibayar lunas dengan darah para penantang. Di puncak tangga piramida yang basah, matahari siklus baru akhirnya terbit—tunduk sepenuhnya pada kehendak Xibalba yang abadi.",
+          "text": "\"Zaman yang lama telah berakhir. Darah telah dipersembahkan. Jiwa-jiwa telah dikembalikan kepada para penguasa dunia bawah. Roda waktu kembali berputar. Siklus matahari yang baru kini dimulai. Mereka yang dahulu menyebut diri sebagai raja... kini hanyalah persembahan bagi kebangkitan zaman berikutnya. Tidak ada yang dapat menghindari siklus ini. Tidak ada yang dapat menolak kehendak Xibalba. Biarkan matahari baru terbit di atas dunia yang telah kami taklukkan. Sebab zaman berikutnya... akan menjadi milik para penguasa dunia bawah!\"",
           "voiceUrl": "/uploads/audio/1796554896595_3.mp3",
           "kenBurns": "zoom_out"
         }
@@ -962,7 +962,7 @@
           "artUrl": "/uploads/art/1796409959839_62f819a35d24bd851dd8a83d00df5403.webp",
           "captionTitle": "III. Sinar Dataran Tinggi Langit",
           "speaker": "Amaterasu",
-          "text": "Dari balik cermin suci Yata-no-Kagami, sinar emas Amaterasu menyapu seluruh benua tanpa menyisakan satu pun sudut gelap. Fajar telah tiba—dan seluruh dunia kini bernaung dalam kedamaian mutlak Takamagahara.",
+          "text": "\"Lihatlah... cahaya telah kembali menyinari dunia. Kuil-kuil kembali berdiri. Gerbang-gerbang Torii kembali menghiasi tanah yang dahulu ternoda oleh kegelapan. Para Kami telah kembali ke tempat mereka. Roh-roh jahat dan kengerian dari dunia luar telah disegel jauh di dalam Yomi. Dengan pantulan Yata-no-Kagami... cahaya surgawi akan menjangkau setiap penjuru benua. Tidak akan ada lagi bayangan yang berani mengusik kedamaian di bawah langit ini. Biarlah seluruh dunia menyaksikan kemuliaan Takamagahara. Sebab selama cahaya matahari masih bersinar... Dunia ini akan selalu berada dalam naunganku.\"",
           "voiceUrl": "/uploads/audio/1796555248456_3.mp3",
           "kenBurns": "zoom_out"
         }
@@ -998,8 +998,8 @@
           "id": "china_ending_3",
           "artUrl": "/uploads/art/1796411377804_13b315e525ead1862b5e054fd6c1cd6e.webp",
           "captionTitle": "III. Dekrit Kaisar Giok",
-          "speaker": "Kaisar Giok (Jade Emperor)",
-          "text": "\"Langit dan bumi telah kembali pada porosnya. Seluruh kerajaan dan makhluk di bawah kolong langit kini bersatu dalam satu dinasti abadi—sebab tidak ada kekuatan mana pun yang sanggup menentang titah Tianlong.\"",
+          "speaker": "Kaisar Giok",
+          "text": "\"Langit telah kembali pada tempatnya. Bumi telah terbebas dari kekacauan. Yin dan Yang kembali seimbang. Keempat penjuru dunia kembali berada di bawah perlindungan para Penjaga Surgawi. Naga Azure menjaga timur. Harimau Putih menjaga barat. Burung Vermilion menjaga selatan. Kura-Kura Hitam menjaga utara. Mandat Langit telah ditegakkan kembali. Mulai hari ini, tidak akan ada lagi perang yang mengguncang tatanan surgawi. Satu langit. Satu bumi. Satu dinasti yang abadi. Atas titah Kaisar Giok... Tianlong akan memerintah selama langit masih terbentang!\"",
           "voiceUrl": "/uploads/audio/1796555542379_3.mp3",
           "kenBurns": "zoom_out"
         }
@@ -1035,8 +1035,8 @@
           "id": "null_ending_3",
           "artUrl": "/uploads/art/1796412055695_1e1beace543b8f8868054506400fedbc.webp",
           "captionTitle": "III. Nol Absolut",
-          "speaker": "Narator",
-          "text": "...Di luar segala angka, di luar segala cerita, dan di luar setiap dewa yang pernah disembah—hanya kehampaan murni yang tersisa. Semua kembali menjadi The Null.",
+          "speaker": "The Null",
+          "text": "\"... Di luar angka... di luar nama... di luar segala kisah yang pernah diceritakan... Tidak ada awal. Tidak ada akhir. Tidak ada keberadaan. Para dewa telah lenyap. Dunia telah lenyap. Bahkan kehampaan pun tak lagi memiliki makna. Segala sesuatu... kembali menjadi ketiadaan. ...\"",
           "voiceUrl": "/uploads/audio/1796555829011_3.mp3",
           "kenBurns": "zoom_out"
         }
@@ -1073,7 +1073,7 @@
           "artUrl": "/uploads/art/1796413504300_8b138fb9ab6c63dd5dc66d73b1f6c797.webp",
           "captionTitle": "III. Puncak Rantai Makanan",
           "speaker": "Terrifying Creature",
-          "text": "Peradaban hanyalah sarang hangat yang terlalu lama menunggu untuk dimangsa. Di dunia yang baru ini, tidak ada diplomasi, tidak ada doa, dan tidak ada tempat bersembunyi—hanya daging, parasit, dan teror yang terus berevolusi selamanya.",
+          "text": "\"Lihatlah... betapa indahnya peradaban kalian. Kota-kota yang kalian bangun. Tembok-tembok yang kalian banggakan. Tubuh-tubuh yang kalian gunakan untuk menyebut diri kalian sebagai makhluk sempurna. Hahahaha... Semua itu hanyalah sarang yang hangat... tempat kehidupan baru dapat tumbuh. Tidak ada lagi kerajaan. Tidak ada lagi diplomasi. Tidak ada lagi doa yang mampu menyelamatkan kalian. Hanya daging. Hanya parasit. Hanya evolusi yang tidak mengenal batas. Dan mimpi buruk ini... tidak akan pernah berhenti berevolusi!\"",
           "voiceUrl": "/uploads/audio/1796556155985_3.mp3",
           "kenBurns": "zoom_out"
         }
@@ -1110,7 +1110,7 @@
           "artUrl": "/uploads/art/1796414942203_12f685795bf770dd2443747bdb8565f4.webp",
           "captionTitle": "III. Kedaulatan Samudraloka",
           "speaker": "Penguasa Samudraloka",
-          "text": "\"Lautan bukan pemisah, melainkan mahkota kita. Dari ujung timur hingga pesisir barat, selama pusaka leluhur masih terjaga dan ombak samudra masih berdebur, tak satu pun kekuatan asing mampu menundukkan Nusantara.\"",
+          "text": "\"Lautan bukanlah pemisah di antara bangsa-bangsa kami. Lautan adalah mahkota yang menyatukan seluruh Nusantara. Dari pulau paling barat hingga batas timur cakrawala... setiap ombak membawa warisan leluhur kami. Setiap pusaka menyimpan sumpah. Setiap gelombang membawa kekuatan para pendahulu. Kami telah menyatukan daratan dan lautan. Kami telah mengembalikan keseimbangan yang dahulu dirampas oleh kegelapan. Maka dengarkanlah titah Samudraloka! Tidak akan ada kekuatan asing yang mampu menundukkan tanah ini. Selama samudra masih bergelora... Nusantara akan tetap berdaulat!\"",
           "voiceUrl": "/uploads/audio/1796556428182_3.mp3",
           "kenBurns": "zoom_out"
         }
@@ -1147,7 +1147,7 @@
           "artUrl": "/uploads/art/1796664078534_8cd92c7ce6b68b3f25c72e03eb6c8ce9.webp",
           "captionTitle": "III. Monolog Penguasa Jelaga",
           "speaker": "Lord Archibald Vance",
-          "text": "\"Dewa, sihir kuno, dan mitologi hanyalah dongeng usang bagi mereka yang takut pada kemajuan. Di bawah asap cerobong, gigi roda, dan kendali mutlak atas waktu, seluruh dunia ini kini berdetak mengikuti satu irama: kehendak Rondina.\"",
+          "text": "\"Para dewa, sihir kuno, dan legenda yang kalian puja... Semua itu hanyalah dongeng dari zaman yang telah usang. Dunia ini tidak lagi bergerak mengikuti kehendak para dewa. Tidak pula tunduk pada takdir yang dituliskan oleh para penyihir. Kini, waktu berdetak mengikuti jarum jam kami. Kota-kota bergerak mengikuti roda mesin kami. Biarkan langit dipenuhi asap. Biarkan tanah bergetar oleh deru mesin. Sebab masa depan bukan milik mereka yang berdoa kepada keajaiban... Melainkan milik mereka yang mampu menciptakannya.\"",
           "voiceUrl": "/uploads/audio/1796664094019_3.mp3",
           "kenBurns": "zoom_out"
         }
@@ -1184,8 +1184,119 @@
           "artUrl": "/uploads/art/1796664648874_3.webp",
           "captionTitle": "III. Dekrit Sang High Marshal",
           "speaker": "High Marshal Baldwin Greystone",
-          "text": "\"Kami tidak butuh tipu daya sihir terlarang maupun belas kasihan para dewa. Dengan perisai yang saling mengunci dan darah para ksatria yang gugur dengan terhormat, seluruh wilayah ini kini terlindungi di bawah satu sumpah baja yang tak akan pernah tumbang.\"",
+          "text": "\"Selama perisai kami masih terangkat... selama pedang kami masih sanggup diayunkan... Tidak akan ada kerajaan yang menghadapi kegelapan ini sendirian. Kami tidak membutuhkan sihir terlarang. Kami tidak membutuhkan belas kasihan para dewa. Yang kami miliki adalah sumpah, baja, dan keberanian mereka yang gugur demi melindungi sesama. Biarlah musuh datang membawa kehancuran. Biarlah para tiran mengancam takhta kami. Selama panji-panji kerajaan sekutu masih berkibar... benteng kami tidak akan pernah runtuh!\"",
           "voiceUrl": "/uploads/audio/1796664661464_3.mp3",
+          "kenBurns": "zoom_out"
+        }
+      ]
+    },
+    "faction_undead": {
+      "factionId": "faction_undead",
+      "title": "Perjamuan Abadi Sang Pemakan Tulang",
+      "subtitle": "Ending Faksi • Issue #1: The Ossuary of Bone",
+      "bgmUrl": "/uploads/audio/1797072919684_vidssave_com_Great_One_s_Nightma.mp3",
+      "bgmVolume": 0.1,
+      "voiceVolume": 0.9,
+      "slides": [
+        {
+          "id": "undead_ending_1",
+          "artUrl": "/uploads/art/1797067055248_83ebf2795eb67de1a988121baa1e217b.webp",
+          "captionTitle": "I. Tulang yang Menolak Mati",
+          "speaker": "Narator",
+          "text": "Berapa kali pun pedang, meriam, dan sihir musuh menghancurkan barisan tengkorak di garis depan, setiap serpihan tulang hanya berderak lalu menyatu kembali. Di bawah kutukan Undying, pasukan The Ossuary of Bone terus bangkit dari tumpukan abu perang, menenggelamkan setiap benteng dan kerajaan ke dalam ladang pembantaian tanpa akhir.",
+          "voiceUrl": "/uploads/audio/1797071210845_1.mp3",
+          "kenBurns": "zoom_in"
+        },
+        {
+          "id": "undead_ending_2",
+          "artUrl": "/uploads/art/1797067059685_03a3de2d9765a4f1e4b737aec9c6a30d.webp",
+          "captionTitle": "II. Kebangkitan Zugo & Pembantaian Aether",
+          "speaker": "Narator",
+          "text": "Setiap kali para pahlawan terkuat berhasil menjatuhkan Zugo, The Boneeater, ia justru bangkit kembali lebih besar dan lebih buas daripada pembunuhnya—merampas kekuatan terbaik dari seluruh penjuru medan perang. Dengan satu raungan Pembantaian Aether, seluruh kekuatan suci dan entitas Aether yang tersisa di atas peta seketika dieksekusi hingga lenyap tanpa sisa.",
+          "voiceUrl": "/uploads/audio/1797071214332_2.mp3",
+          "kenBurns": "pan_right"
+        },
+        {
+          "id": "undead_ending_3",
+          "artUrl": "/uploads/art/1797067073920_732684b62d4fc03baa9ede2b2e8f6b3d.webp",
+          "captionTitle": "III. Takhta dari Tulang-Belulang",
+          "speaker": "Zugo, The Boneeater",
+          "text": "\"Bunuh aku seratus kali... Dan seratus kali pula... aku akan bangkit kembali. Setiap kali lebih kuat. Setiap kali lebih lapar. Dengan kekuatan para pembunuhku... yang kini remuk di antara rahangku. Hah... hahahah... Tidak ada lagi makhluk hidup yang mampu melawanku. Tidak ada lagi cahaya Aether yang sanggup menantang rasa laparku. Dewa, raja, dan para pahlawan... semuanya kini hanyalah tulang belulang di bawah singgasanaku. Dan dunia ini... Hanyalah perjamuan tanpa akhir... yang menunggu untuk kulahap!\"",
+          "voiceUrl": "/uploads/audio/1797071218464_3.mp3",
+          "kenBurns": "zoom_out"
+        }
+      ]
+    },
+    "faction_pirates": {
+      "factionId": "faction_pirates",
+      "title": "Bendera Hitam di Atas Samudra Gelap",
+      "subtitle": "Ending Faksi • Issue #1: The Abyssal Corsairs",
+      "bgmUrl": "/uploads/audio/1797072907758_vidssave_com_Scottish_Pirate_Mus.mp3",
+      "bgmVolume": 0.1,
+      "voiceVolume": 0.9,
+      "slides": [
+        {
+          "id": "pirates_ending_1",
+          "artUrl": "/uploads/art/1797070650888_56b4d140489fbcc828281c3fc693d1b9.webp",
+          "captionTitle": "I. Bayangan Sang Kraken Laut Dalam",
+          "speaker": "Narator",
+          "text": "Setiap serangan mematikan dan jurus eksekusi musuh terhempas sia-sia menabrak tentakel kolosal The Abyssal Kraken. Di balik tameng hidup raksasa yang menolak tumbang itu, armada terkutuk The Abyssal Corsairs menyusup ke pelabuhan-pelabuhan strategis, menyabotase pertahanan lawan sebelum mereka sadar dari mana serangan datang.",
+          "voiceUrl": "/uploads/audio/1797071558611_1.mp3",
+          "kenBurns": "zoom_in"
+        },
+        {
+          "id": "pirates_ending_2",
+          "artUrl": "/uploads/art/1797070704072_01c87b2e5f1a6eddd1ea2fd398002137.webp",
+          "captionTitle": "II. Penjarahan Tanpa Ampun",
+          "speaker": "Narator",
+          "text": "Para petarung musuh yang terluka, terkunci, atau dipasangi harga buronan tidak dihabisi—melainkan dijarah paksa lewat Plunder untuk dijadikan kru baru di bawah sumpah bajak laut. Bahkan ketika para jenderal lawan mengira telah menjebak Captain Ruebeu donn Edolf, sosok kecil yang licik itu sekadar menghilang di balik kabut lalu kembali muncul dengan tawa dingin dan armada yang makin besar.",
+          "voiceUrl": "/uploads/audio/1797071564041_2.mp3",
+          "kenBurns": "pan_left"
+        },
+        {
+          "id": "pirates_ending_3",
+          "artUrl": "/uploads/art/1797070752276_2ad1b864ead07974d5939516426d61f1.webp",
+          "captionTitle": "III. Dekrit Sang Kapten Terkutuk",
+          "speaker": "Captain Ruebeu donn Edolf",
+          "text": "\"Hahaha... lihatlah kalian. Bertarung demi takhta. Memohon restu para dewa. Mengorbankan seluruh pasukan hanya untuk merebut sebidang tanah. Melelahkan sekali. Sementara itu... aku hanya perlu mencuri para pahlawan terbaik kalian satu per satu. Hahahaha! Semua harta. Semua benteng. Semua pelabuhan yang tertera di peta kecil kalian... Sekarang resmi menjadi milikku! Jadi turunkan senjata kalian, tinggalkan mahkota kalian, dan lupakan kerajaan yang dahulu kalian sebut rumah. Karena mulai detik ini... Kalian semua berlayar di bawah bendera hitam The Abyssal Corsairs! Selamat datang di kapal!\"",
+          "voiceUrl": "/uploads/audio/1797071569212_3.mp3",
+          "kenBurns": "zoom_out"
+        }
+      ]
+    },
+    "faction_hunters": {
+      "factionId": "faction_hunters",
+      "title": "Penghakiman di Balik Cadar Darah",
+      "subtitle": "Ending Faksi • Issue #1: The Bloodveil Hunters",
+      "bgmUrl": "/uploads/audio/1797072893046_vidssave_com_Tchaikovsky_-_Swan_.mp3",
+      "bgmVolume": 0.1,
+      "voiceVolume": 0.9,
+      "slides": [
+        {
+          "id": "hunters_ending_1",
+          "artUrl": "/uploads/art/1797070817252_293f43c0862e9da0e37de94bfb23a493.webp",
+          "captionTitle": "I. Tanda Kematian yang Menembus Barisan",
+          "speaker": "Narator",
+          "text": "Tidak ada ruang bagi belas kasihan ketika The Bloodveil Hunters turun ke medan perang. Setiap target yang menyandang Hunter Mark langsung memicu ledakan maut berantai—tembakan presisi para pemburu menembus tameng garis depan hingga meluluhlantakkan barisan belakang musuh tanpa sempat membalas.",
+          "voiceUrl": "/uploads/audio/1797072200986_1.mp3",
+          "kenBurns": "zoom_in"
+        },
+        {
+          "id": "hunters_ending_2",
+          "artUrl": "/uploads/art/1797070861728_9c4b9675076b04aae017e0570240d66b.webp",
+          "captionTitle": "II. Judgement: Akhir Para Terkutuk",
+          "speaker": "Narator",
+          "text": "Di puncak pertempuran, Vrey Unggrous Bloodveil mengangkat senjata penghakimannya dan melepaskan Judgement. Seluruh legiun mayat hidup dan entitas Shadow langsung dilenyapkan permanen tanpa sempat bangkit kembali, sementara kekuatan mengerikan para makhluk Void dipangkas habis hingga tak lagi mampu mengancam dunia fana.",
+          "voiceUrl": "/uploads/audio/1797072204419_2.mp3",
+          "kenBurns": "pan_right"
+        },
+        {
+          "id": "hunters_ending_3",
+          "artUrl": "/uploads/art/1797070920022_8194cea1a4ec5547f7a4384d83548c4b.webp",
+          "captionTitle": "III. Kontrak Selesai",
+          "speaker": "Vrey Unggrous Bloodveil",
+          "text": "\"Monster... iblis... mayat hidup... bahkan anomali yang lahir dari kehampaan. Semuanya sama saja ketika nama mereka tercatat dalam daftar buruan kami. Setiap wilayah telah dibersihkan. Setiap sarang telah diburu hingga ke akarnya. Tidak ada penyintas yang layak dikejar. Tidak ada ancaman yang dibiarkan tanpa jawaban. Kontrak... Telah selesai. Biarkan kerajaan menghitung korban mereka. Biarkan para pendeta menguburkan relik mereka. Biarkan makhluk-makhluk yang tersisa gemetar di dalam kegelapan tempat mereka bersembunyi. Darah para terkutuk... Telah lunas dibayar.\"",
+          "voiceUrl": "/uploads/audio/1797072208375_3.mp3",
           "kenBurns": "zoom_out"
         }
       ]
