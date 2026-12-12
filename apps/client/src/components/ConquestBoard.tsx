@@ -469,6 +469,27 @@ export function ConquestBoard({
   }, [state.turnOrder, state.board, state.arena, state.config.mechanics, cq, cosmicMode]);
 
   const myBoard = state.board[state.viewerSeatId];
+  const hasPlayableCardInHand = useMemo(() => {
+    if (!me?.hand?.length || !myBoard) return false;
+    const rowLimit = loopActive ? Number.POSITIVE_INFINITY : MAX_ROW_CARDS;
+    const frontOpen = myBoard.front.length < rowLimit;
+    const backOpen = myBoard.back.length < rowLimit;
+    const oppFrontOpen = state.turnOrder.some(
+      (otherId) =>
+        otherId !== state.viewerSeatId &&
+        (state.board[otherId]?.front.length ?? MAX_ROW_CARDS) < rowLimit
+    );
+    return me.hand.some((cardInst) => {
+      const def = findCardInFactions(state.factionsSnapshot, cardInst.cardId, me.factionId)?.card;
+      if (!def) return false;
+      if (def.type !== 'unit') return true;
+      if (def.effect === 'spy_draw') return oppFrontOpen;
+      if (def.row === 'front') return frontOpen;
+      if (def.row === 'back') return backOpen;
+      return frontOpen || backOpen;
+    });
+  }, [me?.hand, me?.factionId, myBoard, loopActive, state.turnOrder, state.board, state.factionsSnapshot, state.viewerSeatId]);
+  const round1PassLocked = state.round === 1 && hasPlayableCardInHand;
   const selectedCardInst = me?.hand?.find((c) => c.uid === selectedCardUid);
   const selectedResolved = selectedCardInst
     ? findCardInFactions(state.factionsSnapshot, selectedCardInst.cardId, me?.factionId)
@@ -3198,13 +3219,13 @@ export function ConquestBoard({
                   disabled={
                     !isMyTurn ||
                     loopActive ||
-                    (state.round === 1 && (me.hand?.length ?? 0) > 0)
+                    round1PassLocked
                   }
                   onClick={() => { vibrateTap(); onPass(); }}
                   title={
                     loopActive
                       ? 'Pass terkunci selama Loop Abadi — panggil The Null untuk memutus Loop'
-                      : state.round === 1 && (me.hand?.length ?? 0) > 0
+                      : round1PassLocked
                         ? 'Tidak dapat Pass di Ronde 1 — mainkan kartu di tangan Anda'
                         : 'Pass Ronde'
                   }
@@ -3212,7 +3233,7 @@ export function ConquestBoard({
                 >
                   {loopActive
                     ? 'Terkunci ∞'
-                    : state.round === 1 && (me.hand?.length ?? 0) > 0
+                    : round1PassLocked
                       ? 'Terkunci R1'
                       : me.passed
                         ? 'Pass'

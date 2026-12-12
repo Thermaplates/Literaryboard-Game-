@@ -486,6 +486,26 @@ export function GameBoard({
   }, [isMyTurn, state.phase]);
   const loopActive = Boolean(state.eternalLoop?.active);
   const effectiveRowLimit = loopActive ? Number.POSITIVE_INFINITY : MAX_ROW_CARDS;
+  const hasPlayableCardInHand = useMemo(() => {
+    if (!me?.hand?.length || !myBoard) return false;
+    const frontOpen = myBoard.front.length < effectiveRowLimit;
+    const backOpen = myBoard.back.length < effectiveRowLimit;
+    const oppFrontOpen = state.turnOrder.some(
+      (otherId) =>
+        otherId !== displaySelfSeatId &&
+        (state.board[otherId]?.front.length ?? MAX_ROW_CARDS) < effectiveRowLimit
+    );
+    return me.hand.some((cardInst) => {
+      const def = findCardInFactions(state.factionsSnapshot, cardInst.cardId, me.factionId)?.card;
+      if (!def) return false;
+      if (def.type !== 'unit') return true;
+      if (def.effect === 'spy_draw') return oppFrontOpen;
+      if (def.row === 'front') return frontOpen;
+      if (def.row === 'back') return backOpen;
+      return frontOpen || backOpen;
+    });
+  }, [me?.hand, me?.factionId, myBoard, effectiveRowLimit, state.turnOrder, state.board, state.factionsSnapshot, displaySelfSeatId]);
+  const round1PassLocked = state.round === 1 && hasPlayableCardInHand;
 
   const selectedCardInst: CardInstance | undefined = me?.hand?.find(
     (c) => c.uid === selectedCardUid
@@ -1561,7 +1581,7 @@ export function GameBoard({
       }
 
       if (e.key === ' ' && !pendingTargetRow) {
-        if (state.round === 1 && (me?.hand?.length ?? 0) > 0) return;
+        if (round1PassLocked) return;
         e.preventDefault();
         vibrateTap();
         onPass();
@@ -2349,13 +2369,13 @@ export function GameBoard({
                 disabled={
                   !isMyTurn ||
                   loopActive ||
-                  (state.round === 1 && (me.hand?.length ?? 0) > 0)
+                  round1PassLocked
                 }
                 onClick={() => { vibrateTap(); onPass(); }}
                 title={
                   loopActive
                     ? 'Pass terkunci selama Loop Abadi — panggil The Null untuk memutus Loop'
-                    : state.round === 1 && (me.hand?.length ?? 0) > 0
+                    : round1PassLocked
                       ? 'Tidak dapat Pass di Ronde 1 — mainkan kartu di tangan Anda'
                       : 'Pass Ronde'
                 }
@@ -2363,7 +2383,7 @@ export function GameBoard({
               >
                 {loopActive
                   ? 'Terkunci ∞'
-                  : state.round === 1 && (me.hand?.length ?? 0) > 0
+                  : round1PassLocked
                     ? 'Terkunci R1'
                     : me.passed
                       ? 'Pass'
@@ -2722,13 +2742,13 @@ export function GameBoard({
               disabled={
                 !isMyTurn ||
                 loopActive ||
-                (state.round === 1 && (me.hand?.length ?? 0) > 0)
+                round1PassLocked
               }
               onClick={() => { vibrateTap(); onPass(); }}
               title={
                 loopActive
                   ? 'Pass terkunci selama Loop Abadi — panggil The Null untuk memutus Loop'
-                  : state.round === 1 && (me.hand?.length ?? 0) > 0
+                  : round1PassLocked
                     ? 'Tidak dapat Pass di Ronde 1 — mainkan kartu di tangan Anda'
                     : 'Pass Ronde'
               }
@@ -2736,7 +2756,7 @@ export function GameBoard({
             >
               {loopActive
                 ? 'Pass Terkunci (Loop ∞)'
-                : state.round === 1 && (me.hand?.length ?? 0) > 0
+                : round1PassLocked
                   ? 'Pass Terkunci (Ronde 1)'
                   : me.passed
                     ? 'Sudah Pass'

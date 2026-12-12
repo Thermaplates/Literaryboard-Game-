@@ -8792,6 +8792,38 @@ export function challengePhantom(
   return { ok: true };
 }
 
+function hasPlayableCardInHand(state: ServerGameState, seatId: string): boolean {
+  const player = state.players[seatId];
+  const myBoard = state.board[seatId];
+  if (!player || !myBoard || player.hand.length === 0) return false;
+
+  const frontOpen = myBoard.front.length < MAX_ROW_CARDS;
+  const backOpen = myBoard.back.length < MAX_ROW_CARDS;
+  const oppFrontOpen = state.turnOrder.some(
+    (otherId) =>
+      otherId !== seatId && (state.board[otherId]?.front.length ?? MAX_ROW_CARDS) < MAX_ROW_CARDS
+  );
+
+  for (const cardInst of player.hand) {
+    const resolved = findCardInFactions(
+      state.factionsSnapshot,
+      cardInst.cardId,
+      player.factionId
+    );
+    if (!resolved) continue;
+    const cardDef = resolved.card;
+    if (cardDef.type !== 'unit') return true;
+    if (cardDef.effect === 'spy_draw') {
+      if (oppFrontOpen) return true;
+      continue;
+    }
+    if (cardDef.row === 'front' && frontOpen) return true;
+    if (cardDef.row === 'back' && backOpen) return true;
+    if (cardDef.row === 'any' && (frontOpen || backOpen)) return true;
+  }
+  return false;
+}
+
 export function passTurn(
   state: ServerGameState,
   seatId: string
@@ -8809,7 +8841,7 @@ export function passTurn(
   if (!player || player.passed) {
     return { ok: false, error: 'Anda sudah Pass.' };
   }
-  if (state.round === 1 && player.hand.length > 0) {
+  if (state.round === 1 && hasPlayableCardInHand(state, seatId)) {
     return {
       ok: false,
       error: 'Tidak dapat Pass di Ronde 1! Mainkan kartu di tangan Anda.',
