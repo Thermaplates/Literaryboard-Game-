@@ -539,34 +539,49 @@ test('Ancient Gods Roguelike Engine: encounters default to 22 faction / 20 raid_
   assert.ok(factionEnc);
   assert.equal(factionEnc.expeditionConfig?.totalStages, 22);
   assert.equal(factionEnc.expeditionConfig?.midBossStage, 11);
+  assert.equal(factionEnc.expeditionConfig?.lateBossStage, 17);
+  assert.ok(factionEnc.midBossTemplate);
+  assert.equal(factionEnc.midBossTemplate.rarity, 'epic');
+  assert.ok(factionEnc.lateBossTemplate);
+  assert.equal(factionEnc.lateBossTemplate.rarity, 'legendary');
+  assert.ok(factionEnc.finalBossTemplate);
+  assert.equal(factionEnc.finalBossTemplate.rarity, 'mythic');
 
   assert.ok(bossEnc);
   assert.equal(bossEnc.expeditionConfig?.totalStages, 20);
   assert.equal(bossEnc.expeditionConfig?.midBossStage, 10);
+  assert.equal(bossEnc.expeditionConfig?.lateBossStage, 15);
+  assert.ok(bossEnc.midBossTemplate);
+  assert.ok(bossEnc.lateBossTemplate);
+  assert.ok(bossEnc.finalBossTemplate);
 });
 
-test('Ancient Gods Roguelike Engine: sanitizeExpeditionConfig clamps bounds and disables midBossStage on 0', () => {
+test('Ancient Gods Roguelike Engine: sanitizeExpeditionConfig clamps bounds and disables midBossStage/lateBossStage on 0', () => {
   const clampedLow = sanitizeExpeditionConfig({
     totalStages: 1,
     drawPerTurn: 0,
     initialHandSize: 1,
     maxHandSize: 2,
     midBossStage: 0,
+    lateBossStage: 0,
   });
   assert.equal(clampedLow.totalStages, 5);
   assert.equal(clampedLow.drawPerTurn, 1);
   assert.equal(clampedLow.initialHandSize, 3);
   assert.equal(clampedLow.maxHandSize, 5);
   assert.equal(clampedLow.midBossStage, undefined);
+  assert.equal(clampedLow.lateBossStage, undefined);
 
   const clampedHigh = sanitizeExpeditionConfig({
     totalStages: 99,
     drawPerTurn: 20,
     startingGold: 5000,
+    lateBossStage: 99,
   });
   assert.equal(clampedHigh.totalStages, 30);
   assert.equal(clampedHigh.drawPerTurn, 5);
   assert.equal(clampedHigh.startingGold, 1000);
+  assert.equal(clampedHigh.lateBossStage, 28);
 });
 
 test('Ancient Gods Roguelike Engine: validateChampionsConfig rejects out-of-range totalStages and accepts 22', () => {
@@ -629,6 +644,9 @@ test('Ancient Gods Roguelike Engine: runes, run passives, and cross-pantheon rew
   assert.ok(costTypes.has('essence'));
   assert.ok(costTypes.has('poison'));
   assert.ok(ARCHETYPE_REWARD_CARDS.some((c) => c.isXCost === true));
+  for (const rc of ARCHETYPE_REWARD_CARDS) {
+    assert.ok(rc.artUrl && rc.artUrl.trim().length > 0, `Expected artUrl on ${rc.id}`);
+  }
 });
 
 test('Ancient Gods Roguelike Engine: card cost discount, upgrade multiplier, and combo color inference', () => {

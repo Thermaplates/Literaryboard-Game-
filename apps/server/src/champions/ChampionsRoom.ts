@@ -32,9 +32,11 @@ import {
   type ChampionStatusInstance,
   type ChampionStatusKind,
   type ChampionVfxKind,
+  type ExpeditionBossPreview,
   type ExpeditionMerchantOffer,
   type ExpeditionNodeType,
   type ExpeditionPathChoice,
+  type ExpeditionStageStats,
   type RandomIntFn,
   type ResolvedChampion,
 } from '@aetherboard/shared';
@@ -105,6 +107,46 @@ export class ChampionsRoom extends Room {
   private seatCounter = 0;
   private logCounter = 0;
   private vfxSeq = 0;
+  private currentStageStats: ExpeditionStageStats = {
+    stage: 1,
+    nodeType: 'battle',
+    roundsTaken: 1,
+    enemiesDefeated: 0,
+    cardsPlayed: 0,
+    totalDamageDealt: 0,
+    highestHit: 0,
+    totalBlockGained: 0,
+    totalHealingDone: 0,
+    damageBySeats: {},
+    blockBySeats: {},
+    healBySeats: {},
+  };
+
+  private resetStageStats(stage: number, nodeType: ExpeditionNodeType): void {
+    this.currentStageStats = {
+      stage,
+      nodeType,
+      roundsTaken: 1,
+      enemiesDefeated: 0,
+      cardsPlayed: 0,
+      totalDamageDealt: 0,
+      highestHit: 0,
+      totalBlockGained: 0,
+      totalHealingDone: 0,
+      damageBySeats: {},
+      blockBySeats: {},
+      healBySeats: {},
+    };
+  }
+
+  private recordSeatStat(
+    map: Record<string, number>,
+    seatId: string,
+    delta: number
+  ): void {
+    if (delta <= 0) return;
+    map[seatId] = (map[seatId] ?? 0) + delta;
+  }
 
   private getRosterAndEncounters(): {
     roster: ResolvedChampion[];
@@ -275,56 +317,142 @@ export class ChampionsRoom extends Room {
     const cfg = sanitizeExpeditionConfig(encounter.expeditionConfig);
     const totalStages = this.roomState.expedition?.totalStages ?? cfg.totalStages;
     const waves = encounter.waves;
-    let waveIdx = 0;
+    const midThreshold = cfg.midBossStage ?? Math.round(totalStages * 0.5);
+    const lateThreshold = cfg.lateBossStage ?? Math.round(totalStages * 0.77);
+
+    let chosenTemplates: ChampionEncounter['waves'][number]['enemies'] = [];
+    let waveLabel = 'Pertempuran';
+
     if (nodeType === 'boss' || stage >= totalStages) {
-      waveIdx = Math.max(0, waves.length - 1);
+      const finalWave = waves[Math.max(0, waves.length - 1)];
+      if (encounter.finalBossTemplate) {
+        const escorts = (finalWave?.enemies ?? [])
+          .filter((e) => e.id !== encounter.finalBossTemplate?.id)
+          .slice(0, 2);
+        chosenTemplates = [encounter.finalBossTemplate, ...escorts];
+      } else {
+        chosenTemplates = finalWave?.enemies ?? [];
+      }
+      waveLabel = finalWave?.name ?? 'Pertempuran Boss Final';
+    } else if (nodeType === 'late_boss') {
+      const w2 = waves[Math.min(waves.length - 1, 1)] ?? waves[0];
+      const w1 = waves[0];
+      const escorts = (w2?.enemies ?? w1?.enemies ?? [])
+        .filter((e) => e.id !== encounter.lateBossTemplate?.id && !e.isBoss)
+        .slice(0, 2);
+      const bossTpl = encounter.lateBossTemplate ?? w2?.enemies[0] ?? w1?.enemies[0];
+      chosenTemplates = bossTpl ? [bossTpl, ...escorts] : escorts;
+      waveLabel = `Late-Boss Wilayah · ${bossTpl?.name ?? 'Legendary'}`;
     } else if (nodeType === 'mid_boss') {
-      waveIdx = Math.min(waves.length - 1, Math.max(0, Math.floor(waves.length / 2)));
+      const w1 = waves[0];
+      const w2 = waves[Math.min(waves.length - 1, 1)] ?? w1;
+      const escorts = (w1?.enemies ?? [])
+        .filter((e) => e.id !== encounter.midBossTemplate?.id && !e.isBoss)
+        .slice(0, 2);
+      const bossTpl = encounter.midBossTemplate ?? w2?.enemies[0] ?? w1?.enemies[0];
+      chosenTemplates = bossTpl ? [bossTpl, ...escorts] : escorts;
+      waveLabel = `Mid-Boss Wilayah · ${bossTpl?.name ?? 'Epic'}`;
     } else if (nodeType === 'elite') {
-      waveIdx = Math.min(waves.length - 1, 1);
+      const waveIdx = stage > midThreshold && waves.length > 1 ? 1 : Math.min(waves.length - 1, 1);
+      chosenTemplates = waves[waveIdx]?.enemies ?? waves[0]?.enemies ?? [];
+      waveLabel = `Barisan Elite · ${waves[waveIdx]?.name ?? 'Elit'}`;
+    } else if (stage > lateThreshold && waves.length > 1) {
+      const nonBoss = [
+        ...(waves[1]?.enemies ?? []),
+        ...(waves[2]?.enemies ?? []).filter((e) => !e.isBoss),
+      ];
+      chosenTemplates = (nonBoss.length > 0 ? nonBoss : waves[1]?.enemies ?? waves[0]?.enemies ?? []).slice(0, 3);
+      waveLabel = 'Garda Puncak Wilayah';
+    } else if (stage > midThreshold && waves.length > 1) {
+      chosenTemplates = waves[1]?.enemies ?? waves[0]?.enemies ?? [];
+      waveLabel = waves[1]?.name ?? 'Barisan Tengah Wilayah';
     } else {
-      waveIdx = stage > Math.floor(totalStages * 0.45) && waves.length > 1 ? 1 : 0;
+      chosenTemplates = waves[0]?.enemies ?? [];
+      waveLabel = waves[0]?.name ?? 'Garda Awal';
     }
 
-    const wave = waves[waveIdx] ?? waves[0];
     this.roomState.waveIndex = stage - 1;
     this.roomState.totalWaves = totalStages;
     this.roomState.phase = 'battle';
     this.roomState.round = 1;
+    this.resetStageStats(stage, nodeType);
 
     const partyCount = Math.max(1, this.roomState.playerOrder.length);
-    const partyScale = 1 + (partyCount - 1) * 0.45;
-    const depthScale = 0.72 + (stage / Math.max(1, totalStages)) * 0.78;
-    const eliteMult = nodeType === 'elite' ? 1.35 : nodeType === 'mid_boss' ? 1.25 : 1.0;
+    const partyScale = 1 + (partyCount - 1) * 0.65;
+    const depthScale = 1.05 + (stage / Math.max(1, totalStages)) * 1.15;
+    const nodeHpMult =
+      nodeType === 'boss'
+        ? 1.35
+        : nodeType === 'late_boss'
+          ? 1.28
+          : nodeType === 'mid_boss'
+            ? 1.22
+            : nodeType === 'elite'
+              ? 1.45
+              : 1.0;
 
-    this.roomState.enemies = (wave?.enemies ?? []).map((tpl, idx) => {
+    const atkScale =
+      (0.95 + (stage / Math.max(1, totalStages)) * 0.65) *
+      (1 + (partyCount - 1) * 0.22) *
+      (nodeType === 'boss'
+        ? 1.3
+        : nodeType === 'late_boss'
+          ? 1.22
+          : nodeType === 'mid_boss'
+            ? 1.15
+            : nodeType === 'elite'
+              ? 1.2
+              : 1.0);
+
+    this.roomState.enemies = chosenTemplates.map((tpl, idx) => {
       const scaledHp = Math.max(
-        600,
-        Math.round(tpl.maxHp * partyScale * depthScale * eliteMult)
+        1800,
+        Math.round(tpl.maxHp * partyScale * depthScale * nodeHpMult)
       );
-      const pattern =
+      const rawPattern =
         tpl.intentPattern && tpl.intentPattern.length > 0
           ? tpl.intentPattern
-          : [{ kind: 'attack' as const, label: 'Serangan', value: 1200, formula: '900 + 1d8 * 60' }];
+          : [{ kind: 'attack' as const, label: 'Serangan', value: 1400, formula: '1050 + 1d8 * 70' }];
+      const pattern: ChampionEnemyIntent[] = rawPattern.map((it) => {
+        const scaledVal = Math.max(150, Math.round(it.value * atkScale));
+        if (it.kind === 'defend') {
+          return { ...it, value: scaledVal };
+        }
+        return {
+          ...it,
+          value: scaledVal,
+          formula: `${Math.round(scaledVal * 0.85)} + 1d8 * ${Math.max(25, Math.round(scaledVal * 0.04))}`,
+        };
+      });
+      const isBossUnit =
+        tpl.isBoss ||
+        nodeType === 'mid_boss' ||
+        nodeType === 'late_boss' ||
+        nodeType === 'boss';
+      const displayName =
+        nodeType === 'elite' && !tpl.isBoss && idx === 0
+          ? `${tpl.name} [ELITE]`
+          : nodeType === 'mid_boss' && idx === 0
+            ? `${tpl.name} [MID-BOSS]`
+            : nodeType === 'late_boss' && idx === 0
+              ? `${tpl.name} [LATE-BOSS]`
+              : tpl.name;
       return {
         instanceId: `en_s${stage}_${idx}_${tpl.id}`,
         templateId: tpl.id,
-        name:
-          nodeType === 'elite' && !tpl.isBoss && idx === 0
-            ? `${tpl.name} [ELITE]`
-            : nodeType === 'mid_boss' && idx === 0
-              ? `${tpl.name} [PENJAGA TENGAH]`
-              : tpl.name,
+        name: displayName,
         title: tpl.title,
         rarity: tpl.rarity,
         row: tpl.row,
         hp: scaledHp,
         maxHp: scaledHp,
-        armor: Math.round(tpl.armor * (nodeType === 'elite' ? 1.15 : 1)),
-        magicResist: Math.round((tpl.magicResist ?? tpl.armor * 0.7) * (nodeType === 'elite' ? 1.15 : 1)),
+        armor: Math.round(tpl.armor * (nodeType === 'elite' || isBossUnit ? 1.2 : 1.05)),
+        magicResist: Math.round(
+          (tpl.magicResist ?? tpl.armor * 0.7) * (nodeType === 'elite' || isBossUnit ? 1.2 : 1.05)
+        ),
         block: 0,
         artUrl: tpl.artUrl,
-        isBoss: tpl.isBoss || nodeType === 'mid_boss',
+        isBoss: isBossUnit && idx === 0 ? true : tpl.isBoss,
         defeated: false,
         intentIndex: 0,
         intent: pattern[0],
@@ -345,14 +473,17 @@ export class ChampionsRoom extends Room {
         continue;
       }
 
-      player.block = 0;
+      player.block = partyCount >= 2 ? (partyCount - 1) * 400 : 0;
       player.statuses = [];
       player.burnedPile = [];
       player.drawPile = shuffleIds(player.deckCardIds);
       player.hand = [];
       player.discardPile = [];
       player.energy = player.maxEnergy;
-      player.essence = 1 + (this.hasRunPassive(player, 'terramancer_core') ? 2 : 0);
+      player.essence =
+        1 +
+        (partyCount >= 2 ? 1 : 0) +
+        (this.hasRunPassive(player, 'terramancer_core') ? 2 : 0);
       player.poisonStacks = this.hasRunPassive(player, 'venom_blood') ? 5 : 0;
       player.comboColor = null;
       player.comboPoints = 0;
@@ -368,7 +499,7 @@ export class ChampionsRoom extends Room {
 
     const nodeLabel = NODE_DISPLAY_META[nodeType]?.title ?? 'Pertempuran';
     this.pushLog(
-      `Stage ${stage}/${totalStages} (${nodeLabel}): ${wave?.name ?? 'Pertempuran Dimulai'}!`,
+      `Stage ${stage}/${totalStages} (${nodeLabel}): ${waveLabel}!`,
       'wave'
     );
   }
@@ -383,10 +514,13 @@ export class ChampionsRoom extends Room {
       let label = `Stage ${stageNum}`;
       if (stageNum === cfg.totalStages) {
         nodeType = 'boss';
-        label = 'Boss Final';
+        label = 'Final Boss (Mythic)';
+      } else if (cfg.lateBossStage && stageNum === cfg.lateBossStage) {
+        nodeType = 'late_boss';
+        label = 'Late-Boss (Legendary)';
       } else if (cfg.midBossStage && stageNum === cfg.midBossStage) {
         nodeType = 'mid_boss';
-        label = 'Mid-Boss';
+        label = 'Mid-Boss (Epic)';
       }
       return {
         stage: stageNum,
@@ -395,6 +529,24 @@ export class ChampionsRoom extends Room {
         status: stageNum === 1 ? ('current' as const) : ('upcoming' as const),
       };
     });
+
+    const fallbackFinal =
+      encounter.finalBossTemplate ??
+      encounter.waves[encounter.waves.length - 1]?.enemies[0];
+    const toPreview = (
+      stage: number | undefined,
+      tpl: ChampionEncounter['midBossTemplate']
+    ): ExpeditionBossPreview | undefined => {
+      if (!stage || !tpl) return undefined;
+      return {
+        stage,
+        name: tpl.name,
+        rarity: tpl.rarity,
+        artUrl: tpl.artUrl,
+        title: tpl.title,
+        maxHp: tpl.maxHp,
+      };
+    };
 
     this.roomState.expedition = {
       totalStages: cfg.totalStages,
@@ -406,8 +558,14 @@ export class ChampionsRoom extends Room {
       merchantOffers: [],
       forgeRunes: [],
       forgeUsedBySeats: {},
+      bossPreviews: {
+        midBoss: toPreview(cfg.midBossStage, encounter.midBossTemplate),
+        lateBoss: toPreview(cfg.lateBossStage, encounter.lateBossTemplate),
+        finalBoss: toPreview(cfg.totalStages, fallbackFinal),
+      },
     };
 
+    const partyCount = Math.max(1, this.roomState.playerOrder.length);
     for (const seatId of this.roomState.playerOrder) {
       const player = this.roomState.players[seatId];
       if (!player) continue;
@@ -419,6 +577,14 @@ export class ChampionsRoom extends Room {
           const baseCard = this.roomState.cardCatalog[cid] ?? champ.skillCards[0];
           return this.cloneCardIntoRunCatalog(seatId, baseCard);
         });
+      }
+      if (partyCount >= 2) {
+        player.maxHp = Math.round(
+          player.maxHp * (1 + Math.min(0.3, (partyCount - 1) * 0.1))
+        );
+        player.attackBonusPct += Math.min(24, (partyCount - 1) * 8);
+      } else {
+        player.maxHp = Math.round(player.maxHp * 1.12);
       }
       player.hp = player.maxHp;
       player.downed = false;
@@ -432,12 +598,21 @@ export class ChampionsRoom extends Room {
 
   private getPoolOfCrossChampionCards(excludeOwnedIds: Set<string>): ChampionSkillCard[] {
     const { roster } = this.getRosterAndEncounters();
-    const pool: ChampionSkillCard[] = [...ARCHETYPE_REWARD_CARDS];
+    const defaultArtForCategory = (cat: ChampionSkillCard['category']): string => {
+      if (cat === 'defend') return '/uploads/art/1797411102466_shield.webp';
+      if (cat === 'attack') return '/uploads/art/1797410775024_slash.webp';
+      return '/uploads/art/1797411408615_Ascend.webp';
+    };
+    const pool: ChampionSkillCard[] = ARCHETYPE_REWARD_CARDS.map((c) => ({
+      ...c,
+      artUrl: c.artUrl || defaultArtForCategory(c.category),
+    }));
     for (const ch of roster) {
       for (const sc of ch.skillCards) {
         if (!sc.isPowerCard) {
           pool.push({
             ...sc,
+            artUrl: sc.artUrl || ch.artUrl || defaultArtForCategory(sc.category),
             sourceChampionName: ch.name,
           });
         }
@@ -490,6 +665,14 @@ export class ChampionsRoom extends Room {
       ];
     }
 
+    if (cfg.lateBossStage && nextStage === cfg.lateBossStage) {
+      return [
+        makeChoice('left', 'late_boss'),
+        makeChoice('center', 'late_boss'),
+        makeChoice('right', 'late_boss'),
+      ];
+    }
+
     if (cfg.midBossStage && nextStage === cfg.midBossStage) {
       return [
         makeChoice('left', 'mid_boss'),
@@ -498,9 +681,10 @@ export class ChampionsRoom extends Room {
       ];
     }
 
-    // Guarantee breathing room right before Mid-Boss / Final Boss
+    // Guarantee breathing room right before Mid-Boss / Late-Boss / Final Boss
     if (
       nextStage === totalStages - 1 ||
+      (cfg.lateBossStage && nextStage === cfg.lateBossStage - 1) ||
       (cfg.midBossStage && nextStage === cfg.midBossStage - 1)
     ) {
       return [
@@ -744,6 +928,11 @@ export class ChampionsRoom extends Room {
       tlEntry.nodeType = exp.currentNodeType;
     }
 
+    this.currentStageStats.roundsTaken = this.roomState.round;
+    this.currentStageStats.enemiesDefeated = this.roomState.enemies.length;
+    const finalizedStats: ExpeditionStageStats = structuredClone(this.currentStageStats);
+    exp.lastStageStats = finalizedStats;
+
     if (exp.currentStage >= exp.totalStages) {
       this.roomState.phase = 'victory';
       this.pushLog(
@@ -754,11 +943,13 @@ export class ChampionsRoom extends Room {
     }
 
     const baseGold =
-      exp.currentNodeType === 'mid_boss'
-        ? 145
-        : exp.currentNodeType === 'elite'
-          ? 110
-          : 65 + Math.min(40, exp.currentStage * 2);
+      exp.currentNodeType === 'late_boss'
+        ? 185
+        : exp.currentNodeType === 'mid_boss'
+          ? 145
+          : exp.currentNodeType === 'elite'
+            ? 115
+            : 65 + Math.min(40, exp.currentStage * 2);
 
     for (const seatId of this.roomState.playerOrder) {
       const p = this.roomState.players[seatId];
@@ -776,12 +967,17 @@ export class ChampionsRoom extends Room {
       }
     );
 
-    const isHighTier = exp.currentNodeType === 'elite' || exp.currentNodeType === 'mid_boss';
+    const isHighTier =
+      exp.currentNodeType === 'elite' ||
+      exp.currentNodeType === 'mid_boss' ||
+      exp.currentNodeType === 'late_boss';
     const runeChoices = isHighTier
       ? this.pickRandomFrom(CHAMPION_RUNES, 3).map((r) => r.id)
       : [];
     const passiveChoices =
-      exp.currentNodeType === 'mid_boss' || (exp.currentNodeType === 'elite' && exp.currentStage % 2 === 0)
+      exp.currentNodeType === 'mid_boss' ||
+      exp.currentNodeType === 'late_boss' ||
+      (exp.currentNodeType === 'elite' && exp.currentStage % 2 === 0)
         ? this.pickRandomFrom(CHAMPION_RUN_PASSIVES, 3).map((p) => p.id)
         : [];
 
@@ -793,6 +989,7 @@ export class ChampionsRoom extends Room {
       claimedCardBySeats: {},
       claimedRuneBySeats: {},
       claimedPassiveBySeats: {},
+      stageStats: finalizedStats,
     };
     this.roomState.phase = 'reward';
     this.pushLog(
@@ -835,6 +1032,10 @@ export class ChampionsRoom extends Room {
       enemy.block = hasStatus(enemy.statuses, 'shielded') ? Math.floor(enemy.block / 2) : 0;
       this.tickStatuses(enemy, enemy.name, (amt) => {
         enemy.hp = Math.max(0, enemy.hp - amt);
+        this.currentStageStats.totalDamageDealt += amt;
+        if (amt > this.currentStageStats.highestHit) {
+          this.currentStageStats.highestHit = amt;
+        }
         if (enemy.hp <= 0) {
           enemy.defeated = true;
           enemy.lastActionText = 'TUMBANG (DOT)!';
@@ -1677,12 +1878,29 @@ export class ChampionsRoom extends Room {
             (player.lifestealPct || 0) +
             (runes.has('vampiric_rune') ? 20 : 0) +
             (berserkActive ? 15 : 0);
+          if (totalDealtDamage > 0) {
+            this.currentStageStats.totalDamageDealt += totalDealtDamage;
+            if (totalDealtDamage > this.currentStageStats.highestHit) {
+              this.currentStageStats.highestHit = totalDealtDamage;
+            }
+            this.recordSeatStat(
+              this.currentStageStats.damageBySeats,
+              player.seatId,
+              totalDealtDamage
+            );
+          }
           if (totalDealtDamage > 0 && totalLifestealPct > 0) {
             const stealAmt = Math.max(
               1,
               Math.round((totalDealtDamage * totalLifestealPct) / 100)
             );
             player.hp = Math.min(player.maxHp, player.hp + stealAmt);
+            this.currentStageStats.totalHealingDone += stealAmt;
+            this.recordSeatStat(
+              this.currentStageStats.healBySeats,
+              player.seatId,
+              stealAmt
+            );
             player.lastActionText = `+${stealAmt.toLocaleString('id-ID')} HP`;
             effectsSummary.push(`Lifesteal +${stealAmt.toLocaleString('id-ID')} HP`);
           }
@@ -1712,14 +1930,24 @@ export class ChampionsRoom extends Room {
               h.block += blkAmt;
               h.lastActionText = `+${blkText} BLOCK`;
             }
+            this.currentStageStats.totalBlockGained += blkAmt * livingHeroes.length;
+            this.recordSeatStat(
+              this.currentStageStats.blockBySeats,
+              player.seatId,
+              blkAmt * livingHeroes.length
+            );
             effectsSummary.push(`+${blkText} Block tim`);
           } else if (targetAlly) {
             targetAlly.block += blkAmt;
             targetAlly.lastActionText = `+${blkText} BLOCK`;
+            this.currentStageStats.totalBlockGained += blkAmt;
+            this.recordSeatStat(this.currentStageStats.blockBySeats, player.seatId, blkAmt);
             effectsSummary.push(`+${blkText} Block ke ${targetAlly.championName}`);
           } else {
             player.block += blkAmt;
             player.lastActionText = `+${blkText} BLOCK`;
+            this.currentStageStats.totalBlockGained += blkAmt;
+            this.recordSeatStat(this.currentStageStats.blockBySeats, player.seatId, blkAmt);
             effectsSummary.push(`+${blkText} Block`);
           }
         }
@@ -1732,17 +1960,29 @@ export class ChampionsRoom extends Room {
               h.hp = Math.min(h.maxHp, h.hp + healAmt);
               h.lastActionText = `+${healText} HP`;
             }
+            this.currentStageStats.totalHealingDone += healAmt * livingHeroes.length;
+            this.recordSeatStat(
+              this.currentStageStats.healBySeats,
+              player.seatId,
+              healAmt * livingHeroes.length
+            );
             effectsSummary.push(`+${healText} HP tim`);
           } else if (targetAlly) {
             targetAlly.hp = Math.min(targetAlly.maxHp, targetAlly.hp + healAmt);
             targetAlly.lastActionText = `+${healText} HP`;
+            this.currentStageStats.totalHealingDone += healAmt;
+            this.recordSeatStat(this.currentStageStats.healBySeats, player.seatId, healAmt);
             effectsSummary.push(`+${healText} HP`);
           } else {
             player.hp = Math.min(player.maxHp, player.hp + healAmt);
             player.lastActionText = `+${healText} HP`;
+            this.currentStageStats.totalHealingDone += healAmt;
+            this.recordSeatStat(this.currentStageStats.healBySeats, player.seatId, healAmt);
             effectsSummary.push(`+${healText} HP`);
           }
         }
+
+        this.currentStageStats.cardsPlayed += 1;
 
         const totalDraw = (card.drawCards ?? 0) + (runes.has('swift_rune') ? 1 : 0);
         if (totalDraw > 0) {
@@ -2020,6 +2260,7 @@ export class ChampionsRoom extends Room {
         chosen.nodeType === 'battle' ||
         chosen.nodeType === 'elite' ||
         chosen.nodeType === 'mid_boss' ||
+        chosen.nodeType === 'late_boss' ||
         chosen.nodeType === 'boss'
       ) {
         if (enc) {

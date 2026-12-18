@@ -1595,9 +1595,13 @@ export function ChampionsStudioPanel({
                     {activeEncounter.expeditionConfig?.totalStages ??
                       (activeEncounter.category === 'raid_boss' ? 20 : 22)}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-[#1B1612] border border-white/15 text-zinc-300">
-                    Mid-Boss Stage:{' '}
-                    {activeEncounter.expeditionConfig?.midBossStage ?? 'Tidak Aktif'}
+                  <span className="px-2 py-0.5 rounded-sm bg-[#1B1612] border border-[#C084FC]/40 text-[#E9D5FF]">
+                    Mid-Boss (Epic):{' '}
+                    {activeEncounter.expeditionConfig?.midBossStage ?? 'Off'}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-sm bg-[#1B1612] border border-[#F59E0B]/40 text-[#FCD34D]">
+                    Late-Boss (Legend):{' '}
+                    {activeEncounter.expeditionConfig?.lateBossStage ?? 'Off'}
                   </span>
                   <span className="px-2 py-0.5 rounded bg-[#1B1612] border border-white/15 text-zinc-300">
                     Draw/Ronde:{' '}
@@ -1766,7 +1770,7 @@ export function ChampionsStudioPanel({
                         </button>
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
                         <label className="space-y-1 text-xs">
                           <span className="text-[10px] text-[#C9A66B]">Total Stage (5–30)</span>
                           <input
@@ -1792,6 +1796,21 @@ export function ChampionsStudioPanel({
                             onChange={(e) =>
                               updateExpeditionConfig(activeEncounter.id, {
                                 midBossStage: Number(e.target.value),
+                              })
+                            }
+                            className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7]"
+                          />
+                        </label>
+                        <label className="space-y-1 text-xs">
+                          <span className="text-[10px] text-[#C9A66B]">Late-Boss (0=Off)</span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={Math.max(4, expCfg.totalStages - 2)}
+                            value={expCfg.lateBossStage ?? 0}
+                            onChange={(e) =>
+                              updateExpeditionConfig(activeEncounter.id, {
+                                lateBossStage: Number(e.target.value),
                               })
                             }
                             className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7]"

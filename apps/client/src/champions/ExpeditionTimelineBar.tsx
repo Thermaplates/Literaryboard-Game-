@@ -1,18 +1,18 @@
 import React, { useEffect, useRef } from 'react';
 import {
+  Archive,
+  Biohazard,
   Check,
+  Coins,
   Compass,
   Crown,
   Flame,
-  Coins,
   Leaf,
-  Biohazard,
+  ShieldAlert,
+  Skull,
   Sparkles,
   Store,
   Sword,
-  Skull,
-  ShieldAlert,
-  Archive,
 } from 'lucide-react';
 import {
   CHAMPION_RUN_PASSIVES,
@@ -41,6 +41,8 @@ function getNodeIcon(type: ExpeditionNodeType, className: string) {
       return <Compass className={className} />;
     case 'mid_boss':
       return <Skull className={className} />;
+    case 'late_boss':
+      return <Flame className={className} />;
     case 'boss':
       return <Crown className={className} />;
     default:
@@ -72,24 +74,26 @@ export const ExpeditionTimelineBar: React.FC<ExpeditionTimelineBarProps> = ({
   const burnedCount = me?.burnedPile?.length ?? 0;
 
   return (
-    <div className="relative z-20 shrink-0 h-[40px] border-b border-white/10 bg-[#0D0B12]/95 px-3 flex items-center justify-between gap-3">
-      {/* Left: Stage Progress Label + Horizontal Timeline */}
-      <div className="flex items-center gap-2.5 min-w-0 flex-1">
-        <div className="shrink-0 flex items-center gap-1.5 rounded bg-[#18141E] border border-[#C5A059]/30 px-2 py-0.5">
-          <span className="text-[10px] font-display uppercase tracking-wider text-[#C5A059]">
+    <div className="relative z-20 shrink-0 h-[36px] border-b border-[#C9A66B]/35 bg-[#120F0F]/95 px-2.5 sm:px-3 flex items-center justify-between gap-2.5">
+      {/* Left: Stage Progress Plaque + Horizontal Timeline */}
+      <div className="flex items-center gap-2 min-w-0 flex-1">
+        <div className="shrink-0 flex items-center gap-1.5 rounded-sm bg-[#1B1513] border border-[#C9A66B]/45 px-2 py-0.5">
+          <span className="text-[9px] font-display uppercase tracking-[0.16em] text-[#C9A66B]">
             Tahap
           </span>
-          <span className="text-xs font-mono font-bold text-[#F4D98B]">
+          <span className="text-[11px] font-mono font-bold text-[#F4D98B]">
             {exp.currentStage}/{exp.totalStages}
           </span>
         </div>
 
-        <div className="flex-1 min-w-0 overflow-x-auto no-scrollbar py-0.5">
-          <div className="flex items-center gap-1 min-w-max pr-2">
+        <div className="flex-1 min-w-0 overflow-x-auto slim-scroll">
+          <div className="flex items-center gap-0.5 min-w-max pr-1">
             {exp.timeline.map((entry, idx) => {
               const isCurrent = entry.status === 'current';
               const isCleared = entry.status === 'cleared';
-              const isBoss = entry.nodeType === 'boss' || entry.nodeType === 'mid_boss';
+              const isMidBoss = entry.nodeType === 'mid_boss';
+              const isLateBoss = entry.nodeType === 'late_boss';
+              const isFinalBoss = entry.nodeType === 'boss';
               const isSafe =
                 entry.nodeType === 'campfire' ||
                 entry.nodeType === 'merchant' ||
@@ -97,41 +101,47 @@ export const ExpeditionTimelineBar: React.FC<ExpeditionTimelineBarProps> = ({
               const meta = NODE_DISPLAY_META[entry.nodeType];
 
               let nodeStyle =
-                'bg-[#15121B] border-white/10 text-zinc-500';
+                'bg-[#171312] border-[#3C332B] text-[#EFE6D5]/45';
               if (isCleared) {
                 nodeStyle =
-                  'bg-[#11241B] border-[#34D399]/50 text-[#6EE7B7]';
+                  'bg-[#14261B] border-[#4ADE80]/45 text-[#86EFAC]';
               } else if (isCurrent) {
                 nodeStyle =
-                  'bg-[#2D2110] border-[#F4D98B] text-[#F4D98B] shadow-[0_0_8px_rgba(244,217,139,0.28)] scale-105';
-              } else if (isBoss) {
+                  'bg-[#332212] border-[#F4D98B] text-[#FFFDF7] shadow-[0_0_8px_rgba(244,217,139,0.3)]';
+              } else if (isFinalBoss) {
                 nodeStyle =
-                  'bg-[#261116] border-[#F43F5E]/40 text-[#FDA4AF]';
+                  'bg-[#321114] border-[#F43F5E]/70 text-[#FDA4AF]';
+              } else if (isLateBoss) {
+                nodeStyle =
+                  'bg-[#301E0F] border-[#F59E0B]/70 text-[#FCD34D]';
+              } else if (isMidBoss) {
+                nodeStyle =
+                  'bg-[#25132B] border-[#C084FC]/65 text-[#E9D5FF]';
               } else if (isSafe) {
                 nodeStyle =
-                  'bg-[#102026] border-[#38BDF8]/30 text-[#7DD3FC]';
+                  'bg-[#112028] border-[#60A5FA]/40 text-[#93C5FD]';
               }
 
               return (
                 <React.Fragment key={entry.stage}>
                   {idx > 0 && (
                     <div
-                      className={`h-[1.5px] w-2.5 shrink-0 ${
-                        isCleared || isCurrent ? 'bg-[#C5A059]/60' : 'bg-white/10'
+                      className={`h-[1.5px] w-2 shrink-0 ${
+                        isCleared || isCurrent ? 'bg-[#C9A66B]/70' : 'bg-[#3C332B]/75'
                       }`}
                     />
                   )}
                   <div
                     ref={isCurrent ? activeRef : undefined}
-                    title={`Stage ${entry.stage}: ${entry.label || meta.title} (${entry.status})`}
-                    className={`relative h-[24px] min-w-[24px] px-1 rounded border flex items-center justify-center gap-0.5 text-[10px] font-mono transition-all shrink-0 ${nodeStyle}`}
+                    title={`Tahap ${entry.stage}: ${entry.label || meta.title} (${entry.status})`}
+                    className={`relative h-[22px] min-w-[22px] px-1 rounded-sm border flex items-center justify-center gap-0.5 text-[9px] font-mono transition-colors shrink-0 ${nodeStyle}`}
                   >
                     {isCleared ? (
-                      <Check className="w-3 h-3" />
+                      <Check className="w-2.5 h-2.5" />
                     ) : (
-                      getNodeIcon(entry.nodeType, 'w-3 h-3')
+                      getNodeIcon(entry.nodeType, 'w-2.5 h-2.5')
                     )}
-                    <span className="text-[9px] leading-none">{entry.stage}</span>
+                    <span className="text-[8.5px] leading-none">{entry.stage}</span>
                   </div>
                 </React.Fragment>
               );
@@ -140,11 +150,11 @@ export const ExpeditionTimelineBar: React.FC<ExpeditionTimelineBarProps> = ({
         </div>
       </div>
 
-      {/* Right: Run Resources & Passives */}
-      <div className="shrink-0 flex items-center gap-1.5 text-[11px] font-mono">
+      {/* Right: Run Resources & Compact Passive Seals */}
+      <div className="shrink-0 flex items-center gap-1.5 text-[10px] font-mono">
         <div
-          title="Gold Ekspedisi (untuk Pasar Pengembara)"
-          className="flex items-center gap-1 rounded bg-[#231B0E] border border-[#FACC15]/35 px-2 py-0.5 text-[#FDE047]"
+          title="Gold Ekspedisi (Pasar Pengembara)"
+          className="flex items-center gap-1 rounded-sm bg-[#231A0F] border border-[#C9A66B]/55 px-1.5 py-0.5 text-[#FDE047]"
         >
           <Coins className="w-3 h-3" />
           <span>{me?.gold ?? 0}</span>
@@ -152,7 +162,7 @@ export const ExpeditionTimelineBar: React.FC<ExpeditionTimelineBarProps> = ({
 
         <div
           title="Earth Essence (untuk kartu biaya Essence)"
-          className="flex items-center gap-1 rounded bg-[#0E241C] border border-[#34D399]/35 px-2 py-0.5 text-[#6EE7B7]"
+          className="flex items-center gap-1 rounded-sm bg-[#10241A] border border-[#4ADE80]/40 px-1.5 py-0.5 text-[#86EFAC]"
         >
           <Leaf className="w-3 h-3" />
           <span>{me?.essence ?? 0}</span>
@@ -160,8 +170,8 @@ export const ExpeditionTimelineBar: React.FC<ExpeditionTimelineBarProps> = ({
 
         {(me?.poisonStacks ?? 0) > 0 && (
           <div
-            title="Tumpukan Poison Diri (5 stack per biaya Poison)"
-            className="flex items-center gap-1 rounded bg-[#1B290E] border border-[#A3E635]/40 px-2 py-0.5 text-[#BEF264]"
+            title="Poison Diri (5 stack per biaya Poison)"
+            className="flex items-center gap-1 rounded-sm bg-[#1B2610] border border-[#A3E635]/45 px-1.5 py-0.5 text-[#D9F99D]"
           >
             <Biohazard className="w-3 h-3" />
             <span>{me?.poisonStacks}</span>
@@ -171,28 +181,28 @@ export const ExpeditionTimelineBar: React.FC<ExpeditionTimelineBarProps> = ({
         {burnedCount > 0 && (
           <div
             title={`${burnedCount} kartu terbakar di ekspedisi ini`}
-            className="hidden sm:flex items-center gap-1 rounded bg-[#241315] border border-[#FB7185]/30 px-2 py-0.5 text-[#FDA4AF]"
+            className="hidden sm:flex items-center gap-1 rounded-sm bg-[#281316] border border-[#F43F5E]/40 px-1.5 py-0.5 text-[#FDA4AF]"
           >
             <Archive className="w-3 h-3" />
-            <span>{burnedCount} Burn</span>
+            <span>{burnedCount}</span>
           </div>
         )}
 
         {passiveMetas.length > 0 && (
-          <div className="hidden md:flex items-center gap-1 pl-1 border-l border-white/10">
-            {passiveMetas.slice(0, 4).map((p) => (
+          <div className="hidden md:flex items-center gap-1 pl-1 border-l border-[#C9A66B]/25">
+            {passiveMetas.slice(0, 3).map((p) => (
               <span
                 key={p.id}
                 title={`${p.name}: ${p.description}`}
-                className="rounded px-1.5 py-0.5 text-[10px] border bg-[#15121D] cursor-help"
+                className="rounded-sm px-1.5 py-0.5 text-[9px] font-display uppercase border bg-[#191413] cursor-help"
                 style={{ borderColor: `${p.color}66`, color: p.color }}
               >
                 {p.name.split(' ')[0]}
               </span>
             ))}
-            {passiveMetas.length > 4 && (
-              <span className="text-[10px] text-zinc-400">
-                +{passiveMetas.length - 4}
+            {passiveMetas.length > 3 && (
+              <span className="text-[9px] text-[#C9A66B]">
+                +{passiveMetas.length - 3}
               </span>
             )}
           </div>

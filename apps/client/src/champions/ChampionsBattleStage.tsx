@@ -208,6 +208,11 @@ export function ChampionsBattleStage({
   const [logOpen, setLogOpen] = useState(false);
   const [pileModal, setPileModal] = useState<'draw' | 'discard' | null>(null);
   const [dismissedPopupKeys, setDismissedPopupKeys] = useState<Record<string, true>>({});
+  const [dissolveSnapshot, setDissolveSnapshot] = useState<{
+    enemies: ChampionEnemyInstance[];
+    stage: number;
+  } | null>(null);
+  const dissolveTimerRef = useRef<number | null>(null);
 
   const unitRefs = useRef<Record<string, HTMLElement | null>>({});
   const lastUnitPosRef = useRef<Record<string, { x: number; y: number }>>({});
@@ -240,8 +245,9 @@ export function ChampionsBattleStage({
     .filter(Boolean);
   const heroBack = players.filter((p) => p.row === 'back');
   const heroFront = players.filter((p) => p.row === 'front');
-  const enemyFront = state.enemies.filter((e) => e.row === 'front');
-  const enemyBack = state.enemies.filter((e) => e.row === 'back');
+  const renderedEnemies = dissolveSnapshot ? dissolveSnapshot.enemies : state.enemies;
+  const enemyFront = renderedEnemies.filter((e) => e.row === 'front');
+  const enemyBack = renderedEnemies.filter((e) => e.row === 'back');
 
   const hasLivingFrontEnemy = state.enemies.some(
     (e) => !e.defeated && e.row === 'front'
@@ -302,6 +308,10 @@ export function ChampionsBattleStage({
         window.clearTimeout(t);
       }
       vfxTimersRef.current = [];
+      if (dissolveTimerRef.current !== null) {
+        window.clearTimeout(dissolveTimerRef.current);
+        dissolveTimerRef.current = null;
+      }
     };
   }, []);
 
@@ -314,10 +324,34 @@ export function ChampionsBattleStage({
   // Wipe lingering VFX immediately on wave transition or when battle ends (victory/defeat/lobby)
   useEffect(() => {
     const waveChanged = state.waveIndex !== prevWaveRef.current;
-    const leftBattle =
-      state.phase !== 'battle' && prevPhaseRef.current === 'battle';
+    const prevPhase = prevPhaseRef.current;
+    const leftBattle = state.phase !== 'battle' && prevPhase === 'battle';
     prevWaveRef.current = state.waveIndex;
     prevPhaseRef.current = state.phase;
+
+    if (
+      prevPhase === 'battle' &&
+      (state.phase === 'reward' || state.phase === 'victory') &&
+      state.enemies.length > 0
+    ) {
+      setDissolveSnapshot({
+        enemies: state.enemies,
+        stage: state.expedition?.currentStage ?? state.waveIndex + 1,
+      });
+      if (dissolveTimerRef.current !== null) {
+        window.clearTimeout(dissolveTimerRef.current);
+      }
+      dissolveTimerRef.current = window.setTimeout(() => {
+        setDissolveSnapshot(null);
+        dissolveTimerRef.current = null;
+      }, 1150);
+    } else if (state.phase === 'battle' || state.phase === 'lobby') {
+      if (dissolveTimerRef.current !== null) {
+        window.clearTimeout(dissolveTimerRef.current);
+        dissolveTimerRef.current = null;
+      }
+      setDissolveSnapshot(null);
+    }
 
     if (waveChanged || leftBattle || state.phase !== 'battle') {
       const latestSeq = Math.max(
@@ -1159,6 +1193,7 @@ export function ChampionsBattleStage({
     const isLunging = lungingEnemyIds.has(en.instanceId);
     const isHit = hitEnemyIds.has(en.instanceId);
     const isBuffed = buffedEnemyIds.has(en.instanceId);
+    const isDissolving = Boolean(dissolveSnapshot);
     const hasBurning = en.statuses.some((s) => s.kind === 'burning');
     const hasFrozen = en.statuses.some((s) => s.kind === 'frozen');
     const hasStunned = en.statuses.some((s) => s.kind === 'stunned');
@@ -1170,7 +1205,7 @@ export function ChampionsBattleStage({
           unitRefs.current[`enemy:${en.instanceId}`] = el;
         }}
         type="button"
-        disabled={!canTarget || Boolean(dragState)}
+        disabled={!canTarget || Boolean(dragState) || isDissolving}
         onClick={() => handleEnemyClick(en)}
         className={`relative flex flex-col items-center ${compactUnit ? 'pt-0.5' : 'pt-1'} transition-transform ${
           canTarget
@@ -1178,16 +1213,37 @@ export function ChampionsBattleStage({
             : blockedByFront
               ? 'cursor-not-allowed opacity-65'
               : 'cursor-default'
-        } ${en.defeated ? 'grayscale opacity-30' : ''} ${
-          isLunging
-            ? 'animate-champ-lunge-left z-20'
-            : isHit
-              ? 'animate-champ-hit-shake z-20'
-              : isBuffed
-                ? 'animate-champ-buff-bounce z-20'
-                : ''
+        } ${en.defeated && !isDissolving ? 'grayscale opacity-30' : ''} ${
+          isDissolving
+            ? 'z-30 pointer-events-none'
+            : isLunging
+              ? 'animate-champ-lunge-left z-20'
+              : isHit
+                ? 'animate-champ-hit-shake z-20'
+                : isBuffed
+                  ? 'animate-champ-buff-bounce z-20'
+                  : ''
         }`}
       >
+        {isDissolving && (
+          <div className="pointer-events-none absolute -inset-4 z-40 flex items-center justify-center overflow-visible">
+            <div className="w-16 h-[160%] bg-gradient-to-t from-transparent via-[#FEF08A]/75 to-white/90 blur-md animate-light-pillar-burst" />
+            {[-26, -12, 0, 14, 28].map((dx, mIdx) => (
+              <span
+                key={mIdx}
+                style={
+                  {
+                    '--mx': `${dx}px`,
+                    animationDelay: `${mIdx * 70}ms`,
+                    left: `${50 + dx * 0.6}%`,
+                  } as React.CSSProperties
+                }
+                className="absolute bottom-4 w-2 h-2 rounded-full bg-[#FFFBEB] shadow-[0_0_12px_#FACC15] animate-light-mote-rise"
+              />
+            ))}
+          </div>
+        )}
+        <div className={isDissolving ? 'animate-enemy-light-dissolve flex flex-col items-center' : 'flex flex-col items-center'}>
         {renderPopup(en.instanceId, en.lastActionText)}
 
         {/* Enemy Intent Badge */}
@@ -1326,6 +1382,7 @@ export function ChampionsBattleStage({
             </div>
           )}
         </div>
+        </div>
       </button>
     );
   };
@@ -1443,12 +1500,13 @@ export function ChampionsBattleStage({
         </div>
       )}
 
-      {state.phase === 'path_select' ||
-      state.phase === 'reward' ||
-      state.phase === 'campfire' ||
-      state.phase === 'merchant' ||
-      state.phase === 'rune_forge' ||
-      state.phase === 'event' ? (
+      {!dissolveSnapshot &&
+      (state.phase === 'path_select' ||
+        state.phase === 'reward' ||
+        state.phase === 'campfire' ||
+        state.phase === 'merchant' ||
+        state.phase === 'rune_forge' ||
+        state.phase === 'event') ? (
         <ExpeditionNodeOverlay
           state={state}
           me={me}
@@ -1465,7 +1523,31 @@ export function ChampionsBattleStage({
       ) : (
         <>
           {/* CENTER FORMATION STAGE (Hero Back | Hero Front || Enemy Front | Enemy Back) */}
-          <div className="relative z-10 flex-1 min-h-0 overflow-y-auto slim-scroll px-2.5 sm:px-5 py-2 flex flex-col">
+          <div className="relative z-10 flex-1 min-h-0 overflow-hidden px-2.5 sm:px-5 py-2 flex flex-col">
+            {dissolveSnapshot && (
+              <div
+                onClick={() => {
+                  if (dissolveTimerRef.current !== null) {
+                    window.clearTimeout(dissolveTimerRef.current);
+                    dissolveTimerRef.current = null;
+                  }
+                  setDissolveSnapshot(null);
+                }}
+                className="absolute inset-0 z-40 flex items-center justify-center bg-gradient-to-b from-transparent via-[#FEF08A]/10 to-transparent cursor-pointer"
+              >
+                <div className="grimoire-dialog px-6 py-3 border-[#F4D98B] text-center shadow-[0_0_40px_rgba(250,204,21,0.35)]">
+                  <div className="text-[10px] font-display uppercase tracking-[0.26em] text-[#F4D98B]">
+                    Tahap {dissolveSnapshot.stage} Ditaklukkan
+                  </div>
+                  <div className="font-gothic text-2xl sm:text-3xl text-[#FFFDF7] tracking-wide">
+                    Kemenangan · Musuh Melebur Cahaya
+                  </div>
+                  <div className="text-[10px] font-quill italic text-[#EFE6D5]/75 mt-0.5">
+                    Klik untuk langsung membuka papan skor &amp; hadiah
+                  </div>
+                </div>
+              </div>
+            )}
         <div className="max-w-[1440px] w-full mx-auto my-auto grid grid-cols-2 gap-2 sm:gap-3 lg:flex lg:items-stretch lg:gap-3 xl:gap-4">
           {/* Col 1: Hero Back Row */}
           <div
@@ -1941,9 +2023,9 @@ export function ChampionsBattleStage({
       )}
 
       {/* VICTORY / DEFEAT OVERLAY */}
-      {(state.phase === 'victory' || state.phase === 'defeat') && (
+      {!dissolveSnapshot && (state.phase === 'victory' || state.phase === 'defeat') && (
         <div className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-4">
-          <div className="grimoire-dialog w-full max-w-md p-6 text-center space-y-4">
+          <div className="grimoire-dialog w-full max-w-lg p-6 text-center space-y-4">
             {state.phase === 'victory' ? (
               <Trophy className="w-12 h-12 text-[#F4D98B] mx-auto" />
             ) : (
@@ -1955,10 +2037,38 @@ export function ChampionsBattleStage({
               </h2>
               <p className="font-quill italic text-sm text-[#EFE6D5]/80">
                 {state.phase === 'victory'
-                  ? `Seluruh ${state.totalWaves} gelombang di "${state.encounterName}" telah ditaklukkan dalam ${state.round} ronde.`
-                  : `Party tumbang pada Gelombang ${state.waveIndex + 1} · Ronde ${state.round}.`}
+                  ? `Seluruh ${state.totalWaves} tahap di "${state.encounterName}" telah ditaklukkan.`
+                  : `Party tumbang pada Tahap ${state.waveIndex + 1} · Ronde ${state.round}.`}
               </p>
             </div>
+            {state.expedition?.lastStageStats && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center bg-[#141110] border border-[#C9A66B]/35 rounded-sm p-2.5">
+                <div>
+                  <div className="text-[9px] font-display uppercase text-[#C9A66B]">Total DMG</div>
+                  <div className="font-mono text-sm font-bold text-[#F4D98B]">
+                    {state.expedition.lastStageStats.totalDamageDealt.toLocaleString('id-ID')}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[9px] font-display uppercase text-[#C9A66B]">Hit Tertinggi</div>
+                  <div className="font-mono text-sm font-bold text-[#FCA5A5]">
+                    {state.expedition.lastStageStats.highestHit.toLocaleString('id-ID')}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[9px] font-display uppercase text-[#C9A66B]">Ronde</div>
+                  <div className="font-mono text-sm font-bold text-[#FFFDF7]">
+                    {state.expedition.lastStageStats.roundsTaken}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[9px] font-display uppercase text-[#C9A66B]">Gold Akhir</div>
+                  <div className="font-mono text-sm font-bold text-[#FDE047]">
+                    {me?.gold ?? 0}
+                  </div>
+                </div>
+              </div>
+            )}
             <FiligreeDivider />
             <div className="flex flex-wrap items-center justify-center gap-2.5">
               {isHost && (

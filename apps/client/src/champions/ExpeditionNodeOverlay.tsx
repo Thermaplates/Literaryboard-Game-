@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
+  Biohazard,
   Check,
   Coins,
   Compass,
@@ -8,26 +9,34 @@ import {
   Flame,
   Hammer,
   Heart,
+  Leaf,
+  Shield,
   ShieldAlert,
+  Skull,
   Sparkles,
   Store,
   Sword,
-  Skull,
+  Swords,
   Trash2,
 } from 'lucide-react';
 import {
   CHAMPION_COMBO_META,
   CHAMPION_COST_META,
+  CHAMPION_ROLE_META,
   CHAMPION_RUNES,
   CHAMPION_RUN_PASSIVES,
+  RARITY_META,
   getEffectiveCardCost,
   inferCardComboColor,
   type ChampionPlayerState,
   type ChampionRoomState,
   type ChampionRuneId,
   type ChampionSkillCard,
+  type ExpeditionBossPreview,
   type ExpeditionNodeType,
 } from '@aetherboard/shared';
+import { CrimsonStar, FiligreeDivider } from '../components/GothicOrnaments';
+import { getSkillArtImgStyle } from './skillArtStyle';
 
 interface ExpeditionNodeOverlayProps {
   state: ChampionRoomState;
@@ -61,6 +70,8 @@ function renderNodeIcon(type: ExpeditionNodeType, className: string) {
       return <Compass className={className} />;
     case 'mid_boss':
       return <Skull className={className} />;
+    case 'late_boss':
+      return <Flame className={className} />;
     case 'boss':
       return <Crown className={className} />;
     default:
@@ -77,21 +88,39 @@ const LANE_LABELS: Record<'left' | 'center' | 'right', string> = {
 const DANGER_BADGE: Record<'safe' | 'normal' | 'high' | 'boss', { label: string; cls: string }> = {
   safe: {
     label: 'SAFE ZONE',
-    cls: 'bg-[#0F2C24] border-[#34D399]/50 text-[#6EE7B7]',
+    cls: 'bg-[#12261E] border-[#4ADE80]/55 text-[#86EFAC]',
   },
   normal: {
     label: 'STANDAR',
-    cls: 'bg-[#1D1827] border-white/20 text-zinc-200',
+    cls: 'bg-[#1E1916] border-[#C9A66B]/45 text-[#EFE6D5]',
   },
   high: {
-    label: 'ELITE · BERBAHAYA',
-    cls: 'bg-[#351713] border-[#FB923C]/50 text-[#FDBA74]',
+    label: 'ELITE',
+    cls: 'bg-[#2F1912] border-[#F59E0B]/60 text-[#FCD34D]',
   },
   boss: {
     label: 'BOSS WILAYAH',
-    cls: 'bg-[#3B1018] border-[#F43F5E]/60 text-[#FDA4AF]',
+    cls: 'bg-[#361114] border-[#F43F5E]/70 text-[#FDA4AF]',
   },
 };
+
+function getCardFallbackArt(card: ChampionSkillCard): string {
+  if (card.artUrl) return card.artUrl;
+  if (card.category === 'defend') return '/uploads/art/1797411102466_shield.webp';
+  if (card.category === 'attack') return '/uploads/art/1797410775024_slash.webp';
+  return '/uploads/art/1797411408615_Ascend.webp';
+}
+
+function formatCardFormulaPreview(card: ChampionSkillCard): string {
+  return [
+    card.damageFormula ? `DMG ${card.damageFormula}` : '',
+    card.magicDamageFormula ? `MAG ${card.magicDamageFormula}` : '',
+    card.blockFormula ? `BLK ${card.blockFormula}` : '',
+    card.healFormula ? `HEAL ${card.healFormula}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
   state,
@@ -108,7 +137,12 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
 }) => {
   const exp = state.expedition;
   const isHost = me?.seatId === state.hostSeatId;
+  const players = useMemo(
+    () => state.playerOrder.map((id) => state.players[id]).filter(Boolean),
+    [state.playerOrder, state.players]
+  );
 
+  // Deduplicated deck list for compact Rune / Upgrade / Purge selectors
   const uniqueDeckCards = useMemo(() => {
     if (!me) return [] as { card: ChampionSkillCard; count: number }[];
     const counts = new Map<string, number>();
@@ -123,11 +157,53 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
     return list;
   }, [me, state.cardCatalog]);
 
+  const deckSummary = useMemo(() => {
+    let upgraded = 0;
+    let runesTotal = 0;
+    if (me) {
+      for (const cid of me.deckCardIds) {
+        const c = state.cardCatalog[cid];
+        if (!c) continue;
+        if ((c.upgradeLevel ?? 0) > 0) upgraded += 1;
+        runesTotal += c.runes?.length ?? 0;
+      }
+    }
+    return {
+      total: me?.deckCardIds.length ?? 0,
+      upgraded,
+      runesTotal,
+    };
+  }, [me, state.cardCatalog]);
+
   const [selectedTargetCardId, setSelectedTargetCardId] = useState<string>('');
   const resolvedTargetCardId =
     selectedTargetCardId && uniqueDeckCards.some((d) => d.card.id === selectedTargetCardId)
       ? selectedTargetCardId
       : uniqueDeckCards[0]?.card.id ?? '';
+
+  const [rewardTab, setRewardTab] = useState<'card' | 'rune' | 'passive'>('card');
+
+  const reward = exp?.reward;
+  const claimedCardId = me && reward ? reward.claimedCardBySeats[me.seatId] : undefined;
+  const claimedRuneId = me && reward ? reward.claimedRuneBySeats[me.seatId] : undefined;
+  const claimedPassiveId = me && reward ? reward.claimedPassiveBySeats[me.seatId] : undefined;
+
+  // Auto-advance reward step tab cleanly so the center panel stays zero-scroll
+  useEffect(() => {
+    if (state.phase !== 'reward' || !reward) return;
+    if (rewardTab === 'card' && claimedCardId) {
+      if (reward.runeChoices.length > 0 && !claimedRuneId) setRewardTab('rune');
+      else if (reward.passiveChoices.length > 0 && !claimedPassiveId) setRewardTab('passive');
+    } else if (rewardTab === 'rune' && claimedRuneId) {
+      if (reward.passiveChoices.length > 0 && !claimedPassiveId) setRewardTab('passive');
+    }
+  }, [state.phase, reward, rewardTab, claimedCardId, claimedRuneId, claimedPassiveId]);
+
+  useEffect(() => {
+    if (state.phase === 'reward') {
+      setRewardTab('card');
+    }
+  }, [state.phase, exp?.currentStage]);
 
   if (!exp || !me) return null;
 
@@ -139,426 +215,769 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
     const upgradeLvl = card.upgradeLevel ?? 0;
 
     return (
-      <div className="flex items-center justify-between gap-1.5 text-[10px] font-mono">
-        <span className={`px-1.5 py-0.5 rounded border font-bold ${costMeta.bgCls}`}>
+      <div className="flex items-center justify-between gap-1 text-[9px] font-mono">
+        <span className={`px-1.5 py-0.5 rounded-sm border font-bold leading-none ${costMeta.bgCls}`}>
           {card.isXCost ? `X ${costMeta.shortUnit}` : `${effectiveCost} ${costMeta.shortUnit}`}
         </span>
         <div className="flex items-center gap-1">
           {upgradeLvl > 0 && (
-            <span className="px-1.5 py-0.5 rounded bg-[#2B2210] border border-[#FACC15]/50 text-[#FDE047] font-bold">
+            <span className="px-1 py-0.5 rounded-sm bg-[#2B2210] border border-[#C9A66B]/60 text-[#FDE047] font-bold leading-none">
               +{upgradeLvl}
             </span>
           )}
-          <span className={`px-1.5 py-0.5 rounded border font-bold ${comboMeta.badgeCls}`}>
-            {comboMeta.attrTag} +{card.comboValue ?? 1}
+          <span className={`px-1 py-0.5 rounded-sm border font-bold leading-none ${comboMeta.badgeCls}`}>
+            {comboMeta.attrTag}+{card.comboValue ?? 1}
           </span>
         </div>
       </div>
     );
   };
 
-  const renderDeckTargetSelector = (title: string, filterUpgradeable = false) => {
-    const candidates = filterUpgradeable
-      ? uniqueDeckCards.filter((d) => (d.card.upgradeLevel ?? 0) < 3)
-      : uniqueDeckCards;
-    return (
-      <div className="rounded-lg border border-white/10 bg-[#120F18] p-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <span className="text-[11px] font-display uppercase tracking-wider text-[#F4D98B]">
-            {title}
-          </span>
-          <span className="text-[10px] font-mono text-zinc-400">
-            {candidates.length} kartu tersedia di deck
-          </span>
-        </div>
-        <div className="flex flex-wrap gap-1.5 max-h-[104px] overflow-y-auto pr-1">
-          {candidates.map(({ card, count }) => {
-            const active = resolvedTargetCardId === card.id;
-            return (
-              <button
-                key={card.id}
-                type="button"
-                onClick={() => setSelectedTargetCardId(card.id)}
-                className={`px-2 py-1 rounded border text-left text-[11px] transition-colors flex items-center gap-1.5 ${
-                  active
-                    ? 'bg-[#2C2111] border-[#F4D98B] text-[#F4D98B]'
-                    : 'bg-[#181420] border-white/10 text-zinc-300 hover:border-white/30'
-                }`}
-              >
-                <span className="font-medium truncate max-w-[140px]">{card.name}</span>
-                {(card.upgradeLevel ?? 0) > 0 && (
-                  <span className="text-[10px] font-mono text-[#FDE047]">
-                    +{card.upgradeLevel}
-                  </span>
-                )}
-                {(card.runes?.length ?? 0) > 0 && (
-                  <span className="text-[9px] font-mono text-[#38BDF8]">
-                    [{card.runes!.length}R]
-                  </span>
-                )}
-                {count > 1 && <span className="text-[10px] text-zinc-500">x{count}</span>}
-              </button>
-            );
-          })}
-        </div>
+  const renderDeckTargetSelector = (title: string) => (
+    <div className="rounded-sm border border-[#3C332B] bg-[#141110] px-2.5 py-2 shrink-0">
+      <div className="flex items-center justify-between gap-2 mb-1.5">
+        <span className="text-[10px] font-display uppercase tracking-wider text-[#F4D98B]">
+          {title}
+        </span>
+        <span className="text-[9px] font-mono text-[#C9A66B]/80">
+          {uniqueDeckCards.length} jenis kartu
+        </span>
       </div>
-    );
-  };
+      <div className="flex items-center gap-1.5 overflow-x-auto slim-scroll pb-0.5">
+        {uniqueDeckCards.map(({ card, count }) => {
+          const active = resolvedTargetCardId === card.id;
+          return (
+            <button
+              key={card.id}
+              type="button"
+              onClick={() => setSelectedTargetCardId(card.id)}
+              className={`shrink-0 px-1.5 py-1 rounded-sm border text-left text-[10px] transition-colors flex items-center gap-1.5 cursor-pointer ${
+                active
+                  ? 'bg-[#2C2014] border-[#F4D98B] text-[#FFFDF7]'
+                  : 'bg-[#191514] border-[#3C332B] text-[#EFE6D5]/80 hover:border-[#C9A66B]/60'
+              }`}
+            >
+              <img
+                src={getCardFallbackArt(card)}
+                alt={card.name}
+                style={getSkillArtImgStyle(card)}
+                className="w-5 h-5 rounded-sm object-cover border border-[#C9A66B]/40 shrink-0"
+              />
+              <span className="font-gothic text-[11px] truncate max-w-[92px]">{card.name}</span>
+              {(card.upgradeLevel ?? 0) > 0 && (
+                <span className="text-[9px] font-mono text-[#FDE047]">+{card.upgradeLevel}</span>
+              )}
+              {(card.runes?.length ?? 0) > 0 && (
+                <span className="text-[8.5px] font-mono text-[#93C5FD]">[{card.runes!.length}R]</span>
+              )}
+              {count > 1 && <span className="text-[9px] font-mono text-[#C9A66B]/70">x{count}</span>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 
-  const renderHostProceedFooter = (label = 'Lanjut Pilih Jalur Berikutnya') => (
-    <div className="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
-      <div className="text-xs text-zinc-400">
-        Tahap <span className="text-[#F4D98B] font-mono">{exp.currentStage}/{exp.totalStages}</span> · HP{' '}
-        <span className="text-rose-300 font-mono">
-          {me.hp.toLocaleString('id-ID')}/{me.maxHp.toLocaleString('id-ID')}
-        </span>{' '}
-        · Gold <span className="text-amber-300 font-mono">{me.gold}</span>
+  const renderHostProceedFooter = (label = 'Lanjut Pilih Jalur') => (
+    <div className="shrink-0 px-3.5 py-2 border-t border-[#C9A66B]/30 bg-[#120F0E] flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center gap-3 text-[11px] font-mono text-[#EFE6D5]/80">
+        <span>
+          Tahap <strong className="text-[#F4D98B]">{exp.currentStage}/{exp.totalStages}</strong>
+        </span>
+        <span className="text-[#3C332B]">|</span>
+        <span className="text-[#FCA5A5]">
+          HP {me.hp.toLocaleString('id-ID')}/{me.maxHp.toLocaleString('id-ID')}
+        </span>
+        <span className="text-[#3C332B]">|</span>
+        <span className="text-[#FDE047]">{me.gold} Gold</span>
       </div>
       {isHost ? (
         <button
           type="button"
           onClick={onProceedToPaths}
-          className="px-4 py-2 rounded-lg bg-[#C5A059] hover:bg-[#D4AF6A] text-[#0D0A0E] font-display font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-colors shadow"
+          className="wax-seal-btn px-4 py-1.5 rounded-sm font-display font-bold text-[11px] uppercase tracking-[0.14em] text-[#FFFDF7] flex items-center gap-1.5 cursor-pointer"
         >
           <span>{label}</span>
-          <ArrowRight className="w-4 h-4" />
+          <ArrowRight className="w-3.5 h-3.5 text-[#F4D98B]" />
         </button>
       ) : (
-        <span className="text-xs font-mono text-amber-200/80">
+        <span className="text-[11px] font-quill italic text-[#F4D98B]/85">
           Menunggu Host melanjutkan perjalanan...
         </span>
       )}
     </div>
   );
 
-  // 1. PATH SELECT (3-BRANCH RANDOM)
-  if (state.phase === 'path_select') {
+  const renderBossCard = (
+    tierLabel: string,
+    tierColor: string,
+    borderColor: string,
+    boss?: ExpeditionBossPreview
+  ) => {
+    if (!boss) return null;
+    const cleared = exp.currentStage > boss.stage || (exp.currentStage === boss.stage && state.phase === 'reward');
+    const isNow = exp.currentStage === boss.stage && state.phase !== 'reward';
     return (
-      <div className="relative z-20 flex-1 min-h-0 overflow-y-auto px-4 py-5 flex items-center justify-center">
-        <div className="w-full max-w-5xl rounded-xl border border-[#C5A059]/35 bg-[#0E0B13]/95 p-5 shadow-2xl">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-white/10">
-            <div>
-              <div className="text-[11px] font-mono uppercase tracking-widest text-[#C5A059]">
-                Peta Cabang Ekspedisi · Menuju Tahap {exp.currentStage + 1} / {exp.totalStages}
-              </div>
-              <h2 className="font-display text-xl text-[#F4D98B] tracking-wide">
-                Pilih 1 dari 3 Jalur Perjalanan
-              </h2>
+      <div
+        style={{ borderColor: cleared ? '#4ADE8066' : borderColor }}
+        className={`rounded-sm border bg-[#161312] p-1.5 flex items-center gap-2 ${
+          cleared ? 'opacity-65' : ''
+        }`}
+      >
+        <div className="w-10 h-12 rounded-sm overflow-hidden border border-[#C9A66B]/45 bg-[#0D0B0B] shrink-0">
+          {boss.artUrl ? (
+            <img src={boss.artUrl} alt={boss.name} className="w-full h-full object-cover object-top" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-[#C9A66B]">
+              <Skull className="w-4 h-4" />
             </div>
-            <div className="text-xs font-mono text-zinc-400">
-              {isHost
-                ? 'Klik salah satu jalur di bawah untuk melangkah'
-                : 'Menunggu Host memilih jalur...'}
-            </div>
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-1 text-[8px] font-display uppercase tracking-wider">
+            <span style={{ color: tierColor }}>{tierLabel}</span>
+            <span className="font-mono text-[#EFE6D5]/70">Stg {boss.stage}</span>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-            {exp.pathChoices.map((choice) => {
-              const danger = DANGER_BADGE[choice.dangerLevel];
-              const isSafe = choice.dangerLevel === 'safe';
-              const isBoss = choice.dangerLevel === 'boss';
-              return (
-                <button
-                  key={choice.id}
-                  type="button"
-                  disabled={!isHost}
-                  onClick={() => onChoosePath(choice.id)}
-                  className={`group text-left rounded-xl border p-4 transition-all flex flex-col justify-between gap-3 ${
-                    isBoss
-                      ? 'bg-[#1B0E14] border-[#F43F5E]/45 hover:border-[#F43F5E]'
-                      : isSafe
-                      ? 'bg-[#0E1A1B] border-[#34D399]/40 hover:border-[#34D399]'
-                      : 'bg-[#14111C] border-white/15 hover:border-[#F4D98B]'
-                  } ${!isHost ? 'opacity-80 cursor-default' : 'hover:-translate-y-0.5 cursor-pointer'}`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                      <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
-                        {LANE_LABELS[choice.lane]}
-                      </span>
-                      <span className={`text-[9px] font-mono px-2 py-0.5 rounded border ${danger.cls}`}>
-                        {danger.label}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-3 mb-2">
-                      <div className="w-10 h-10 rounded-lg bg-[#09070C] border border-white/15 flex items-center justify-center shrink-0 text-[#F4D98B]">
-                        {renderNodeIcon(choice.nodeType, 'w-5 h-5')}
-                      </div>
-                      <div>
-                        <h3 className="font-display text-base text-zinc-100 group-hover:text-[#F4D98B] transition-colors">
-                          {choice.title}
-                        </h3>
-                        <p className="text-xs text-zinc-400 leading-snug mt-0.5">
-                          {choice.subtitle}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-2.5 border-t border-white/10 flex items-center justify-between text-[11px]">
-                    <span className="text-zinc-400">{choice.rewardHint}</span>
-                    {isHost && (
-                      <span className="font-display text-[#F4D98B] uppercase tracking-wider text-[10px] flex items-center gap-1">
-                        Pilih <ArrowRight className="w-3 h-3" />
-                      </span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
+          <div className="font-gothic text-[13px] text-[#FFFDF7] leading-tight truncate">
+            {boss.name}
+          </div>
+          <div className="text-[9px] font-mono text-[#C9A66B]/80 flex items-center justify-between">
+            <span>{boss.rarity ? boss.rarity.toUpperCase() : 'BOSS'}</span>
+            {cleared ? (
+              <span className="text-[#86EFAC]">✓ Tumbang</span>
+            ) : isNow ? (
+              <span className="text-[#FCA5A5]">Aktif</span>
+            ) : boss.maxHp ? (
+              <span>{Math.round(boss.maxHp / 1000)}K HP</span>
+            ) : null}
           </div>
         </div>
       </div>
     );
-  }
+  };
 
-  // 2. POST-BATTLE REWARDS
-  if (state.phase === 'reward' && exp.reward) {
-    const reward = exp.reward;
-    const claimedCardId = reward.claimedCardBySeats[me.seatId];
-    const claimedRuneId = reward.claimedRuneBySeats[me.seatId];
-    const claimedPassiveId = reward.claimedPassiveBySeats[me.seatId];
-
-    return (
-      <div className="relative z-20 flex-1 min-h-0 overflow-y-auto px-4 py-4 flex items-start justify-center">
-        <div className="w-full max-w-5xl rounded-xl border border-[#C5A059]/35 bg-[#0E0B13]/95 p-5 shadow-2xl space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
-            <div>
-              <div className="text-[11px] font-mono uppercase tracking-widest text-emerald-400">
-                Pertempuran Dimenangkan · Tahap {exp.currentStage}
+  // ================= CENTER STAGE CONTENT PER PHASE =================
+  const renderCenterContent = () => {
+    // 1. PATH SELECT (3-BRANCH)
+    if (state.phase === 'path_select') {
+      return (
+        <>
+          <div className="grimoire-dialog-header px-3.5 py-2 flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-2">
+              <CrimsonStar className="w-4 h-4 shrink-0" />
+              <div>
+                <div className="text-[9px] font-display uppercase tracking-[0.2em] text-[#C9A66B]">
+                  Peta Cabang Ekspedisi · Menuju Tahap {exp.currentStage + 1}/{exp.totalStages}
+                </div>
+                <h2 className="font-gothic text-lg sm:text-xl text-[#FFFDF7] leading-none">
+                  Pilih 1 dari 3 Jalur Perjalanan
+                </h2>
               </div>
-              <h2 className="font-display text-xl text-[#F4D98B]">
-                Rampasan & Hadiah Ekspedisi
-              </h2>
             </div>
-            <div className="flex items-center gap-2 rounded-lg bg-[#221A0D] border border-[#FACC15]/40 px-3 py-1.5 text-sm font-mono text-[#FDE047]">
-              <Coins className="w-4 h-4" />
-              <span>+{reward.goldGained} Gold Diterima</span>
+            <span className="hidden sm:inline text-[10px] font-quill italic text-[#EFE6D5]/75">
+              {isHost ? 'Klik jalur untuk melangkah' : 'Menunggu Host...'}
+            </span>
+          </div>
+
+          <div className="flex-1 min-h-0 p-3 flex flex-col justify-center">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {exp.pathChoices.map((choice) => {
+                const danger = DANGER_BADGE[choice.dangerLevel];
+                const isSafe = choice.dangerLevel === 'safe';
+                const isBoss = choice.dangerLevel === 'boss';
+                return (
+                  <button
+                    key={choice.id}
+                    type="button"
+                    disabled={!isHost}
+                    onClick={() => onChoosePath(choice.id)}
+                    className={`group text-left rounded-sm border-2 p-3.5 transition-all flex flex-col justify-between gap-3 ${
+                      isBoss
+                        ? 'bg-[#221114] border-[#F43F5E]/65 hover:border-[#F4D98B]'
+                        : isSafe
+                          ? 'bg-[#121E1A] border-[#4ADE80]/50 hover:border-[#F4D98B]'
+                          : 'bg-[#181412] border-[#6E5229]/70 hover:border-[#F4D98B]'
+                    } ${!isHost ? 'opacity-80 cursor-default' : 'hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(0,0,0,0.75)] cursor-pointer'}`}
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-[9px] font-display uppercase tracking-[0.18em] text-[#C9A66B]">
+                          {LANE_LABELS[choice.lane]}
+                        </span>
+                        <span className={`text-[8.5px] font-mono px-1.5 py-0.5 rounded-sm border ${danger.cls}`}>
+                          {danger.label}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-11 h-11 rounded-sm bg-[#0F0C0C] border border-[#C9A66B]/55 flex items-center justify-center shrink-0 text-[#F4D98B]">
+                          {renderNodeIcon(choice.nodeType, 'w-5 h-5')}
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="font-gothic text-lg text-[#FFFDF7] group-hover:text-[#F4D98B] leading-tight truncate">
+                            {choice.title}
+                          </h3>
+                          <p className="font-quill italic text-[11px] text-[#EFE6D5]/75 line-clamp-2 leading-snug mt-0.5">
+                            {choice.subtitle}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-2 border-t border-[#C9A66B]/25 flex items-center justify-between text-[10px]">
+                      <span className="font-mono text-[#EFE6D5]/75 truncate">{choice.rewardHint}</span>
+                      {isHost && (
+                        <span className="font-display text-[#F4D98B] uppercase tracking-wider text-[9px] flex items-center gap-1 shrink-0">
+                          Pilih <ArrowRight className="w-3 h-3" />
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Card choices */}
-          {reward.cardChoices.length > 0 && (
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-display uppercase tracking-wider text-zinc-200">
-                  Pilih 1 Kartu Baru ke Deck (Lintas Champion)
-                </span>
-                {claimedCardId && (
-                  <span className="text-xs font-mono text-emerald-400 flex items-center gap-1">
-                    <Check className="w-3.5 h-3.5" /> Kartu diambil
-                  </span>
-                )}
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {reward.cardChoices.map((cardId) => {
-                  const card = state.cardCatalog[cardId];
-                  if (!card) return null;
-                  const isPicked = claimedCardId === cardId;
-                  return (
-                    <button
-                      key={cardId}
-                      type="button"
-                      disabled={Boolean(claimedCardId)}
-                      onClick={() => onClaimRewardCard(cardId)}
-                      className={`text-left rounded-xl border p-3 transition-all flex flex-col justify-between gap-2 ${
-                        isPicked
-                          ? 'bg-[#13261D] border-emerald-400'
-                          : claimedCardId
-                          ? 'bg-[#120F17] border-white/10 opacity-50'
-                          : 'bg-[#16121D] border-white/15 hover:border-[#F4D98B] cursor-pointer'
-                      }`}
-                    >
-                      <div className="space-y-1.5">
-                        {renderCardBadges(card)}
-                        <div className="font-display text-sm text-[#F4D98B] leading-tight">
-                          {card.name}
-                        </div>
-                        <div className="text-[10px] font-mono uppercase text-zinc-400">
-                          {card.category} · {card.sourceChampionName ?? 'Lintas Panteon'}
-                        </div>
-                        <p className="text-xs text-zinc-300 leading-snug">{card.description}</p>
-                      </div>
-                      <div className="pt-2 border-t border-white/10 text-[11px] font-mono text-[#C5A059]">
-                        {isPicked
-                          ? '✓ Sudah Ditambahkan'
-                          : claimedCardId
-                          ? 'Terkunci'
-                          : '+ Tambah ke Deck'}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          <div className="shrink-0 px-3.5 py-2 border-t border-[#C9A66B]/30 bg-[#120F0E] flex items-center justify-between text-[10px] font-quill italic text-[#EFE6D5]/70">
+            <span>Mid-Boss (Epic) · Late-Boss (Legendary) · Final Boss (Mythic)</span>
+            <span className="font-mono not-italic text-[#C9A66B]">
+              {exp.currentStage}/{exp.totalStages} Selesai
+            </span>
+          </div>
+        </>
+      );
+    }
 
-          {/* Rune choices */}
-          {reward.runeChoices.length > 0 && (
-            <div className="space-y-2.5 pt-2 border-t border-white/10">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-display uppercase tracking-wider text-sky-300">
-                  Hadiah Rune / Gem (Pasang ke Kartu di Deck)
-                </span>
-                {claimedRuneId && (
-                  <span className="text-xs font-mono text-emerald-400 flex items-center gap-1">
-                    <Check className="w-3.5 h-3.5" /> Rune terpasang
-                  </span>
-                )}
-              </div>
-              {!claimedRuneId && renderDeckTargetSelector('1. Pilih Kartu Target untuk Rune')}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {reward.runeChoices.map((runeId) => {
-                  const rune = CHAMPION_RUNES.find((r) => r.id === runeId);
-                  if (!rune) return null;
-                  const isPicked = claimedRuneId === runeId;
-                  return (
-                    <button
-                      key={runeId}
-                      type="button"
-                      disabled={Boolean(claimedRuneId) || !resolvedTargetCardId}
-                      onClick={() => onClaimRewardRune(runeId, resolvedTargetCardId)}
-                      className={`text-left rounded-lg border p-2.5 transition-colors ${
-                        isPicked
-                          ? 'bg-[#12242E] border-sky-400'
-                          : claimedRuneId
-                          ? 'bg-[#120F17] border-white/10 opacity-50'
-                          : 'bg-[#15121D] border-white/15 hover:border-sky-300 cursor-pointer'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="font-display text-xs" style={{ color: rune.color }}>
-                          {rune.name}
-                        </span>
-                        <span className="text-[10px] font-mono text-zinc-400">{rune.shortTag}</span>
-                      </div>
-                      <p className="text-[11px] text-zinc-300 leading-snug">{rune.description}</p>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+    // 2. POST-BATTLE REWARD + SCOREBOARD (TABBED ZERO-SCROLL)
+    if (state.phase === 'reward' && reward) {
+      const stats = reward.stageStats ?? exp.lastStageStats;
+      const hasRunes = reward.runeChoices.length > 0;
+      const hasPassives = reward.passiveChoices.length > 0;
+      const activeTab =
+        rewardTab === 'rune' && !hasRunes
+          ? 'card'
+          : rewardTab === 'passive' && !hasPassives
+            ? 'card'
+            : rewardTab;
 
-          {/* Passive choices */}
-          {reward.passiveChoices.length > 0 && (
-            <div className="space-y-2 pt-2 border-t border-white/10">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-display uppercase tracking-wider text-purple-300">
-                  Warisan Passive Lintas Dewa
-                </span>
-                {claimedPassiveId && (
-                  <span className="text-xs font-mono text-emerald-400 flex items-center gap-1">
-                    <Check className="w-3.5 h-3.5" /> Passive aktif
-                  </span>
-                )}
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {reward.passiveChoices.map((pid) => {
-                  const p = CHAMPION_RUN_PASSIVES.find((item) => item.id === pid);
-                  if (!p) return null;
-                  const isPicked = claimedPassiveId === pid;
-                  return (
-                    <button
-                      key={pid}
-                      type="button"
-                      disabled={Boolean(claimedPassiveId)}
-                      onClick={() => onClaimRewardPassive(pid)}
-                      className={`text-left rounded-lg border p-3 transition-colors ${
-                        isPicked
-                          ? 'bg-[#20132E] border-purple-400'
-                          : claimedPassiveId
-                          ? 'bg-[#120F17] border-white/10 opacity-50'
-                          : 'bg-[#16121F] border-white/15 hover:border-purple-300 cursor-pointer'
-                      }`}
-                    >
-                      <div className="font-display text-sm mb-1" style={{ color: p.color }}>
-                        {p.name}
-                      </div>
-                      <p className="text-xs text-zinc-300 leading-snug">{p.description}</p>
-                    </button>
-                  );
-                })}
+      return (
+        <>
+          <div className="grimoire-dialog-header px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2">
+              <CrimsonStar className="w-4 h-4 shrink-0" />
+              <div>
+                <div className="text-[9px] font-display uppercase tracking-[0.2em] text-[#86EFAC]">
+                  Kemenangan · Tahap {exp.currentStage}
+                </div>
+                <h2 className="font-gothic text-lg sm:text-xl text-[#FFFDF7] leading-none">
+                  Papan Skor &amp; Rampasan Perang
+                </h2>
               </div>
             </div>
-          )}
+            <div className="flex items-center gap-1.5 rounded-sm bg-[#241A0F] border border-[#C9A66B]/65 px-2.5 py-1 text-xs font-mono text-[#FDE047]">
+              <Coins className="w-3.5 h-3.5" />
+              <span>+{reward.goldGained} Gold</span>
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 p-2.5 sm:p-3 flex flex-col gap-2 overflow-hidden">
+            {/* Compact Combat Scoreboard Plaque */}
+            {stats && (
+              <div className="shrink-0 grid grid-cols-3 sm:grid-cols-6 gap-1.5 rounded-sm border border-[#C9A66B]/35 bg-[#151110] p-1.5 text-center">
+                <div>
+                  <div className="text-[8px] font-display uppercase text-[#C9A66B]">Total DMG</div>
+                  <div className="font-mono text-xs font-bold text-[#F4D98B]">
+                    {stats.totalDamageDealt.toLocaleString('id-ID')}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[8px] font-display uppercase text-[#C9A66B]">Hit Tertinggi</div>
+                  <div className="font-mono text-xs font-bold text-[#FCA5A5]">
+                    {stats.highestHit.toLocaleString('id-ID')}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[8px] font-display uppercase text-[#C9A66B]">Block Total</div>
+                  <div className="font-mono text-xs font-bold text-[#93C5FD]">
+                    {stats.totalBlockGained.toLocaleString('id-ID')}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[8px] font-display uppercase text-[#C9A66B]">Heal Total</div>
+                  <div className="font-mono text-xs font-bold text-[#86EFAC]">
+                    {stats.totalHealingDone.toLocaleString('id-ID')}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[8px] font-display uppercase text-[#C9A66B]">Ronde</div>
+                  <div className="font-mono text-xs font-bold text-[#FFFDF7]">
+                    {stats.roundsTaken}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[8px] font-display uppercase text-[#C9A66B]">Kartu</div>
+                  <div className="font-mono text-xs font-bold text-[#E9D5FF]">
+                    {stats.cardsPlayed}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Step Tabs (Zero Scroll Switcher) */}
+            <div className="shrink-0 flex items-center gap-1.5 border-b border-[#C9A66B]/25 pb-1.5">
+              <button
+                type="button"
+                onClick={() => setRewardTab('card')}
+                className={`px-2.5 py-1 rounded-sm border text-[10px] font-display uppercase tracking-wider flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === 'card'
+                    ? 'border-[#F4D98B] bg-[#312214] text-[#FFFDF7]'
+                    : 'border-[#3C332B] bg-[#161312] text-[#EFE6D5]/70 hover:border-[#C9A66B]/50'
+                }`}
+              >
+                {claimedCardId && <Check className="w-3 h-3 text-[#86EFAC]" />}
+                <span>1. Pilih Kartu ({reward.cardChoices.length})</span>
+              </button>
+
+              {hasRunes && (
+                <button
+                  type="button"
+                  onClick={() => setRewardTab('rune')}
+                  className={`px-2.5 py-1 rounded-sm border text-[10px] font-display uppercase tracking-wider flex items-center gap-1.5 cursor-pointer ${
+                    activeTab === 'rune'
+                      ? 'border-[#93C5FD] bg-[#162532] text-[#FFFDF7]'
+                      : 'border-[#3C332B] bg-[#161312] text-[#EFE6D5]/70 hover:border-[#C9A66B]/50'
+                  }`}
+                >
+                  {claimedRuneId && <Check className="w-3 h-3 text-[#86EFAC]" />}
+                  <span>2. Pasang Rune ({reward.runeChoices.length})</span>
+                </button>
+              )}
+
+              {hasPassives && (
+                <button
+                  type="button"
+                  onClick={() => setRewardTab('passive')}
+                  className={`px-2.5 py-1 rounded-sm border text-[10px] font-display uppercase tracking-wider flex items-center gap-1.5 cursor-pointer ${
+                    activeTab === 'passive'
+                      ? 'border-[#C084FC] bg-[#261632] text-[#FFFDF7]'
+                      : 'border-[#3C332B] bg-[#161312] text-[#EFE6D5]/70 hover:border-[#C9A66B]/50'
+                  }`}
+                >
+                  {claimedPassiveId && <Check className="w-3 h-3 text-[#86EFAC]" />}
+                  <span>3. Warisan Passive ({reward.passiveChoices.length})</span>
+                </button>
+              )}
+            </div>
+
+            {/* Active Tab Body */}
+            <div className="flex-1 min-h-0 flex flex-col justify-center gap-2 overflow-hidden">
+              {activeTab === 'card' && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 h-full max-h-[340px]">
+                  {reward.cardChoices.map((cardId) => {
+                    const card = state.cardCatalog[cardId];
+                    if (!card) return null;
+                    const isPicked = claimedCardId === cardId;
+                    const artSrc = getCardFallbackArt(card);
+                    const preview = formatCardFormulaPreview(card);
+                    return (
+                      <button
+                        key={cardId}
+                        type="button"
+                        disabled={Boolean(claimedCardId)}
+                        onClick={() => onClaimRewardCard(cardId)}
+                        className={`text-left rounded-sm border-2 bg-[#161312] flex flex-col overflow-hidden transition-all ${
+                          isPicked
+                            ? 'border-[#86EFAC] shadow-[0_0_20px_rgba(74,222,128,0.22)]'
+                            : claimedCardId
+                              ? 'border-[#3C332B] opacity-45'
+                              : 'border-[#6E5229]/80 hover:border-[#F4D98B] hover:-translate-y-0.5 cursor-pointer'
+                        }`}
+                      >
+                        <div className="px-2 py-1 bg-[#211915] border-b border-[#C9A66B]/25 shrink-0">
+                          {renderCardBadges(card)}
+                        </div>
+                        <div className="relative flex-1 min-h-[100px] max-h-[155px] bg-[#0D0B0B] overflow-hidden border-b border-[#C9A66B]/25">
+                          <img
+                            src={artSrc}
+                            alt={card.name}
+                            style={getSkillArtImgStyle(card)}
+                            className="w-full h-full object-cover"
+                          />
+                          <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#161312] to-transparent" />
+                          <span className="absolute bottom-1 left-2 text-[8.5px] font-display uppercase tracking-wider text-[#C9A66B]">
+                            {card.category} · {card.sourceChampionName ?? 'Lintas Panteon'}
+                          </span>
+                        </div>
+                        <div className="p-2 flex flex-col gap-1 shrink-0">
+                          <div className="font-gothic text-base text-[#FFFDF7] leading-tight truncate">
+                            {card.name}
+                          </div>
+                          <p className="font-quill italic text-[11px] text-[#EFE6D5]/78 line-clamp-2 leading-snug">
+                            {card.description}
+                          </p>
+                          {preview && (
+                            <div className="text-[9px] font-mono text-[#C9A66B] truncate pt-0.5 border-t border-white/10">
+                              {preview}
+                            </div>
+                          )}
+                          <div className="pt-1 text-[10px] font-display uppercase tracking-wider text-center rounded-sm py-0.5 bg-[#241B14] border border-[#C9A66B]/35 text-[#F4D98B]">
+                            {isPicked
+                              ? '✓ Ditambahkan ke Deck'
+                              : claimedCardId
+                                ? 'Sudah Memilih'
+                                : '+ Ambil Kartu'}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {activeTab === 'rune' && hasRunes && (
+                <div className="flex flex-col gap-2 min-h-0">
+                  {!claimedRuneId &&
+                    renderDeckTargetSelector('1. Pilih Kartu Target di Dek untuk Rune')}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {reward.runeChoices.map((runeId) => {
+                      const rune = CHAMPION_RUNES.find((r) => r.id === runeId);
+                      if (!rune) return null;
+                      const isPicked = claimedRuneId === runeId;
+                      return (
+                        <button
+                          key={runeId}
+                          type="button"
+                          disabled={Boolean(claimedRuneId) || !resolvedTargetCardId}
+                          onClick={() => onClaimRewardRune(runeId, resolvedTargetCardId)}
+                          className={`text-left rounded-sm border-2 p-3 transition-colors flex flex-col justify-between gap-2 ${
+                            isPicked
+                              ? 'bg-[#12262E] border-[#93C5FD]'
+                              : claimedRuneId
+                                ? 'bg-[#141110] border-[#3C332B] opacity-45'
+                                : 'bg-[#181415] border-[#4A6B82]/70 hover:border-[#F4D98B] cursor-pointer'
+                          }`}
+                        >
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-gothic text-base" style={{ color: rune.color }}>
+                                {rune.name}
+                              </span>
+                              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-sm border border-white/15 text-[#EFE6D5]/80">
+                                {rune.shortTag}
+                              </span>
+                            </div>
+                            <p className="font-quill italic text-xs text-[#EFE6D5]/80 leading-snug">
+                              {rune.description}
+                            </p>
+                          </div>
+                          <div className="text-[10px] font-display uppercase tracking-wider text-[#93C5FD] border-t border-white/10 pt-1.5">
+                            {isPicked ? '✓ Terpasang' : claimedRuneId ? 'Terkunci' : 'Pasang ke Kartu →'}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'passive' && hasPassives && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {reward.passiveChoices.map((pid) => {
+                    const p = CHAMPION_RUN_PASSIVES.find((item) => item.id === pid);
+                    if (!p) return null;
+                    const isPicked = claimedPassiveId === pid;
+                    return (
+                      <button
+                        key={pid}
+                        type="button"
+                        disabled={Boolean(claimedPassiveId)}
+                        onClick={() => onClaimRewardPassive(pid)}
+                        className={`text-left rounded-sm border-2 p-3 transition-colors flex flex-col justify-between gap-2 ${
+                          isPicked
+                            ? 'bg-[#23152E] border-[#C084FC]'
+                            : claimedPassiveId
+                              ? 'bg-[#141110] border-[#3C332B] opacity-45'
+                              : 'bg-[#18131B] border-[#6E4A7E]/75 hover:border-[#F4D98B] cursor-pointer'
+                        }`}
+                      >
+                        <div className="space-y-1">
+                          <div className="font-gothic text-lg" style={{ color: p.color }}>
+                            {p.name}
+                          </div>
+                          <p className="font-quill italic text-xs text-[#EFE6D5]/80 leading-snug">
+                            {p.description}
+                          </p>
+                        </div>
+                        <div className="text-[10px] font-display uppercase tracking-wider text-[#E9D5FF] border-t border-white/10 pt-1.5">
+                          {isPicked ? '✓ Aktif' : claimedPassiveId ? 'Terkunci' : 'Aktifkan Passive →'}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
 
           {renderHostProceedFooter('Selesai & Pilih Jalur')}
-        </div>
-      </div>
-    );
-  }
+        </>
+      );
+    }
 
-  // 3. CAMPFIRE SAFE ZONE
-  if (state.phase === 'campfire') {
-    const forgeRunes = exp.forgeRunes.length > 0 ? exp.forgeRunes : CHAMPION_RUNES.slice(0, 3).map((r) => r.id);
-    return (
-      <div className="relative z-20 flex-1 min-h-0 overflow-y-auto px-4 py-4 flex items-center justify-center">
-        <div className="w-full max-w-4xl rounded-xl border border-amber-500/35 bg-[#0E0B13]/95 p-5 shadow-2xl space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-[#28160C] border border-amber-500/40 flex items-center justify-center text-amber-400">
-                <Flame className="w-5 h-5" />
-              </div>
+    // 3. CAMPFIRE SAFE ZONE
+    if (state.phase === 'campfire') {
+      const forgeRunes =
+        exp.forgeRunes.length > 0 ? exp.forgeRunes : CHAMPION_RUNES.slice(0, 3).map((r) => r.id);
+      return (
+        <>
+          <div className="grimoire-dialog-header px-3.5 py-2 flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-2">
+              <Flame className="w-4 h-4 text-[#F59E0B]" />
               <div>
-                <div className="text-[11px] font-mono uppercase tracking-widest text-amber-400">
+                <div className="text-[9px] font-display uppercase tracking-[0.2em] text-[#FCD34D]">
                   Safe Zone · Api Unggun
                 </div>
-                <h2 className="font-display text-xl text-[#F4D98B]">
-                  Pulihkan Tenaga atau Perkuat Dekmu
+                <h2 className="font-gothic text-lg sm:text-xl text-[#FFFDF7] leading-none">
+                  Pulihkan Tenaga atau Perkuat Dek
                 </h2>
               </div>
             </div>
             {me.campfireActionDone && (
-              <span className="px-2.5 py-1 rounded bg-emerald-950/60 border border-emerald-400/50 text-xs font-mono text-emerald-300">
-                ✓ Aksi Api Unggun Selesai
+              <span className="px-2 py-0.5 rounded-sm bg-[#152D1E] border border-[#86EFAC]/55 text-[10px] font-mono text-[#86EFAC]">
+                ✓ Aksi Selesai
               </span>
             )}
           </div>
 
-          {!me.campfireActionDone && (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => onCampfireAction('rest')}
-                  className="text-left rounded-xl border border-rose-400/35 bg-[#1D1115] hover:border-rose-300 p-4 transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center gap-2 text-rose-300 font-display text-base mb-1">
-                    <Heart className="w-4 h-4" />
-                    <span>Istirahat di Api Unggun</span>
-                  </div>
-                  <p className="text-xs text-zinc-300">
-                    Pulihkan <span className="text-rose-200 font-mono">+{exp.config.campfireHealPct}% Max HP</span>{' '}
-                    ({Math.round((me.maxHp * exp.config.campfireHealPct) / 100).toLocaleString('id-ID')} HP) untuk melanjutkan ekspedisi.
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={!resolvedTargetCardId}
-                  onClick={() => onCampfireAction('upgrade', resolvedTargetCardId)}
-                  className="text-left rounded-xl border border-amber-400/35 bg-[#1C160E] hover:border-amber-300 disabled:opacity-50 p-4 transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center gap-2 text-[#F4D98B] font-display text-base mb-1">
-                    <Hammer className="w-4 h-4" />
-                    <span>Tempa Upgrade Kartu (+1 s/d +3)</span>
-                  </div>
-                  <p className="text-xs text-zinc-300">
-                    Naikkan level kartu terpilih (+25% skala damage/block/heal, serta diskon -1 biaya di +2).
-                  </p>
-                </button>
+          <div className="flex-1 min-h-0 p-3 flex flex-col justify-center gap-2.5 overflow-hidden">
+            {me.campfireActionDone ? (
+              <div className="text-center space-y-2 py-6">
+                <Flame className="w-10 h-10 text-[#F4D98B] mx-auto" />
+                <div className="font-gothic text-2xl text-[#FFFDF7]">Peristirahatan Selesai</div>
+                <p className="font-quill italic text-sm text-[#EFE6D5]/75">
+                  Tenaga telah pulih — bersiaplah melanjutkan ekspedisi.
+                </p>
               </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => onCampfireAction('rest')}
+                    className="text-left rounded-sm border-2 border-[#7E2422] hover:border-[#F4D98B] bg-[#1D1213] p-3 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2 text-[#FCA5A5] font-gothic text-lg mb-0.5">
+                      <Heart className="w-4 h-4" />
+                      <span>Istirahat di Api Unggun</span>
+                    </div>
+                    <p className="font-quill italic text-xs text-[#EFE6D5]/80">
+                      Pulihkan +{exp.config.campfireHealPct}% Max HP (
+                      {Math.round((me.maxHp * exp.config.campfireHealPct) / 100).toLocaleString('id-ID')} HP).
+                    </p>
+                  </button>
 
-              {renderDeckTargetSelector('Pilih Kartu Target (Untuk Upgrade atau Pasang Rune)', false)}
-
-              <div className="pt-1">
-                <div className="text-[11px] font-display uppercase tracking-wider text-sky-300 mb-2">
-                  Atau Pasang 1 Rune Gratis ke Kartu Terpilih:
+                  <button
+                    type="button"
+                    disabled={!resolvedTargetCardId}
+                    onClick={() => onCampfireAction('upgrade', resolvedTargetCardId)}
+                    className="text-left rounded-sm border-2 border-[#A6834B] hover:border-[#F4D98B] bg-[#211912] disabled:opacity-50 p-3 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2 text-[#F4D98B] font-gothic text-lg mb-0.5">
+                      <Hammer className="w-4 h-4" />
+                      <span>Tempa Upgrade Kartu (+1 s/d +3)</span>
+                    </div>
+                    <p className="font-quill italic text-xs text-[#EFE6D5]/80">
+                      +25% skala efek kartu terpilih &amp; diskon -1 biaya di +2.
+                    </p>
+                  </button>
                 </div>
+
+                {renderDeckTargetSelector('Pilih Kartu Target (Untuk Upgrade atau Pasang Rune)')}
+
+                <div>
+                  <div className="text-[10px] font-display uppercase tracking-wider text-[#93C5FD] mb-1.5">
+                    Atau Pasang 1 Rune Gratis ke Kartu Terpilih:
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {forgeRunes.map((runeId) => {
+                      const rune = CHAMPION_RUNES.find((r) => r.id === runeId);
+                      if (!rune) return null;
+                      return (
+                        <button
+                          key={runeId}
+                          type="button"
+                          disabled={!resolvedTargetCardId}
+                          onClick={() => onCampfireAction('socket_rune', resolvedTargetCardId, runeId)}
+                          className="text-left rounded-sm border border-[#4A6B82]/70 bg-[#151314] hover:border-[#F4D98B] p-2.5 transition-colors cursor-pointer"
+                        >
+                          <div className="font-gothic text-sm mb-0.5" style={{ color: rune.color }}>
+                            {rune.name}
+                          </div>
+                          <p className="font-quill italic text-[11px] text-[#EFE6D5]/75 line-clamp-2">
+                            {rune.description}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
+          {renderHostProceedFooter('Padamkan Api & Lanjut')}
+        </>
+      );
+    }
+
+    // 4. MERCHANT SHOP (WITH CARD ARTWORK)
+    if (state.phase === 'merchant') {
+      const needsCardSelector = exp.merchantOffers.some(
+        (o) => o.kind === 'rune' || o.kind === 'remove_card'
+      );
+      return (
+        <>
+          <div className="grimoire-dialog-header px-3.5 py-2 flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-2">
+              <Store className="w-4 h-4 text-[#F4D98B]" />
+              <div>
+                <div className="text-[9px] font-display uppercase tracking-[0.2em] text-[#C9A66B]">
+                  Safe Zone · Pasar Pengembara
+                </div>
+                <h2 className="font-gothic text-lg sm:text-xl text-[#FFFDF7] leading-none">
+                  Kartu Lintas Champion, Rune &amp; Ramuan
+                </h2>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 rounded-sm bg-[#241A0F] border border-[#C9A66B]/65 px-2.5 py-1 text-xs font-mono text-[#FDE047]">
+              <Coins className="w-3.5 h-3.5" />
+              <span>{me.gold} Gold</span>
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 p-2.5 flex flex-col gap-2 overflow-hidden">
+            {needsCardSelector &&
+              renderDeckTargetSelector('Kartu Target (Untuk Membeli Rune atau Hapus Kartu)')}
+
+            <div className="flex-1 min-h-0 grid grid-cols-2 lg:grid-cols-3 gap-2 overflow-hidden">
+              {exp.merchantOffers.map((offer) => {
+                const sold = offer.soldToSeats?.includes(me.seatId) ?? false;
+                const canAfford = me.gold >= offer.price;
+                const offerCard = offer.cardId ? state.cardCatalog[offer.cardId] : undefined;
+                const needsTarget = offer.kind === 'rune' || offer.kind === 'remove_card';
+                return (
+                  <div
+                    key={offer.id}
+                    className={`rounded-sm border bg-[#161312] p-2 flex flex-col justify-between gap-1.5 ${
+                      sold ? 'border-[#3C332B] opacity-45' : 'border-[#6E5229]/75'
+                    }`}
+                  >
+                    <div className="space-y-1 min-h-0">
+                      <div className="flex items-center justify-between gap-1 text-[9px] font-mono uppercase">
+                        <span className="px-1 py-0.5 rounded-sm bg-[#211A16] border border-[#C9A66B]/30 text-[#C9A66B]">
+                          {offer.kind === 'remove_card' ? 'Hapus' : offer.kind}
+                        </span>
+                        <span className="text-[#FDE047] font-bold flex items-center gap-0.5">
+                          <Coins className="w-2.5 h-2.5" /> {offer.price}
+                        </span>
+                      </div>
+
+                      {offerCard && (
+                        <div className="flex items-center gap-2">
+                          <img
+                            src={getCardFallbackArt(offerCard)}
+                            alt={offerCard.name}
+                            style={getSkillArtImgStyle(offerCard)}
+                            className="w-10 h-10 rounded-sm object-cover border border-[#C9A66B]/50 shrink-0"
+                          />
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            {renderCardBadges(offerCard)}
+                            <div className="font-gothic text-[13px] text-[#FFFDF7] truncate leading-tight">
+                              {offer.title}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {!offerCard && (
+                        <div className="font-gothic text-sm text-[#F4D98B] flex items-center gap-1 truncate">
+                          {offer.kind === 'remove_card' && (
+                            <Trash2 className="w-3.5 h-3.5 text-[#FCA5A5] shrink-0" />
+                          )}
+                          <span className="truncate">{offer.title}</span>
+                        </div>
+                      )}
+
+                      <p className="font-quill italic text-[10.5px] text-[#EFE6D5]/75 line-clamp-2 leading-snug">
+                        {offer.description}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={sold || !canAfford || (needsTarget && !resolvedTargetCardId)}
+                      onClick={() =>
+                        onMerchantBuy(offer.id, needsTarget ? resolvedTargetCardId : undefined)
+                      }
+                      className={`w-full py-1 rounded-sm text-[10px] font-display uppercase tracking-wider transition-colors ${
+                        sold
+                          ? 'bg-[#152D1E] text-[#86EFAC] border border-[#4ADE80]/40'
+                          : canAfford
+                            ? 'wax-seal-btn text-[#FFFDF7] cursor-pointer'
+                            : 'bg-[#1D1817] text-[#EFE6D5]/40 border border-[#3C332B] cursor-not-allowed'
+                      }`}
+                    >
+                      {sold ? '✓ Dibeli' : canAfford ? `Beli · ${offer.price}G` : 'Gold Kurang'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {renderHostProceedFooter('Tinggalkan Pasar & Lanjut')}
+        </>
+      );
+    }
+
+    // 5. RUNE FORGE ALTAR
+    if (state.phase === 'rune_forge') {
+      const used = exp.forgeUsedBySeats?.[me.seatId] ?? false;
+      return (
+        <>
+          <div className="grimoire-dialog-header px-3.5 py-2 flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#93C5FD]" />
+              <div>
+                <div className="text-[9px] font-display uppercase tracking-[0.2em] text-[#93C5FD]">
+                  Safe Zone · Altar Rune Kuno
+                </div>
+                <h2 className="font-gothic text-lg sm:text-xl text-[#FFFDF7] leading-none">
+                  Tempa 1 Rune Gratis ke Kartu Deck
+                </h2>
+              </div>
+            </div>
+            {used && (
+              <span className="px-2 py-0.5 rounded-sm bg-[#152D1E] border border-[#86EFAC]/55 text-[10px] font-mono text-[#86EFAC]">
+                ✓ Sudah Ditempa
+              </span>
+            )}
+          </div>
+
+          <div className="flex-1 min-h-0 p-3 flex flex-col justify-center gap-3 overflow-hidden">
+            {used ? (
+              <div className="text-center space-y-2 py-6">
+                <Sparkles className="w-10 h-10 text-[#93C5FD] mx-auto" />
+                <div className="font-gothic text-2xl text-[#FFFDF7]">Rune Telah Menyatu</div>
+                <p className="font-quill italic text-sm text-[#EFE6D5]/75">
+                  Kekuatan baru sudah terukir di dalam dekmu.
+                </p>
+              </div>
+            ) : (
+              <>
+                {renderDeckTargetSelector('1. Pilih Kartu Target untuk Pemasangan Rune')}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {forgeRunes.map((runeId) => {
+                  {exp.forgeRunes.map((runeId) => {
                     const rune = CHAMPION_RUNES.find((r) => r.id === runeId);
                     if (!rune) return null;
                     return (
@@ -566,236 +985,348 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                         key={runeId}
                         type="button"
                         disabled={!resolvedTargetCardId}
-                        onClick={() => onCampfireAction('socket_rune', resolvedTargetCardId, runeId)}
-                        className="text-left rounded-lg border border-white/15 bg-[#14121D] hover:border-sky-300 p-2.5 transition-colors cursor-pointer"
+                        onClick={() => onRuneForgeApply(runeId, resolvedTargetCardId)}
+                        className="text-left rounded-sm border-2 border-[#4A6B82]/70 bg-[#161314] hover:border-[#F4D98B] p-3 transition-colors cursor-pointer space-y-1.5"
                       >
-                        <div className="font-display text-xs mb-1" style={{ color: rune.color }}>
-                          {rune.name}
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-gothic text-base" style={{ color: rune.color }}>
+                            {rune.name}
+                          </span>
+                          <span className="text-[9px] font-mono text-[#C9A66B]">{rune.shortTag}</span>
                         </div>
-                        <p className="text-[11px] text-zinc-300 leading-snug">{rune.description}</p>
+                        <p className="font-quill italic text-xs text-[#EFE6D5]/80 leading-snug">
+                          {rune.description}
+                        </p>
                       </button>
                     );
                   })}
                 </div>
-              </div>
-            </>
-          )}
-
-          {renderHostProceedFooter('Padamkan Api & Lanjut Pilih Jalur')}
-        </div>
-      </div>
-    );
-  }
-
-  // 4. MERCHANT SHOP
-  if (state.phase === 'merchant') {
-    const needsCardSelector = exp.merchantOffers.some(
-      (o) => o.kind === 'rune' || o.kind === 'remove_card'
-    );
-    return (
-      <div className="relative z-20 flex-1 min-h-0 overflow-y-auto px-4 py-4 flex items-start justify-center">
-        <div className="w-full max-w-5xl rounded-xl border border-[#C5A059]/35 bg-[#0E0B13]/95 p-5 shadow-2xl space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-[#1A1624] border border-[#FACC15]/40 flex items-center justify-center text-[#FACC15]">
-                <Store className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-[11px] font-mono uppercase tracking-widest text-[#C5A059]">
-                  Safe Zone · Pasar Pengembara
-                </div>
-                <h2 className="font-display text-xl text-[#F4D98B]">
-                  Beli Kartu Lintas Champion, Rune, atau Hapus Kartu
-                </h2>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 rounded-lg bg-[#221A0D] border border-[#FACC15]/40 px-3 py-1.5 text-sm font-mono text-[#FDE047]">
-              <Coins className="w-4 h-4" />
-              <span>Gold Kamu: {me.gold}</span>
-            </div>
-          </div>
-
-          {needsCardSelector &&
-            renderDeckTargetSelector('Kartu Target (Dipakai saat membeli Rune atau Hapus Kartu)')}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {exp.merchantOffers.map((offer) => {
-              const sold = offer.soldToSeats?.includes(me.seatId) ?? false;
-              const canAfford = me.gold >= offer.price;
-              const offerCard = offer.cardId ? state.cardCatalog[offer.cardId] : undefined;
-              const needsTarget = offer.kind === 'rune' || offer.kind === 'remove_card';
-              return (
-                <div
-                  key={offer.id}
-                  className={`rounded-xl border p-3.5 flex flex-col justify-between gap-2.5 ${
-                    sold
-                      ? 'bg-[#110E16] border-white/10 opacity-50'
-                      : 'bg-[#16121F] border-white/15'
-                  }`}
-                >
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 text-[10px] font-mono uppercase">
-                      <span className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-zinc-300">
-                        {offer.kind === 'remove_card' ? 'Hapus Kartu' : offer.kind}
-                      </span>
-                      <span className="text-[#FDE047] font-bold flex items-center gap-1">
-                        <Coins className="w-3 h-3" /> {offer.price}
-                      </span>
-                    </div>
-                    {offerCard && renderCardBadges(offerCard)}
-                    <div className="font-display text-sm text-[#F4D98B] flex items-center gap-1.5">
-                      {offer.kind === 'remove_card' && <Trash2 className="w-3.5 h-3.5 text-rose-400" />}
-                      <span>{offer.title}</span>
-                    </div>
-                    <p className="text-xs text-zinc-300 leading-snug">{offer.description}</p>
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={sold || !canAfford || (needsTarget && !resolvedTargetCardId)}
-                    onClick={() =>
-                      onMerchantBuy(offer.id, needsTarget ? resolvedTargetCardId : undefined)
-                    }
-                    className={`w-full py-1.5 rounded-lg text-xs font-display uppercase tracking-wider transition-colors ${
-                      sold
-                        ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-500/30'
-                        : canAfford
-                        ? 'bg-[#C5A059] hover:bg-[#D4AF6A] text-[#0D0A0E] font-bold cursor-pointer'
-                        : 'bg-white/5 text-zinc-500 cursor-not-allowed'
-                    }`}
-                  >
-                    {sold ? '✓ Dibeli' : canAfford ? `Beli (${offer.price}G)` : 'Gold Kurang'}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-
-          {renderHostProceedFooter('Tinggalkan Pasar & Lanjut Pilih Jalur')}
-        </div>
-      </div>
-    );
-  }
-
-  // 5. RUNE FORGE ALTAR
-  if (state.phase === 'rune_forge') {
-    const used = exp.forgeUsedBySeats?.[me.seatId] ?? false;
-    return (
-      <div className="relative z-20 flex-1 min-h-0 overflow-y-auto px-4 py-4 flex items-center justify-center">
-        <div className="w-full max-w-4xl rounded-xl border border-sky-400/35 bg-[#0E0B13]/95 p-5 shadow-2xl space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-[#0E1E2B] border border-sky-400/40 flex items-center justify-center text-sky-300">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-[11px] font-mono uppercase tracking-widest text-sky-300">
-                  Safe Zone · Altar Rune Kuno
-                </div>
-                <h2 className="font-display text-xl text-[#F4D98B]">
-                  Tempa 1 Rune Gratis ke Kartu Deck
-                </h2>
-              </div>
-            </div>
-            {used && (
-              <span className="px-2.5 py-1 rounded bg-emerald-950/60 border border-emerald-400/50 text-xs font-mono text-emerald-300">
-                ✓ Rune Sudah Ditempa
-              </span>
+              </>
             )}
           </div>
 
-          {!used && (
-            <>
-              {renderDeckTargetSelector('1. Pilih Kartu Target untuk Pemasangan Rune')}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {exp.forgeRunes.map((runeId) => {
-                  const rune = CHAMPION_RUNES.find((r) => r.id === runeId);
-                  if (!rune) return null;
-                  return (
-                    <button
-                      key={runeId}
-                      type="button"
-                      disabled={!resolvedTargetCardId}
-                      onClick={() => onRuneForgeApply(runeId, resolvedTargetCardId)}
-                      className="text-left rounded-xl border border-white/15 bg-[#15121F] hover:border-sky-300 p-4 transition-colors cursor-pointer space-y-1.5"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-display text-sm" style={{ color: rune.color }}>
-                          {rune.name}
-                        </span>
-                        <span className="text-[10px] font-mono text-zinc-400">{rune.shortTag}</span>
+          {renderHostProceedFooter('Lanjut Pilih Jalur')}
+        </>
+      );
+    }
+
+    // 6. RANDOM NARRATIVE EVENT
+    if (state.phase === 'event' && exp.activeEvent) {
+      const evt = exp.activeEvent;
+      const chosenId = evt.resolvedBySeats?.[me.seatId];
+      return (
+        <>
+          <div className="grimoire-dialog-header px-3.5 py-2 flex items-center gap-2 shrink-0">
+            <Compass className="w-4 h-4 text-[#C084FC]" />
+            <div>
+              <div className="text-[9px] font-display uppercase tracking-[0.2em] text-[#D8B4FE]">
+                Event Kronik · Tahap {exp.currentStage}
+              </div>
+              <h2 className="font-gothic text-lg sm:text-xl text-[#FFFDF7] leading-none">
+                {evt.title}
+              </h2>
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 p-3.5 flex flex-col justify-center gap-3 overflow-hidden">
+            <p className="font-quill italic text-sm text-[#EFE6D5]/90 leading-relaxed bg-[#141010] border border-[#C9A66B]/30 rounded-sm p-3">
+              &ldquo;{evt.description}&rdquo;
+            </p>
+            <FiligreeDivider />
+            <div className="space-y-2">
+              {evt.choices.map((choice) => {
+                const isChosen = chosenId === choice.id;
+                return (
+                  <button
+                    key={choice.id}
+                    type="button"
+                    disabled={Boolean(chosenId)}
+                    onClick={() => onEventChoice(choice.id)}
+                    className={`w-full text-left rounded-sm border p-3 transition-colors flex items-center justify-between gap-2 ${
+                      isChosen
+                        ? 'bg-[#23152E] border-[#C084FC]'
+                        : chosenId
+                          ? 'bg-[#141110] border-[#3C332B] opacity-45'
+                          : 'bg-[#191514] border-[#6E5229]/75 hover:border-[#F4D98B] cursor-pointer'
+                    }`}
+                  >
+                    <div>
+                      <div className="font-gothic text-base text-[#F4D98B]">{choice.label}</div>
+                      <div className="font-quill italic text-xs text-[#EFE6D5]/75 mt-0.5">
+                        {choice.hint}
                       </div>
-                      <p className="text-xs text-zinc-300 leading-snug">{rune.description}</p>
-                    </button>
+                    </div>
+                    <span className="text-[10px] font-display uppercase tracking-wider text-[#C9A66B] shrink-0">
+                      {isChosen ? '✓ Dipilih' : chosenId ? '-' : 'Pilih →'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {chosenId
+            ? renderHostProceedFooter('Lanjut Pilih Jalur')
+            : (
+              <div className="shrink-0 px-3.5 py-2 border-t border-[#C9A66B]/30 bg-[#120F0E] text-[10px] font-quill italic text-[#EFE6D5]/65">
+                Tentukan pilihanmu untuk membuka jalur berikutnya.
+              </div>
+            )}
+        </>
+      );
+    }
+
+    return null;
+  };
+
+  const myHpPct = Math.max(0, Math.min(100, (me.hp / Math.max(1, me.maxHp)) * 100));
+  const myRole = CHAMPION_ROLE_META[me.role];
+  const myRarityColor = RARITY_META[me.rarity]?.color ?? '#C9A66B';
+  const lastStats = exp.lastStageStats;
+
+  return (
+    <div className="relative z-20 flex-1 min-h-0 overflow-hidden px-2.5 sm:px-3.5 py-2 flex items-stretch gap-2.5 max-w-[1600px] w-full mx-auto">
+      {/* LEFT WING: Party Champion Card, HP, Gold & Resources */}
+      <aside className="hidden lg:flex w-[228px] xl:w-[252px] shrink-0 grimoire-dialog flex-col overflow-hidden">
+        <div className="grimoire-dialog-header px-3 py-1.5 flex items-center justify-between shrink-0">
+          <span className="font-display text-[10px] uppercase tracking-[0.16em] text-[#FFFDF7]">
+            Party ({players.length})
+          </span>
+          <span className="text-[9px] font-mono text-[#F4D98B]">{me.row.toUpperCase()}</span>
+        </div>
+
+        <div className="flex-1 min-h-0 p-2.5 flex flex-col gap-2 overflow-hidden">
+          {/* Active Hero Framed Portrait */}
+          <div
+            style={{ borderColor: myRarityColor }}
+            className="relative rounded-sm border-2 bg-[#141110] overflow-hidden h-[138px] xl:h-[158px] shrink-0"
+          >
+            {me.artUrl ? (
+              <img
+                src={me.artUrl}
+                alt={me.championName}
+                className="w-full h-full object-cover object-top"
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center text-[#C9A66B]">
+                <Swords className="w-8 h-8" />
+              </div>
+            )}
+            <span
+              style={{ borderColor: myRole?.color, color: myRole?.color }}
+              className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-sm bg-black/85 border text-[8px] font-display uppercase"
+            >
+              {myRole?.label ?? me.role}
+            </span>
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent p-2">
+              <div className="font-gothic text-base text-[#FFFDF7] leading-none truncate">
+                {me.championName}
+              </div>
+              <div className="text-[9px] font-display uppercase tracking-wider text-[#C9A66B] truncate mt-0.5">
+                {me.factionName}
+              </div>
+            </div>
+          </div>
+
+          {/* HP Gauge */}
+          <div className="space-y-1 shrink-0">
+            <div className="flex items-center justify-between text-[9px] font-display uppercase tracking-wider">
+              <span className="text-[#FCA5A5] flex items-center gap-1">
+                <Heart className="w-2.5 h-2.5" /> Darah
+              </span>
+              <span className="font-mono text-[#FFFDF7]">
+                {me.hp.toLocaleString('id-ID')}/{me.maxHp.toLocaleString('id-ID')}
+              </span>
+            </div>
+            <div className="h-2.5 rounded-sm bg-[#141313] border border-[#C9A66B]/55 overflow-hidden">
+              <div
+                style={{ width: `${myHpPct}%` }}
+                className="h-full bg-gradient-to-r from-[#551414] to-[#B91C1C] transition-all"
+              />
+            </div>
+          </div>
+
+          {/* Core Stats & Gold */}
+          <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono shrink-0">
+            <div className="rounded-sm bg-[#21180E] border border-[#C9A66B]/45 px-2 py-1 flex items-center justify-between text-[#FDE047]">
+              <Coins className="w-3 h-3" />
+              <span>{me.gold}</span>
+            </div>
+            <div className="rounded-sm bg-[#112119] border border-[#4ADE80]/35 px-2 py-1 flex items-center justify-between text-[#86EFAC]">
+              <Leaf className="w-3 h-3" />
+              <span>{me.essence} ES</span>
+            </div>
+            <div className="rounded-sm bg-[#171312] border border-[#3C332B] px-2 py-1 flex items-center justify-between text-[#EFE6D5]">
+              <Swords className="w-3 h-3 text-[#FCA5A5]" />
+              <span>+{me.attackBonusPct}%</span>
+            </div>
+            <div className="rounded-sm bg-[#171312] border border-[#3C332B] px-2 py-1 flex items-center justify-between text-[#EFE6D5]">
+              <Shield className="w-3 h-3 text-[#93C5FD]" />
+              <span>{me.armor}</span>
+            </div>
+          </div>
+
+          {me.poisonStacks > 0 && (
+            <div className="rounded-sm bg-[#1B2610] border border-[#A3E635]/40 px-2 py-1 text-[10px] font-mono text-[#D9F99D] flex items-center justify-between shrink-0">
+              <span className="flex items-center gap-1">
+                <Biohazard className="w-3 h-3" /> Poison
+              </span>
+              <span>{me.poisonStacks}</span>
+            </div>
+          )}
+
+          {/* Other Party Members */}
+          {players.length > 1 && (
+            <div className="pt-1.5 border-t border-[#C9A66B]/25 space-y-1.5 overflow-hidden flex-1 min-h-0">
+              <div className="text-[9px] font-display uppercase tracking-wider text-[#C9A66B]">
+                Sekutu Party
+              </div>
+              {players
+                .filter((p) => p.seatId !== me.seatId)
+                .slice(0, 3)
+                .map((ally) => {
+                  const pct = Math.max(0, Math.min(100, (ally.hp / Math.max(1, ally.maxHp)) * 100));
+                  return (
+                    <div
+                      key={ally.seatId}
+                      className="rounded-sm border border-[#3C332B] bg-[#161312] p-1.5 flex items-center gap-1.5"
+                    >
+                      {ally.artUrl && (
+                        <img
+                          src={ally.artUrl}
+                          alt={ally.championName}
+                          className="w-7 h-7 rounded-sm object-cover object-top border border-[#C9A66B]/40 shrink-0"
+                        />
+                      )}
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center justify-between text-[10px]">
+                          <span className="font-gothic text-[#FFFDF7] truncate">{ally.championName}</span>
+                          <span className="font-mono text-[9px] text-[#FDE047] shrink-0">{ally.gold}G</span>
+                        </div>
+                        <div className="h-1.5 rounded-sm bg-[#0D0B0B] overflow-hidden border border-[#C9A66B]/30">
+                          <div style={{ width: `${pct}%` }} className="h-full bg-[#B91C1C]" />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          )}
+
+          {/* Active Passives at bottom */}
+          {me.runPassiveIds.length > 0 && (
+            <div className="mt-auto pt-1.5 border-t border-[#C9A66B]/25 shrink-0">
+              <div className="text-[8.5px] font-display uppercase tracking-wider text-[#C9A66B] mb-1">
+                Passive Aktif ({me.runPassiveIds.length})
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {me.runPassiveIds.slice(0, 4).map((pid) => {
+                  const meta = CHAMPION_RUN_PASSIVES.find((p) => p.id === pid);
+                  if (!meta) return null;
+                  return (
+                    <span
+                      key={pid}
+                      title={meta.description}
+                      style={{ borderColor: `${meta.color}66`, color: meta.color }}
+                      className="px-1.5 py-0.5 rounded-sm border bg-[#191413] text-[8.5px] font-display uppercase"
+                    >
+                      {meta.name.split(' ')[0]}
+                    </span>
                   );
                 })}
               </div>
-            </>
+            </div>
           )}
-
-          {renderHostProceedFooter('Lanjut Pilih Jalur')}
         </div>
-      </div>
-    );
-  }
+      </aside>
 
-  // 6. RANDOM NARRATIVE EVENT
-  if (state.phase === 'event' && exp.activeEvent) {
-    const evt = exp.activeEvent;
-    const chosenId = evt.resolvedBySeats?.[me.seatId];
-    return (
-      <div className="relative z-20 flex-1 min-h-0 overflow-y-auto px-4 py-4 flex items-center justify-center">
-        <div className="w-full max-w-3xl rounded-xl border border-purple-400/35 bg-[#0E0B13]/95 p-5 shadow-2xl space-y-4">
-          <div className="flex items-center gap-3 pb-3 border-b border-white/10">
-            <div className="w-10 h-10 rounded-lg bg-[#1F132C] border border-purple-400/40 flex items-center justify-center text-purple-300">
-              <Compass className="w-5 h-5" />
+      {/* CENTER MAIN GRIMOIRE STAGE */}
+      <main className="flex-1 min-w-0 min-h-0 grimoire-dialog flex flex-col overflow-hidden">
+        {renderCenterContent()}
+      </main>
+
+      {/* RIGHT WING: Boss Tier Hierarchy & Last Stage Summary */}
+      <aside className="hidden lg:flex w-[228px] xl:w-[252px] shrink-0 grimoire-dialog flex-col overflow-hidden">
+        <div className="grimoire-dialog-header px-3 py-1.5 flex items-center justify-between shrink-0">
+          <span className="font-display text-[10px] uppercase tracking-[0.16em] text-[#FFFDF7]">
+            Target Boss
+          </span>
+          <Crown className="w-3.5 h-3.5 text-[#F4D98B]" />
+        </div>
+
+        <div className="flex-1 min-h-0 p-2.5 flex flex-col gap-2 overflow-hidden">
+          <div className="space-y-1.5 shrink-0">
+            {renderBossCard(
+              'Mid-Boss',
+              '#E9D5FF',
+              '#C084FC88',
+              exp.bossPreviews?.midBoss
+            )}
+            {renderBossCard(
+              'Late-Boss',
+              '#FCD34D',
+              '#F59E0B88',
+              exp.bossPreviews?.lateBoss
+            )}
+            {renderBossCard(
+              'Final Boss',
+              '#FDA4AF',
+              '#F43F5E99',
+              exp.bossPreviews?.finalBoss
+            )}
+          </div>
+
+          <FiligreeDivider />
+
+          <div className="space-y-1.5 shrink-0">
+            <div className="text-[9px] font-display uppercase tracking-wider text-[#C9A66B]">
+              Dek &amp; Rune
             </div>
-            <div>
-              <div className="text-[11px] font-mono uppercase tracking-widest text-purple-300">
-                Event Perjalanan · Tahap {exp.currentStage}
+            <div className="grid grid-cols-3 gap-1 text-center text-[10px] font-mono">
+              <div className="rounded-sm bg-[#161312] border border-[#3C332B] py-1">
+                <div className="text-[8px] text-[#EFE6D5]/60">KARTU</div>
+                <div className="font-bold text-[#FFFDF7]">{deckSummary.total}</div>
               </div>
-              <h2 className="font-display text-xl text-[#F4D98B]">{evt.title}</h2>
+              <div className="rounded-sm bg-[#161312] border border-[#3C332B] py-1">
+                <div className="text-[8px] text-[#FDE047]/80">UPG</div>
+                <div className="font-bold text-[#FDE047]">{deckSummary.upgraded}</div>
+              </div>
+              <div className="rounded-sm bg-[#161312] border border-[#3C332B] py-1">
+                <div className="text-[8px] text-[#93C5FD]/80">RUNE</div>
+                <div className="font-bold text-[#93C5FD]">{deckSummary.runesTotal}</div>
+              </div>
             </div>
           </div>
 
-          <p className="text-sm text-zinc-200 leading-relaxed bg-[#14101B] border border-white/10 rounded-lg p-3.5">
-            {evt.description}
-          </p>
-
-          <div className="space-y-2.5">
-            {evt.choices.map((choice) => {
-              const isChosen = chosenId === choice.id;
-              return (
-                <button
-                  key={choice.id}
-                  type="button"
-                  disabled={Boolean(chosenId)}
-                  onClick={() => onEventChoice(choice.id)}
-                  className={`w-full text-left rounded-xl border p-3.5 transition-colors flex flex-wrap items-center justify-between gap-2 ${
-                    isChosen
-                      ? 'bg-[#1D1629] border-purple-400'
-                      : chosenId
-                      ? 'bg-[#120F17] border-white/10 opacity-50'
-                      : 'bg-[#16121F] border-white/15 hover:border-[#F4D98B] cursor-pointer'
-                  }`}
-                >
-                  <div>
-                    <div className="font-display text-sm text-[#F4D98B]">{choice.label}</div>
-                    <div className="text-xs text-zinc-400 mt-0.5">{choice.hint}</div>
-                  </div>
-                  <span className="text-[11px] font-mono text-zinc-300">
-                    {isChosen ? '✓ Dipilih' : chosenId ? '-' : 'Pilih →'}
+          {lastStats && (
+            <div className="mt-auto pt-2 border-t border-[#C9A66B]/25 space-y-1 shrink-0">
+              <div className="text-[9px] font-display uppercase tracking-wider text-[#C9A66B]">
+                Skor Tahap {lastStats.stage}
+              </div>
+              <div className="rounded-sm bg-[#161312] border border-[#3C332B] p-2 space-y-1 text-[10px] font-mono">
+                <div className="flex justify-between">
+                  <span className="text-[#EFE6D5]/70">Total DMG</span>
+                  <span className="text-[#F4D98B] font-bold">
+                    {lastStats.totalDamageDealt.toLocaleString('id-ID')}
                   </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {chosenId && renderHostProceedFooter('Lanjut Pilih Jalur')}
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#EFE6D5]/70">Hit Max</span>
+                  <span className="text-[#FCA5A5] font-bold">
+                    {lastStats.highestHit.toLocaleString('id-ID')}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#EFE6D5]/70">Ronde / Kartu</span>
+                  <span className="text-[#FFFDF7]">
+                    {lastStats.roundsTaken} / {lastStats.cardsPlayed}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
-      </div>
-    );
-  }
-
-  return null;
+      </aside>
+    </div>
+  );
 };

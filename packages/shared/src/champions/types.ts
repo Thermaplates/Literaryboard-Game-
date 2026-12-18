@@ -49,11 +49,13 @@ export type ExpeditionNodeType =
   | 'rune_forge'
   | 'event'
   | 'mid_boss'
+  | 'late_boss'
   | 'boss';
 
 export interface ChampionExpeditionConfig {
   totalStages: number;
   midBossStage?: number;
+  lateBossStage?: number;
   startingGold: number;
   drawPerTurn: number;
   initialHandSize: number;
@@ -108,6 +110,30 @@ export interface ExpeditionActiveEvent {
   resolvedBySeats?: Record<string, string>;
 }
 
+export interface ExpeditionStageStats {
+  stage: number;
+  nodeType: ExpeditionNodeType;
+  roundsTaken: number;
+  enemiesDefeated: number;
+  cardsPlayed: number;
+  totalDamageDealt: number;
+  highestHit: number;
+  totalBlockGained: number;
+  totalHealingDone: number;
+  damageBySeats: Record<string, number>;
+  blockBySeats: Record<string, number>;
+  healBySeats: Record<string, number>;
+}
+
+export interface ExpeditionBossPreview {
+  stage: number;
+  name: string;
+  rarity?: CardRarity;
+  artUrl?: string;
+  title?: string;
+  maxHp?: number;
+}
+
 export interface ExpeditionRewardState {
   goldGained: number;
   cardChoices: string[];
@@ -116,6 +142,7 @@ export interface ExpeditionRewardState {
   claimedCardBySeats: Record<string, string>;
   claimedRuneBySeats: Record<string, ChampionRuneId>;
   claimedPassiveBySeats: Record<string, string>;
+  stageStats?: ExpeditionStageStats;
 }
 
 export interface ChampionExpeditionRunState {
@@ -130,6 +157,12 @@ export interface ChampionExpeditionRunState {
   forgeRunes: ChampionRuneId[];
   forgeUsedBySeats?: Record<string, true>;
   activeEvent?: ExpeditionActiveEvent;
+  lastStageStats?: ExpeditionStageStats;
+  bossPreviews?: {
+    midBoss?: ExpeditionBossPreview;
+    lateBoss?: ExpeditionBossPreview;
+    finalBoss?: ExpeditionBossPreview;
+  };
 }
 export type ChampionCardTarget =
   | 'single_enemy'
@@ -303,6 +336,9 @@ export interface ChampionEncounter {
   battleBgUrl?: string;
   waves: ChampionEncounterWave[];
   expeditionConfig?: ChampionExpeditionConfig;
+  midBossTemplate?: ChampionEnemyTemplate;
+  lateBossTemplate?: ChampionEnemyTemplate;
+  finalBossTemplate?: ChampionEnemyTemplate;
 }
 
 export interface ChampionsConfig {

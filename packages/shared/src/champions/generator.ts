@@ -2002,47 +2002,88 @@ export function buildChampionsRoster(
 
 function toEnemyTemplateFromCard(
   card: CardDefinition,
-  tier: 'wave1' | 'wave2' | 'boss' | 'escort',
+  tier: 'wave1' | 'wave2' | 'escort' | 'mid_boss' | 'late_boss' | 'boss',
   forceRow?: ChampionRow
 ): ChampionEnemyTemplate {
   const pwr = clampVaultPower(card.power);
   const row: ChampionRow = forceRow ?? (card.row === 'back' ? 'back' : 'front');
   const el = getElementProfile(card.element);
   const armBase = Math.max(0, Math.round(card.armor ?? 0));
+  const isAnyBoss = tier === 'boss' || tier === 'late_boss' || tier === 'mid_boss';
 
   const hpMult =
-    tier === 'boss' ? 85 : tier === 'escort' ? 42 : tier === 'wave2' ? 38 : 28;
-  const maxHp = Math.max(2500, Math.round(pwr * hpMult + armBase * 18));
-  const armor = Math.round(armBase * 3 + pwr * (row === 'front' ? 0.55 : 0.25));
-
-  const atkVal = Math.round(pwr * (tier === 'boss' ? 7.2 : tier === 'wave2' ? 5.6 : 4.8));
-  const aoeVal = Math.round(pwr * (tier === 'boss' ? 4.6 : 3.6));
-  const defVal = Math.round(pwr * (tier === 'boss' ? 9.5 : 6.0));
-  const debVal = Math.round(pwr * 4.0);
-
-  const intentPattern =
     tier === 'boss'
-      ? [
-          {
-            kind: 'attack' as const,
-            label: `Hantaman ${card.name.split(' ')[0]}`,
-            value: atkVal,
-            formula: `${Math.round(atkVal * 0.7)} + 2d8 * ${Math.max(40, Math.round(atkVal * 0.04))}`,
-            pierceFrontRow: row === 'back',
-          },
-          {
-            kind: 'aoe_attack' as const,
-            label: `${el.title} Area`,
-            value: aoeVal,
-            formula: `${Math.round(aoeVal * 0.7)} + 1d10 * ${Math.max(30, Math.round(aoeVal * 0.05))}`,
-          },
-          {
-            kind: 'defend' as const,
-            label: 'Benteng Boss',
-            value: defVal,
-          },
-        ]
-      : row === 'back'
+      ? 185
+      : tier === 'late_boss'
+        ? 135
+        : tier === 'mid_boss'
+          ? 95
+          : tier === 'escort'
+            ? 62
+            : tier === 'wave2'
+              ? 52
+              : 36;
+  const maxHp = Math.max(3200, Math.round(pwr * hpMult + armBase * 24));
+  const armMult =
+    tier === 'boss' ? 5 : tier === 'late_boss' ? 4.2 : tier === 'mid_boss' ? 3.5 : 3.2;
+  const armor = Math.round(armBase * armMult + pwr * (row === 'front' ? 0.65 : 0.35));
+
+  const atkVal = Math.round(
+    pwr *
+      (tier === 'boss'
+        ? 11.0
+        : tier === 'late_boss'
+          ? 9.2
+          : tier === 'mid_boss'
+            ? 7.8
+            : tier === 'wave2'
+              ? 6.8
+              : 5.8)
+  );
+  const aoeVal = Math.round(
+    pwr *
+      (tier === 'boss'
+        ? 6.8
+        : tier === 'late_boss'
+          ? 5.6
+          : tier === 'mid_boss'
+            ? 4.8
+            : 4.2)
+  );
+  const defVal = Math.round(
+    pwr *
+      (tier === 'boss'
+        ? 15.0
+        : tier === 'late_boss'
+          ? 12.0
+          : tier === 'mid_boss'
+            ? 10.0
+            : 7.0)
+  );
+  const debVal = Math.round(pwr * (isAnyBoss ? 5.8 : 4.8));
+
+  const intentPattern = isAnyBoss
+    ? [
+        {
+          kind: 'attack' as const,
+          label: `Hantaman ${card.name.split(' ')[0]}`,
+          value: atkVal,
+          formula: `${Math.round(atkVal * 0.7)} + 2d8 * ${Math.max(40, Math.round(atkVal * 0.04))}`,
+          pierceFrontRow: row === 'back',
+        },
+        {
+          kind: 'aoe_attack' as const,
+          label: `${el.title} Area`,
+          value: aoeVal,
+          formula: `${Math.round(aoeVal * 0.7)} + 1d10 * ${Math.max(30, Math.round(aoeVal * 0.05))}`,
+        },
+        {
+          kind: 'defend' as const,
+          label: 'Benteng Boss',
+          value: defVal,
+        },
+      ]
+    : row === 'back'
         ? [
             {
               kind: 'debuff' as const,
@@ -2079,14 +2120,23 @@ function toEnemyTemplateFromCard(
     id: `en_${card.id}_${tier}`,
     cardId: card.id,
     name: card.name,
-    title: tier === 'boss' ? 'Boss Faksi' : card.rarity ? card.rarity.toUpperCase() : 'UNIT',
+    title:
+      tier === 'boss'
+        ? 'FINAL BOSS · MYTHIC'
+        : tier === 'late_boss'
+          ? 'LATE-BOSS · LEGENDARY'
+          : tier === 'mid_boss'
+            ? 'MID-BOSS · EPIC'
+            : card.rarity
+              ? card.rarity.toUpperCase()
+              : 'UNIT',
     rarity: card.rarity,
     element: card.element,
     row,
     maxHp,
     armor,
     artUrl: card.artImageUrl,
-    isBoss: tier === 'boss',
+    isBoss: isAnyBoss,
     intentPattern,
     description: card.description,
   };
@@ -2105,10 +2155,32 @@ function buildFactionExpedition(faction: FactionDefinition): ChampionEncounter |
 
   const usedIds = new Set<string>();
 
-  // Boss: highest Mythic or highest unit
-  const bossCard =
+  // 3-Tier Faction Boss Hierarchy: Final (Mythic) -> Late (Legendary) -> Mid (Epic)
+  const finalBossCard =
     byPowerDesc.find((c) => c.rarity === 'mythic') ?? byPowerDesc[0];
-  usedIds.add(bossCard.id);
+  usedIds.add(finalBossCard.id);
+
+  const lateBossCard =
+    byPowerDesc.find((c) => c.id !== finalBossCard.id && c.rarity === 'legendary') ??
+    byPowerDesc.find((c) => c.id !== finalBossCard.id) ??
+    finalBossCard;
+
+  const midBossCard =
+    byPowerDesc.find(
+      (c) =>
+        c.id !== finalBossCard.id &&
+        c.id !== lateBossCard.id &&
+        c.rarity === 'epic'
+    ) ??
+    byPowerDesc.find(
+      (c) => c.id !== finalBossCard.id && c.id !== lateBossCard.id
+    ) ??
+    lateBossCard;
+
+  const bossCard = finalBossCard;
+  const midBossTemplate = toEnemyTemplateFromCard(midBossCard, 'mid_boss', 'front');
+  const lateBossTemplate = toEnemyTemplateFromCard(lateBossCard, 'late_boss', 'front');
+  const finalBossTemplate = toEnemyTemplateFromCard(finalBossCard, 'boss', 'front');
 
   // Wave 1: 2-3 Common / Rare (fallback to lowest power units)
   const w1Pool = byPowerAsc.filter(
@@ -2166,7 +2238,7 @@ function buildFactionExpedition(faction: FactionDefinition): ChampionEncounter |
   }
 
   const wave3Enemies: ChampionEnemyTemplate[] = [
-    toEnemyTemplateFromCard(bossCard, 'boss', 'front'),
+    finalBossTemplate,
     ...escortCards.map((c) =>
       toEnemyTemplateFromCard(c, 'escort', c.row === 'front' ? 'front' : 'back')
     ),
@@ -2185,17 +2257,21 @@ function buildFactionExpedition(faction: FactionDefinition): ChampionEncounter |
     id: `enc_faction_${faction.id}`,
     name: `Ekspedisi ${faction.authorName}`,
     difficulty,
-    description: `Hadapi pasukan ${faction.authorName} dari tier Common–Rare hingga ${bossCard.name} (${faction.universeTitle}).`,
+    description: `Hadapi pasukan ${faction.authorName}: Mid-Boss ${midBossCard.name} (Epic) → Late-Boss ${lateBossCard.name} (Legendary) → Final Boss ${bossCard.name} (Mythic).`,
     factionId: faction.id,
     category: 'faction',
     emblemUrl: faction.emblemImageUrl,
     battleBgUrl: faction.bannerImageUrl || '',
     isAutoGenerated: true,
     waves,
+    midBossTemplate,
+    lateBossTemplate,
+    finalBossTemplate,
     expeditionConfig: {
       ...DEFAULT_EXPEDITION_CONFIG,
       totalStages: 22,
       midBossStage: 11,
+      lateBossStage: 17,
     },
   };
 }
@@ -2336,6 +2412,16 @@ function buildSpecialBossRaids(factions: FactionDefinition[]): ChampionEncounter
             ],
           };
 
+      const raidUnitsDesc = faction.cards
+        .filter((c) => c.type === 'unit' && !isBossOnlyVaultCard(c))
+        .sort((a, b) => clampVaultPower(b.power) - clampVaultPower(a.power));
+      const raidLateCard =
+        raidUnitsDesc.find((c) => c.rarity === 'legendary') ?? raidUnitsDesc[0];
+      const raidMidCard =
+        raidUnitsDesc.find((c) => c.id !== raidLateCard?.id && c.rarity === 'epic') ??
+        raidUnitsDesc.find((c) => c.id !== raidLateCard?.id) ??
+        raidLateCard;
+
       raids.push({
         id: isNull ? 'enc_boss_the_null' : 'enc_boss_there_is_no_god',
         name: `Raid Boss: ${card.name}`,
@@ -2346,8 +2432,8 @@ function buildSpecialBossRaids(factions: FactionDefinition[]): ChampionEncounter
         battleBgUrl: faction.bannerImageUrl || '',
         isAutoGenerated: true,
         description: isNull
-          ? 'Boss Eksklusif (Tidak dapat dimainkan): Anomali kosmik dari luar logika. Hanya party terkuat yang sanggup menembus 125.000 HP-nya.'
-          : 'Boss Eksklusif (Tidak dapat dimainkan): Entitas penghancur barisan dari Unity dengan 140.000 HP dan serangan penghapusan massal.',
+          ? 'Boss Eksklusif (Tidak dapat dimainkan): Anomali kosmik dari luar logika. Hanya party terkuat yang sanggup menembus HP raksasanya.'
+          : 'Boss Eksklusif (Tidak dapat dimainkan): Entitas penghancur barisan dari Unity dengan serangan penghapusan massal.',
         waves: [
           wave1,
           {
@@ -2356,10 +2442,18 @@ function buildSpecialBossRaids(factions: FactionDefinition[]): ChampionEncounter
             enemies: [bossEnemy],
           },
         ],
+        ...(raidMidCard
+          ? { midBossTemplate: toEnemyTemplateFromCard(raidMidCard, 'mid_boss', 'front') }
+          : {}),
+        ...(raidLateCard
+          ? { lateBossTemplate: toEnemyTemplateFromCard(raidLateCard, 'late_boss', 'front') }
+          : {}),
+        finalBossTemplate: bossEnemy,
         expeditionConfig: {
           ...DEFAULT_EXPEDITION_CONFIG,
           totalStages: 20,
           midBossStage: 10,
+          lateBossStage: 15,
           eliteChancePct: 28,
         },
       });

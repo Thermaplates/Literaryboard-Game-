@@ -10,6 +10,7 @@ import type {
 export const DEFAULT_EXPEDITION_CONFIG: ChampionExpeditionConfig = {
   totalStages: 22,
   midBossStage: 11,
+  lateBossStage: 17,
   startingGold: 120,
   drawPerTurn: 2,
   initialHandSize: 5,
@@ -41,9 +42,30 @@ export function sanitizeExpeditionConfig(
       ? undefined
       : clampInt(rawMid, 3, Math.max(3, totalStages - 2), Math.max(3, Math.round(totalStages / 2)));
 
+  const rawLate = raw?.lateBossStage;
+  let lateBossStage: number | undefined;
+  if (rawLate === 0 || totalStages <= 7) {
+    lateBossStage = undefined;
+  } else {
+    const minLate = Math.min(totalStages - 2, (midBossStage ?? 3) + 2);
+    const maxLate = Math.max(minLate, totalStages - 2);
+    const defaultLate = Math.max(
+      minLate,
+      Math.min(maxLate, Math.round(totalStages * 0.77))
+    );
+    const candidate = clampInt(rawLate, minLate, maxLate, defaultLate);
+    lateBossStage =
+      midBossStage !== undefined && candidate <= midBossStage
+        ? undefined
+        : candidate >= totalStages
+          ? undefined
+          : candidate;
+  }
+
   return {
     totalStages,
     midBossStage,
+    lateBossStage,
     startingGold: clampInt(raw?.startingGold, 0, 1000, DEFAULT_EXPEDITION_CONFIG.startingGold),
     drawPerTurn: clampInt(raw?.drawPerTurn, 1, 5, DEFAULT_EXPEDITION_CONFIG.drawPerTurn),
     initialHandSize: clampInt(raw?.initialHandSize, 3, 8, DEFAULT_EXPEDITION_CONFIG.initialHandSize),
@@ -319,6 +341,7 @@ export const ARCHETYPE_REWARD_CARDS: ChampionSkillCard[] = [
     damageFormula: 'ATK * 4 + 2d10 * 75',
     pierceFrontRow: true,
     copiesInDeck: 1,
+    artUrl: '/uploads/art/1797410775024_slash.webp',
     sourceChampionName: 'Berserker Pantheon',
     description: 'Health Cost (5% HP): Mengorbankan sedikit darah untuk tebasan fisik buas menembus Garda.',
   },
@@ -335,6 +358,7 @@ export const ARCHETYPE_REWARD_CARDS: ChampionSkillCard[] = [
     drawCards: 2,
     gainEssence: 1,
     copiesInDeck: 1,
+    artUrl: '/uploads/art/1797411408615_Ascend.webp',
     sourceChampionName: 'Berserker Ritual',
     description: 'Health Cost (5% HP): Tarik +2 kartu, pulihkan +2 Mana & +1 Essence tanpa memutus kombo.',
   },
@@ -351,6 +375,7 @@ export const ARCHETYPE_REWARD_CARDS: ChampionSkillCard[] = [
     applyStatus: 'shielded',
     statusDuration: 3,
     copiesInDeck: 1,
+    artUrl: '/uploads/art/1797411102466_shield.webp',
     sourceChampionName: 'Terramancer Order',
     description: 'Earth Essence: Membangun benteng batu raksasa untuk seluruh party.',
   },
@@ -369,6 +394,7 @@ export const ARCHETYPE_REWARD_CARDS: ChampionSkillCard[] = [
     statusDuration: 2,
     pierceFrontRow: true,
     copiesInDeck: 1,
+    artUrl: '/uploads/art/1797411408615_Ascend.webp',
     sourceChampionName: 'Terramancer Order',
     description: '2 Earth Essence: Mengguncang seluruh musuh dan menerapkan Vulnerable.',
   },
@@ -385,6 +411,7 @@ export const ARCHETYPE_REWARD_CARDS: ChampionSkillCard[] = [
     drawCards: 1,
     blockFormula: 'PWR * 2 + 400',
     copiesInDeck: 1,
+    artUrl: '/uploads/art/1797411408615_Ascend.webp',
     sourceChampionName: 'Venomancer Alchemy',
     description: 'Mengisi +10 tumpukan Poison diri sendiri untuk bahan bakar skill Venom & tarik +1 kartu.',
   },
@@ -403,6 +430,7 @@ export const ARCHETYPE_REWARD_CARDS: ChampionSkillCard[] = [
     statusDuration: 3,
     pierceFrontRow: true,
     copiesInDeck: 1,
+    artUrl: '/uploads/art/1797411408615_Ascend.webp',
     sourceChampionName: 'Venomancer Alchemy',
     description: 'Poison Cost (5x stack): Meledakkan racun ke semua musuh + Poisoned 3 giliran.',
   },
@@ -420,6 +448,7 @@ export const ARCHETYPE_REWARD_CARDS: ChampionSkillCard[] = [
     damageFormula: '(MAG * 2 + PWR * 2) * X + 600',
     pierceFrontRow: true,
     copiesInDeck: 1,
+    artUrl: '/uploads/art/1797411408615_Ascend.webp',
     sourceChampionName: 'Archmage Pantheon',
     description: 'X-Cost (Mana): Menghabiskan seluruh Mana tersisa; ledakan kosmik dikalikan X!',
   },
@@ -436,6 +465,7 @@ export const ARCHETYPE_REWARD_CARDS: ChampionSkillCard[] = [
     blockFormula: '(ARM * 2 + PWR * 2) * X + 500',
     healFormula: 'PWR * X + 300',
     copiesInDeck: 1,
+    artUrl: '/uploads/art/1797411102466_shield.webp',
     sourceChampionName: 'Titan Guardian',
     description: 'X-Cost (Essence): Menghabiskan seluruh Earth Essence menjadi Block & Heal raksasa!',
   },
@@ -451,6 +481,7 @@ export const ARCHETYPE_REWARD_CARDS: ChampionSkillCard[] = [
     drawCards: 2,
     gainEnergy: 1,
     copiesInDeck: 1,
+    artUrl: '/uploads/art/1797411408615_Ascend.webp',
     sourceChampionName: 'Windrunner Guild',
     description: 'Rantai AGI Hijau (+2 Flame): Menarik +2 kartu baru & memulihkan +1 Mana.',
   },
@@ -467,6 +498,7 @@ export const ARCHETYPE_REWARD_CARDS: ChampionSkillCard[] = [
     gainEssence: 1,
     burnAfterPlay: true,
     copiesInDeck: 1,
+    artUrl: '/uploads/art/1797411408615_Ascend.webp',
     sourceChampionName: 'Arcane Vault',
     description: '0 Mana · Burn: Langsung menambah +2 Mana, +1 Earth Essence & +2 Flame Biru.',
   },
@@ -483,6 +515,7 @@ export const ARCHETYPE_REWARD_CARDS: ChampionSkillCard[] = [
     damageFormula: 'PWR * 3 + 2d8 * 55',
     pierceFrontRow: true,
     copiesInDeck: 1,
+    artUrl: '/uploads/art/1797410775024_slash.webp',
     sourceChampionName: 'Celestial Crossroads',
     description: 'Pure Purple (+2 Flame): True Damage menembus Armor tanpa pernah memutus rantai kombo!',
   },
@@ -500,6 +533,7 @@ export const ARCHETYPE_REWARD_CARDS: ChampionSkillCard[] = [
     statusDuration: 2,
     burnAfterPlay: true,
     copiesInDeck: 1,
+    artUrl: '/uploads/art/1797411408615_Ascend.webp',
     sourceChampionName: 'Sanctuary Cleric',
     description: 'Burn: Memulihkan >20% Max HP seluruh party dan memberi Blessed.',
   },
@@ -664,13 +698,19 @@ export const NODE_DISPLAY_META: Record<
     rewardHint: 'Passive / Rune / Gold / Tantangan',
   },
   mid_boss: {
-    title: 'Penjaga Tengah Ekspedisi',
-    subtitle: 'Ujian besar di pertengahan perjalanan menuju puncak!',
+    title: 'Mid-Boss Wilayah (Epic)',
+    subtitle: 'Ujian besar dari juara Epic faksi di pertengahan perjalanan!',
     dangerLevel: 'boss',
     rewardHint: 'Hadiah Besar + Rune & Passive',
   },
+  late_boss: {
+    title: 'Late-Boss Wilayah (Legendary)',
+    subtitle: 'Penguasa Legendary faksi menghadang menjelang puncak ekspedisi!',
+    dangerLevel: 'boss',
+    rewardHint: '++Gold, Kartu, Rune & Passive',
+  },
   boss: {
-    title: 'Boss Final Ekspedisi',
+    title: 'Boss Final Ekspedisi (Mythic)',
     subtitle: 'Penguasa tertinggi wilayah menantimu di stage terakhir.',
     dangerLevel: 'boss',
     rewardHint: 'Kemenangan Penuh Ekspedisi',
