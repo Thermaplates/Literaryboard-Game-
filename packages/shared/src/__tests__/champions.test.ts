@@ -22,6 +22,9 @@ import {
   inferChampionRole,
   isBossOnlyVaultCard,
   isEligibleChampionCard,
+  resolveExpeditionItemMeta,
+  resolveRunPassiveMeta,
+  resolveRuneMeta,
   sanitizeExpeditionConfig,
   validateChampionsConfig,
   validateFormula,
@@ -716,6 +719,27 @@ test('Ancient Gods Roguelike Engine: expanded narrative events catalog', () => {
     assert.ok(evt.description.trim().length > 0);
     assert.ok(evt.choices.length >= 2, `Expected >=2 choices on ${evt.id}`);
   }
+});
+
+test('Safe metadata fallback resolvers never return null for known or unknown IDs', () => {
+  const knownRune = resolveRuneMeta('frost_rune');
+  assert.equal(knownRune.id, 'frost_rune');
+  assert.equal(knownRune.shortTag, 'FROZEN');
+
+  const unknownRune = resolveRuneMeta('future_plasma_rune');
+  assert.equal(unknownRune.id, 'future_plasma_rune');
+  assert.ok(unknownRune.name.includes('Future Plasma Rune'));
+  assert.ok(unknownRune.description.length > 0);
+
+  const knownPassive = resolveRunPassiveMeta('phoenix_ember');
+  assert.equal(knownPassive.id, 'phoenix_ember');
+  const unknownPassive = resolveRunPassiveMeta('future_void_aura');
+  assert.ok(unknownPassive.name.includes('Future Void Aura'));
+
+  const knownItem = resolveExpeditionItemMeta('bomb_inferno');
+  assert.equal(knownItem.id, 'bomb_inferno');
+  const unknownItem = resolveExpeditionItemMeta('future_elixir');
+  assert.ok(unknownItem.name.includes('Future Elixir'));
 });
 
 test('Enemy templates include shield-piercing attacks, large damage buffs, and varied archetypes', () => {

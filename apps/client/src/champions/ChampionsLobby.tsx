@@ -6,6 +6,8 @@ import {
   Copy,
   Crown,
   Flame,
+  Link2,
+  Lock,
   LogIn,
   Play,
   PlusCircle,
@@ -38,6 +40,7 @@ import { getSkillArtImgStyle } from './skillArtStyle';
 interface ChampionsLobbyProps {
   playerName: string;
   onChangePlayerName: (name: string) => void;
+  initialRoomCode?: string;
   roster: ResolvedChampion[];
   encounters: ChampionEncounter[];
   openRooms: PublicChampionRoomListing[];
@@ -45,9 +48,12 @@ interface ChampionsLobbyProps {
   roomState: ChampionRoomState | null;
   busy: boolean;
   error: string | null;
+  savedSession?: { token: string; roomCode: string } | null;
+  onRejoinSaved?: () => void;
+  onDismissSavedSession?: () => void;
   onRefreshRooms: () => void;
-  onCreateRoom: (encounterId: string) => void;
-  onJoinRoom: (roomCode: string) => void;
+  onCreateRoom: (encounterId: string, roomPassword?: string) => void;
+  onJoinRoom: (roomCode: string, roomPassword?: string) => void;
   onLeaveRoom: () => void;
   onBackToHome: () => void;
   onSelectChampion: (cardId: string) => void;
@@ -73,6 +79,7 @@ const DIFFICULTY_BADGE: Record<ChampionEncounter['difficulty'], string> = {
 export function ChampionsLobby({
   playerName,
   onChangePlayerName,
+  initialRoomCode,
   roster,
   encounters,
   openRooms,
@@ -80,6 +87,9 @@ export function ChampionsLobby({
   roomState,
   busy,
   error,
+  savedSession,
+  onRejoinSaved,
+  onDismissSavedSession,
   onRefreshRooms,
   onCreateRoom,
   onJoinRoom,
@@ -97,7 +107,12 @@ export function ChampionsLobby({
   );
   const [encCategoryFilter, setEncCategoryFilter] = useState<'all' | 'faction' | 'raid_boss'>('all');
   const [encSearch, setEncSearch] = useState('');
-  const [joinCodeInput, setJoinCodeInput] = useState('');
+  const [joinCodeInput, setJoinCodeInput] = useState(
+    () => (initialRoomCode ?? '').trim().toUpperCase()
+  );
+  const [createPassword, setCreatePassword] = useState('');
+  const [joinPassword, setJoinPassword] = useState('');
+  const [linkCopied, setLinkCopied] = useState(false);
   const [search, setSearch] = useState('');
   const [rarityFilter, setRarityFilter] = useState<'all' | ChampionRarity>('all');
   const [roleFilter, setRoleFilter] = useState<'all' | ChampionRole>('all');
@@ -200,6 +215,42 @@ export function ChampionsLobby({
           {error && (
             <div className="rounded-sm border border-[#F43F5E]/70 bg-[#2A1315] px-4 py-2.5 text-xs text-[#FECACA]">
               {error}
+            </div>
+          )}
+
+          {savedSession && onRejoinSaved && (
+            <div className="grimoire-frame rounded-sm px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border border-[#C9A66B]/70 bg-[#211A14]/95">
+              <div className="space-y-0.5 min-w-0">
+                <div className="text-[10px] font-display uppercase tracking-[0.2em] text-[#F4D98B]">
+                  Sesi Ekspedisi Aktif
+                </div>
+                <p className="text-xs text-[#EFE6D5]/90 truncate">
+                  Kursi Anda di Room{' '}
+                  <span className="font-mono font-bold text-[#FACC15]">
+                    {savedSession.roomCode}
+                  </span>{' '}
+                  masih tersimpan (batas sambung ulang 180 detik).
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={onRejoinSaved}
+                  className="rounded-sm bg-[#7E2422] border border-[#C9A66B]/80 hover:bg-[#962B28] text-[#FFFDF7] font-display text-[11px] uppercase tracking-wider px-3.5 py-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  Gabung Ulang
+                </button>
+                {onDismissSavedSession && (
+                  <button
+                    type="button"
+                    onClick={onDismissSavedSession}
+                    className="rounded-sm border border-[#3C332B] bg-[#161312] hover:bg-[#241E1C] text-[11px] text-[#D9D2C5]/80 hover:text-[#FFFDF7] px-2.5 py-1.5 cursor-pointer"
+                  >
+                    Tutup
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
@@ -329,15 +380,28 @@ export function ChampionsLobby({
                 })}
               </div>
 
-              <button
-                type="button"
-                disabled={busy || !effectiveHubEncId || roster.length === 0}
-                onClick={() => onCreateRoom(effectiveHubEncId)}
-                className="w-full wax-seal-btn py-3 rounded-sm font-display text-sm uppercase tracking-[0.18em] text-[#FFFDF7] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                <Swords className="w-4 h-4 text-[#F4D98B]" />
-                {busy ? 'Membuat Ruang Raid...' : 'Buat Ruang Champions Raid'}
-              </button>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <div className="relative sm:w-56">
+                  <Lock className="w-3.5 h-3.5 text-[#C9A66B] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="password"
+                    value={createPassword}
+                    maxLength={64}
+                    onChange={(e) => setCreatePassword(e.target.value)}
+                    placeholder="Password Room (Opsional)"
+                    className="w-full rounded-sm bg-[#121010] border border-[#3C332B] pl-8 pr-2.5 py-2.5 text-xs text-[#FFFDF7] focus:outline-none focus:border-[#C9A66B]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={busy || !effectiveHubEncId || roster.length === 0}
+                  onClick={() => onCreateRoom(effectiveHubEncId, createPassword)}
+                  className="flex-1 wax-seal-btn py-2.5 rounded-sm font-display text-sm uppercase tracking-[0.18em] text-[#FFFDF7] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  <Swords className="w-4 h-4 text-[#F4D98B]" />
+                  {busy ? 'Membuat Ruang Raid...' : 'Buat Ruang Champions Raid'}
+                </button>
+              </div>
             </section>
 
             {/* Join Room */}
@@ -363,25 +427,40 @@ export function ChampionsLobby({
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (joinCodeInput.trim()) onJoinRoom(joinCodeInput.trim());
+                  if (joinCodeInput.trim()) {
+                    onJoinRoom(joinCodeInput.trim(), joinPassword);
+                  }
                 }}
-                className="flex gap-2"
+                className="space-y-2"
               >
-                <input
-                  type="text"
-                  value={joinCodeInput}
-                  maxLength={8}
-                  onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
-                  placeholder="Kode Ruang (mis. AB12CD)"
-                  className="flex-1 rounded-sm bg-[#121010] border border-[#A6834B]/55 px-3 py-2 text-xs font-mono uppercase tracking-widest text-[#FFFDF7]"
-                />
-                <button
-                  type="submit"
-                  disabled={busy || !joinCodeInput.trim()}
-                  className="px-4 py-2 rounded-sm border border-[#C9A66B] bg-[#551414] hover:bg-[#7E2422] font-display text-xs uppercase tracking-wider text-[#FFFDF7] cursor-pointer disabled:opacity-50"
-                >
-                  Masuk
-                </button>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={joinCodeInput}
+                    maxLength={8}
+                    onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
+                    placeholder="Kode Ruang (mis. AB12CD)"
+                    className="flex-1 rounded-sm bg-[#121010] border border-[#A6834B]/55 px-3 py-2 text-xs font-mono uppercase tracking-widest text-[#FFFDF7]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={busy || !joinCodeInput.trim()}
+                    className="px-4 py-2 rounded-sm border border-[#C9A66B] bg-[#551414] hover:bg-[#7E2422] font-display text-xs uppercase tracking-wider text-[#FFFDF7] cursor-pointer disabled:opacity-50"
+                  >
+                    Masuk
+                  </button>
+                </div>
+                <div className="relative">
+                  <Lock className="w-3 h-3 text-[#C9A66B]/80 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="password"
+                    value={joinPassword}
+                    maxLength={64}
+                    onChange={(e) => setJoinPassword(e.target.value)}
+                    placeholder="Password room jika terkunci (opsional)"
+                    className="w-full rounded-sm bg-[#121010] border border-[#3C332B] pl-7 pr-2.5 py-1.5 text-[11px] text-[#FFFDF7] focus:outline-none focus:border-[#C9A66B]"
+                  />
+                </div>
               </form>
 
               <FiligreeDivider />
@@ -405,6 +484,15 @@ export function ChampionsLobby({
                           <span className="font-mono text-xs font-bold text-[#F4D98B]">
                             {r.roomCode}
                           </span>
+                          {r.hasPassword && (
+                            <span
+                              title="Room terkunci password"
+                              className="inline-flex items-center gap-0.5 px-1 py-px rounded-sm border border-[#F59E0B]/55 bg-[#2A1D0D] text-[8.5px] font-display uppercase text-[#FCD34D]"
+                            >
+                              <Lock className="w-2.5 h-2.5" />
+                              Lock
+                            </span>
+                          )}
                           <span className="text-xs font-semibold text-[#FFFDF7] truncate">
                             {r.hostName}
                           </span>
@@ -416,10 +504,16 @@ export function ChampionsLobby({
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => onJoinRoom(r.roomId)}
+                        onClick={() => {
+                          if (r.hasPassword && !joinPassword.trim()) {
+                            setJoinCodeInput(r.roomId);
+                            return;
+                          }
+                          onJoinRoom(r.roomId, joinPassword);
+                        }}
                         className="px-3 py-1.5 rounded-sm bg-[#6A1B1A] hover:bg-[#7E2422] border border-[#C9A66B]/60 text-[10px] font-display uppercase tracking-wider text-[#FFFDF7] cursor-pointer shrink-0"
                       >
-                        Gabung
+                        {r.hasPassword && !joinPassword.trim() ? 'Isi Pass' : 'Gabung'}
                       </button>
                     </div>
                   ))
@@ -451,6 +545,16 @@ export function ChampionsLobby({
     setTimeout(() => setCopied(false), 1800);
   };
 
+  const handleCopyLink = () => {
+    const url =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/champions?room=${roomState.roomCode}`
+        : roomState.roomCode;
+    void navigator.clipboard?.writeText(url);
+    setLinkCopied(true);
+    setTimeout(() => setLinkCopied(false), 1800);
+  };
+
   return (
     <div className="h-screen bg-obsidian-grain text-[#EFE6D5] flex flex-col overflow-hidden">
       {/* Top Bar */}
@@ -480,6 +584,19 @@ export function ChampionsLobby({
               >
                 {roomState.roomCode}
                 {copied ? <Check className="w-3 h-3 text-[#86EFAC]" /> : <Copy className="w-3 h-3" />}
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyLink}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm border border-[#A6834B]/45 bg-[#171312] hover:border-[#C9A66B] text-[10px] font-display uppercase tracking-wider text-[#EFE6D5] cursor-pointer"
+                title="Salin link undangan langsung ke room"
+              >
+                {linkCopied ? (
+                  <Check className="w-3 h-3 text-[#86EFAC]" />
+                ) : (
+                  <Link2 className="w-3 h-3 text-[#C9A66B]" />
+                )}
+                {linkCopied ? 'Tersalin' : 'Salin Link'}
               </button>
             </div>
           </div>
@@ -868,8 +985,16 @@ export function ChampionsLobby({
                       </div>
                       <div className="flex items-center justify-between text-[9px] text-[#EFE6D5]/70">
                         <span>{p.maxHp.toLocaleString('id-ID')} HP</span>
-                        <span className={p.ready ? 'text-[#86EFAC]' : 'text-[#FACC15]'}>
-                          {p.isHost ? 'Host' : p.ready ? 'Siap' : 'Menunggu'}
+                        <span
+                          className={
+                            !p.connected
+                              ? 'text-[#F59E0B] font-semibold'
+                              : p.ready
+                                ? 'text-[#86EFAC]'
+                                : 'text-[#FACC15]'
+                          }
+                        >
+                          {!p.connected ? 'Offline' : p.isHost ? 'Host' : p.ready ? 'Siap' : 'Menunggu'}
                         </span>
                       </div>
                     </div>
@@ -914,8 +1039,16 @@ export function ChampionsLobby({
                       </div>
                       <div className="flex items-center justify-between text-[9px] text-[#EFE6D5]/70">
                         <span>{p.maxHp.toLocaleString('id-ID')} HP</span>
-                        <span className={p.ready ? 'text-[#86EFAC]' : 'text-[#FACC15]'}>
-                          {p.isHost ? 'Host' : p.ready ? 'Siap' : 'Menunggu'}
+                        <span
+                          className={
+                            !p.connected
+                              ? 'text-[#F59E0B] font-semibold'
+                              : p.ready
+                                ? 'text-[#86EFAC]'
+                                : 'text-[#FACC15]'
+                          }
+                        >
+                          {!p.connected ? 'Offline' : p.isHost ? 'Host' : p.ready ? 'Siap' : 'Menunggu'}
                         </span>
                       </div>
                     </div>

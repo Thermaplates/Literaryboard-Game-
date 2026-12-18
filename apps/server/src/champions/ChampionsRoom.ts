@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import colyseusPkg, { type Client } from 'colyseus';
+import colyseusPkg, { type Client, type Delayed } from 'colyseus';
 import {
   ARCHETYPE_REWARD_CARDS,
   CHAMPION_EXPEDITION_ITEMS,
@@ -25,6 +25,7 @@ import {
   type ChampionCombatVfxEvent,
   type ChampionCostType,
   type ChampionDamageType,
+  type ChampionEmoteBroadcast,
   type ChampionEncounter,
   type ChampionEnemyInstance,
   type ChampionEnemyIntent,
@@ -46,12 +47,19 @@ import {
   type ResolvedChampion,
 } from '@aetherboard/shared';
 import { factionStore } from '../data/FactionStore.js';
+import {
+  hashRoomPassword,
+  verifyRoomPassword,
+  type RoomPasswordHash,
+} from '../rooms/roomPassword.js';
 import { championsConfigStore } from './ChampionsConfigStore.js';
 
 const { Room, ServerError } = colyseusPkg;
 
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_CHANNEL = '$champions_room_codes';
+const MAX_SEATS = 6;
+const RECONNECT_GRACE_SECONDS = 180;
 
 const serverRng: RandomIntFn = (min: number, max: number): number => {
   if (max <= min) return min;
@@ -109,7 +117,76 @@ function expandDeckFromSkillCards(cards: ChampionSkillCard[]): string[] {
 export class ChampionsRoom extends Room {
   private roomState!: ChampionRoomState;
   private sessionToSeat = new Map<string, string>();
+  private seatToSession = new Map<string, string>();
+  private seatPlayerKeys = new Map<string, string>();
+  private kickedPlayerKeys = new Set<string>();
+  private pendingReconnections = new Map<
+    string,
+    ReturnType<ChampionsRoom['allowReconnection']>
+  >();
+  private disconnectTimers = new Map<string, Delayed>();
+  private replacedSessions = new Set<string>();
+  private roomPasswordHash: RoomPasswordHash | null = null;
+  private lastEmoteAt = new Map<string, number>();
+  private lastActionAt = new Map<string, number>();
   private seatCounter = 0;
+
+  private logRoom(event: string, details?: Record<string, unknown>): void {
+    const code = this.roomState?.roomCode ?? this.roomId ?? '?';
+    const extra = details
+      ? ' ' +
+        Object.entries(details)
+          .filter(([, v]) => v !== undefined)
+          .map(([k, v]) => `${k}=${String(v)}`)
+          .join(' ')
+      : '';
+    console.log(`[Champions][${code}] ${event}${extra}`);
+  }
+
+  private resolveUniquePlayerName(rawName: string): string {
+    const base = rawName.trim().slice(0, 24) || 'Pemain';
+    const existing = new Set(
+      Object.values(this.roomState.players).map((p) =>
+        p.playerName.trim().toLowerCase()
+      )
+    );
+    if (!existing.has(base.toLowerCase())) return base;
+    for (let idx = 2; idx <= 20; idx++) {
+      const candidate = `${base.slice(0, 20)} (${idx})`;
+      if (!existing.has(candidate.toLowerCase())) return candidate;
+    }
+    return `${base.slice(0, 18)} (${crypto.randomInt(10, 99)})`;
+  }
+
+  private checkActionRateLimit(seatId: string, minGapMs = 100): boolean {
+    const now = Date.now();
+    const prev = this.lastActionAt.get(seatId) ?? 0;
+    if (now - prev < minGapMs) return false;
+    this.lastActionAt.set(seatId, now);
+    return true;
+  }
+
+  private socketRuneOnCard(
+    card: ChampionSkillCard,
+    runeId: ChampionRuneId
+  ): { ok: true } | { ok: false; error: string } {
+    const cur = Array.isArray(card.runes) ? card.runes : [];
+    if (cur.length >= 2) {
+      return {
+        ok: false,
+        error:
+          'Kartu ini sudah memiliki 2 Rune (penuh). Pilih kartu lain atau simpan ke Tas.',
+      };
+    }
+    if (cur.includes(runeId)) {
+      return {
+        ok: false,
+        error: 'Rune yang sama sudah terpasang di kartu ini.',
+      };
+    }
+    card.runes = [...cur, runeId];
+    return { ok: true };
+  }
   private logCounter = 0;
   private vfxSeq = 0;
   private recentEnemyCardIds: string[] = [];
@@ -423,7 +500,8 @@ export class ChampionsRoom extends Room {
       encounterName: this.roomState.encounterName,
       phase: this.roomState.phase,
       playerCount: this.roomState.playerOrder.length,
-      maxClients: this.maxClients,
+      maxClients: MAX_SEATS,
+      hasPassword: Boolean(this.roomPasswordHash),
     });
   }
 
@@ -763,6 +841,12 @@ export class ChampionsRoom extends Room {
       `Stage ${stage}/${totalStages} (${nodeLabel}): ${waveLabel}!`,
       'wave'
     );
+    this.logRoom('stage_started', {
+      stage,
+      totalStages,
+      nodeType,
+      enemies: this.roomState.enemies.length,
+    });
   }
 
   private startExpeditionRun(encounter: ChampionEncounter): void {
@@ -1357,6 +1441,14 @@ export class ChampionsRoom extends Room {
       `Stage ${exp.currentStage}/${exp.totalStages} Selesai! Meraih +${baseGold} Gold & pilihan kartu hadiah.`,
       'wave'
     );
+    this.logRoom('stage_cleared', {
+      stage: exp.currentStage,
+      nodeType: exp.currentNodeType,
+      gold: baseGold,
+      runes: runeChoices.length,
+      passives: passiveChoices.length,
+      items: droppedItemIds.length,
+    });
   }
 
   private tickStatuses<T extends { hp: number; maxHp: number; armor: number; block: number; statuses: ChampionStatusInstance[]; lastActionText?: string }>(
@@ -1675,8 +1767,117 @@ export class ChampionsRoom extends Room {
     this.pushLog(`Ronde ${this.roomState.round} dimulai!`, 'system');
   }
 
-  override async onCreate(options: { encounterId?: string }): Promise<void> {
-    this.maxClients = 6;
+  private maybeAllowAutoDispose(): void {
+    if (this.disconnectTimers.size === 0 && this.pendingReconnections.size === 0) {
+      this.autoDispose = true;
+      if (this.clients.length === 0) {
+        void this.disconnect();
+      }
+    }
+  }
+
+  private transferHostIfNeeded(leavingSeatId: string): void {
+    if (this.roomState.hostSeatId !== leavingSeatId) return;
+    const leavingPlayer = this.roomState.players[leavingSeatId];
+    const nextHostId = this.roomState.playerOrder.find(
+      (id) => id !== leavingSeatId && this.roomState.players[id]?.connected
+    );
+    if (nextHostId) {
+      if (leavingPlayer) leavingPlayer.isHost = false;
+      this.roomState.hostSeatId = nextHostId;
+      this.roomState.players[nextHostId].isHost = true;
+    }
+  }
+
+  private checkAdvanceAfterDisconnect(): void {
+    if (this.roomState.phase !== 'battle') return;
+    const allPlayers = this.roomState.playerOrder
+      .map((id) => this.roomState.players[id])
+      .filter((p): p is ChampionPlayerState => Boolean(p));
+    if (allPlayers.length > 0 && allPlayers.every((p) => p.downed)) {
+      this.roomState.phase = 'defeat';
+      this.pushLog('KEKALAHAN! Seluruh Champion dalam party telah tumbang.', 'system');
+      return;
+    }
+    const livingConnected = allPlayers.filter((p) => !p.downed && p.connected);
+    if (livingConnected.length > 0 && livingConnected.every((p) => p.endTurnReady)) {
+      this.runEnemyTurn();
+    }
+  }
+
+  private removePlayerFromLobby(seatId: string): void {
+    const oldSessionId = this.seatToSession.get(seatId);
+    if (oldSessionId) {
+      this.sessionToSeat.delete(oldSessionId);
+    }
+    this.seatToSession.delete(seatId);
+    this.seatPlayerKeys.delete(seatId);
+    delete this.roomState.players[seatId];
+    this.roomState.playerOrder = this.roomState.playerOrder.filter((id) => id !== seatId);
+    if (this.roomState.hostSeatId === seatId && this.roomState.playerOrder.length > 0) {
+      const nextHostId = this.roomState.playerOrder[0];
+      this.roomState.hostSeatId = nextHostId;
+      const nextHost = this.roomState.players[nextHostId];
+      if (nextHost) {
+        nextHost.isHost = true;
+        nextHost.ready = true;
+      }
+    }
+  }
+
+  private handleSeatDisconnectExpired(seatId: string): void {
+    const player = this.roomState.players[seatId];
+    if (!player) {
+      this.maybeAllowAutoDispose();
+      return;
+    }
+    if (this.roomState.phase === 'lobby') {
+      this.removePlayerFromLobby(seatId);
+      this.pushLog(`${player.playerName} keluar dari lobi.`, 'system');
+    } else if (this.roomState.phase !== 'victory' && this.roomState.phase !== 'defeat') {
+      this.seatPlayerKeys.delete(seatId);
+      this.seatToSession.delete(seatId);
+      player.connected = false;
+      player.downed = true;
+      player.endTurnReady = true;
+      this.pushLog(
+        `${player.playerName} gagal menyambung ulang (${RECONNECT_GRACE_SECONDS} detik) dan mundur dari ekspedisi.`,
+        'system'
+      );
+      this.logRoom('player_expired', { seatId, player: player.playerName });
+      this.transferHostIfNeeded(seatId);
+      this.checkAdvanceAfterDisconnect();
+    } else {
+      player.connected = false;
+    }
+    this.broadcastState();
+    this.maybeAllowAutoDispose();
+  }
+
+  override async onCreate(options: {
+    encounterId?: string;
+    roomPassword?: string;
+  }): Promise<void> {
+    if (
+      options?.roomPassword !== undefined &&
+      typeof options.roomPassword !== 'string'
+    ) {
+      throw new ServerError(400, 'Password room tidak valid.');
+    }
+    const roomPassword =
+      typeof options?.roomPassword === 'string'
+        ? options.roomPassword.trim()
+        : '';
+    if (roomPassword && (roomPassword.length < 4 || roomPassword.length > 64)) {
+      throw new ServerError(
+        400,
+        'Password room harus terdiri dari 4–64 karakter.'
+      );
+    }
+    this.roomPasswordHash = roomPassword ? hashRoomPassword(roomPassword) : null;
+
+    // Extra headroom prevents half-open mobile ghost sockets from blocking seat reclaim
+    this.maxClients = MAX_SEATS * 2;
     this.autoDispose = true;
 
     let chosenCode = generateRoomCode();
@@ -1717,17 +1918,126 @@ export class ChampionsRoom extends Room {
 
     this.registerMessageHandlers();
     await this.syncMetadata();
+    this.logRoom('room_created', {
+      encounter: this.roomState.encounterId,
+      protected: Boolean(this.roomPasswordHash),
+    });
   }
 
   override onJoin(
     client: Client,
-    options: { playerName?: string; preferredCardId?: string }
+    options: {
+      playerName?: string;
+      preferredCardId?: string;
+      playerKey?: string;
+      roomPassword?: string;
+    }
   ): void {
+    const playerKey =
+      typeof options?.playerKey === 'string'
+        ? options.playerKey.trim().slice(0, 64)
+        : '';
+    const normalizedName = String(options?.playerName ?? '').trim().toLowerCase();
+
+    if (playerKey && this.kickedPlayerKeys.has(playerKey)) {
+      this.logRoom('join_rejected_kicked', { sessionId: client.sessionId });
+      throw new ServerError(403, 'Anda telah dikeluarkan dari room ini oleh Host.');
+    }
+
+    // 1. Check persistent playerKey reclaim (trusted auto-reconnect)
+    let reclaimSeatId: string | null = null;
+    if (playerKey) {
+      for (const [sId, storedKey] of this.seatPlayerKeys.entries()) {
+        if (storedKey === playerKey && this.roomState.players[sId]) {
+          reclaimSeatId = sId;
+          break;
+        }
+      }
+    }
+
+    // 2. Always verify room password for new joiners, explicit password attempts, or non-keyed joins
+    if (!reclaimSeatId || options?.roomPassword !== undefined) {
+      if (!verifyRoomPassword(options?.roomPassword, this.roomPasswordHash)) {
+        this.logRoom('join_rejected_password', { sessionId: client.sessionId });
+        throw new ServerError(403, 'Password room salah.');
+      }
+    }
+
+    // 3. Fallback name-based reclaim for disconnected seats mid-expedition (after password check)
+    if (!reclaimSeatId && this.roomState.phase !== 'lobby' && normalizedName) {
+      for (const sId of this.roomState.playerOrder) {
+        const p = this.roomState.players[sId];
+        if (
+          p &&
+          !p.connected &&
+          p.playerName.trim().toLowerCase() === normalizedName
+        ) {
+          reclaimSeatId = sId;
+          break;
+        }
+      }
+    }
+
+    if (reclaimSeatId) {
+      const existingPlayer = this.roomState.players[reclaimSeatId];
+      if (existingPlayer) {
+        const dcTimer = this.disconnectTimers.get(reclaimSeatId);
+        if (dcTimer) {
+          dcTimer.clear();
+          this.disconnectTimers.delete(reclaimSeatId);
+        }
+
+        const oldSessionId = this.seatToSession.get(reclaimSeatId);
+        if (oldSessionId && oldSessionId !== client.sessionId) {
+          this.replacedSessions.add(oldSessionId);
+          this.sessionToSeat.delete(oldSessionId);
+          const pending = this.pendingReconnections.get(reclaimSeatId);
+          if (pending) {
+            this.pendingReconnections.delete(reclaimSeatId);
+            pending.reject();
+          }
+          const oldClient = this.clients.find((c) => c.sessionId === oldSessionId);
+          if (oldClient) {
+            oldClient.leave(4002);
+          }
+        }
+
+        if (playerKey) {
+          this.seatPlayerKeys.set(reclaimSeatId, playerKey);
+        }
+        this.sessionToSeat.set(client.sessionId, reclaimSeatId);
+        this.seatToSession.set(reclaimSeatId, client.sessionId);
+        existingPlayer.connected = true;
+        if (!existingPlayer.downed) {
+          existingPlayer.endTurnReady = false;
+        }
+
+        const currentHost = this.roomState.players[this.roomState.hostSeatId];
+        if (!currentHost || !currentHost.connected) {
+          if (currentHost && currentHost.seatId !== reclaimSeatId) {
+            currentHost.isHost = false;
+          }
+          this.roomState.hostSeatId = reclaimSeatId;
+          existingPlayer.isHost = true;
+        }
+
+        this.autoDispose = this.disconnectTimers.size === 0;
+        this.pushLog(`${existingPlayer.playerName} kembali bergabung ke arena!`, 'system');
+        this.logRoom('player_reclaimed', {
+          seatId: reclaimSeatId,
+          player: existingPlayer.playerName,
+          phase: this.roomState.phase,
+        });
+        this.broadcastState();
+        return;
+      }
+    }
+
     if (this.roomState.phase !== 'lobby') {
       throw new ServerError(409, 'Pertempuran sudah berjalan di room ini.');
     }
-    if (this.roomState.playerOrder.length >= 6) {
-      throw new ServerError(409, 'Room sudah penuh (maksimal 6 pemain).');
+    if (this.roomState.playerOrder.length >= MAX_SEATS) {
+      throw new ServerError(409, `Room sudah penuh (maksimal ${MAX_SEATS} pemain).`);
     }
 
     const { roster } = this.getRosterAndEncounters();
@@ -1737,7 +2047,9 @@ export class ChampionsRoom extends Room {
 
     this.seatCounter += 1;
     const seatId = `champ_p${this.seatCounter}`;
-    const rawName = String(options?.playerName ?? '').trim().slice(0, 24) || `Pemain ${this.seatCounter}`;
+    const rawName = this.resolveUniquePlayerName(
+      String(options?.playerName ?? '') || `Pemain ${this.seatCounter}`
+    );
     const isHost = this.roomState.playerOrder.length === 0;
     if (isHost) {
       this.roomState.hostSeatId = seatId;
@@ -1801,68 +2113,148 @@ export class ChampionsRoom extends Room {
     this.applyChampionToPlayer(playerState, defaultChamp);
 
     this.sessionToSeat.set(client.sessionId, seatId);
+    this.seatToSession.set(seatId, client.sessionId);
+    if (playerKey) {
+      this.seatPlayerKeys.set(seatId, playerKey);
+    }
     this.roomState.players[seatId] = playerState;
     this.roomState.playerOrder.push(seatId);
 
     this.pushLog(`${rawName} bergabung ke raid dengan ${defaultChamp.name}.`, 'system');
+    this.logRoom('player_joined', {
+      seatId,
+      player: rawName,
+      champ: defaultChamp.name,
+      count: this.roomState.playerOrder.length,
+    });
     this.broadcastState();
   }
 
-  override onLeave(client: Client): void {
+  override async onLeave(client: Client, consented?: boolean): Promise<void> {
+    if (this.replacedSessions.has(client.sessionId)) {
+      this.replacedSessions.delete(client.sessionId);
+      this.sessionToSeat.delete(client.sessionId);
+      return;
+    }
+
     const seatId = this.sessionToSeat.get(client.sessionId);
-    this.sessionToSeat.delete(client.sessionId);
     if (!seatId) return;
-
     const player = this.roomState.players[seatId];
-    if (!player) return;
+    if (!player || this.seatToSession.get(seatId) !== client.sessionId) {
+      this.sessionToSeat.delete(client.sessionId);
+      return;
+    }
 
-    if (this.roomState.phase === 'lobby') {
-      delete this.roomState.players[seatId];
-      this.roomState.playerOrder = this.roomState.playerOrder.filter((id) => id !== seatId);
-      if (this.roomState.hostSeatId === seatId && this.roomState.playerOrder.length > 0) {
-        this.roomState.hostSeatId = this.roomState.playerOrder[0];
-        const nextHost = this.roomState.players[this.roomState.hostSeatId];
-        if (nextHost) {
-          nextHost.isHost = true;
-          nextHost.ready = true;
-        }
+    if (consented) {
+      this.sessionToSeat.delete(client.sessionId);
+      if (this.roomState.phase === 'lobby') {
+        this.removePlayerFromLobby(seatId);
+        this.pushLog(`${player.playerName} keluar dari lobi.`, 'system');
+        this.broadcastState();
+        this.maybeAllowAutoDispose();
+        return;
       }
-      this.pushLog(`${player.playerName} keluar dari lobi.`, 'system');
+      if (this.roomState.phase === 'victory' || this.roomState.phase === 'defeat') {
+        player.connected = false;
+        this.broadcastState();
+        this.maybeAllowAutoDispose();
+        return;
+      }
+
+      // Mid-expedition temporary leave: keep seat reclaimable for 180s even if last player left
+      player.connected = false;
+      this.transferHostIfNeeded(seatId);
+      this.checkAdvanceAfterDisconnect();
+      this.autoDispose = false;
+      const prevTimer = this.disconnectTimers.get(seatId);
+      if (prevTimer) prevTimer.clear();
+      const timer = this.clock.setTimeout(() => {
+        this.disconnectTimers.delete(seatId);
+        const cur = this.roomState.players[seatId];
+        if (cur && !cur.connected) {
+          this.handleSeatDisconnectExpired(seatId);
+        } else {
+          this.maybeAllowAutoDispose();
+        }
+      }, RECONNECT_GRACE_SECONDS * 1000);
+      this.disconnectTimers.set(seatId, timer);
+      this.pushLog(
+        `${player.playerName} keluar sementara (dapat masuk lagi selama ${RECONNECT_GRACE_SECONDS} detik).`,
+        'system'
+      );
+      this.logRoom('player_temp_left', { seatId, player: player.playerName });
       this.broadcastState();
       return;
     }
 
+    // Unconsented disconnect: hold slot for RECONNECT_GRACE_SECONDS with Colyseus allowReconnection
     player.connected = false;
-    player.endTurnReady = true;
-    this.pushLog(`${player.playerName} terputus dari arena.`, 'system');
-
-    if (this.roomState.hostSeatId === seatId) {
-      const nextHostId = this.roomState.playerOrder.find(
-        (id) => this.roomState.players[id]?.connected
-      );
-      if (nextHostId) {
-        player.isHost = false;
-        this.roomState.hostSeatId = nextHostId;
-        this.roomState.players[nextHostId].isHost = true;
-      }
-    }
-
-    // If all remaining connected living heroes are already endTurnReady, advance enemy turn
-    const livingConnected = this.roomState.playerOrder
-      .map((id) => this.roomState.players[id])
-      .filter((p) => p && !p.downed && p.connected);
-    if (
-      this.roomState.phase === 'battle' &&
-      livingConnected.length > 0 &&
-      livingConnected.every((p) => p.endTurnReady)
-    ) {
-      this.runEnemyTurn();
-    }
-
+    this.transferHostIfNeeded(seatId);
+    this.checkAdvanceAfterDisconnect();
+    this.pushLog(
+      `${player.playerName} terputus — menunggu sambung ulang (${RECONNECT_GRACE_SECONDS} detik)...`,
+      'system'
+    );
+    this.logRoom('player_disconnected', { seatId, player: player.playerName });
     this.broadcastState();
+
+    const deferred = this.allowReconnection(client, RECONNECT_GRACE_SECONDS);
+    this.pendingReconnections.set(seatId, deferred);
+
+    try {
+      const reconnectedClient = await deferred;
+      this.pendingReconnections.delete(seatId);
+      if (
+        this.replacedSessions.has(client.sessionId) ||
+        !this.roomState.players[seatId]
+      ) {
+        this.replacedSessions.delete(client.sessionId);
+        return;
+      }
+      this.sessionToSeat.delete(client.sessionId);
+      this.sessionToSeat.set(reconnectedClient.sessionId, seatId);
+      this.seatToSession.set(seatId, reconnectedClient.sessionId);
+      player.connected = true;
+      if (!player.downed) {
+        player.endTurnReady = false;
+      }
+      const currentHost = this.roomState.players[this.roomState.hostSeatId];
+      if (!currentHost || !currentHost.connected) {
+        if (currentHost && currentHost.seatId !== seatId) {
+          currentHost.isHost = false;
+        }
+        this.roomState.hostSeatId = seatId;
+        player.isHost = true;
+      }
+      this.pushLog(`${player.playerName} tersambung ulang ke arena!`, 'system');
+      this.logRoom('player_reconnected', { seatId, player: player.playerName });
+      this.broadcastState();
+    } catch {
+      this.pendingReconnections.delete(seatId);
+      if (this.replacedSessions.has(client.sessionId)) {
+        this.replacedSessions.delete(client.sessionId);
+        return;
+      }
+      const cur = this.roomState.players[seatId];
+      if (!cur || cur.connected || this.seatToSession.get(seatId) !== client.sessionId) {
+        this.sessionToSeat.delete(client.sessionId);
+        return;
+      }
+      this.sessionToSeat.delete(client.sessionId);
+      this.handleSeatDisconnectExpired(seatId);
+    }
   }
 
   override async onDispose(): Promise<void> {
+    for (const timer of this.disconnectTimers.values()) {
+      timer.clear();
+    }
+    this.disconnectTimers.clear();
+    for (const pending of this.pendingReconnections.values()) {
+      pending.reject();
+    }
+    this.pendingReconnections.clear();
+    this.logRoom('room_disposed');
     await this.presence.srem(CODE_CHANNEL, this.roomId);
   }
 
@@ -1969,6 +2361,7 @@ export class ChampionsRoom extends Room {
         const seatId = this.sessionToSeat.get(client.sessionId);
         const player = seatId ? this.roomState.players[seatId] : undefined;
         if (!player || player.downed) return;
+        if (!this.checkActionRateLimit(seatId!)) return;
         if (player.endTurnReady) {
           this.sendError(client, 'Anda sudah mengakhiri giliran pada ronde ini.');
           return;
@@ -2726,7 +3119,11 @@ export class ChampionsRoom extends Room {
         const targetCard = this.roomState.cardCatalog[targetId];
         if (!targetCard) return;
 
-        targetCard.runes = [...(targetCard.runes ?? []).slice(0, 1), payload.runeId];
+        const sockRes = this.socketRuneOnCard(targetCard, payload.runeId);
+        if (!sockRes.ok) {
+          this.sendError(client, sockRes.error);
+          return;
+        }
         reward.claimedRuneBySeats[seatId!] = payload.runeId;
         this.syncRewardSeatReady(seatId!);
         this.pushLog(
@@ -2998,7 +3395,11 @@ export class ChampionsRoom extends Room {
               this.sendError(client, 'Pilih kartu target di deck atau simpan ke Tas.');
               return;
             }
-            card.runes = [...(card.runes ?? []).slice(0, 1), rid];
+            const sockRes = this.socketRuneOnCard(card, rid);
+            if (!sockRes.ok) {
+              this.sendError(client, sockRes.error);
+              return;
+            }
             player.campfireActionDone = true;
             this.pushLog(
               `${player.championName} menempa [${rn?.name ?? rid}] pada [${card.name}].`,
@@ -3020,6 +3421,7 @@ export class ChampionsRoom extends Room {
         const seatId = this.sessionToSeat.get(client.sessionId);
         const player = seatId ? this.roomState.players[seatId] : undefined;
         if (!player) return;
+        if (!this.checkActionRateLimit(seatId!)) return;
 
         const offer = this.roomState.expedition.merchantOffers.find(
           (o) => o.id === payload?.offerId
@@ -3055,7 +3457,11 @@ export class ChampionsRoom extends Room {
               this.sendError(client, 'Pilih kartu di dek untuk memasang Rune atau simpan ke Tas.');
               return;
             }
-            card.runes = [...(card.runes ?? []).slice(0, 1), offer.runeId];
+            const sockRes = this.socketRuneOnCard(card, offer.runeId);
+            if (!sockRes.ok) {
+              this.sendError(client, sockRes.error);
+              return;
+            }
             player.gold -= price;
           }
         } else if (offer.kind === 'item' && offer.itemId) {
@@ -3124,7 +3530,11 @@ export class ChampionsRoom extends Room {
           return;
         }
 
-        card.runes = [...(card.runes ?? []).slice(0, 1), payload.runeId];
+        const sockRes = this.socketRuneOnCard(card, payload.runeId);
+        if (!sockRes.ok) {
+          this.sendError(client, sockRes.error);
+          return;
+        }
         if (!exp.forgeUsedBySeats) exp.forgeUsedBySeats = {};
         exp.forgeUsedBySeats[seatId!] = true;
         this.markSeatNodeReady(seatId!);
@@ -3142,6 +3552,7 @@ export class ChampionsRoom extends Room {
         const seatId = this.sessionToSeat.get(client.sessionId);
         const player = seatId ? this.roomState.players[seatId] : undefined;
         if (!player || !payload?.itemId) return;
+        if (!this.checkActionRateLimit(seatId!)) return;
         const meta = getExpeditionItemMeta(payload.itemId);
         if (!meta) return;
 
@@ -3454,8 +3865,12 @@ export class ChampionsRoom extends Room {
           return;
         }
 
+        const sockRes = this.socketRuneOnCard(card, payload.runeId);
+        if (!sockRes.ok) {
+          this.sendError(client, sockRes.error);
+          return;
+        }
         player.runeInventory.splice(removeIdx, 1);
-        card.runes = [...(card.runes ?? []).slice(0, 1), payload.runeId];
         const rn = CHAMPION_RUNES.find((r) => r.id === payload.runeId);
         this.pushLog(
           `${player.championName} memasang [${rn?.name ?? payload.runeId}] dari Tas ke [${card.name}]!`,
@@ -3662,6 +4077,23 @@ export class ChampionsRoom extends Room {
       this.roomState.combatLog = [];
       this.roomState.vfxEvents = [];
       this.roomState.expedition = undefined;
+      for (const sId of [...this.roomState.playerOrder]) {
+        const p = this.roomState.players[sId];
+        if (p && !p.connected) {
+          const dcTimer = this.disconnectTimers.get(sId);
+          if (dcTimer) {
+            dcTimer.clear();
+            this.disconnectTimers.delete(sId);
+          }
+          const pending = this.pendingReconnections.get(sId);
+          if (pending) {
+            this.pendingReconnections.delete(sId);
+            pending.reject();
+          }
+          this.removePlayerFromLobby(sId);
+        }
+      }
+      this.autoDispose = true;
       for (const id of this.roomState.playerOrder) {
         const p = this.roomState.players[id];
         if (!p) continue;
@@ -3680,22 +4112,142 @@ export class ChampionsRoom extends Room {
       this.broadcastState();
     });
 
+    this.onMessage('PING', (client) => {
+      client.send('champions:pong', { t: Date.now() });
+    });
+
+    this.onMessage(
+      'SEND_EMOTE',
+      (client, payload: { emoteId?: string; text?: string }) => {
+        const seatId = this.sessionToSeat.get(client.sessionId);
+        const player = seatId ? this.roomState.players[seatId] : undefined;
+        if (!player || !payload?.text) return;
+        const now = Date.now();
+        const prev = this.lastEmoteAt.get(seatId!) ?? 0;
+        if (now - prev < 1200) return;
+        this.lastEmoteAt.set(seatId!, now);
+
+        const cleanText = String(payload.text).trim().slice(0, 60);
+        if (!cleanText) return;
+        const broadcast: ChampionEmoteBroadcast = {
+          id: `cemo_${now}_${seatId}`,
+          seatId: seatId!,
+          senderName: player.playerName,
+          championName: player.championName,
+          emoteId: String(payload.emoteId ?? 'msg').slice(0, 24),
+          text: cleanText,
+          timestamp: now,
+        };
+        for (const c of this.clients) {
+          c.send('champions:emote', broadcast);
+        }
+      }
+    );
+
+    this.onMessage('FORFEIT_LEAVE', (client) => {
+      const seatId = this.sessionToSeat.get(client.sessionId);
+      if (!seatId) {
+        void client.leave(4000);
+        return;
+      }
+      const player = this.roomState.players[seatId];
+      const existingTimer = this.disconnectTimers.get(seatId);
+      if (existingTimer) {
+        existingTimer.clear();
+        this.disconnectTimers.delete(seatId);
+      }
+      const pending = this.pendingReconnections.get(seatId);
+      if (pending) {
+        this.pendingReconnections.delete(seatId);
+        pending.reject();
+      }
+      this.replacedSessions.add(client.sessionId);
+      this.sessionToSeat.delete(client.sessionId);
+      this.seatToSession.delete(seatId);
+      this.seatPlayerKeys.delete(seatId);
+
+      if (this.roomState.phase === 'lobby') {
+        this.removePlayerFromLobby(seatId);
+        if (player) {
+          this.pushLog(`${player.playerName} keluar dari lobi.`, 'system');
+        }
+      } else if (
+        player &&
+        this.roomState.phase !== 'victory' &&
+        this.roomState.phase !== 'defeat'
+      ) {
+        player.connected = false;
+        player.downed = true;
+        player.endTurnReady = true;
+        this.transferHostIfNeeded(seatId);
+        this.pushLog(`${player.playerName} keluar permanen dari ekspedisi.`, 'system');
+        this.logRoom('player_forfeit', { seatId, player: player.playerName });
+        this.checkAdvanceAfterDisconnect();
+      } else if (player) {
+        player.connected = false;
+      }
+      this.broadcastState();
+      void client.leave(4000);
+      this.maybeAllowAutoDispose();
+    });
+
     this.onMessage('KICK_PLAYER', (client, payload: { targetSeatId?: string }) => {
       const seatId = this.sessionToSeat.get(client.sessionId);
       if (!seatId || seatId !== this.roomState.hostSeatId) return;
       const targetSeatId = payload?.targetSeatId;
       if (!targetSeatId || targetSeatId === seatId) return;
+      const target = this.roomState.players[targetSeatId];
+      if (!target) return;
 
-      for (const [sessId, sId] of this.sessionToSeat.entries()) {
-        if (sId === targetSeatId) {
-          const targetClient = this.clients.find((c) => c.sessionId === sessId);
-          if (targetClient) {
-            targetClient.send('champions:error', { error: 'Anda dikeluarkan oleh Host.' });
-            targetClient.leave(4000);
-          }
-          break;
+      const targetKey = this.seatPlayerKeys.get(targetSeatId);
+      if (targetKey) {
+        this.kickedPlayerKeys.add(targetKey);
+        this.seatPlayerKeys.delete(targetSeatId);
+      }
+
+      const existingTimer = this.disconnectTimers.get(targetSeatId);
+      if (existingTimer) {
+        existingTimer.clear();
+        this.disconnectTimers.delete(targetSeatId);
+      }
+
+      const targetSessionId = this.seatToSession.get(targetSeatId);
+      const pending = this.pendingReconnections.get(targetSeatId);
+      if (pending) {
+        this.pendingReconnections.delete(targetSeatId);
+        if (targetSessionId) this.replacedSessions.add(targetSessionId);
+        pending.reject();
+      }
+
+      if (targetSessionId) {
+        this.replacedSessions.add(targetSessionId);
+        this.sessionToSeat.delete(targetSessionId);
+        this.seatToSession.delete(targetSeatId);
+        const targetClient = this.clients.find((c) => c.sessionId === targetSessionId);
+        if (targetClient) {
+          targetClient.send('champions:kicked', {
+            reason: 'Anda dikeluarkan dari room oleh Host.',
+          });
+          targetClient.leave(4001);
         }
       }
+
+      if (this.roomState.phase === 'lobby') {
+        this.removePlayerFromLobby(targetSeatId);
+      } else {
+        target.connected = false;
+        target.downed = true;
+        target.endTurnReady = true;
+        this.checkAdvanceAfterDisconnect();
+      }
+      this.pushLog(`${target.playerName} dikeluarkan dari room oleh Host.`, 'system');
+      this.logRoom('player_kicked', {
+        by: seatId,
+        targetSeatId,
+        target: target.playerName,
+      });
+      this.broadcastState();
+      this.maybeAllowAutoDispose();
     });
   }
 }

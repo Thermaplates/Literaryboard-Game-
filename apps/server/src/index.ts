@@ -72,6 +72,7 @@ app.use(compression() as unknown as express.RequestHandler);
 app.use(express.json({ limit: '4mb' }));
 app.use('/matchmake', matchmakeLimiter);
 app.use('/api/rooms', roomListLimiter);
+app.use('/api/champions/rooms', roomListLimiter);
 
 app.get('/api/rooms', async (_req, res) => {
   try {
@@ -196,7 +197,7 @@ if (fs.existsSync(CLIENT_DIST)) {
     express.static(CLIENT_DIST, {
       setHeaders: (res, filePath) => {
         if (filePath.endsWith('index.html')) {
-          res.setHeader('Cache-Control', 'no-cache');
+          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         }
       },
     })
@@ -211,7 +212,7 @@ if (fs.existsSync(CLIENT_DIST)) {
       next();
       return;
     }
-    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.sendFile(path.join(CLIENT_DIST, 'index.html'));
   });
 }

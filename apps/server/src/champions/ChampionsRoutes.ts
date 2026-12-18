@@ -54,6 +54,7 @@ championsRouter.get('/api/champions/rooms', async (_req, res) => {
           playerCount,
           maxClients,
           phase,
+          hasPassword: meta.hasPassword === true,
         },
       ];
     });

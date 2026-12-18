@@ -18,11 +18,11 @@ import {
 import {
   CHAMPION_COMBO_META,
   CHAMPION_COST_META,
-  CHAMPION_RUNES,
-  CHAMPION_RUN_PASSIVES,
   getEffectiveCardCost,
-  getExpeditionItemMeta,
   inferCardComboColor,
+  resolveExpeditionItemMeta,
+  resolveRunPassiveMeta,
+  resolveRuneMeta,
   type ChampionItemId,
   type ChampionPlayerState,
   type ChampionRoomState,
@@ -77,6 +77,8 @@ function renderItemIcon(itemId: ChampionItemId, className: string) {
       return <EyeOff className={className} />;
     case 'horn_rally':
       return <Megaphone className={className} />;
+    default:
+      return <Sparkles className={className} />;
   }
 }
 
@@ -222,8 +224,7 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 {items.map((entry) => {
-                  const meta = getExpeditionItemMeta(entry.itemId);
-                  if (!meta) return null;
+                  const meta = resolveExpeditionItemMeta(entry.itemId);
                   const blockedOutOfBattle = meta.battleOnly && !inBattle;
                   const disabled = blockedOutOfBattle || cantActInBattle;
                   return (
@@ -331,8 +332,12 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                                 {card.name}
                               </span>
                               {(card.runes?.length ?? 0) > 0 && (
-                                <span className="text-[8.5px] font-mono text-[#93C5FD]">
-                                  [{card.runes!.length}R]
+                                <span
+                                  className={`text-[8.5px] font-mono ${
+                                    card.runes!.length >= 2 ? 'text-[#FCD34D]' : 'text-[#93C5FD]'
+                                  }`}
+                                >
+                                  [{card.runes!.length}/2R]
                                 </span>
                               )}
                               {count > 1 && (
@@ -348,8 +353,7 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                       {bagRunes.map((rid, idx) => {
-                        const rune = CHAMPION_RUNES.find((r) => r.id === rid);
-                        if (!rune) return null;
+                        const rune = resolveRuneMeta(rid);
                         return (
                           <div
                             key={`${rid}_${idx}`}
@@ -422,8 +426,7 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                           </div>
                           <div className="flex flex-wrap gap-1">
                             {(card.runes ?? []).map((rid, rIdx) => {
-                              const rm = CHAMPION_RUNES.find((r) => r.id === rid);
-                              if (!rm) return null;
+                              const rm = resolveRuneMeta(rid);
                               return (
                                 <span
                                   key={`${rid}_${rIdx}`}
@@ -460,8 +463,7 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {me.runPassiveIds.map((pid) => {
-                      const p = CHAMPION_RUN_PASSIVES.find((item) => item.id === pid);
-                      if (!p) return null;
+                      const p = resolveRunPassiveMeta(pid);
                       return (
                         <div
                           key={pid}
@@ -527,8 +529,7 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                           {(card.runes?.length ?? 0) > 0 && (
                             <div className="flex flex-wrap gap-1">
                               {card.runes!.map((rid, ri) => {
-                                const rm = CHAMPION_RUNES.find((r) => r.id === rid);
-                                if (!rm) return null;
+                                const rm = resolveRuneMeta(rid);
                                 return (
                                   <span
                                     key={`${rid}_${ri}`}

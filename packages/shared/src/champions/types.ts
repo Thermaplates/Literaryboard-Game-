@@ -546,6 +546,17 @@ export interface PublicChampionRoomListing {
   playerCount: number;
   maxClients: number;
   phase: ChampionRoomPhase;
+  hasPassword?: boolean;
+}
+
+export interface ChampionEmoteBroadcast {
+  id: string;
+  seatId: string;
+  senderName: string;
+  championName: string;
+  emoteId: string;
+  text: string;
+  timestamp: number;
 }
 
 export type VaultCardRarity = CardRarity;

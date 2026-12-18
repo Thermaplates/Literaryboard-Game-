@@ -25,11 +25,12 @@ import {
   CHAMPION_COST_META,
   CHAMPION_ROLE_META,
   CHAMPION_RUNES,
-  CHAMPION_RUN_PASSIVES,
   RARITY_META,
   getEffectiveCardCost,
-  getExpeditionItemMeta,
   inferCardComboColor,
+  resolveExpeditionItemMeta,
+  resolveRunPassiveMeta,
+  resolveRuneMeta,
   type ChampionPlayerState,
   type ChampionRoomState,
   type ChampionRuneId,
@@ -274,7 +275,13 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                 <span className="text-[9px] font-mono text-[#FDE047]">+{card.upgradeLevel}</span>
               )}
               {(card.runes?.length ?? 0) > 0 && (
-                <span className="text-[8.5px] font-mono text-[#93C5FD]">[{card.runes!.length}R]</span>
+                <span
+                  className={`text-[8.5px] font-mono ${
+                    card.runes!.length >= 2 ? 'text-[#FCD34D]' : 'text-[#93C5FD]'
+                  }`}
+                >
+                  [{card.runes!.length}/2R]
+                </span>
               )}
               {count > 1 && <span className="text-[9px] font-mono text-[#C9A66B]/70">x{count}</span>}
             </button>
@@ -561,8 +568,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               {(reward.droppedItemIds ?? []).map((iid, idx) => {
-                const im = getExpeditionItemMeta(iid);
-                if (!im) return null;
+                const im = resolveExpeditionItemMeta(iid);
                 return (
                   <button
                     key={`${iid}_${idx}`}
@@ -674,7 +680,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
             </div>
 
             {/* Active Tab Body */}
-            <div className="flex-1 min-h-0 flex flex-col justify-center gap-2 overflow-hidden">
+            <div className="flex-1 min-h-0 flex flex-col gap-2 overflow-y-auto slim-scroll pr-0.5">
               {activeTab === 'card' && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 h-full max-h-[340px]">
                   {reward.cardChoices.map((cardId) => {
@@ -744,8 +750,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                     renderDeckTargetSelector('1. Pilih Kartu Target di Dek untuk Rune')}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     {reward.runeChoices.map((runeId) => {
-                      const rune = CHAMPION_RUNES.find((r) => r.id === runeId);
-                      if (!rune) return null;
+                      const rune = resolveRuneMeta(runeId);
                       const isPicked = claimedRuneId === runeId;
                       return (
                         <div
@@ -808,8 +813,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
               {activeTab === 'passive' && hasPassives && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   {reward.passiveChoices.map((pid) => {
-                    const p = CHAMPION_RUN_PASSIVES.find((item) => item.id === pid);
-                    if (!p) return null;
+                    const p = resolveRunPassiveMeta(pid);
                     const isPicked = claimedPassiveId === pid;
                     return (
                       <button
@@ -925,8 +929,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {forgeRunes.map((runeId) => {
-                      const rune = CHAMPION_RUNES.find((r) => r.id === runeId);
-                      if (!rune) return null;
+                      const rune = resolveRuneMeta(runeId);
                       return (
                         <div
                           key={runeId}
@@ -1134,8 +1137,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                 {renderDeckTargetSelector('1. Pilih Kartu Target untuk Pemasangan Rune')}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   {exp.forgeRunes.map((runeId) => {
-                    const rune = CHAMPION_RUNES.find((r) => r.id === runeId);
-                    if (!rune) return null;
+                    const rune = resolveRuneMeta(runeId);
                     return (
                       <div
                         key={runeId}
@@ -1365,8 +1367,15 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                         />
                       )}
                       <div className="min-w-0 flex-1 space-y-0.5">
-                        <div className="flex items-center justify-between text-[10px]">
-                          <span className="font-gothic text-[#FFFDF7] truncate">{ally.championName}</span>
+                        <div className="flex items-center justify-between text-[10px] gap-1">
+                          <span className="font-gothic text-[#FFFDF7] truncate flex items-center gap-1">
+                            {ally.championName}
+                            {!ally.connected && (
+                              <span className="px-1 rounded-sm bg-[#3A270B] border border-[#F59E0B] text-[#FDE68A] text-[7px] font-display uppercase shrink-0">
+                                Off
+                              </span>
+                            )}
+                          </span>
                           <span className="font-mono text-[9px] text-[#FDE047] shrink-0">{ally.gold}G</span>
                         </div>
                         <div className="h-1.5 rounded-sm bg-[#0D0B0B] overflow-hidden border border-[#C9A66B]/30">
@@ -1387,8 +1396,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
               </div>
               <div className="flex flex-wrap gap-1">
                 {me.runPassiveIds.slice(0, 4).map((pid) => {
-                  const meta = CHAMPION_RUN_PASSIVES.find((p) => p.id === pid);
-                  if (!meta) return null;
+                  const meta = resolveRunPassiveMeta(pid);
                   return (
                     <span
                       key={pid}

@@ -1329,3 +1329,52 @@ export const CHAMPION_EXPEDITION_ITEMS: ChampionExpeditionItemMeta[] = [
 export function getExpeditionItemMeta(id: ChampionItemId): ChampionExpeditionItemMeta | undefined {
   return CHAMPION_EXPEDITION_ITEMS.find((it) => it.id === id);
 }
+
+function formatFallbackIdLabel(raw: string): string {
+  return raw
+    .replace(/[_-]+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase()) || 'Unknown';
+}
+
+export function resolveRuneMeta(id: string): ChampionRuneMeta {
+  const found = CHAMPION_RUNES.find((r) => r.id === id);
+  if (found) return found;
+  const label = formatFallbackIdLabel(id);
+  return {
+    id: id as ChampionRuneId,
+    name: label,
+    shortTag: label.slice(0, 8).toUpperCase(),
+    color: '#93C5FD',
+    price: 85,
+    description: `Efek rune aktif (${label}). Muat ulang halaman jika pembaruan baru saja dirilis.`,
+  };
+}
+
+export function resolveRunPassiveMeta(id: string): ChampionRunPassiveMeta {
+  const found = CHAMPION_RUN_PASSIVES.find((p) => p.id === id);
+  if (found) return found;
+  const label = formatFallbackIdLabel(id);
+  return {
+    id,
+    name: label,
+    color: '#C084FC',
+    description: `Warisan passive aktif (${label}). Muat ulang halaman jika pembaruan baru saja dirilis.`,
+  };
+}
+
+export function resolveExpeditionItemMeta(id: string): ChampionExpeditionItemMeta {
+  const found = CHAMPION_EXPEDITION_ITEMS.find((it) => it.id === id);
+  if (found) return found;
+  const label = formatFallbackIdLabel(id);
+  return {
+    id: id as ChampionItemId,
+    name: label,
+    rarity: 'rare',
+    color: '#F4D98B',
+    price: 50,
+    battleOnly: true,
+    shortTag: label.slice(0, 8).toUpperCase(),
+    description: `Item ekspedisi (${label}). Muat ulang halaman jika pembaruan baru saja dirilis.`,
+  };
+}

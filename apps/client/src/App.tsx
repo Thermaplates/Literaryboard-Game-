@@ -134,9 +134,26 @@ function GameApp() {
   const [astraPlayerName, setAstraPlayerName] = useState<string>('');
   const [championsMode, setChampionsMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    return window.location.pathname.startsWith('/champions');
+    const params = new URLSearchParams(window.location.search);
+    if (window.location.pathname.startsWith('/champions')) return true;
+    if (params.get('champions')) return true;
+    if (params.get('room') || params.get('join')) return false;
+    if (colyseusService.getSavedSession()) return false;
+    try {
+      return Boolean(localStorage.getItem('aether_champions_active_view'));
+    } catch {
+      return false;
+    }
   });
   const [championsPlayerName, setChampionsPlayerName] = useState<string>('');
+  const initialChampionsRoomCode =
+    typeof window !== 'undefined'
+      ? (window.location.pathname.startsWith('/champions')
+          ? new URLSearchParams(window.location.search).get('room') ??
+            new URLSearchParams(window.location.search).get('join') ??
+            ''
+          : new URLSearchParams(window.location.search).get('champions') ?? '')
+      : '';
   const [reconnecting, setReconnecting] = useState<{
     roomCode: string;
     attempt: number;
@@ -623,7 +640,15 @@ function GameApp() {
       <Suspense fallback={<ScreenFallback />}>
         <ChampionsApp
           initialPlayerName={championsPlayerName || colyseusService.getSavedName()}
-          onBackToHome={() => setChampionsMode(false)}
+          initialRoomCode={initialChampionsRoomCode}
+          onBackToHome={() => {
+            try {
+              localStorage.removeItem('aether_champions_active_view');
+            } catch {
+              // ignore
+            }
+            setChampionsMode(false);
+          }}
         />
       </Suspense>
     );

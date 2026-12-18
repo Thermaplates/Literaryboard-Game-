@@ -7,6 +7,7 @@ import {
   Flame,
   Layers,
   Lock,
+  MessageSquare,
   RotateCcw,
   ScrollText,
   Shield,
@@ -21,15 +22,16 @@ import {
   CHAMPION_COMBO_META,
   CHAMPION_COST_META,
   CHAMPION_ROLE_META,
-  CHAMPION_RUNES,
   ELEMENT_META,
   RARITY_META,
   computePresetTotalDurationMs,
   getEffectiveCardCost,
   inferCardComboColor,
+  resolveRuneMeta,
   resolveVfxPresetFromLibrary,
   type ChampionCardCategory,
   type ChampionCombatVfxEvent,
+  type ChampionEmoteBroadcast,
   type ChampionEnemyInstance,
   type ChampionItemId,
   type ChampionPlayerState,
@@ -55,11 +57,15 @@ import { getSkillArtImgStyle } from './skillArtStyle';
 interface ChampionsBattleStageProps {
   state: ChampionRoomState;
   error: string | null;
+  onDismissError?: () => void;
+  latestEmote?: ChampionEmoteBroadcast | null;
+  onSendEmote?: (emoteId: string, text: string) => void;
   onPlayCard: (handIndex: number, targetId?: string) => void;
   onEndTurn: () => void;
   onRestartBattle: () => void;
   onReturnToLobby: () => void;
   onLeaveRoom: () => void;
+  onTempLeaveRoom?: () => void;
   onClaimRewardCard: (cardId: string) => void;
   onClaimRewardRune: (runeId: ChampionRuneId, targetCardId: string) => void;
   onClaimRewardPassive: (passiveId: string) => void;
@@ -220,11 +226,15 @@ interface DragCastState {
 export function ChampionsBattleStage({
   state,
   error,
+  onDismissError,
+  latestEmote,
+  onSendEmote,
   onPlayCard,
   onEndTurn,
   onRestartBattle,
   onReturnToLobby,
   onLeaveRoom,
+  onTempLeaveRoom,
   onClaimRewardCard,
   onClaimRewardRune,
   onClaimRewardPassive,
@@ -248,6 +258,8 @@ export function ChampionsBattleStage({
   const [vfxClearKey, setVfxClearKey] = useState(0);
   const [logOpen, setLogOpen] = useState(false);
   const [inventoryOpen, setInventoryOpen] = useState(false);
+  const [exitModalOpen, setExitModalOpen] = useState(false);
+  const [emoteMenuOpen, setEmoteMenuOpen] = useState(false);
   const [pileModal, setPileModal] = useState<'draw' | 'discard' | null>(null);
   const [dismissedPopupKeys, setDismissedPopupKeys] = useState<Record<string, true>>({});
   const [dissolveSnapshot, setDissolveSnapshot] = useState<{
@@ -1162,7 +1174,13 @@ export function ChampionsBattleStage({
             {CHAMPION_ROLE_META[p.role]?.label ?? p.role}
           </span>
 
-          {p.endTurnReady && !p.downed && (
+          {!p.connected && (
+            <div className="absolute top-1 right-1 px-1 py-0.5 rounded-sm bg-[#3A270B]/95 border border-[#F59E0B] text-[#FDE68A] text-[8px] font-display uppercase">
+              Offline
+            </div>
+          )}
+
+          {p.connected && p.endTurnReady && !p.downed && (
             <div className="absolute top-1 right-1 px-1 py-0.5 rounded-sm bg-[#152D1E]/95 border border-[#86EFAC] text-[#86EFAC] text-[8px] font-display uppercase flex items-center gap-0.5">
               <CheckCircle2 className="w-2.5 h-2.5" />
               Siap
@@ -1567,6 +1585,43 @@ export function ChampionsBattleStage({
             <ScrollText className="w-3.5 h-3.5 text-[#C9A66B]" />
             Log ({state.combatLog.length})
           </button>
+          {onSendEmote && (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setEmoteMenuOpen((o) => !o)}
+                className="px-2.5 py-1.5 rounded-sm border border-[#A6834B]/50 bg-[#1B1615] hover:border-[#C9A66B] text-[10px] font-display uppercase tracking-wider text-[#EFE6D5] flex items-center gap-1 cursor-pointer"
+                title="Kirim pesan cepat ke tim"
+              >
+                <MessageSquare className="w-3.5 h-3.5 text-[#C9A66B]" />
+                Chat
+              </button>
+              {emoteMenuOpen && (
+                <div className="absolute right-0 mt-1.5 w-48 z-50 rounded-sm border border-[#C9A66B]/65 bg-[#141110]/95 shadow-2xl p-1.5 space-y-1">
+                  {[
+                    { id: 'front', text: 'Serang Depan!' },
+                    { id: 'boss', text: 'Fokus Boss!' },
+                    { id: 'heal', text: 'Butuh Heal!' },
+                    { id: 'combo', text: 'Siap Kombo!' },
+                    { id: 'wait', text: 'Tunggu Sebentar!' },
+                    { id: 'gg', text: 'Mantap / GG!' },
+                  ].map((em) => (
+                    <button
+                      key={em.id}
+                      type="button"
+                      onClick={() => {
+                        onSendEmote(em.id, em.text);
+                        setEmoteMenuOpen(false);
+                      }}
+                      className="w-full text-left px-2 py-1 rounded-sm text-[11px] text-[#EFE6D5] hover:bg-[#2A1D16] hover:text-[#F4D98B] cursor-pointer"
+                    >
+                      {em.text}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           {isHost && (
             <button
               type="button"
@@ -1578,7 +1633,7 @@ export function ChampionsBattleStage({
           )}
           <button
             type="button"
-            onClick={onLeaveRoom}
+            onClick={() => setExitModalOpen(true)}
             className="px-2.5 py-1.5 rounded-sm border border-[#551414] bg-[#241213] hover:bg-[#3A1718] text-[10px] font-display uppercase tracking-wider text-[#FCA5A5] flex items-center gap-1 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
@@ -1590,8 +1645,28 @@ export function ChampionsBattleStage({
       <ExpeditionTimelineBar state={state} me={me} />
 
       {error && (
-        <div className="relative z-20 mx-4 mt-2 rounded-sm border border-[#F43F5E]/80 bg-[#2C1214]/95 px-3 py-1.5 text-xs text-[#FECACA] text-center">
-          {error}
+        <div className="relative z-20 mx-4 mt-2 rounded-sm border border-[#F43F5E]/80 bg-[#2C1214]/95 px-3 py-1.5 text-xs text-[#FECACA] flex items-center justify-between gap-2">
+          <span className="flex-1 text-center">{error}</span>
+          {onDismissError && (
+            <button
+              type="button"
+              onClick={onDismissError}
+              className="text-[#FECACA]/75 hover:text-white cursor-pointer shrink-0"
+              aria-label="Tutup pesan"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      )}
+
+      {latestEmote && (
+        <div className="pointer-events-none fixed top-24 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-sm border border-[#C9A66B]/80 bg-[#1B1412]/95 shadow-[0_8px_24px_rgba(0,0,0,0.85)] flex items-center gap-2 text-xs">
+          <MessageSquare className="w-3.5 h-3.5 text-[#F4D98B] shrink-0" />
+          <span className="font-display uppercase tracking-wider text-[10px] text-[#F4D98B]">
+            {latestEmote.senderName}:
+          </span>
+          <span className="text-[#FFFDF7] font-semibold">{latestEmote.text}</span>
         </div>
       )}
 
@@ -1923,8 +1998,7 @@ export function ChampionsBattleStage({
                                 </span>
                               )}
                               {(def.runes ?? []).map((rid, rIdx) => {
-                                const rm = CHAMPION_RUNES.find((r) => r.id === rid);
-                                if (!rm) return null;
+                                const rm = resolveRuneMeta(rid);
                                 return (
                                   <span
                                     key={`${rid}_${rIdx}`}
@@ -2203,6 +2277,60 @@ export function ChampionsBattleStage({
                 className="px-4 py-2 rounded-sm border border-[#551414] bg-[#241213] hover:bg-[#3A1718] font-display text-xs uppercase tracking-wider text-[#FCA5A5] cursor-pointer"
               >
                 Keluar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* EXIT CONFIRMATION MODAL (Mode Wilayah Reconnect Pattern) */}
+      {exitModalOpen && (
+        <div className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-xl border border-[#A6834B] bg-[#141313] p-5 space-y-3 shadow-2xl">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-gothic text-xl text-[#FFFDF7]">
+                Keluar dari Ekspedisi?
+              </span>
+              <button
+                type="button"
+                onClick={() => setExitModalOpen(false)}
+                className="text-[#D9D9D9] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-[#D9D9D9]/80 leading-relaxed">
+              Pilih keluar sementara jika ingin menyambung ulang nanti (180 detik), atau keluar permanen untuk mengakhiri partisipasi Anda di ekspedisi ini.
+            </p>
+            <div className="flex flex-col gap-2 pt-1">
+              {onTempLeaveRoom && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExitModalOpen(false);
+                    onTempLeaveRoom();
+                  }}
+                  className="w-full rounded-md bg-[#211A14] hover:bg-[#2F241A] border border-[#D4A351] px-3 py-2 text-xs font-semibold text-[#FDE68A] cursor-pointer"
+                >
+                  Keluar Sementara (Bisa Masuk Lagi)
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setExitModalOpen(false);
+                  onLeaveRoom();
+                }}
+                className="w-full rounded-md bg-[#7E2422] hover:bg-[#551414] px-3 py-2 text-xs font-semibold text-[#FFFDF7] cursor-pointer"
+              >
+                Keluar Permanen (Menyerah)
+              </button>
+              <button
+                type="button"
+                onClick={() => setExitModalOpen(false)}
+                className="w-full rounded-md border border-[#3C3C3C] bg-[#181515] px-3 py-1.5 text-xs text-[#D9D9D9] cursor-pointer"
+              >
+                Batal
               </button>
             </div>
           </div>
