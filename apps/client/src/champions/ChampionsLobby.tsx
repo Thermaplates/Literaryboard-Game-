@@ -310,7 +310,12 @@ export function ChampionsLobby({
                             >
                               {enc.difficulty}
                             </span>
-                            <span className="text-[10px] font-mono text-[#C9A66B]">
+                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-sm border border-[#C9A66B]/40 bg-[#1B1612] text-[#F4D98B]">
+                              {enc.expeditionConfig?.totalStages ??
+                                (enc.category === 'raid_boss' ? 20 : 22)}{' '}
+                              Stage Roguelike
+                            </span>
+                            <span className="text-[10px] font-mono text-[#C9A66B]/80">
                               {enc.waves.length} Wave
                             </span>
                           </div>

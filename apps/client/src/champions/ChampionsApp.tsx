@@ -139,6 +139,35 @@ export function ChampionsApp({
         onRestartBattle={() => championsClient.send('RESTART_BATTLE')}
         onReturnToLobby={() => championsClient.send('RETURN_TO_LOBBY')}
         onLeaveRoom={() => void handleLeaveRoom()}
+        onClaimRewardCard={(cardId) =>
+          championsClient.send('CLAIM_REWARD_CARD', { cardId })
+        }
+        onClaimRewardRune={(runeId, targetCardId) =>
+          championsClient.send('CLAIM_REWARD_RUNE', { runeId, targetCardId })
+        }
+        onClaimRewardPassive={(passiveId) =>
+          championsClient.send('CLAIM_REWARD_PASSIVE', { passiveId })
+        }
+        onProceedToPaths={() => championsClient.send('PROCEED_TO_PATHS')}
+        onChoosePath={(choiceId) =>
+          championsClient.send('CHOOSE_PATH', { choiceId })
+        }
+        onCampfireAction={(action, targetCardId, runeId) =>
+          championsClient.send('CAMPFIRE_ACTION', {
+            action,
+            targetCardId,
+            runeId,
+          })
+        }
+        onMerchantBuy={(offerId, targetCardId) =>
+          championsClient.send('MERCHANT_BUY', { offerId, targetCardId })
+        }
+        onRuneForgeApply={(runeId, targetCardId) =>
+          championsClient.send('RUNE_FORGE_APPLY', { runeId, targetCardId })
+        }
+        onEventChoice={(choiceId) =>
+          championsClient.send('EVENT_CHOICE', { choiceId })
+        }
       />
     );
   }

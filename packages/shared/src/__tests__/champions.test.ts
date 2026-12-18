@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  ARCHETYPE_REWARD_CARDS,
   CHAMPION_ROLES,
+  CHAMPION_RUNES,
+  CHAMPION_RUN_PASSIVES,
   DEFAULT_CHAMPIONS_CONFIG,
   buildChampionFromVaultCard,
   buildChampionsRoster,
@@ -9,12 +12,17 @@ import {
   estimateFormulaRange,
   estimateSkillCardOutputs,
   evaluateFormula,
+  getCardUpgradeMultiplier,
+  getEffectiveCardCost,
+  inferCardComboColor,
   inferChampionRole,
   isBossOnlyVaultCard,
   isEligibleChampionCard,
+  sanitizeExpeditionConfig,
   validateChampionsConfig,
   validateFormula,
   type CardDefinition,
+  type ChampionSkillCard,
   type FactionDefinition,
 } from '../index.js';
 
@@ -505,4 +513,147 @@ test('Built-in Slash, Shield, and Ascend Cosmic cards use uploaded default artwo
     resolvedOverridden.skillCards.find((s) => s.id === 'card_front_ascend_def')!.artUrl,
     '/uploads/art/category_defend.webp'
   );
+});
+
+test('Ancient Gods Roguelike Engine: encounters default to 22 faction / 20 raid_boss stages', () => {
+  const faction = makeSampleFaction('fac_alpha', 'Alpha Order');
+  const bossFaction = makeSampleFaction('fac_void_boss', 'Null Dominion');
+  bossFaction.leader.id = 'the_null_void';
+  bossFaction.cards.push({
+    id: 'the_null_card',
+    name: 'The Null',
+    type: 'unit',
+    row: 'back',
+    power: 9999,
+    element: 'void',
+    effect: 'none',
+    effectValue: 0,
+    rarity: 'mythic',
+    description: 'Void entity boss',
+  });
+
+  const encounters = buildEncountersFromFactions([faction, bossFaction]);
+  const factionEnc = encounters.find((e) => e.id === 'enc_faction_fac_alpha');
+  const bossEnc = encounters.find((e) => e.category === 'raid_boss');
+
+  assert.ok(factionEnc);
+  assert.equal(factionEnc.expeditionConfig?.totalStages, 22);
+  assert.equal(factionEnc.expeditionConfig?.midBossStage, 11);
+
+  assert.ok(bossEnc);
+  assert.equal(bossEnc.expeditionConfig?.totalStages, 20);
+  assert.equal(bossEnc.expeditionConfig?.midBossStage, 10);
+});
+
+test('Ancient Gods Roguelike Engine: sanitizeExpeditionConfig clamps bounds and disables midBossStage on 0', () => {
+  const clampedLow = sanitizeExpeditionConfig({
+    totalStages: 1,
+    drawPerTurn: 0,
+    initialHandSize: 1,
+    maxHandSize: 2,
+    midBossStage: 0,
+  });
+  assert.equal(clampedLow.totalStages, 5);
+  assert.equal(clampedLow.drawPerTurn, 1);
+  assert.equal(clampedLow.initialHandSize, 3);
+  assert.equal(clampedLow.maxHandSize, 5);
+  assert.equal(clampedLow.midBossStage, undefined);
+
+  const clampedHigh = sanitizeExpeditionConfig({
+    totalStages: 99,
+    drawPerTurn: 20,
+    startingGold: 5000,
+  });
+  assert.equal(clampedHigh.totalStages, 30);
+  assert.equal(clampedHigh.drawPerTurn, 5);
+  assert.equal(clampedHigh.startingGold, 1000);
+});
+
+test('Ancient Gods Roguelike Engine: validateChampionsConfig rejects out-of-range totalStages and accepts 22', () => {
+  const baseEnc = {
+    id: 'enc_custom_test',
+    name: 'Ekspedisi Custom',
+    difficulty: 'hard' as const,
+    description: 'Test',
+    waves: [
+      {
+        waveNumber: 1,
+        name: 'W1',
+        enemies: [
+          {
+            id: 'e1',
+            name: 'Goblin',
+            row: 'front' as const,
+            maxHp: 500,
+            armor: 10,
+            intentPattern: [{ kind: 'attack' as const, label: 'Hit', value: 20, formula: '20' }],
+          },
+        ],
+      },
+    ],
+  };
+
+  const validCfg = structuredClone(DEFAULT_CHAMPIONS_CONFIG);
+  validCfg.encounters = [{ ...baseEnc, expeditionConfig: sanitizeExpeditionConfig({ totalStages: 22 }) }];
+  assert.equal(validateChampionsConfig(validCfg).valid, true);
+
+  const lowCfg = structuredClone(DEFAULT_CHAMPIONS_CONFIG);
+  lowCfg.encounters = [
+    {
+      ...baseEnc,
+      expeditionConfig: { ...sanitizeExpeditionConfig({ totalStages: 22 }), totalStages: 4 },
+    },
+  ];
+  assert.equal(validateChampionsConfig(lowCfg).valid, false);
+
+  const highCfg = structuredClone(DEFAULT_CHAMPIONS_CONFIG);
+  highCfg.encounters = [
+    {
+      ...baseEnc,
+      expeditionConfig: { ...sanitizeExpeditionConfig({ totalStages: 22 }), totalStages: 31 },
+    },
+  ];
+  assert.equal(validateChampionsConfig(highCfg).valid, false);
+});
+
+test('Ancient Gods Roguelike Engine: runes, run passives, and cross-pantheon reward cards coverage', () => {
+  assert.equal(CHAMPION_RUNES.length, 8);
+  assert.ok(CHAMPION_RUNES.some((r) => r.id === 'eternal_rune'));
+
+  assert.equal(CHAMPION_RUN_PASSIVES.length, 8);
+
+  assert.equal(ARCHETYPE_REWARD_CARDS.length, 12);
+  const costTypes = new Set(ARCHETYPE_REWARD_CARDS.map((c) => c.costType ?? 'mana'));
+  assert.ok(costTypes.has('mana'));
+  assert.ok(costTypes.has('health'));
+  assert.ok(costTypes.has('essence'));
+  assert.ok(costTypes.has('poison'));
+  assert.ok(ARCHETYPE_REWARD_CARDS.some((c) => c.isXCost === true));
+});
+
+test('Ancient Gods Roguelike Engine: card cost discount, upgrade multiplier, and combo color inference', () => {
+  const mkSkill = (partial: Partial<ChampionSkillCard>): ChampionSkillCard => ({
+    id: 'sk_test',
+    name: 'Test Skill',
+    category: 'attack',
+    energyCost: 2,
+    target: 'single_enemy',
+    description: 'desc',
+    ...partial,
+  });
+
+  assert.equal(getEffectiveCardCost(mkSkill({ energyCost: 2, upgradeLevel: 0 })), 2);
+  assert.equal(getEffectiveCardCost(mkSkill({ energyCost: 2, upgradeLevel: 1 })), 2);
+  assert.equal(getEffectiveCardCost(mkSkill({ energyCost: 2, upgradeLevel: 2 })), 1);
+  assert.equal(getEffectiveCardCost(mkSkill({ energyCost: 1, upgradeLevel: 3 })), 1);
+  assert.equal(getEffectiveCardCost(mkSkill({ energyCost: 2, isXCost: true, upgradeLevel: 3 })), 2);
+
+  assert.equal(getCardUpgradeMultiplier(mkSkill({ upgradeLevel: 0 })), 1.0);
+  assert.equal(getCardUpgradeMultiplier(mkSkill({ upgradeLevel: 1 })), 1.25);
+  assert.equal(getCardUpgradeMultiplier(mkSkill({ upgradeLevel: 2 })), 1.5);
+  assert.equal(getCardUpgradeMultiplier(mkSkill({ upgradeLevel: 3 })), 1.75);
+
+  assert.equal(inferCardComboColor(mkSkill({ isPowerCard: true })), 'purple');
+  assert.equal(inferCardComboColor(mkSkill({ isPowerCard: true, comboColor: 'green' })), 'green');
+  assert.equal(inferCardComboColor(mkSkill({ category: 'spell' })), 'blue');
 });

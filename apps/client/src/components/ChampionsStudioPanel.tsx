@@ -15,20 +15,27 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
+  CHAMPION_COMBO_META,
+  CHAMPION_COST_META,
   CHAMPION_ROLES,
   CHAMPION_ROLE_META,
   DEFAULT_CHAMPIONS_CONFIG,
+  DEFAULT_EXPEDITION_CONFIG,
   DEFAULT_VFX_PRESETS,
   RARITY_META,
   buildChampionsRoster,
   buildEncountersFromFactions,
+  sanitizeExpeditionConfig,
   validateChampionsConfig,
   validateFormula,
   type ChampionCardCategory,
   type ChampionCardTarget,
+  type ChampionComboColor,
+  type ChampionCostType,
   type ChampionDamageType,
   type ChampionEncounter,
   type ChampionEnemyTemplate,
+  type ChampionExpeditionConfig,
   type ChampionOverride,
   type ChampionRarity,
   type ChampionRole,
@@ -308,6 +315,19 @@ export function ChampionsStudioPanel({
     });
   };
 
+  const updateExpeditionConfig = (
+    encId: string,
+    patch: Partial<ChampionExpeditionConfig>
+  ) => {
+    updateEncounter(encId, (enc) => ({
+      ...enc,
+      expeditionConfig: sanitizeExpeditionConfig({
+        ...(enc.expeditionConfig ?? DEFAULT_EXPEDITION_CONFIG),
+        ...patch,
+      }),
+    }));
+  };
+
   const handleAddEncounter = () => {
     const newId = `enc_${Date.now().toString(36)}`;
     const created: ChampionEncounter = {
@@ -315,6 +335,7 @@ export function ChampionsStudioPanel({
       name: 'Ekspedisi Baru',
       difficulty: 'normal',
       description: 'Misi baru Champions Raid.',
+      expeditionConfig: { ...DEFAULT_EXPEDITION_CONFIG },
       waves: [
         {
           waveNumber: 1,
@@ -1297,6 +1318,134 @@ export function ChampionsStudioPanel({
                               </label>
                             </div>
 
+                            {/* Mekanik Ancient Gods: Cost, Kombo Api & Burn */}
+                            <div className="rounded-sm border border-[#A6834B]/30 bg-[#131015] p-2.5 space-y-2">
+                              <div className="text-[10px] font-display uppercase tracking-wider text-[#F4D98B]">
+                                Mekanik Ancient Gods (Cost, Kombo Api &amp; Burn)
+                              </div>
+                              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                                <label className="space-y-1 text-xs">
+                                  <span className="text-[10px] text-[#C9A66B]">Jenis Biaya</span>
+                                  <select
+                                    value={sc.costType ?? 'mana'}
+                                    onChange={(e) =>
+                                      updateSkillCardAt(idx, {
+                                        costType: e.target.value as ChampionCostType,
+                                      })
+                                    }
+                                    className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7]"
+                                  >
+                                    {(Object.keys(CHAMPION_COST_META) as ChampionCostType[]).map(
+                                      (ct) => (
+                                        <option key={ct} value={ct}>
+                                          {CHAMPION_COST_META[ct].label}
+                                        </option>
+                                      )
+                                    )}
+                                  </select>
+                                </label>
+                                <label className="space-y-1 text-xs">
+                                  <span className="text-[10px] text-[#C9A66B]">Warna Api</span>
+                                  <select
+                                    value={sc.comboColor ?? ''}
+                                    onChange={(e) =>
+                                      updateSkillCardAt(idx, {
+                                        comboColor: (e.target.value || undefined) as
+                                          | ChampionComboColor
+                                          | undefined,
+                                      })
+                                    }
+                                    className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7]"
+                                  >
+                                    <option value="">Otomatis</option>
+                                    {(Object.keys(CHAMPION_COMBO_META) as ChampionComboColor[]).map(
+                                      (cc) => (
+                                        <option key={cc} value={cc}>
+                                          {CHAMPION_COMBO_META[cc].label}
+                                        </option>
+                                      )
+                                    )}
+                                  </select>
+                                </label>
+                                <label className="space-y-1 text-xs">
+                                  <span className="text-[10px] text-[#C9A66B]">Poin Kombo</span>
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    max={5}
+                                    value={sc.comboValue ?? 1}
+                                    onChange={(e) =>
+                                      updateSkillCardAt(idx, {
+                                        comboValue: Math.max(
+                                          1,
+                                          Math.min(5, Number(e.target.value) || 1)
+                                        ),
+                                      })
+                                    }
+                                    className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7]"
+                                  />
+                                </label>
+                                <label className="space-y-1 text-xs">
+                                  <span className="text-[10px] text-[#C9A66B]">+Earth Essence</span>
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    max={5}
+                                    value={sc.gainEssence ?? 0}
+                                    onChange={(e) =>
+                                      updateSkillCardAt(idx, {
+                                        gainEssence: Math.max(
+                                          0,
+                                          Math.min(5, Number(e.target.value) || 0)
+                                        ),
+                                      })
+                                    }
+                                    className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7]"
+                                  />
+                                </label>
+                                <label className="space-y-1 text-xs">
+                                  <span className="text-[10px] text-[#C9A66B]">+Poison Diri</span>
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    max={20}
+                                    value={sc.gainSelfPoison ?? 0}
+                                    onChange={(e) =>
+                                      updateSkillCardAt(idx, {
+                                        gainSelfPoison: Math.max(
+                                          0,
+                                          Math.min(20, Number(e.target.value) || 0)
+                                        ),
+                                      })
+                                    }
+                                    className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7]"
+                                  />
+                                </label>
+                                <div className="flex flex-col justify-center gap-1.5 pt-1">
+                                  <label className="flex items-center gap-1.5 text-[11px] text-[#FDE047] cursor-pointer">
+                                    <input
+                                      type="checkbox"
+                                      checked={Boolean(sc.isXCost)}
+                                      onChange={(e) =>
+                                        updateSkillCardAt(idx, { isXCost: e.target.checked })
+                                      }
+                                    />
+                                    Kartu X-Cost
+                                  </label>
+                                  <label className="flex items-center gap-1.5 text-[11px] text-[#FDA4AF] cursor-pointer">
+                                    <input
+                                      type="checkbox"
+                                      checked={Boolean(sc.burnAfterPlay)}
+                                      onChange={(e) =>
+                                        updateSkillCardAt(idx, { burnAfterPlay: e.target.checked })
+                                      }
+                                    />
+                                    Burn setelah pakai
+                                  </label>
+                                </div>
+                              </div>
+                            </div>
+
                             <label className="block space-y-1 text-xs">
                               <span className="text-[10px] text-[#C9A66B]">Deskripsi Kartu</span>
                               <input
@@ -1403,7 +1552,10 @@ export function ChampionsStudioPanel({
                       ) : null}
                     </div>
                     <div className="text-[10px] font-mono text-[#C9A66B]">
-                      {enc.difficulty.toUpperCase()} · {enc.waves.length} Wave
+                      {enc.difficulty.toUpperCase()} ·{' '}
+                      {enc.expeditionConfig?.totalStages ??
+                        (enc.category === 'raid_boss' ? 20 : 22)}{' '}
+                      Stage · {enc.waves.length} Template Wave
                     </div>
                   </button>
                 );
@@ -1434,8 +1586,30 @@ export function ChampionsStudioPanel({
                     }
                     className="px-3 py-1.5 rounded-sm border border-[#C9A66B] bg-[#2D2118] hover:bg-[#3F2E21] text-xs font-display uppercase text-[#F4D98B] cursor-pointer"
                   >
-                    Kustomisasi Encounter Ini
+                    Kustomisasi Ekspedisi &amp; Jalur
                   </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                  <span className="px-2 py-0.5 rounded bg-[#1B1612] border border-[#C9A66B]/40 text-[#F4D98B]">
+                    Total Stage:{' '}
+                    {activeEncounter.expeditionConfig?.totalStages ??
+                      (activeEncounter.category === 'raid_boss' ? 20 : 22)}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-[#1B1612] border border-white/15 text-zinc-300">
+                    Mid-Boss Stage:{' '}
+                    {activeEncounter.expeditionConfig?.midBossStage ?? 'Tidak Aktif'}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-[#1B1612] border border-white/15 text-zinc-300">
+                    Draw/Ronde:{' '}
+                    {activeEncounter.expeditionConfig?.drawPerTurn ??
+                      DEFAULT_EXPEDITION_CONFIG.drawPerTurn}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-[#1B1612] border border-white/15 text-zinc-300">
+                    Peluang Safe Zone:{' '}
+                    {activeEncounter.expeditionConfig?.safeZoneChancePct ??
+                      DEFAULT_EXPEDITION_CONFIG.safeZoneChancePct}
+                    %
+                  </span>
                 </div>
                 <p className="font-quill italic text-sm text-[#EFE6D5]/80">
                   {activeEncounter.description}
@@ -1561,6 +1735,195 @@ export function ChampionsStudioPanel({
                   }
                   onUploadFile={uploadArtImage}
                 />
+
+                {/* Konfigurasi Ekspedisi Roguelike (Ancient Gods) */}
+                {(() => {
+                  const expCfg = sanitizeExpeditionConfig(
+                    activeEncounter.expeditionConfig ?? DEFAULT_EXPEDITION_CONFIG
+                  );
+                  return (
+                    <div className="rounded-sm border border-[#C9A66B]/35 bg-[#131016] p-3.5 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+                        <div>
+                          <div className="font-display text-xs uppercase tracking-wider text-[#F4D98B]">
+                            Konfigurasi Ekspedisi Roguelike (Ancient Gods)
+                          </div>
+                          <div className="text-[11px] text-zinc-400">
+                            Atur panjang ekspedisi (5–30 stage), frekuensi Safe Zone / Elite / Event, serta jumlah kartu yang ditahan &amp; ditarik setiap giliran.
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateEncounter(activeEncounter.id, (enc) => ({
+                              ...enc,
+                              expeditionConfig: { ...DEFAULT_EXPEDITION_CONFIG },
+                            }))
+                          }
+                          className="px-2 py-1 rounded-sm border border-white/15 bg-[#1B1721] hover:border-[#C9A66B] text-[10px] font-mono text-zinc-300 cursor-pointer"
+                        >
+                          Reset Default (22 Stage)
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                        <label className="space-y-1 text-xs">
+                          <span className="text-[10px] text-[#C9A66B]">Total Stage (5–30)</span>
+                          <input
+                            type="number"
+                            min={5}
+                            max={30}
+                            value={expCfg.totalStages}
+                            onChange={(e) =>
+                              updateExpeditionConfig(activeEncounter.id, {
+                                totalStages: Number(e.target.value) || 22,
+                              })
+                            }
+                            className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7]"
+                          />
+                        </label>
+                        <label className="space-y-1 text-xs">
+                          <span className="text-[10px] text-[#C9A66B]">Mid-Boss (0=Off)</span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={Math.max(3, expCfg.totalStages - 2)}
+                            value={expCfg.midBossStage ?? 0}
+                            onChange={(e) =>
+                              updateExpeditionConfig(activeEncounter.id, {
+                                midBossStage: Number(e.target.value),
+                              })
+                            }
+                            className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7]"
+                          />
+                        </label>
+                        <label className="space-y-1 text-xs">
+                          <span className="text-[10px] text-[#C9A66B]">Gold Awal</span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={1000}
+                            value={expCfg.startingGold}
+                            onChange={(e) =>
+                              updateExpeditionConfig(activeEncounter.id, {
+                                startingGold: Number(e.target.value) || 0,
+                              })
+                            }
+                            className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7]"
+                          />
+                        </label>
+                        <label className="space-y-1 text-xs">
+                          <span className="text-[10px] text-[#C9A66B]">Tangan Awal (3–8)</span>
+                          <input
+                            type="number"
+                            min={3}
+                            max={8}
+                            value={expCfg.initialHandSize}
+                            onChange={(e) =>
+                              updateExpeditionConfig(activeEncounter.id, {
+                                initialHandSize: Number(e.target.value) || 5,
+                              })
+                            }
+                            className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7]"
+                          />
+                        </label>
+                        <label className="space-y-1 text-xs">
+                          <span className="text-[10px] text-[#C9A66B]">Draw/Ronde (1–5)</span>
+                          <input
+                            type="number"
+                            min={1}
+                            max={5}
+                            value={expCfg.drawPerTurn}
+                            onChange={(e) =>
+                              updateExpeditionConfig(activeEncounter.id, {
+                                drawPerTurn: Number(e.target.value) || 2,
+                              })
+                            }
+                            className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7]"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                        <label className="space-y-1 text-xs">
+                          <span className="text-[10px] text-[#C9A66B]">Maks Tangan (5–12)</span>
+                          <input
+                            type="number"
+                            min={5}
+                            max={12}
+                            value={expCfg.maxHandSize}
+                            onChange={(e) =>
+                              updateExpeditionConfig(activeEncounter.id, {
+                                maxHandSize: Number(e.target.value) || 10,
+                              })
+                            }
+                            className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7]"
+                          />
+                        </label>
+                        <label className="space-y-1 text-xs">
+                          <span className="text-[10px] text-[#C9A66B]">Safe Zone % (5–50)</span>
+                          <input
+                            type="number"
+                            min={5}
+                            max={50}
+                            value={expCfg.safeZoneChancePct}
+                            onChange={(e) =>
+                              updateExpeditionConfig(activeEncounter.id, {
+                                safeZoneChancePct: Number(e.target.value) || 24,
+                              })
+                            }
+                            className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7]"
+                          />
+                        </label>
+                        <label className="space-y-1 text-xs">
+                          <span className="text-[10px] text-[#C9A66B]">Elite % (0–50)</span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={50}
+                            value={expCfg.eliteChancePct}
+                            onChange={(e) =>
+                              updateExpeditionConfig(activeEncounter.id, {
+                                eliteChancePct: Number(e.target.value) || 0,
+                              })
+                            }
+                            className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7]"
+                          />
+                        </label>
+                        <label className="space-y-1 text-xs">
+                          <span className="text-[10px] text-[#C9A66B]">Event % (0–45)</span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={45}
+                            value={expCfg.eventChancePct}
+                            onChange={(e) =>
+                              updateExpeditionConfig(activeEncounter.id, {
+                                eventChancePct: Number(e.target.value) || 0,
+                              })
+                            }
+                            className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7]"
+                          />
+                        </label>
+                        <label className="space-y-1 text-xs">
+                          <span className="text-[10px] text-[#C9A66B]">Heal Campfire %</span>
+                          <input
+                            type="number"
+                            min={15}
+                            max={100}
+                            value={expCfg.campfireHealPct}
+                            onChange={(e) =>
+                              updateExpeditionConfig(activeEncounter.id, {
+                                campfireHealPct: Number(e.target.value) || 40,
+                              })
+                            }
+                            className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7]"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <div className="flex items-center justify-between pt-2 border-t border-white/10">
                   <span className="font-display text-xs uppercase tracking-wider text-[#F4D98B]">

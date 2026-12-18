@@ -17,10 +17,15 @@ import {
   X,
 } from 'lucide-react';
 import {
+  CHAMPION_COMBO_META,
+  CHAMPION_COST_META,
   CHAMPION_ROLE_META,
+  CHAMPION_RUNES,
   ELEMENT_META,
   RARITY_META,
   computePresetTotalDurationMs,
+  getEffectiveCardCost,
+  inferCardComboColor,
   resolveVfxPresetFromLibrary,
   type ChampionCardCategory,
   type ChampionCombatVfxEvent,
@@ -28,6 +33,7 @@ import {
   type ChampionPlayerState,
   type ChampionRoomState,
   type ChampionRow,
+  type ChampionRuneId,
   type ChampionSkillCard,
   type ChampionStatusKind,
 } from '@aetherboard/shared';
@@ -39,6 +45,8 @@ import {
   ChampionsDragArrowOverlay,
   type ActiveChampionVfx,
 } from './ChampionsBattleVfxOverlay';
+import { ExpeditionNodeOverlay } from './ExpeditionNodeOverlay';
+import { ExpeditionTimelineBar } from './ExpeditionTimelineBar';
 import { getSkillArtImgStyle } from './skillArtStyle';
 
 interface ChampionsBattleStageProps {
@@ -49,6 +57,42 @@ interface ChampionsBattleStageProps {
   onRestartBattle: () => void;
   onReturnToLobby: () => void;
   onLeaveRoom: () => void;
+  onClaimRewardCard: (cardId: string) => void;
+  onClaimRewardRune: (runeId: ChampionRuneId, targetCardId: string) => void;
+  onClaimRewardPassive: (passiveId: string) => void;
+  onProceedToPaths: () => void;
+  onChoosePath: (choiceId: string) => void;
+  onCampfireAction: (
+    action: 'rest' | 'upgrade' | 'socket_rune',
+    targetCardId?: string,
+    runeId?: ChampionRuneId
+  ) => void;
+  onMerchantBuy: (offerId: string, targetCardId?: string) => void;
+  onRuneForgeApply: (runeId: ChampionRuneId, targetCardId: string) => void;
+  onEventChoice: (choiceId: string) => void;
+}
+
+function canAffordCard(
+  player: ChampionPlayerState,
+  card: ChampionSkillCard
+): boolean {
+  const costType = card.costType ?? 'mana';
+  const effCost = getEffectiveCardCost(card);
+  if (card.isXCost) {
+    if (costType === 'mana') return player.energy >= 1;
+    if (costType === 'essence') return player.essence >= 1;
+    if (costType === 'poison') return player.poisonStacks >= 5;
+    if (costType === 'health') {
+      return player.hp > Math.max(1, Math.round(player.maxHp * 0.05));
+    }
+  }
+  if (costType === 'mana') return player.energy >= effCost;
+  if (costType === 'essence') return player.essence >= effCost;
+  if (costType === 'poison') return player.poisonStacks >= effCost * 5;
+  if (costType === 'health') {
+    return player.hp > Math.round(player.maxHp * 0.05 * effCost);
+  }
+  return false;
 }
 
 const CARD_STYLE: Record<
@@ -143,6 +187,15 @@ export function ChampionsBattleStage({
   onRestartBattle,
   onReturnToLobby,
   onLeaveRoom,
+  onClaimRewardCard,
+  onClaimRewardRune,
+  onClaimRewardPassive,
+  onProceedToPaths,
+  onChoosePath,
+  onCampfireAction,
+  onMerchantBuy,
+  onRuneForgeApply,
+  onEventChoice,
 }: ChampionsBattleStageProps) {
   const { settings, updateSettings } = useGameSettings();
   const vfxLibrary = useVfxLibrary();
@@ -698,7 +751,7 @@ export function ChampionsBattleStage({
     card: ChampionSkillCard
   ) => {
     if (!me || me.downed || me.endTurnReady || state.phase !== 'battle') return;
-    if (me.energy < card.energyCost) return;
+    if (!canAffordCard(me, card)) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
 
     const cardRect = e.currentTarget.getBoundingClientRect();
@@ -841,7 +894,7 @@ export function ChampionsBattleStage({
   const handleCardClick = (handIndex: number, card: ChampionSkillCard) => {
     if (didDragRef.current) return;
     if (!me || me.downed || me.endTurnReady || state.phase !== 'battle') return;
-    if (me.energy < card.energyCost) return;
+    if (!canAffordCard(me, card)) return;
 
     if (selectedHandIdx === handIndex) {
       setSelectedHandIdx(null);
@@ -1299,6 +1352,14 @@ export function ChampionsBattleStage({
           <CrimsonStar className="w-4 h-4 shrink-0" />
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-[10px] font-display uppercase tracking-[0.18em] text-[#C9A66B]">
+              {state.expedition && (
+                <>
+                  <span className="text-[#F4D98B]">
+                    Tahap {state.expedition.currentStage}/{state.expedition.totalStages}
+                  </span>
+                  <span>·</span>
+                </>
+              )}
               <span>Wave {state.waveIndex + 1}/{state.totalWaves}</span>
               <span>·</span>
               <span>Ronde {state.round}</span>
@@ -1374,14 +1435,37 @@ export function ChampionsBattleStage({
         </div>
       </header>
 
+      <ExpeditionTimelineBar state={state} me={me} />
+
       {error && (
         <div className="relative z-20 mx-4 mt-2 rounded-sm border border-[#F43F5E]/80 bg-[#2C1214]/95 px-3 py-1.5 text-xs text-[#FECACA] text-center">
           {error}
         </div>
       )}
 
-      {/* CENTER FORMATION STAGE (Hero Back | Hero Front || Enemy Front | Enemy Back) */}
-      <div className="relative z-10 flex-1 min-h-0 overflow-y-auto slim-scroll px-2.5 sm:px-5 py-2 flex flex-col">
+      {state.phase === 'path_select' ||
+      state.phase === 'reward' ||
+      state.phase === 'campfire' ||
+      state.phase === 'merchant' ||
+      state.phase === 'rune_forge' ||
+      state.phase === 'event' ? (
+        <ExpeditionNodeOverlay
+          state={state}
+          me={me}
+          onClaimRewardCard={onClaimRewardCard}
+          onClaimRewardRune={onClaimRewardRune}
+          onClaimRewardPassive={onClaimRewardPassive}
+          onProceedToPaths={onProceedToPaths}
+          onChoosePath={onChoosePath}
+          onCampfireAction={onCampfireAction}
+          onMerchantBuy={onMerchantBuy}
+          onRuneForgeApply={onRuneForgeApply}
+          onEventChoice={onEventChoice}
+        />
+      ) : (
+        <>
+          {/* CENTER FORMATION STAGE (Hero Back | Hero Front || Enemy Front | Enemy Back) */}
+          <div className="relative z-10 flex-1 min-h-0 overflow-y-auto slim-scroll px-2.5 sm:px-5 py-2 flex flex-col">
         <div className="max-w-[1440px] w-full mx-auto my-auto grid grid-cols-2 gap-2 sm:gap-3 lg:flex lg:items-stretch lg:gap-3 xl:gap-4">
           {/* Col 1: Hero Back Row */}
           <div
@@ -1472,6 +1556,38 @@ export function ChampionsBattleStage({
         ref={dockRef}
         className="relative z-20 shrink-0 border-t-2 border-[#A6834B]/45 bg-[#121010]/95 px-2.5 sm:px-4 py-1.5 sm:py-2"
       >
+        {/* Flame Combo Chain & Hand Retention Strip */}
+        <div className="max-w-[1440px] mx-auto mb-1 flex flex-wrap items-center justify-between gap-2 text-[10px]">
+          <div className="flex items-center gap-1.5">
+            {me?.comboColor ? (
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border font-mono ${CHAMPION_COMBO_META[me.comboColor].badgeCls}`}
+                title={CHAMPION_COMBO_META[me.comboColor].thresholdEffect}
+              >
+                <Flame className="w-3 h-3" />
+                <span>
+                  Kombo {CHAMPION_COMBO_META[me.comboColor].attrTag}: {me.comboPoints}
+                </span>
+                <span className="hidden sm:inline opacity-85">
+                  · {CHAMPION_COMBO_META[me.comboColor].thresholdEffect}
+                </span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-white/10 bg-[#17141C] font-mono text-zinc-400">
+                <Flame className="w-3 h-3 text-[#C9A66B]" />
+                <span>
+                  Rantai Api: 0 (Hijau=Draw · Biru=Mana · Merah=DMG/BLK · Ungu=Pure)
+                </span>
+              </span>
+            )}
+          </div>
+          <span className="hidden md:inline font-mono text-zinc-400">
+            Kartu di tangan dipertahankan antar giliran (+
+            {state.expedition?.config.drawPerTurn ?? 2} draw/ronde · maks{' '}
+            {state.expedition?.config.maxHandSize ?? 10})
+          </span>
+        </div>
+
         <div className="max-w-[1440px] mx-auto flex flex-col lg:flex-row items-center justify-between gap-2">
           {/* Left: Draw Pile & Energy Orb */}
           <div className="flex items-center gap-2 shrink-0">
@@ -1508,7 +1624,7 @@ export function ChampionsBattleStage({
                 </div>
               ) : me.hand.length === 0 ? (
                 <div className="font-quill italic text-sm text-[#EFE6D5]/60 px-6 py-6">
-                  Tangan kosong — klik Akhiri Giliran untuk menarik 5 kartu baru.
+                  Tangan kosong — klik Akhiri Giliran untuk menarik kartu baru (sisa kartu di tangan selalu dipertahankan).
                 </div>
               ) : (
                 me.hand.map((cardId, idx) => {
@@ -1519,7 +1635,15 @@ export function ChampionsBattleStage({
                   const affordable =
                     state.phase === 'battle' &&
                     !me.endTurnReady &&
-                    me.energy >= def.energyCost;
+                    canAffordCard(me, def);
+                  const costMeta = CHAMPION_COST_META[def.costType ?? 'mana'];
+                  const effCost = getEffectiveCardCost(def);
+                  const comboColor = inferCardComboColor(def);
+                  const comboMeta = CHAMPION_COMBO_META[comboColor];
+                  const upgradeLvl = def.upgradeLevel ?? 0;
+                  const isBurnable =
+                    Boolean(def.burnAfterPlay) &&
+                    !(def.runes ?? []).includes('eternal_rune');
                   const isSelected = selectedHandIdx === idx;
                   const isBeingDragged = dragState?.handIndex === idx;
                   const statPreview = [
@@ -1558,12 +1682,23 @@ export function ChampionsBattleStage({
                       <div
                         className={`px-1.5 py-0.5 ${style.headerBg} flex items-center justify-between gap-1 shrink-0`}
                       >
-                        <span className="inline-flex items-center gap-1 text-[8px] font-display uppercase tracking-wider text-[#FFFDF7]">
-                          <Icon className="w-2.5 h-2.5" />
+                        <span
+                          className={`px-1 py-0.5 rounded border text-[9px] font-mono font-bold leading-none ${costMeta.bgCls}`}
+                          title={costMeta.desc}
+                        >
+                          {def.isXCost
+                            ? `X ${costMeta.shortUnit}`
+                            : `${effCost} ${costMeta.shortUnit}`}
+                        </span>
+                        <span className="inline-flex items-center gap-0.5 text-[7.5px] font-display uppercase tracking-wider text-[#FFFDF7]/90 truncate">
+                          <Icon className="w-2.5 h-2.5 shrink-0" />
                           {style.tag}
                         </span>
-                        <span className="w-4 h-4 rounded-full bg-[#141313] border border-[#C9A66B] flex items-center justify-center font-gothic text-[11px] text-[#F4D98B]">
-                          {def.energyCost}
+                        <span
+                          className={`px-1 py-0.5 rounded border text-[8.5px] font-mono font-bold leading-none ${comboMeta.badgeCls}`}
+                          title={comboMeta.thresholdEffect}
+                        >
+                          {comboMeta.attrTag}+{def.comboValue ?? 1}
                         </span>
                       </div>
 
@@ -1581,19 +1716,46 @@ export function ChampionsBattleStage({
 
                       <div className="flex-1 p-1.5 flex flex-col justify-between min-h-0 gap-0.5">
                         <div className="space-y-0.5 min-h-0">
-                          <div className="font-gothic text-xs sm:text-[13px] text-[#FFFDF7] leading-tight truncate">
-                            {def.name}
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-gothic text-xs sm:text-[13px] text-[#FFFDF7] leading-tight truncate">
+                              {def.name}
+                            </span>
+                            {upgradeLvl > 0 && (
+                              <span className="shrink-0 px-1 rounded bg-[#2B2210] border border-[#FACC15]/50 text-[8.5px] font-mono font-bold text-[#FDE047]">
+                                +{upgradeLvl}
+                              </span>
+                            )}
                           </div>
                           {(def.isPowerCard ||
+                            isBurnable ||
+                            (def.runes?.length ?? 0) > 0 ||
                             def.target === 'enemy_chosen_row' ||
                             def.target === 'enemy_front_row' ||
                             def.target === 'enemy_back_row' ||
                             def.convertMagicToPhysical ||
                             def.pierceFrontRow) && (
-                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[7.5px] font-display uppercase tracking-wider leading-none">
+                            <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[7.5px] font-display uppercase tracking-wider leading-none">
                               {def.isPowerCard && (
                                 <span className="text-[#FACC15]">★ ULT</span>
                               )}
+                              {isBurnable && (
+                                <span className="px-1 rounded bg-[#3B1018] text-[#FDA4AF] font-mono">
+                                  BURN
+                                </span>
+                              )}
+                              {(def.runes ?? []).map((rid, rIdx) => {
+                                const rm = CHAMPION_RUNES.find((r) => r.id === rid);
+                                if (!rm) return null;
+                                return (
+                                  <span
+                                    key={`${rid}_${rIdx}`}
+                                    className="px-1 rounded bg-[#14121D] border border-white/15 font-mono"
+                                    style={{ color: rm.color }}
+                                  >
+                                    {rm.shortTag}
+                                  </span>
+                                );
+                              })}
                               {(def.target === 'enemy_chosen_row' ||
                                 def.target === 'enemy_front_row' ||
                                 def.target === 'enemy_back_row') && (
@@ -1664,6 +1826,8 @@ export function ChampionsBattleStage({
           </div>
         </div>
       </footer>
+        </>
+      )}
 
       {/* COMBAT LOG DRAWER */}
       {logOpen && (
@@ -1755,7 +1919,9 @@ export function ChampionsBattleStage({
                             {c.name}
                           </span>
                           <span className="text-[10px] font-mono text-[#F4D98B] shrink-0">
-                            {c.energyCost} EN
+                            {c.isXCost
+                              ? `X ${CHAMPION_COST_META[c.costType ?? 'mana'].shortUnit}`
+                              : `${getEffectiveCardCost(c)} ${CHAMPION_COST_META[c.costType ?? 'mana'].shortUnit}`}
                           </span>
                         </div>
                         <div className="text-[9px] font-display uppercase text-[#C9A66B]">
@@ -1862,7 +2028,9 @@ export function ChampionsBattleStage({
                 {dragState.card.name}
               </div>
               <div className="text-[9px] font-mono text-[#F4D98B]">
-                {dragState.card.energyCost} EN
+                {dragState.card.isXCost
+                  ? `X ${CHAMPION_COST_META[dragState.card.costType ?? 'mana'].shortUnit}`
+                  : `${getEffectiveCardCost(dragState.card)} ${CHAMPION_COST_META[dragState.card.costType ?? 'mana'].shortUnit}`}
               </div>
             </div>
           </div>

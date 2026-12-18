@@ -33,9 +33,10 @@ championsRouter.get('/api/champions/rooms', async (_req, res) => {
     const listings = await matchMaker.query({ name: 'champions_raid' });
     const rooms: PublicChampionRoomListing[] = listings.flatMap((listing) => {
       const meta = (listing.metadata ?? {}) as Record<string, unknown>;
-      const phase = meta.phase === 'battle' || meta.phase === 'victory' || meta.phase === 'defeat'
-        ? meta.phase
-        : 'lobby';
+      const phase =
+        typeof meta.phase === 'string' && meta.phase !== 'lobby'
+          ? ('battle' as const)
+          : ('lobby' as const);
       const maxClients = Number(meta.maxClients ?? listing.maxClients ?? 6);
       const playerCount = Number(meta.playerCount ?? listing.clients ?? 0);
       if (phase !== 'lobby' || playerCount >= maxClients) {
