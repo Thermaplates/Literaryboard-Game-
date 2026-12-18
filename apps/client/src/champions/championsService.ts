@@ -4,6 +4,7 @@ import type {
   ChampionEncounter,
   ChampionRoomState,
   ChampionSkillCard,
+  ChampionsSoloSaveSnapshot,
   PublicChampionRoomListing,
   ResolvedChampion,
 } from '@aetherboard/shared';
@@ -328,7 +329,8 @@ class ChampionsClientService {
     playerName: string,
     encounterId: string,
     handlers: ChampionsRoomHandlers,
-    roomPassword?: string
+    roomPassword?: string,
+    soloSave?: ChampionsSoloSaveSnapshot
   ): Promise<Room> {
     if (this.room) {
       await this.leaveTemporarily();
@@ -341,6 +343,7 @@ class ChampionsClientService {
       playerKey: this.getPlayerKey(),
       encounterId,
       roomPassword: cleanPwd || undefined,
+      soloSave: soloSave || undefined,
     });
     return this.wireRoom(room, handlers);
   }
@@ -349,7 +352,8 @@ class ChampionsClientService {
     roomCodeOrId: string,
     playerName: string,
     handlers: ChampionsRoomHandlers,
-    roomPassword?: string
+    roomPassword?: string,
+    spectate?: boolean
   ): Promise<Room> {
     if (this.room) {
       await this.leaveTemporarily();
@@ -362,6 +366,7 @@ class ChampionsClientService {
       playerName: cleanName,
       playerKey: this.getPlayerKey(),
       roomPassword: cleanPwd || undefined,
+      spectate: Boolean(spectate),
     });
     return this.wireRoom(room, handlers);
   }

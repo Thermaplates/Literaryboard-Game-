@@ -42,6 +42,65 @@ function isPatchNoteEntry(value: unknown): value is PatchNoteEntry {
 
 export const INITIAL_PATCH_NOTES: PatchNoteEntry[] = [
   {
+    id: 'patch-6-06-1912-226',
+    patchNumber: 6,
+    version: '6.06.1912.226',
+    title: 'Champions Raid Vilia Mode, Roguelike 22 Stage, PixiJS VFX Studio, Ascension & Co-op Revamp',
+    summary:
+      'Rilis penuh mode baru Champions Raid Vilia (1–6P Co-op) terinspirasi Ancient Gods, Unified PixiJS/2D VFX Studio (60 FPS & Sprite Sheet), ekspansi masif Status/Rune/Passive/Item/Event, Boss Multi-Phase dengan Charge Interrupt, Ascension Lv.0–10, Hall of Fame, Solo Save/Resume, Spectator Mode, BGM/SFX dinamis, serta keamanan & reconnect 180s setara Mode Wilayah.',
+    publishedAt: '2026-12-19T00:00:00.000Z',
+    items: [
+      {
+        category: 'new',
+        target: 'Mode Baru: Champions Raid Vilia (1–6 Pemain Co-op)',
+        summary:
+          'Gunakan kartu Mythic, Legendary & Epic dari Vault sebagai Champions (6 Role: Tank, Fighter, Marksman, Assassin, Mage, Support) dengan skala HP/Damage ribuan hingga puluhan ribu, deck kartu skill per-karakter, serta sistem Drag-to-Cast berarah.',
+      },
+      {
+        category: 'new',
+        target: 'Ekspedisi Roguelike 20–22 Stage & Boss 3 Tingkat',
+        summary:
+          'Pilih 1 dari 3 jalur acak tiap tahap menuju Mid-Boss (Epic), Late-Boss (Legendary), dan Final Boss (Mythic) dilengkapi Safe Zone Api Unggun, Pasar Pengembara, Altar Rune, serta animasi kemenangan light-dissolve & scoreboard.',
+      },
+      {
+        category: 'new',
+        target: 'Sistem Cost, Kombo Api 4 Warna & Ekspansi Konten Besar',
+        summary:
+          '4 jenis Cost (Mana, Health 5% HP, Earth Essence, Poison 5x + X-Cost), rantai Kombo Api (Hijau/Biru/Merah/Ungu), serta ekspansi penuh: 17 Status Efek, 16 Rune/Gem (maks 2/kartu tanpa tertimpa), 16 Run Passive, 13 Item Ekspedisi, 22 Kartu Lintas Panteon, dan 12 Event Naratif.',
+      },
+      {
+        category: 'new',
+        target: 'Unified VFX Studio (PixiJS WebGL + Canvas 2D + Sprite Sheet)',
+        summary:
+          'Editor animasi ala RPG Maker (hingga 60 FPS, lintasan proyektil straight/arc/meteor/beam/wave, sprite sheet grid custom, dan efek prosedural baru: claw_rend, lightning_strike, pierce_thrust, frost_shatter, fang_bite, arcane_sigil, earth_shatter). Lazy-loaded agar tetap ringan.',
+      },
+      {
+        category: 'new',
+        target: 'Co-op Revamp: Passive Bawaan Role, Taunt, Revive, Party Resonance & Boss Multi-Phase',
+        summary:
+          '6 Passive bawaan role kini aktif di arena. Hadir status Taunt, kartu/item Revive (Phoenix Revival & Bulu Phoenix), Party Flame Resonance lintas pemain, tukar baris di Api Unggun, berbagi Gold/Item di Safe Zone, serta Boss Fase 2 (≤50% HP) yang memanggil minion & melakukan Charge Skill yang bisa di-Interrupt (Stun/Silence/pecah Shield).',
+      },
+      {
+        category: 'new',
+        target: 'Ascension Lv.0–10, Hall of Fame, Save/Resume Solo & Mode Spectator',
+        summary:
+          'Kemenangan membuka tingkat Ascension lebih tinggi (+HP/ATK musuh, +Gold reward). Tersedia Riwayat & Hall of Fame ekspedisi, Simpan & Lanjutkan Solo Run kapan saja, serta Mode Penonton (Spectate) untuk room yang sedang berjalan.',
+      },
+      {
+        category: 'new',
+        target: 'Audio Dinamis, Inspect Musuh, Anti-AFK & Reconnect 180 Detik',
+        summary:
+          'Integrasi BGM/SFX otomatis (Lobby/Battle/Boss/Safe Zone/Victory), tombol Inspect detail HP/ARM/MRES/Intent & tooltip status, timer Anti-AFK opsional (Off/60s/90s) + Kick dari arena, reconnect 180s dengan playerKey & fallback nama, password room opsional, link undangan (/champions?room=CODE), Quick Chat Emote, dan logging terstruktur server.',
+      },
+      {
+        category: 'adjust',
+        target: 'Perbaikan Bug Rune Hilang, Wait Gate Multiplayer & Rebalance Perisai',
+        summary:
+          'Resolver fallback aman untuk ID Rune/Passive/Item agar tidak pernah tampil kosong, inner scroll di tab hadiah, proteksi anti-timpa 2 slot Rune, cache header no-store untuk index.html, node wait gate multiplayer, serta cap Block 45% Max HP dengan serangan musuh penembus perisai.',
+      },
+    ],
+  },
+  {
     id: 'patch-5-06-1212-226',
     patchNumber: 5,
     version: '5.06.1212.226',
@@ -308,7 +367,16 @@ export class PatchNotesStore {
         console.error('[PatchNotesStore] Invalid patch_notes.json format; falling back to seed.');
         return [...INITIAL_PATCH_NOTES];
       }
-      return [...parsed].sort((a, b) => {
+      const existingIds = new Set(parsed.map((e) => e.id));
+      const existingNumbers = new Set(parsed.map((e) => e.patchNumber));
+      const missingSeeds = INITIAL_PATCH_NOTES.filter(
+        (seed) => !existingIds.has(seed.id) && !existingNumbers.has(seed.patchNumber)
+      );
+      const merged = missingSeeds.length > 0 ? [...missingSeeds, ...parsed] : [...parsed];
+      if (missingSeeds.length > 0) {
+        this.writeAll(merged);
+      }
+      return merged.sort((a, b) => {
         if (b.patchNumber !== a.patchNumber) return b.patchNumber - a.patchNumber;
         return new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime();
       });

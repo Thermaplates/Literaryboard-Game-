@@ -50,7 +50,7 @@ interface ExpeditionNodeOverlayProps {
   onProceedToPaths: () => void;
   onChoosePath: (choiceId: string) => void;
   onCampfireAction: (
-    action: 'rest' | 'upgrade' | 'socket_rune',
+    action: 'rest' | 'upgrade' | 'socket_rune' | 'swap_row',
     targetCardId?: string,
     runeId?: ChampionRuneId
   ) => void;
@@ -59,6 +59,9 @@ interface ExpeditionNodeOverlayProps {
   onEventChoice: (choiceId: string) => void;
   onToggleNodeReady: () => void;
   onOpenInventory: () => void;
+  onShareGold?: (targetSeatId: string, amount: number) => void;
+  isSpectator?: boolean;
+  timerRemainingSec?: number | null;
 }
 
 function renderNodeIcon(type: ExpeditionNodeType, className: string) {
@@ -141,6 +144,9 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
   onEventChoice,
   onToggleNodeReady,
   onOpenInventory,
+  onShareGold,
+  isSpectator = false,
+  timerRemainingSec = null,
 }) => {
   const exp = state.expedition;
   const isHost = me?.seatId === state.hostSeatId;
@@ -318,6 +324,11 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
           <span>
             Tahap <strong className="text-[#F4D98B]">{exp.currentStage}/{exp.totalStages}</strong>
           </span>
+          {timerRemainingSec !== null && timerRemainingSec >= 0 && (
+            <span className="px-1.5 py-0.5 rounded-sm border border-[#F59E0B]/60 bg-[#2A1D0D] text-[#FDE047] font-mono text-[10px]">
+              ⏱ {timerRemainingSec}s
+            </span>
+          )}
           {connectedPlayers.length > 1 && (
             <div className="flex flex-wrap items-center gap-1 pl-2 border-l border-[#C9A66B]/25">
               {connectedPlayers.map((p) => {
@@ -907,7 +918,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
 
                   <button
                     type="button"
-                    disabled={!resolvedTargetCardId}
+                    disabled={isSpectator}
                     onClick={() => onCampfireAction('upgrade', resolvedTargetCardId)}
                     className="text-left rounded-sm border-2 border-[#A6834B] hover:border-[#F4D98B] bg-[#211912] disabled:opacity-50 p-3 transition-colors cursor-pointer"
                   >
@@ -920,6 +931,16 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                     </p>
                   </button>
                 </div>
+
+                {!isSpectator && (
+                  <button
+                    type="button"
+                    onClick={() => onCampfireAction('swap_row')}
+                    className="w-full py-1.5 px-3 rounded-sm border border-[#60A5FA]/50 bg-[#141E28] hover:border-[#93C5FD] text-[10.5px] font-display uppercase tracking-wider text-[#DBEAFE] cursor-pointer"
+                  >
+                    Tukar Formasi Baris Gratis · Saat ini: {me.row === 'front' ? 'DEPAN' : 'BELAKANG'} ↔
+                  </button>
+                )}
 
                 {renderDeckTargetSelector('Pilih Kartu Target (Untuk Upgrade atau Pasang Rune)')}
 
@@ -1381,6 +1402,18 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                         <div className="h-1.5 rounded-sm bg-[#0D0B0B] overflow-hidden border border-[#C9A66B]/30">
                           <div style={{ width: `${pct}%` }} className="h-full bg-[#B91C1C]" />
                         </div>
+                        {!isSpectator &&
+                          onShareGold &&
+                          (state.phase === 'campfire' || state.phase === 'merchant') &&
+                          me.gold >= 50 && (
+                            <button
+                              type="button"
+                              onClick={() => onShareGold(ally.seatId, 50)}
+                              className="w-full mt-1 py-0.5 rounded-sm border border-[#C9A66B]/45 bg-[#221A10] hover:border-[#FACC15] text-[8.5px] font-display uppercase text-[#FDE047] cursor-pointer"
+                            >
+                              Kirim 50G
+                            </button>
+                          )}
                       </div>
                     </div>
                   );

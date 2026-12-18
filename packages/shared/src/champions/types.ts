@@ -103,7 +103,8 @@ export type ChampionItemId =
   | 'scroll_frostnova'
   | 'elixir_regen'
   | 'smoke_veil'
-  | 'horn_rally';
+  | 'horn_rally'
+  | 'phoenix_feather';
 
 export interface ChampionInventoryItem {
   itemId: ChampionItemId;
@@ -222,7 +223,8 @@ export type ChampionStatusKind =
   | 'enraged'
   | 'silenced'
   | 'marked'
-  | 'stealth';
+  | 'stealth'
+  | 'taunt';
 
 export interface ChampionSkillCard {
   id: string;
@@ -438,6 +440,8 @@ export interface ChampionPlayerState {
   comboColor: ChampionComboColor | null;
   comboPoints: number;
   runPassiveIds: string[];
+  passiveName?: string;
+  passiveDesc?: string;
   runeInventory?: ChampionRuneId[];
   items?: ChampionInventoryItem[];
   campfireActionDone?: boolean;
@@ -464,6 +468,12 @@ export interface ChampionEnemyInstance {
   intentPattern: ChampionEnemyIntent[];
   statuses: ChampionStatusInstance[];
   damageBuffPct?: number;
+  bossPhase?: number;
+  chargingSkill?: {
+    name: string;
+    damage: number;
+    pierceShieldPct: number;
+  };
   lastActionText?: string;
 }
 
@@ -534,6 +544,10 @@ export interface ChampionRoomState {
   combatLog: ChampionCombatLogEntry[];
   vfxEvents?: ChampionCombatVfxEvent[];
   expedition?: ChampionExpeditionRunState;
+  ascensionLevel?: number;
+  turnTimerSeconds?: number;
+  turnDeadlineAt?: number;
+  spectatorCount?: number;
   viewerSeatId: string;
   updatedAt: number;
 }
@@ -547,6 +561,20 @@ export interface PublicChampionRoomListing {
   maxClients: number;
   phase: ChampionRoomPhase;
   hasPassword?: boolean;
+  allowSpectate?: boolean;
+  ascensionLevel?: number;
+}
+
+export interface ChampionsSoloSaveSnapshot {
+  version: 1;
+  savedAt: number;
+  encounterId: string;
+  encounterName: string;
+  ascensionLevel: number;
+  phase: ChampionRoomPhase;
+  expedition: ChampionExpeditionRunState;
+  player: ChampionPlayerState;
+  cardCatalog: Record<string, ChampionSkillCard>;
 }
 
 export interface ChampionEmoteBroadcast {

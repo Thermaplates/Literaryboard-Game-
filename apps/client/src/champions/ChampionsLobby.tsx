@@ -5,6 +5,7 @@ import {
   Check,
   Copy,
   Crown,
+  Eye,
   Flame,
   Link2,
   Lock,
@@ -16,6 +17,8 @@ import {
   Shield,
   Sparkles,
   Swords,
+  Timer,
+  Trophy,
   Users,
   Wand2,
   X,
@@ -30,11 +33,14 @@ import {
   type ChampionRole,
   type ChampionRoomState,
   type ChampionSkillCard,
+  type ChampionsSoloSaveSnapshot,
   type PublicChampionRoomListing,
   type ResolvedChampion,
 } from '@aetherboard/shared';
 import { CrimsonStar, FiligreeDivider } from '../components/GothicOrnaments';
 import { ChampionsVaultModal } from './ChampionsVaultModal';
+import { ChampionsHistoryModal } from './ChampionsHistoryModal';
+import type { ChampionsProfile } from './championsProfile';
 import { getSkillArtImgStyle } from './skillArtStyle';
 
 interface ChampionsLobbyProps {
@@ -51,14 +57,20 @@ interface ChampionsLobbyProps {
   savedSession?: { token: string; roomCode: string } | null;
   onRejoinSaved?: () => void;
   onDismissSavedSession?: () => void;
+  profile?: ChampionsProfile;
+  soloSave?: ChampionsSoloSaveSnapshot | null;
+  onResumeSoloSave?: () => void;
+  onDeleteSoloSave?: () => void;
   onRefreshRooms: () => void;
   onCreateRoom: (encounterId: string, roomPassword?: string) => void;
-  onJoinRoom: (roomCode: string, roomPassword?: string) => void;
+  onJoinRoom: (roomCode: string, roomPassword?: string, spectate?: boolean) => void;
   onLeaveRoom: () => void;
   onBackToHome: () => void;
   onSelectChampion: (cardId: string) => void;
   onSetRow: (row: 'front' | 'back') => void;
   onSetEncounter: (encounterId: string) => void;
+  onSetAscension?: (level: number) => void;
+  onSetTurnTimer?: (seconds: number) => void;
   onToggleReady: () => void;
   onStartBattle: () => void;
   onKickPlayer: (seatId: string) => void;
@@ -90,6 +102,10 @@ export function ChampionsLobby({
   savedSession,
   onRejoinSaved,
   onDismissSavedSession,
+  profile,
+  soloSave,
+  onResumeSoloSave,
+  onDeleteSoloSave,
   onRefreshRooms,
   onCreateRoom,
   onJoinRoom,
@@ -98,6 +114,8 @@ export function ChampionsLobby({
   onSelectChampion,
   onSetRow,
   onSetEncounter,
+  onSetAscension,
+  onSetTurnTimer,
   onToggleReady,
   onStartBattle,
   onKickPlayer,
@@ -119,6 +137,7 @@ export function ChampionsLobby({
   const [rowFilter, setRowFilter] = useState<'all' | 'front' | 'back'>('all');
   const [factionFilter, setFactionFilter] = useState<string>('all');
   const [vaultOpen, setVaultOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const factions = useMemo(() => {
@@ -191,7 +210,17 @@ export function ChampionsLobby({
               </h1>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            {profile && (
+              <button
+                type="button"
+                onClick={() => setHistoryOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-[#A6834B]/55 bg-[#1B1615] hover:border-[#F4D98B] text-xs font-display uppercase tracking-wider text-[#FDE047] cursor-pointer"
+              >
+                <Trophy className="w-3.5 h-3.5" />
+                Hall of Fame
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setVaultOpen(true)}
@@ -202,6 +231,13 @@ export function ChampionsLobby({
             </button>
           </div>
         </header>
+
+        {historyOpen && profile && (
+          <ChampionsHistoryModal
+            profile={profile}
+            onClose={() => setHistoryOpen(false)}
+          />
+        )}
 
         {vaultOpen && (
           <ChampionsVaultModal
@@ -215,6 +251,43 @@ export function ChampionsLobby({
           {error && (
             <div className="rounded-sm border border-[#F43F5E]/70 bg-[#2A1315] px-4 py-2.5 text-xs text-[#FECACA]">
               {error}
+            </div>
+          )}
+
+          {soloSave && onResumeSoloSave && (
+            <div className="grimoire-frame rounded-sm px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border border-[#4ADE80]/60 bg-[#121F18]/95">
+              <div className="space-y-0.5 min-w-0">
+                <div className="text-[10px] font-display uppercase tracking-[0.2em] text-[#86EFAC]">
+                  Solo Run Tersimpan
+                </div>
+                <p className="text-xs text-[#EFE6D5]/90 truncate">
+                  {soloSave.encounterName} ·{' '}
+                  <span className="font-mono text-[#F4D98B]">
+                    Tahap {soloSave.expedition.currentStage}/{soloSave.expedition.totalStages}
+                  </span>{' '}
+                  · {soloSave.player.championName}
+                  {soloSave.ascensionLevel > 0 ? ` · ASC ${soloSave.ascensionLevel}` : ''}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={onResumeSoloSave}
+                  className="rounded-sm bg-[#184B32] border border-[#4ADE80]/75 hover:bg-[#206040] text-[#FFFDF7] font-display text-[11px] uppercase tracking-wider px-3.5 py-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  Lanjutkan
+                </button>
+                {onDeleteSoloSave && (
+                  <button
+                    type="button"
+                    onClick={onDeleteSoloSave}
+                    className="rounded-sm border border-[#3C332B] bg-[#161312] hover:bg-[#241E1C] text-[11px] text-[#D9D2C5]/80 hover:text-[#FCA5A5] px-2.5 py-1.5 cursor-pointer"
+                  >
+                    Hapus
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
@@ -484,6 +557,11 @@ export function ChampionsLobby({
                           <span className="font-mono text-xs font-bold text-[#F4D98B]">
                             {r.roomCode}
                           </span>
+                          {(r.ascensionLevel ?? 0) > 0 && (
+                            <span className="px-1 py-px rounded-sm border border-[#FACC15]/50 bg-[#2A1F0D] text-[8.5px] font-mono text-[#FDE047]">
+                              ASC {r.ascensionLevel}
+                            </span>
+                          )}
                           {r.hasPassword && (
                             <span
                               title="Room terkunci password"
@@ -499,6 +577,7 @@ export function ChampionsLobby({
                         </div>
                         <div className="text-[11px] font-quill italic text-[#EFE6D5]/70 truncate">
                           {r.encounterName} · {r.playerCount}/{r.maxClients} Pemain
+                          {r.allowSpectate ? ' · Sedang Berjalan' : ''}
                         </div>
                       </div>
                       <button
@@ -509,11 +588,20 @@ export function ChampionsLobby({
                             setJoinCodeInput(r.roomId);
                             return;
                           }
-                          onJoinRoom(r.roomId, joinPassword);
+                          onJoinRoom(r.roomId, joinPassword, Boolean(r.allowSpectate));
                         }}
-                        className="px-3 py-1.5 rounded-sm bg-[#6A1B1A] hover:bg-[#7E2422] border border-[#C9A66B]/60 text-[10px] font-display uppercase tracking-wider text-[#FFFDF7] cursor-pointer shrink-0"
+                        className={`px-3 py-1.5 rounded-sm border text-[10px] font-display uppercase tracking-wider text-[#FFFDF7] cursor-pointer shrink-0 inline-flex items-center gap-1 ${
+                          r.allowSpectate
+                            ? 'bg-[#172836] hover:bg-[#213B50] border-[#60A5FA]/65 text-[#DBEAFE]'
+                            : 'bg-[#6A1B1A] hover:bg-[#7E2422] border-[#C9A66B]/60'
+                        }`}
                       >
-                        {r.hasPassword && !joinPassword.trim() ? 'Isi Pass' : 'Gabung'}
+                        {r.allowSpectate && <Eye className="w-3 h-3" />}
+                        {r.hasPassword && !joinPassword.trim()
+                          ? 'Isi Pass'
+                          : r.allowSpectate
+                            ? 'Tonton'
+                            : 'Gabung'}
                       </button>
                     </div>
                   ))
@@ -927,6 +1015,57 @@ export function ChampionsLobby({
                 {roomState.encounterName} ({roomState.totalWaves} Wave)
               </div>
             )}
+
+            {/* Ascension & Anti-AFK Timer */}
+            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#C9A66B]/20">
+              <div className="space-y-1">
+                <div className="text-[9px] font-display uppercase tracking-wider text-[#FDE047] flex items-center gap-1">
+                  <Crown className="w-3 h-3" /> Ascension
+                </div>
+                {isHost && onSetAscension ? (
+                  <select
+                    value={roomState.ascensionLevel ?? 0}
+                    onChange={(e) => onSetAscension(Number(e.target.value))}
+                    className="w-full rounded-sm bg-[#121010] border border-[#C9A66B]/45 px-2 py-1 text-[11px] font-mono text-[#FDE047]"
+                  >
+                    {Array.from(
+                      { length: Math.min(10, (profile?.maxAscensionUnlocked ?? 0) + 1) },
+                      (_, i) => (
+                        <option key={i} value={i}>
+                          Lv.{i} {i === 0 ? '(Normal)' : `(+${i * 10}% HP)`}
+                        </option>
+                      )
+                    )}
+                  </select>
+                ) : (
+                  <div className="text-[11px] font-mono text-[#FDE047]">
+                    Lv.{roomState.ascensionLevel ?? 0}
+                  </div>
+                )}
+              </div>
+              <div className="space-y-1">
+                <div className="text-[9px] font-display uppercase tracking-wider text-[#93C5FD] flex items-center gap-1">
+                  <Timer className="w-3 h-3" /> Anti-AFK
+                </div>
+                {isHost && onSetTurnTimer ? (
+                  <select
+                    value={roomState.turnTimerSeconds ?? 0}
+                    onChange={(e) => onSetTurnTimer(Number(e.target.value))}
+                    className="w-full rounded-sm bg-[#121010] border border-[#60A5FA]/45 px-2 py-1 text-[11px] font-mono text-[#DBEAFE]"
+                  >
+                    <option value={0}>Mati</option>
+                    <option value={60}>60 Detik</option>
+                    <option value={90}>90 Detik</option>
+                  </select>
+                ) : (
+                  <div className="text-[11px] font-mono text-[#DBEAFE]">
+                    {(roomState.turnTimerSeconds ?? 0) > 0
+                      ? `${roomState.turnTimerSeconds}s`
+                      : 'Mati'}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* Party Formation (Back Row | Front Row) */}

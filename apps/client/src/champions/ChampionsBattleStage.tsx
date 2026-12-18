@@ -4,24 +4,31 @@ import {
   Backpack,
   CheckCircle2,
   Crosshair,
+  Eye,
   Flame,
+  Info,
   Layers,
   Lock,
   MessageSquare,
   RotateCcw,
+  Save,
   ScrollText,
   Shield,
   Skull,
   Sparkles,
   Swords,
+  Timer,
   Trophy,
+  UserX,
   Wand2,
   X,
 } from 'lucide-react';
 import {
   CHAMPION_COMBO_META,
   CHAMPION_COST_META,
+  CHAMPION_ROLE_INNATE_PASSIVE,
   CHAMPION_ROLE_META,
+  CHAMPION_STATUS_DESCRIPTIONS,
   ELEMENT_META,
   RARITY_META,
   computePresetTotalDurationMs,
@@ -41,6 +48,7 @@ import {
   type ChampionSkillCard,
   type ChampionStatusKind,
 } from '@aetherboard/shared';
+import { sfx } from '../audio/sfx';
 import { CrimsonStar, FiligreeDivider } from '../components/GothicOrnaments';
 import { useVfxLibrary } from '../contexts/VfxLibraryContext';
 import { useGameSettings } from '../utils/gameSettings';
@@ -66,13 +74,17 @@ interface ChampionsBattleStageProps {
   onReturnToLobby: () => void;
   onLeaveRoom: () => void;
   onTempLeaveRoom?: () => void;
+  onSaveAndExitSolo?: () => void;
+  onKickPlayer?: (seatId: string) => void;
+  onShareGold?: (targetSeatId: string, amount: number) => void;
+  onShareItem?: (targetSeatId: string, itemId: ChampionItemId) => void;
   onClaimRewardCard: (cardId: string) => void;
   onClaimRewardRune: (runeId: ChampionRuneId, targetCardId: string) => void;
   onClaimRewardPassive: (passiveId: string) => void;
   onProceedToPaths: () => void;
   onChoosePath: (choiceId: string) => void;
   onCampfireAction: (
-    action: 'rest' | 'upgrade' | 'socket_rune',
+    action: 'rest' | 'upgrade' | 'socket_rune' | 'swap_row',
     targetCardId?: string,
     runeId?: ChampionRuneId
   ) => void;
@@ -210,6 +222,10 @@ const STATUS_VISUAL: Record<ChampionStatusKind, { label: string; cls: string }> 
     label: 'Stealth',
     cls: 'bg-[#201836] border-[#A78BFA]/80 text-[#DDD6FE]',
   },
+  taunt: {
+    label: 'Taunt',
+    cls: 'bg-[#2B2010] border-[#FACC15]/85 text-[#FEF08A]',
+  },
 };
 
 interface DragCastState {
@@ -235,6 +251,9 @@ export function ChampionsBattleStage({
   onReturnToLobby,
   onLeaveRoom,
   onTempLeaveRoom,
+  onSaveAndExitSolo,
+  onKickPlayer,
+  onShareGold,
   onClaimRewardCard,
   onClaimRewardRune,
   onClaimRewardPassive,
@@ -260,6 +279,13 @@ export function ChampionsBattleStage({
   const [inventoryOpen, setInventoryOpen] = useState(false);
   const [exitModalOpen, setExitModalOpen] = useState(false);
   const [emoteMenuOpen, setEmoteMenuOpen] = useState(false);
+  const [kickMenuOpen, setKickMenuOpen] = useState(false);
+  const [inspectTarget, setInspectTarget] = useState<
+    | { side: 'hero'; unit: ChampionPlayerState }
+    | { side: 'enemy'; unit: ChampionEnemyInstance }
+    | null
+  >(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [pileModal, setPileModal] = useState<'draw' | 'discard' | null>(null);
   const [dismissedPopupKeys, setDismissedPopupKeys] = useState<Record<string, true>>({});
   const [dissolveSnapshot, setDissolveSnapshot] = useState<{
@@ -292,8 +318,22 @@ export function ChampionsBattleStage({
     setVfxClearKey((k) => k + 1);
   }, []);
 
-  const me = state.players[state.viewerSeatId];
-  const isHost = Boolean(me?.isHost);
+  const isSpectator = state.viewerSeatId === 'spectator';
+  const me = isSpectator
+    ? state.players[state.playerOrder[0] ?? '']
+    : state.players[state.viewerSeatId];
+  const isHost = !isSpectator && Boolean(me?.isHost);
+  const timerRemainingSec =
+    state.turnDeadlineAt && state.turnDeadlineAt > 0
+      ? Math.max(0, Math.ceil((state.turnDeadlineAt - nowMs) / 1000))
+      : null;
+
+  useEffect(() => {
+    if (!state.turnDeadlineAt) return;
+    setNowMs(Date.now());
+    const id = window.setInterval(() => setNowMs(Date.now()), 500);
+    return () => window.clearInterval(id);
+  }, [state.turnDeadlineAt]);
   const players = state.playerOrder
     .map((id) => state.players[id])
     .filter(Boolean);
@@ -473,6 +513,10 @@ export function ChampionsBattleStage({
       const duration = Math.max(minBase, presetTotalMs + 450);
 
       const startTimer = window.setTimeout(() => {
+        if (ev.kind === 'shield') sfx.playShieldBlock();
+        else if (ev.kind === 'heal' || ev.kind === 'buff' || ev.kind === 'enemy_buff') sfx.playBuff();
+        else if (ev.isUltimate || ev.kind === 'ultimate') sfx.playLeaderSkill();
+        else sfx.playDamage();
         setActiveVfx((prev) => [...prev, { event: ev, startedAt: Date.now() }]);
         const endTimer = window.setTimeout(() => {
           setActiveVfx((prev) => prev.filter((a) => a.event.id !== ev.id));
@@ -1219,9 +1263,11 @@ export function ChampionsBattleStage({
             <div className="flex flex-wrap justify-center gap-0.5 mt-0.5">
               {p.statuses.map((st) => {
                 const sv = STATUS_VISUAL[st.kind];
+                const meta = CHAMPION_STATUS_DESCRIPTIONS[st.kind];
                 return (
                   <span
                     key={st.kind}
+                    title={meta ? `${meta.label}: ${meta.desc}` : st.kind}
                     className={`px-1 py-px rounded-sm border text-[8px] font-mono font-semibold leading-tight ${
                       sv?.cls ?? 'bg-[#1D1618] border-[#C9A66B]/40 text-[#F4D98B]'
                     }`}
@@ -1232,6 +1278,23 @@ export function ChampionsBattleStage({
               })}
             </div>
           )}
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={(e) => {
+              e.stopPropagation();
+              setInspectTarget({ side: 'hero', unit: p });
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.stopPropagation();
+                setInspectTarget({ side: 'hero', unit: p });
+              }
+            }}
+            className="mt-0.5 inline-flex items-center gap-0.5 px-1.5 py-px rounded-sm border border-[#C9A66B]/35 bg-[#151211]/90 hover:border-[#F4D98B] text-[7.5px] font-display uppercase text-[#C9A66B] cursor-pointer"
+          >
+            <Info className="w-2.5 h-2.5" /> Detail
+          </div>
         </div>
       </button>
     );
@@ -1448,7 +1511,7 @@ export function ChampionsBattleStage({
             <div className="flex items-center justify-between text-[8px] font-display uppercase mt-0.5">
               <span className="text-[#E06D6B] truncate">
                 {en.isBoss
-                  ? 'BOSS'
+                  ? `BOSS${(en.bossPhase ?? 1) >= 2 ? ' · FASE 2' : ''}`
                   : en.rarity
                     ? en.rarity.toUpperCase()
                     : en.title || (en.row === 'front' ? 'Depan' : 'Belakang')}
@@ -1457,6 +1520,12 @@ export function ChampionsBattleStage({
             </div>
           </div>
         </div>
+
+        {en.chargingSkill && (
+          <div className="mt-1 px-1.5 py-0.5 rounded-sm bg-[#451119]/95 border border-[#FACC15] text-[8px] font-display uppercase tracking-wider text-[#FEF08A] animate-pulse">
+            ⚡ Charge: {en.chargingSkill.name}
+          </div>
+        )}
 
         <div className={`mt-1 w-full ${compactUnit ? 'max-w-[108px]' : 'max-w-[126px]'}`}>
           <div
@@ -1473,9 +1542,11 @@ export function ChampionsBattleStage({
             <div className="flex flex-wrap justify-center gap-0.5 mt-0.5">
               {en.statuses.map((st) => {
                 const sv = STATUS_VISUAL[st.kind];
+                const meta = CHAMPION_STATUS_DESCRIPTIONS[st.kind];
                 return (
                   <span
                     key={st.kind}
+                    title={meta ? `${meta.label}: ${meta.desc}` : st.kind}
                     className={`px-1 py-px rounded-sm border text-[8px] font-mono font-semibold leading-tight ${
                       sv?.cls ?? 'bg-[#291416] border-[#F43F5E]/45 text-[#FECACA]'
                     }`}
@@ -1486,6 +1557,23 @@ export function ChampionsBattleStage({
               })}
             </div>
           )}
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={(e) => {
+              e.stopPropagation();
+              setInspectTarget({ side: 'enemy', unit: en });
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.stopPropagation();
+                setInspectTarget({ side: 'enemy', unit: en });
+              }
+            }}
+            className="mt-0.5 inline-flex items-center gap-0.5 px-1.5 py-px rounded-sm border border-[#C9A66B]/35 bg-[#151211]/90 hover:border-[#F4D98B] text-[7.5px] font-display uppercase text-[#C9A66B] cursor-pointer"
+          >
+            <Info className="w-2.5 h-2.5" /> Detail
+          </div>
         </div>
         </div>
       </button>
@@ -1622,6 +1710,55 @@ export function ChampionsBattleStage({
               )}
             </div>
           )}
+          {isSpectator && (
+            <span className="px-2 py-1 rounded-sm border border-[#60A5FA]/70 bg-[#132230] text-[10px] font-display uppercase tracking-wider text-[#DBEAFE] flex items-center gap-1">
+              <Eye className="w-3.5 h-3.5" />
+              Mode Penonton
+            </span>
+          )}
+          {timerRemainingSec !== null && (
+            <span className="px-2 py-1 rounded-sm border border-[#F59E0B]/70 bg-[#2A1D0D] text-[10px] font-mono font-bold text-[#FDE047] flex items-center gap-1">
+              <Timer className="w-3.5 h-3.5" />
+              {timerRemainingSec}s
+            </span>
+          )}
+          {isHost && onKickPlayer && players.length > 1 && (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setKickMenuOpen((o) => !o)}
+                className="px-2 py-1.5 rounded-sm border border-[#7E2422]/70 bg-[#221213] hover:border-[#F43F5E] text-[10px] font-display uppercase tracking-wider text-[#FCA5A5] flex items-center gap-1 cursor-pointer"
+                title="Keluarkan pemain AFK"
+              >
+                <UserX className="w-3.5 h-3.5" />
+              </button>
+              {kickMenuOpen && (
+                <div className="absolute right-0 mt-1.5 w-48 z-50 rounded-sm border border-[#7E2422] bg-[#141110]/95 shadow-2xl p-1.5 space-y-1">
+                  <div className="text-[9px] font-display uppercase px-2 py-0.5 text-[#FCA5A5]">
+                    Keluarkan Pemain AFK
+                  </div>
+                  {players
+                    .filter((p) => p.seatId !== state.hostSeatId)
+                    .map((p) => (
+                      <button
+                        key={p.seatId}
+                        type="button"
+                        onClick={() => {
+                          onKickPlayer(p.seatId);
+                          setKickMenuOpen(false);
+                        }}
+                        className="w-full text-left px-2 py-1 rounded-sm text-[11px] text-[#EFE6D5] hover:bg-[#3A1718] flex items-center justify-between cursor-pointer"
+                      >
+                        <span className="truncate">{p.playerName}</span>
+                        {!p.connected && (
+                          <span className="text-[9px] text-[#F59E0B]">OFF</span>
+                        )}
+                      </button>
+                    ))}
+                </div>
+              )}
+            </div>
+          )}
           {isHost && (
             <button
               type="button"
@@ -1691,6 +1828,9 @@ export function ChampionsBattleStage({
           onEventChoice={onEventChoice}
           onToggleNodeReady={onToggleNodeReady}
           onOpenInventory={() => setInventoryOpen(true)}
+          onShareGold={onShareGold}
+          isSpectator={isSpectator}
+          timerRemainingSec={timerRemainingSec}
         />
       ) : (
         <>
@@ -1872,7 +2012,11 @@ export function ChampionsBattleStage({
           {/* Center: Scroll-Safe Hand */}
           <div className="flex-1 min-w-0 w-full overflow-x-auto slim-scroll pb-1 pt-2.5 touch-pan-x">
             <div className="flex items-end gap-2 w-max mx-auto px-2">
-              {!me || me.downed ? (
+              {isSpectator ? (
+                <div className="font-quill italic text-sm text-[#93C5FD]/90 px-6 py-6">
+                  Mode Penonton aktif — menyaksikan ekspedisi secara langsung ({state.spectatorCount ?? 1} penonton).
+                </div>
+              ) : !me || me.downed ? (
                 <div className="font-quill italic text-sm text-[#FCA5A5]/80 px-6 py-6">
                   Champion Anda tumbang pada gelombang ini — tunggu sekutu menyelesaikan pertempuran.
                 </div>
@@ -2252,7 +2396,56 @@ export function ChampionsBattleStage({
             )}
             <FiligreeDivider />
             <div className="flex flex-wrap items-center justify-center gap-2.5">
-              {isHost && (
+              {isSpectator && (
+            <span className="px-2 py-1 rounded-sm border border-[#60A5FA]/70 bg-[#132230] text-[10px] font-display uppercase tracking-wider text-[#DBEAFE] flex items-center gap-1">
+              <Eye className="w-3.5 h-3.5" />
+              Mode Penonton
+            </span>
+          )}
+          {timerRemainingSec !== null && (
+            <span className="px-2 py-1 rounded-sm border border-[#F59E0B]/70 bg-[#2A1D0D] text-[10px] font-mono font-bold text-[#FDE047] flex items-center gap-1">
+              <Timer className="w-3.5 h-3.5" />
+              {timerRemainingSec}s
+            </span>
+          )}
+          {isHost && onKickPlayer && players.length > 1 && (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setKickMenuOpen((o) => !o)}
+                className="px-2 py-1.5 rounded-sm border border-[#7E2422]/70 bg-[#221213] hover:border-[#F43F5E] text-[10px] font-display uppercase tracking-wider text-[#FCA5A5] flex items-center gap-1 cursor-pointer"
+                title="Keluarkan pemain AFK"
+              >
+                <UserX className="w-3.5 h-3.5" />
+              </button>
+              {kickMenuOpen && (
+                <div className="absolute right-0 mt-1.5 w-48 z-50 rounded-sm border border-[#7E2422] bg-[#141110]/95 shadow-2xl p-1.5 space-y-1">
+                  <div className="text-[9px] font-display uppercase px-2 py-0.5 text-[#FCA5A5]">
+                    Keluarkan Pemain AFK
+                  </div>
+                  {players
+                    .filter((p) => p.seatId !== state.hostSeatId)
+                    .map((p) => (
+                      <button
+                        key={p.seatId}
+                        type="button"
+                        onClick={() => {
+                          onKickPlayer(p.seatId);
+                          setKickMenuOpen(false);
+                        }}
+                        className="w-full text-left px-2 py-1 rounded-sm text-[11px] text-[#EFE6D5] hover:bg-[#3A1718] flex items-center justify-between cursor-pointer"
+                      >
+                        <span className="truncate">{p.playerName}</span>
+                        {!p.connected && (
+                          <span className="text-[9px] text-[#F59E0B]">OFF</span>
+                        )}
+                      </button>
+                    ))}
+                </div>
+              )}
+            </div>
+          )}
+          {isHost && (
                 <>
                   <button
                     type="button"
@@ -2303,6 +2496,19 @@ export function ChampionsBattleStage({
               Pilih keluar sementara jika ingin menyambung ulang nanti (180 detik), atau keluar permanen untuk mengakhiri partisipasi Anda di ekspedisi ini.
             </p>
             <div className="flex flex-col gap-2 pt-1">
+              {onSaveAndExitSolo && players.length === 1 && !isSpectator && state.phase !== 'victory' && state.phase !== 'defeat' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExitModalOpen(false);
+                    onSaveAndExitSolo();
+                  }}
+                  className="w-full rounded-md bg-[#132C1E] hover:bg-[#193B28] border border-[#4ADE80]/75 px-3 py-2 text-xs font-semibold text-[#86EFAC] cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  Simpan &amp; Lanjutkan Nanti (Solo)
+                </button>
+              )}
               {onTempLeaveRoom && (
                 <button
                   type="button"
@@ -2333,6 +2539,129 @@ export function ChampionsBattleStage({
                 Batal
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* UNIT INSPECT MODAL (Enemy Intent Pattern, Boss Phase, Role Passive & Status Tooltips) */}
+      {inspectTarget && (
+        <div
+          className="fixed inset-0 z-[65] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setInspectTarget(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-xl border border-[#C9A66B]/80 bg-[#141110] p-4 space-y-3 shadow-2xl max-h-[85dvh] overflow-y-auto slim-scroll"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                {inspectTarget.unit.artUrl && (
+                  <img
+                    src={inspectTarget.unit.artUrl}
+                    alt={inspectTarget.side === 'enemy' ? inspectTarget.unit.name : inspectTarget.unit.championName}
+                    className="w-12 h-14 rounded-sm object-cover object-top border border-[#C9A66B]/60 shrink-0"
+                  />
+                )}
+                <div className="min-w-0">
+                  <div className="text-[9px] font-display uppercase tracking-wider text-[#C9A66B]">
+                    {inspectTarget.side === 'enemy'
+                      ? inspectTarget.unit.isBoss
+                        ? `Boss · Fase ${inspectTarget.unit.bossPhase ?? 1}`
+                        : 'Musuh'
+                      : `${CHAMPION_ROLE_META[inspectTarget.unit.role]?.label ?? inspectTarget.unit.role} · ${inspectTarget.unit.playerName}`}
+                  </div>
+                  <div className="font-gothic text-lg text-[#FFFDF7] truncate">
+                    {inspectTarget.side === 'enemy'
+                      ? inspectTarget.unit.name
+                      : inspectTarget.unit.championName}
+                  </div>
+                  <div className="text-[10px] font-mono text-[#EFE6D5]/80">
+                    HP {inspectTarget.unit.hp.toLocaleString('id-ID')}/{inspectTarget.unit.maxHp.toLocaleString('id-ID')} · ARM {inspectTarget.unit.armor} · MRES {inspectTarget.unit.magicResist ?? Math.round(inspectTarget.unit.armor * 0.7)}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectTarget(null)}
+                className="text-[#EFE6D5]/80 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {inspectTarget.side === 'hero' && (
+              <div className="rounded-sm border border-[#C9A66B]/35 bg-[#1B1614] p-2.5 text-xs space-y-1">
+                <div className="text-[9.5px] font-display uppercase text-[#F4D98B]">
+                  Passive Role: {CHAMPION_ROLE_INNATE_PASSIVE[inspectTarget.unit.role].title}
+                </div>
+                <p className="text-[11px] text-[#EFE6D5]/85">
+                  {CHAMPION_ROLE_INNATE_PASSIVE[inspectTarget.unit.role].summary}
+                </p>
+                {inspectTarget.unit.passiveName && (
+                  <p className="text-[10px] text-[#C9A66B] italic pt-1 border-t border-white/10">
+                    {inspectTarget.unit.passiveName}: {inspectTarget.unit.passiveDesc}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {inspectTarget.side === 'enemy' && (
+              <div className="space-y-1.5">
+                {inspectTarget.unit.chargingSkill && (
+                  <div className="rounded-sm border border-[#FACC15] bg-[#3B1218] p-2 text-[11px] text-[#FEF08A]">
+                    <strong>⚡ SEDANG CHARGE:</strong> {inspectTarget.unit.chargingSkill.name} ({inspectTarget.unit.chargingSkill.damage.toLocaleString('id-ID')} DMG tembus {Math.round(inspectTarget.unit.chargingSkill.pierceShieldPct * 100)}% perisai). Beri <strong>Stun / Silence</strong> atau pecahkan <strong>Block</strong> untuk Interrupt!
+                  </div>
+                )}
+                <div className="text-[10px] font-display uppercase tracking-wider text-[#FCA5A5]">
+                  Pola Serangan Musuh ({inspectTarget.unit.intentPattern.length})
+                </div>
+                <div className="space-y-1">
+                  {inspectTarget.unit.intentPattern.map((pat, i) => (
+                    <div
+                      key={`${pat.label}_${i}`}
+                      className={`rounded-sm border px-2.5 py-1.5 text-[11px] flex items-center justify-between gap-2 ${
+                        i === inspectTarget.unit.intentIndex
+                          ? 'border-[#F4D98B] bg-[#291C16] text-[#FFFDF7]'
+                          : 'border-[#3C332B] bg-[#161312] text-[#EFE6D5]/75'
+                      }`}
+                    >
+                      <span className="truncate">
+                        {i === inspectTarget.unit.intentIndex ? '▶ ' : ''}
+                        {pat.label} ({pat.kind})
+                      </span>
+                      <span className="font-mono text-[10px] text-[#F4D98B] shrink-0">
+                        {pat.value.toLocaleString('id-ID')}
+                        {(pat.pierceShieldPct ?? 0) > 0
+                          ? ` · Tembus ${Math.round((pat.pierceShieldPct ?? 0) * 100)}%`
+                          : ''}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {inspectTarget.unit.statuses.length > 0 && (
+              <div className="space-y-1">
+                <div className="text-[10px] font-display uppercase tracking-wider text-[#93C5FD]">
+                  Status Aktif ({inspectTarget.unit.statuses.length})
+                </div>
+                {inspectTarget.unit.statuses.map((st) => {
+                  const meta = CHAMPION_STATUS_DESCRIPTIONS[st.kind];
+                  return (
+                    <div
+                      key={st.kind}
+                      className="rounded-sm border border-[#3C332B] bg-[#181514] px-2.5 py-1.5 text-[11px]"
+                    >
+                      <span className="font-bold text-[#F4D98B]">
+                        {meta?.label ?? st.kind} ({st.duration}t):
+                      </span>{' '}
+                      <span className="text-[#EFE6D5]/80">{meta?.desc}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       )}

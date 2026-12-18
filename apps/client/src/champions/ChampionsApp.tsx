@@ -3,10 +3,13 @@ import { RefreshCw, WifiOff } from 'lucide-react';
 import type {
   ChampionEmoteBroadcast,
   ChampionEncounter,
+  ChampionItemId,
   ChampionRoomState,
+  ChampionsSoloSaveSnapshot,
   PublicChampionRoomListing,
   ResolvedChampion,
 } from '@aetherboard/shared';
+import { sfx } from '../audio/sfx';
 import {
   championsClient,
   fetchChampionsRooms,
@@ -14,6 +17,14 @@ import {
   type ChampionsRoomHandlers,
   type SavedChampionsSession,
 } from './championsService';
+import {
+  clearSoloExpedition,
+  loadChampionsProfile,
+  loadSoloExpedition,
+  recordChampionsRun,
+  saveSoloExpedition,
+  type ChampionsProfile,
+} from './championsProfile';
 import { ChampionsLobby } from './ChampionsLobby';
 import { ChampionsBattleStage } from './ChampionsBattleStage';
 
@@ -40,6 +51,10 @@ export function ChampionsApp({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [latestEmote, setLatestEmote] = useState<ChampionEmoteBroadcast | null>(null);
+  const [profile, setProfile] = useState<ChampionsProfile>(() => loadChampionsProfile());
+  const [soloSave, setSoloSave] = useState<ChampionsSoloSaveSnapshot | null>(() =>
+    loadSoloExpedition()
+  );
   const [reconnecting, setReconnecting] = useState<{
     roomCode: string;
     attempt: number;
@@ -50,6 +65,8 @@ export function ChampionsApp({
   );
   const emoteTimerRef = useRef<number | null>(null);
   const errorTimerRef = useRef<number | null>(null);
+  const recordedFinishKeyRef = useRef<string | null>(null);
+  const prevPhaseRef = useRef<ChampionRoomState['phase'] | null>(null);
 
   const showError = useCallback((msg: string | null) => {
     if (errorTimerRef.current) {
@@ -89,6 +106,7 @@ export function ChampionsApp({
       },
       onError: (msg: string) => showError(msg),
       onEmote: (emote: ChampionEmoteBroadcast) => {
+        sfx.playEmote();
         setLatestEmote(emote);
         if (emoteTimerRef.current) {
           window.clearTimeout(emoteTimerRef.current);
@@ -127,6 +145,61 @@ export function ChampionsApp({
     }),
     [showError]
   );
+
+  // Dynamic BGM context + Victory/Defeat SFX + Run History Recording
+  useEffect(() => {
+    if (!roomState || roomState.phase === 'lobby') {
+      sfx.setBgmContext('lobby');
+      recordedFinishKeyRef.current = null;
+    } else if (roomState.phase === 'victory' || roomState.phase === 'defeat') {
+      const won = roomState.phase === 'victory';
+      sfx.setBgmContext('victory');
+      if (prevPhaseRef.current !== roomState.phase) {
+        sfx.playVictory(won);
+      }
+      const finishKey = `${roomState.roomCode}_${roomState.phase}_${roomState.expedition?.currentStage ?? roomState.waveIndex}`;
+      const me = roomState.players[roomState.viewerSeatId];
+      if (
+        me &&
+        roomState.viewerSeatId !== 'spectator' &&
+        recordedFinishKeyRef.current !== finishKey
+      ) {
+        recordedFinishKeyRef.current = finishKey;
+        const stats = roomState.expedition?.lastStageStats;
+        const nextProf = recordChampionsRun({
+          encounterId: roomState.encounterId,
+          encounterName: roomState.encounterName,
+          championName: me.championName,
+          role: me.role,
+          partySize: roomState.playerOrder.length,
+          ascensionLevel: roomState.ascensionLevel ?? 0,
+          result: won ? 'victory' : 'defeat',
+          stageReached: roomState.expedition?.currentStage ?? roomState.waveIndex + 1,
+          totalStages: roomState.expedition?.totalStages ?? roomState.totalWaves,
+          totalDamage: stats?.totalDamageDealt ?? 0,
+          highestHit: stats?.highestHit ?? 0,
+        });
+        setProfile(nextProf);
+        if (roomState.playerOrder.length === 1) {
+          clearSoloExpedition();
+          setSoloSave(null);
+        }
+      }
+    } else if (
+      roomState.phase === 'path_select' ||
+      roomState.phase === 'campfire' ||
+      roomState.phase === 'merchant' ||
+      roomState.phase === 'rune_forge' ||
+      roomState.phase === 'event' ||
+      roomState.phase === 'reward'
+    ) {
+      sfx.setBgmContext('council');
+    } else if (roomState.phase === 'battle') {
+      const hasBoss = roomState.enemies.some((e) => !e.defeated && e.isBoss);
+      sfx.setBgmContext(hasBoss ? 'goblin' : 'battle');
+    }
+    prevPhaseRef.current = roomState?.phase ?? null;
+  }, [roomState]);
 
   useEffect(() => {
     let alive = true;
@@ -204,7 +277,11 @@ export function ChampionsApp({
     }
   };
 
-  const handleJoinRoom = async (roomCode: string, roomPassword?: string) => {
+  const handleJoinRoom = async (
+    roomCode: string,
+    roomPassword?: string,
+    spectate?: boolean
+  ) => {
     setBusy(true);
     showError(null);
     try {
@@ -212,7 +289,8 @@ export function ChampionsApp({
         roomCode,
         playerName,
         buildHandlers(),
-        roomPassword
+        roomPassword,
+        spectate
       );
       setSavedSession(championsClient.getSavedSession());
     } catch (err) {
@@ -224,6 +302,57 @@ export function ChampionsApp({
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleSaveAndExitSolo = async () => {
+    if (!roomState || !roomState.expedition) return;
+    const me = roomState.players[roomState.viewerSeatId];
+    if (!me || roomState.playerOrder.length !== 1) return;
+    const snapshot: ChampionsSoloSaveSnapshot = {
+      version: 1,
+      savedAt: Date.now(),
+      encounterId: roomState.encounterId,
+      encounterName: roomState.encounterName,
+      ascensionLevel: roomState.ascensionLevel ?? 0,
+      phase: roomState.phase,
+      expedition: structuredClone(roomState.expedition),
+      player: structuredClone(me),
+      cardCatalog: structuredClone(roomState.cardCatalog),
+    };
+    saveSoloExpedition(snapshot);
+    setSoloSave(snapshot);
+    await championsClient.leave(true);
+    setRoomState(null);
+    setSavedSession(null);
+    showError(null);
+    void refreshRooms();
+  };
+
+  const handleResumeSoloSave = async () => {
+    if (!soloSave) return;
+    setBusy(true);
+    showError(null);
+    try {
+      await championsClient.createRoom(
+        playerName,
+        soloSave.encounterId,
+        buildHandlers(),
+        undefined,
+        soloSave
+      );
+      setSavedSession(championsClient.getSavedSession());
+    } catch (err) {
+      showError(
+        err instanceof Error ? err.message : 'Gagal melanjutkan Solo Run tersimpan.'
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteSoloSave = () => {
+    clearSoloExpedition();
+    setSoloSave(null);
   };
 
   const handleRejoinSaved = async () => {
@@ -335,6 +464,16 @@ export function ChampionsApp({
           onReturnToLobby={() => championsClient.send('RETURN_TO_LOBBY')}
           onLeaveRoom={() => void handleLeaveRoom()}
           onTempLeaveRoom={() => void handleTempLeaveRoom()}
+          onSaveAndExitSolo={() => void handleSaveAndExitSolo()}
+          onKickPlayer={(targetSeatId) =>
+            championsClient.send('KICK_PLAYER', { targetSeatId })
+          }
+          onShareGold={(targetSeatId, amount) =>
+            championsClient.send('SHARE_GOLD', { targetSeatId, amount })
+          }
+          onShareItem={(targetSeatId, itemId: ChampionItemId) =>
+            championsClient.send('SHARE_ITEM', { targetSeatId, itemId })
+          }
           onClaimRewardCard={(cardId) =>
             championsClient.send('CLAIM_REWARD_CARD', { cardId })
           }
@@ -394,12 +533,16 @@ export function ChampionsApp({
         roomState={roomState}
         busy={busy}
         error={error}
+        profile={profile}
+        soloSave={soloSave}
+        onResumeSoloSave={() => void handleResumeSoloSave()}
+        onDeleteSoloSave={handleDeleteSoloSave}
         savedSession={savedSession}
         onRejoinSaved={() => void handleRejoinSaved()}
         onDismissSavedSession={handleDismissSavedSession}
         onRefreshRooms={() => void refreshRooms()}
         onCreateRoom={(encId, pwd) => void handleCreateRoom(encId, pwd)}
-        onJoinRoom={(code, pwd) => void handleJoinRoom(code, pwd)}
+        onJoinRoom={(code, pwd, spectate) => void handleJoinRoom(code, pwd, spectate)}
         onLeaveRoom={() => void handleLeaveRoom()}
         onBackToHome={() => {
           championsClient.setActiveView(false);
@@ -412,6 +555,12 @@ export function ChampionsApp({
         onSetRow={(row) => championsClient.send('SET_ROW', { row })}
         onSetEncounter={(encounterId) =>
           championsClient.send('SET_ENCOUNTER', { encounterId })
+        }
+        onSetAscension={(level) =>
+          championsClient.send('SET_ASCENSION', { level })
+        }
+        onSetTurnTimer={(seconds) =>
+          championsClient.send('SET_TURN_TIMER', { seconds })
         }
         onToggleReady={() => championsClient.send('TOGGLE_READY')}
         onStartBattle={() => championsClient.send('START_BATTLE')}

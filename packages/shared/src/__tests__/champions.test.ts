@@ -4,8 +4,10 @@ import {
   ARCHETYPE_REWARD_CARDS,
   CHAMPION_EXPEDITION_ITEMS,
   CHAMPION_ROLES,
+  CHAMPION_ROLE_INNATE_PASSIVE,
   CHAMPION_RUNES,
   CHAMPION_RUN_PASSIVES,
+  CHAMPION_STATUS_DESCRIPTIONS,
   DEFAULT_CHAMPIONS_CONFIG,
   EXPEDITION_EVENTS,
   buildChampionFromVaultCard,
@@ -649,7 +651,9 @@ test('Ancient Gods Roguelike Engine: runes, run passives, and cross-pantheon rew
   assert.ok(CHAMPION_RUN_PASSIVES.some((p) => p.id === 'phoenix_ember'));
   assert.ok(CHAMPION_RUN_PASSIVES.some((p) => p.id === 'alchemist_satchel'));
 
-  assert.equal(ARCHETYPE_REWARD_CARDS.length, 20);
+  assert.equal(ARCHETYPE_REWARD_CARDS.length, 22);
+  assert.ok(ARCHETYPE_REWARD_CARDS.some((c) => c.id === 'ag_guardian_taunt'));
+  assert.ok(ARCHETYPE_REWARD_CARDS.some((c) => c.id === 'ag_phoenix_revival'));
   const costTypes = new Set(ARCHETYPE_REWARD_CARDS.map((c) => c.costType ?? 'mana'));
   assert.ok(costTypes.has('mana'));
   assert.ok(costTypes.has('health'));
@@ -689,7 +693,7 @@ test('Ancient Gods Roguelike Engine: card cost discount, upgrade multiplier, and
 });
 
 test('Ancient Gods Roguelike Engine: expedition item catalog and helper lookup', () => {
-  assert.equal(CHAMPION_EXPEDITION_ITEMS.length, 12);
+  assert.equal(CHAMPION_EXPEDITION_ITEMS.length, 13);
   for (const item of CHAMPION_EXPEDITION_ITEMS) {
     assert.ok(item.name.trim().length > 0);
     assert.ok(item.description.trim().length > 0);
@@ -704,9 +708,22 @@ test('Ancient Gods Roguelike Engine: expedition item catalog and helper lookup',
   assert.ok(regenElixir);
   assert.equal(regenElixir.battleOnly, false);
 
+  const feather = getExpeditionItemMeta('phoenix_feather');
+  assert.ok(feather);
+  assert.equal(feather.battleOnly, false);
+
   const aegis = getExpeditionItemMeta('talisman_aegis');
   assert.ok(aegis);
   assert.match(aegis.description, /2\.500 Block/);
+});
+
+test('Champions status descriptions and role innate passives cover every status and role', () => {
+  assert.equal(Object.keys(CHAMPION_STATUS_DESCRIPTIONS).length, 17);
+  assert.ok(CHAMPION_STATUS_DESCRIPTIONS.taunt.desc.length > 0);
+  for (const role of CHAMPION_ROLES) {
+    const info = CHAMPION_ROLE_INNATE_PASSIVE[role];
+    assert.ok(info && info.title.length > 0 && info.summary.length > 0);
+  }
 });
 
 test('Ancient Gods Roguelike Engine: expanded narrative events catalog', () => {

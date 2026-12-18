@@ -4,6 +4,7 @@ import {
   Biohazard,
   BookOpen,
   EyeOff,
+  Feather,
   Flame,
   Heart,
   Megaphone,
@@ -77,6 +78,8 @@ function renderItemIcon(itemId: ChampionItemId, className: string) {
       return <EyeOff className={className} />;
     case 'horn_rally':
       return <Megaphone className={className} />;
+    case 'phoenix_feather':
+      return <Feather className={className} />;
     default:
       return <Sparkles className={className} />;
   }

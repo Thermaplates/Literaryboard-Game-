@@ -3,8 +3,10 @@ import type {
   ChampionCostType,
   ChampionExpeditionConfig,
   ChampionItemId,
+  ChampionRole,
   ChampionRuneId,
   ChampionSkillCard,
+  ChampionStatusKind,
   ExpeditionNodeType,
 } from './types.js';
 
@@ -797,6 +799,41 @@ export const ARCHETYPE_REWARD_CARDS: ChampionSkillCard[] = [
     sourceChampionName: 'Bounty Syndicate',
     description: 'Tebasan presisi penembus Garda yang menandai musuh (Marked +35% damage diterima).',
   },
+  {
+    id: 'ag_guardian_taunt',
+    name: 'Vanguard Provoke',
+    category: 'defend',
+    energyCost: 1,
+    costType: 'mana',
+    comboColor: 'red',
+    comboValue: 2,
+    target: 'self',
+    blockFormula: 'ARM * 3 + PWR * 2 + 1100',
+    applyStatus: 'taunt',
+    statusDuration: 2,
+    copiesInDeck: 1,
+    artUrl: '/uploads/art/1797411102466_shield.webp',
+    sourceChampionName: 'Iron Vanguard',
+    description: 'Membangun Block kokoh, menarik semua serangan tunggal musuh (Taunt 2t) & Thorns (2t).',
+  },
+  {
+    id: 'ag_phoenix_revival',
+    name: 'Phoenix Revival',
+    category: 'spell',
+    energyCost: 2,
+    costType: 'mana',
+    comboColor: 'purple',
+    comboValue: 2,
+    target: 'all_allies',
+    healFormula: 'MAX_HP / 5 + PWR * 2',
+    applyStatus: 'blessed',
+    statusDuration: 2,
+    burnAfterPlay: true,
+    copiesInDeck: 1,
+    artUrl: '/uploads/art/1797411408615_Ascend.webp',
+    sourceChampionName: 'Dawn Sanctuary',
+    description: 'Burn: Bangkitkan 1 sekutu tumbang (45% HP + Blessed) atau sembuhkan seluruh party.',
+  },
 ];
 
 export interface ExpeditionEventDefinition {
@@ -1324,6 +1361,16 @@ export const CHAMPION_EXPEDITION_ITEMS: ChampionExpeditionItemMeta[] = [
     shortTag: 'PARTY BUFF',
     description: 'Seluruh sekutu mendapat Blessed (2 giliran), +1 Mana, dan +1.200 Block.',
   },
+  {
+    id: 'phoenix_feather',
+    name: 'Bulu Phoenix',
+    rarity: 'epic',
+    color: '#FB923C',
+    price: 75,
+    battleOnly: false,
+    shortTag: 'REVIVE',
+    description: 'Bangkitkan 1 sekutu yang tumbang (50% HP + Blessed & Shielded) atau pulihkan diri +30% HP & +1 Mana.',
+  },
 ];
 
 export function getExpeditionItemMeta(id: ChampionItemId): ChampionExpeditionItemMeta | undefined {
@@ -1378,3 +1425,107 @@ export function resolveExpeditionItemMeta(id: string): ChampionExpeditionItemMet
     description: `Item ekspedisi (${label}). Muat ulang halaman jika pembaruan baru saja dirilis.`,
   };
 }
+
+export const CHAMPION_STATUS_DESCRIPTIONS: Record<
+  ChampionStatusKind,
+  { label: string; desc: string }
+> = {
+  burning: {
+    label: 'Burning',
+    desc: 'Menerima damage api sebesar 5% Max HP setiap akhir giliran.',
+  },
+  poisoned: {
+    label: 'Poisoned',
+    desc: 'Menerima damage racun sebesar 4% Max HP setiap akhir giliran.',
+  },
+  bleeding: {
+    label: 'Bleeding',
+    desc: 'Menerima damage pendarahan sebesar 4% Max HP setiap akhir giliran.',
+  },
+  frozen: {
+    label: 'Frozen',
+    desc: 'Kedinginan: damage serangan berkurang 25%.',
+  },
+  stunned: {
+    label: 'Stunned',
+    desc: 'Terkunci: melewati giliran berikutnya & menggagalkan Charge Boss.',
+  },
+  weakened: {
+    label: 'Weakened',
+    desc: 'Melemah: seluruh damage serangan berkurang 25%.',
+  },
+  blessed: {
+    label: 'Blessed',
+    desc: 'Terberkati: damage & Block meningkat (+25% pemain / +35% musuh).',
+  },
+  cursed: {
+    label: 'Cursed',
+    desc: 'Terkutuk: nilai Block yang dihasilkan berkurang 25%.',
+  },
+  vulnerable: {
+    label: 'Vulnerable',
+    desc: 'Rentan: menerima +25% damage tambahan dari segala serangan.',
+  },
+  shielded: {
+    label: 'Shielded',
+    desc: 'Perisai kokoh: mempertahankan 25% sisa Block saat pergantian ronde.',
+  },
+  thorns: {
+    label: 'Thorns',
+    desc: 'Berduri: memantulkan 30% damage serangan masuk sebagai True Damage ke penyerang.',
+  },
+  regen: {
+    label: 'Regen',
+    desc: 'Regenerasi: memulihkan 6% Max HP setiap pergantian ronde.',
+  },
+  enraged: {
+    label: 'Enraged',
+    desc: 'Murka: damage serangan +35%, namun damage yang diterima juga +20%.',
+  },
+  silenced: {
+    label: 'Silenced',
+    desc: 'Terkunci sihir: tidak dapat memakai Spell/Ultimate/Buff/Debuff & menggagalkan Charge Boss.',
+  },
+  marked: {
+    label: 'Marked',
+    desc: 'Ditandai buruan: menerima +35% damage tambahan.',
+  },
+  stealth: {
+    label: 'Stealth',
+    desc: 'Menghilang: menghindari penuh 1 serangan langsung berikutnya.',
+  },
+  taunt: {
+    label: 'Taunt',
+    desc: 'Memprovokasi: memaksa seluruh serangan tunggal musuh menarget pemakai status ini.',
+  },
+};
+
+export const CHAMPION_ROLE_INNATE_PASSIVE: Record<
+  ChampionRole,
+  { title: string; summary: string }
+> = {
+  tank: {
+    title: 'Benteng Garda',
+    summary: 'Mulai battle dengan Taunt (2t), kartu Defend memberi Taunt (1t), dan mitigasi Armor +15%.',
+  },
+  fighter: {
+    title: 'Semangat Pendekar',
+    summary: 'Serangan pertama tiap ronde memberi +15% damage bonus & +250 Block.',
+  },
+  marksman: {
+    title: 'Bidik Presisi',
+    summary: 'Setiap serangan ke-2 menembus 25% Armor/Block musuh & +15% Crit Chance.',
+  },
+  assassin: {
+    title: 'Eksekutor Bayangan',
+    summary: 'Serangan ke musuh HP ≥80% atau Marked memberi +25% damage & Bleeding (1t).',
+  },
+  mage: {
+    title: 'Resonansi Arkana',
+    summary: 'Setiap kartu Spell menambah +1 Earth Essence & +1 poin Kombo Api ekstra.',
+  },
+  support: {
+    title: 'Lentera Harapan',
+    summary: 'Kartu Heal / All Allies memberi seluruh sekutu +350 Block & membersihkan 1 debuff.',
+  },
+};

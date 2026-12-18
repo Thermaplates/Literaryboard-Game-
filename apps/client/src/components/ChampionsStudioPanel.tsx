@@ -95,6 +95,7 @@ const STATUSES: Array<{ value: '' | ChampionStatusKind; label: string }> = [
   { value: 'silenced', label: 'Silenced (Blokir Spell/Ultimate/Buff)' },
   { value: 'marked', label: 'Marked (+35% DMG masuk)' },
   { value: 'stealth', label: 'Stealth (Hindari 1 serangan)' },
+  { value: 'taunt', label: 'Taunt (Tarik serangan tunggal musuh)' },
 ];
 
 export function ChampionsStudioPanel({

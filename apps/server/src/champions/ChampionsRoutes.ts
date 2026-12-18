@@ -33,13 +33,15 @@ championsRouter.get('/api/champions/rooms', async (_req, res) => {
     const listings = await matchMaker.query({ name: 'champions_raid' });
     const rooms: PublicChampionRoomListing[] = listings.flatMap((listing) => {
       const meta = (listing.metadata ?? {}) as Record<string, unknown>;
-      const phase =
-        typeof meta.phase === 'string' && meta.phase !== 'lobby'
-          ? ('battle' as const)
-          : ('lobby' as const);
+      const rawPhase =
+        typeof meta.phase === 'string' ? meta.phase : 'lobby';
+      const isLobby = rawPhase === 'lobby';
       const maxClients = Number(meta.maxClients ?? listing.maxClients ?? 6);
       const playerCount = Number(meta.playerCount ?? listing.clients ?? 0);
-      if (phase !== 'lobby' || playerCount >= maxClients) {
+      if (isLobby && playerCount >= maxClients) {
+        return [];
+      }
+      if (rawPhase === 'victory' || rawPhase === 'defeat') {
         return [];
       }
       return [
@@ -53,8 +55,10 @@ championsRouter.get('/api/champions/rooms', async (_req, res) => {
               : 'Ekspedisi Vilia',
           playerCount,
           maxClients,
-          phase,
+          phase: isLobby ? ('lobby' as const) : ('battle' as const),
           hasPassword: meta.hasPassword === true,
+          allowSpectate: !isLobby,
+          ascensionLevel: Number(meta.ascensionLevel ?? 0) || 0,
         },
       ];
     });
