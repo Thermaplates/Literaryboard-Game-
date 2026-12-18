@@ -1,0 +1,508 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  CHAMPION_ROLES,
+  DEFAULT_CHAMPIONS_CONFIG,
+  buildChampionFromVaultCard,
+  buildChampionsRoster,
+  buildEncountersFromFactions,
+  estimateFormulaRange,
+  estimateSkillCardOutputs,
+  evaluateFormula,
+  inferChampionRole,
+  isBossOnlyVaultCard,
+  isEligibleChampionCard,
+  validateChampionsConfig,
+  validateFormula,
+  type CardDefinition,
+  type FactionDefinition,
+} from '../index.js';
+
+function makeSampleFaction(id = 'fac_test', authorName = 'Test Order'): FactionDefinition {
+  const mkCard = (
+    partial: Partial<CardDefinition> & { id: string; name: string }
+  ): CardDefinition => ({
+    type: 'unit',
+    row: 'front',
+    power: 350,
+    element: 'fire',
+    effect: 'none',
+    effectValue: 0,
+    description: 'Sample card',
+    ...partial,
+  });
+
+  return {
+    id,
+    authorName,
+    universeTitle: 'Vilia',
+    description: 'Test faction description',
+    themeColor: '#C9A66B',
+    accentColor: '#7E2422',
+    leader: {
+      id: `ldr_${id}`,
+      name: 'Leader',
+      skillName: 'Skill',
+      scope: 'match',
+      effect: 'buff_front_all',
+      effectValue: 2,
+      description: 'Desc',
+    },
+    cards: [
+      mkCard({ id: `${id}_common`, name: 'Prajurit Biasa', rarity: 'common', power: 130 }),
+      mkCard({ id: `${id}_rare`, name: 'Pemanah Langka', rarity: 'rare', row: 'back', power: 210 }),
+      mkCard({ id: `${id}_weather`, name: 'Badai Salju', type: 'weather', rarity: 'epic', power: 0 }),
+      mkCard({
+        id: `${id}_epic`,
+        name: 'Ksatria Epik',
+        rarity: 'epic',
+        row: 'front',
+        power: 280,
+        armor: 90,
+        element: 'steel',
+        effect: 'shield_row_all',
+        effectValue: 80,
+      }),
+      mkCard({
+        id: `${id}_legend`,
+        name: 'Penyihir Legenda',
+        rarity: 'legendary',
+        row: 'back',
+        power: 430,
+        armor: 60,
+        element: 'arcane',
+        effect: 'sunclair',
+        effectValue: 6,
+        orderEffect: 'damage_enemy',
+        orderValue: 160,
+      }),
+      mkCard({
+        id: `${id}_mythic`,
+        name: 'Naga Mitik',
+        rarity: 'mythic',
+        row: 'any',
+        power: 620,
+        armor: 140,
+        tempPower: 100,
+        shield: true,
+        element: 'fire',
+        effect: 'cosmic_nova',
+        effectValue: 150,
+        extraSkills: [{ effect: 'piercing_row_scorch', effectValue: 180 }],
+      }),
+    ],
+  };
+}
+
+test('Vault Champion filter includes only mythic/legendary/epic and excludes boss-only anomalies', () => {
+  const faction = makeSampleFaction();
+  faction.cards.push(
+    {
+      id: 'card_the_null',
+      name: 'The Null',
+      type: 'unit',
+      row: 'any',
+      power: 999999,
+      element: 'void',
+      effect: 'nullify_eternal_loop',
+      effectValue: 0,
+      rarity: 'mythic',
+      infinitePower: true,
+      ritualOnly: true,
+      description: 'Anomali Boss',
+    },
+    {
+      id: 'card_1795711636775',
+      name: 'There is No God',
+      type: 'unit',
+      row: 'front',
+      power: 1e99,
+      element: 'void',
+      effect: 'destroy_enemy_row',
+      effectValue: 0,
+      rarity: 'mythic',
+      description: 'Unity Boss',
+    }
+  );
+
+  const eligible = faction.cards.filter(isEligibleChampionCard).map((c) => c.id);
+  assert.deepEqual(eligible, ['fac_test_epic', 'fac_test_legend', 'fac_test_mythic']);
+
+  assert.equal(isBossOnlyVaultCard(faction.cards.find((c) => c.id === 'card_the_null')!), true);
+  assert.equal(isBossOnlyVaultCard(faction.cards.find((c) => c.id === 'card_1795711636775')!), true);
+
+  const roster = buildChampionsRoster([faction]);
+  assert.equal(roster.length, 3);
+  assert.deepEqual(
+    roster.map((c) => c.rarity),
+    ['mythic', 'legendary', 'epic']
+  );
+});
+
+test('Auto-generated Champion stats scale to thousands and translate Wilayah skills with real PWR', () => {
+  const faction = makeSampleFaction();
+  const roster = buildChampionsRoster([faction]);
+
+  const mythic = roster.find((c) => c.cardId === 'fac_test_mythic')!;
+  const legend = roster.find((c) => c.cardId === 'fac_test_legend')!;
+  const epic = roster.find((c) => c.cardId === 'fac_test_epic')!;
+
+  assert.equal(mythic.preferredRow, 'front');
+  assert.equal(mythic.allowRowSwap, true);
+  assert.equal(legend.preferredRow, 'back');
+  assert.equal(legend.allowRowSwap, false);
+
+  // Thousands to tens of thousands HP scaling (Tank Epic can out-HP squishy Back-row Mage)
+  assert.equal(epic.role, 'tank');
+  assert.equal(legend.role, 'mage');
+  assert.ok(epic.maxHp >= 5000);
+  assert.ok(legend.maxHp >= 5000);
+  assert.ok(mythic.maxHp >= 15000);
+  assert.ok(mythic.maxHp > epic.maxHp);
+  assert.equal(mythic.power, 620);
+
+  // Sunclair card translated for legend & extra skill card present on mythic
+  assert.ok(legend.skillCards.some((c) => c.name.includes('Sunclair')));
+  assert.ok(legend.skillCards.some((c) => c.name.includes('Order')));
+  assert.ok(mythic.skillCards.some((c) => c.name.includes('Cosmic Nova')));
+
+  for (const champ of roster) {
+    assert.ok(champ.skillCards.length >= 4);
+    for (const sc of champ.skillCards) {
+      if (sc.damageFormula) {
+        assert.equal(validateFormula(sc.damageFormula).valid, true);
+        const evalRes = evaluateFormula(
+          sc.damageFormula,
+          {
+            PWR: champ.power,
+            ARM: champ.armor,
+            MRES: champ.magicResist,
+            ATK: champ.physicalAttack,
+            MAG: champ.magicPower,
+          },
+          () => 4
+        );
+        assert.ok(evalRes.total >= 500, `Expected thousands-scale dmg, got ${evalRes.total}`);
+      }
+      if (sc.blockFormula) assert.equal(validateFormula(sc.blockFormula).valid, true);
+      if (sc.healFormula) assert.equal(validateFormula(sc.healFormula).valid, true);
+    }
+  }
+});
+
+test('buildEncountersFromFactions generates Faction Expeditions (Common->Mythic) and Special Boss Raids', () => {
+  const jpn = makeSampleFaction('faction_japan', 'Mitologi Jepang');
+  jpn.cards.push({
+    id: 'card_the_null',
+    name: 'The Null',
+    type: 'unit',
+    row: 'any',
+    power: 999999,
+    element: 'void',
+    effect: 'nullify_eternal_loop',
+    effectValue: 0,
+    rarity: 'mythic',
+    infinitePower: true,
+    ritualOnly: true,
+    description: 'Anomali',
+  });
+
+  const encounters = buildEncountersFromFactions([jpn], DEFAULT_CHAMPIONS_CONFIG);
+  const jpnEnc = encounters.find((e) => e.id === 'enc_faction_faction_japan');
+  const nullRaid = encounters.find((e) => e.id === 'enc_boss_the_null');
+
+  assert.ok(jpnEnc);
+  assert.equal(jpnEnc.category, 'faction');
+  assert.equal(jpnEnc.waves.length, 3);
+  assert.equal(jpnEnc.waves[0].enemies[0].rarity, 'common');
+  assert.ok(jpnEnc.waves[0].enemies[0].maxHp >= 2500);
+  const bossWave = jpnEnc.waves[jpnEnc.waves.length - 1];
+  const boss = bossWave.enemies.find((e) => e.isBoss);
+  assert.ok(boss);
+  assert.equal(boss.rarity, 'mythic');
+  assert.ok(boss.maxHp >= 30000);
+
+  assert.ok(nullRaid);
+  assert.equal(nullRaid.category, 'raid_boss');
+  assert.equal(nullRaid.difficulty, 'nightmare');
+  const nullBoss = nullRaid.waves[nullRaid.waves.length - 1].enemies[0];
+  assert.equal(nullBoss.name, 'The Null');
+  assert.ok(nullBoss.maxHp >= 100000);
+});
+
+test('ChampionOverride replaces stats and skillCards cleanly', () => {
+  const faction = makeSampleFaction();
+  const card = faction.cards.find((c) => c.id === 'fac_test_epic')!;
+  const resolved = buildChampionFromVaultCard(card, faction, {
+    maxHp: 18500,
+    armor: 620,
+    maxEnergy: 5,
+    preferredRow: 'back',
+    allowRowSwap: true,
+    passiveName: 'Tameng Abadi',
+    skillCards: [
+      {
+        id: 'custom_slash',
+        name: 'Sabetan Khusus',
+        category: 'attack',
+        energyCost: 1,
+        target: 'single_enemy',
+        damageFormula: 'PWR * 4 + 2d8 * 40',
+        pierceFrontRow: true,
+        copiesInDeck: 4,
+        description: 'Custom admin skill card.',
+      },
+    ],
+  });
+
+  assert.equal(resolved.isCustomized, true);
+  assert.equal(resolved.maxHp, 18500);
+  assert.equal(resolved.armor, 620);
+  assert.equal(resolved.maxEnergy, 5);
+  assert.equal(resolved.preferredRow, 'back');
+  assert.equal(resolved.allowRowSwap, true);
+  assert.equal(resolved.skillCards.length, 1);
+  assert.equal(resolved.skillCards[0].id, 'custom_slash');
+});
+
+test('validateChampionsConfig accepts default config and rejects unsafe formulas', () => {
+  const okCheck = validateChampionsConfig(DEFAULT_CHAMPIONS_CONFIG);
+  assert.equal(okCheck.valid, true, okCheck.errors.join('; '));
+
+  const badConfig = structuredClone(DEFAULT_CHAMPIONS_CONFIG);
+  badConfig.championOverrides['c_epic'] = {
+    skillCards: [
+      {
+        id: 'bad_card',
+        name: 'Serangan Ilegal',
+        category: 'attack',
+        energyCost: 1,
+        target: 'single_enemy',
+        damageFormula: 'PWR * 2 + eval(1)',
+        description: 'Invalid',
+      },
+    ],
+  };
+
+  const badCheck = validateChampionsConfig(badConfig);
+  assert.equal(badCheck.valid, false);
+  assert.ok(badCheck.errors.length > 0);
+});
+
+test('Champion Roles modify base/bonus attributes, CP score, and powerCardId cleanly', () => {
+  const faction = makeSampleFaction();
+  const card = faction.cards.find((c) => c.id === 'fac_test_legend')!;
+  const tankBuild = buildChampionFromVaultCard(card, faction, { role: 'tank' });
+  const assassinBuild = buildChampionFromVaultCard(card, faction, { role: 'assassin' });
+
+  assert.equal(CHAMPION_ROLES.length, 6);
+  assert.equal(inferChampionRole(card), 'mage');
+  assert.ok(tankBuild.maxHp > assassinBuild.maxHp);
+  assert.ok(tankBuild.armor > assassinBuild.armor);
+  assert.ok(assassinBuild.attackBonusPct > tankBuild.attackBonusPct);
+  assert.ok(assassinBuild.critChancePct > tankBuild.critChancePct);
+  assert.ok(tankBuild.combatPowerScore > 0);
+  assert.ok(tankBuild.skillCards.some((s) => s.id === tankBuild.powerCardId));
+
+  const powerCard = tankBuild.skillCards.find((s) => s.id === tankBuild.powerCardId)!;
+  const range = estimateFormulaRange(
+    powerCard.damageFormula,
+    { PWR: assassinBuild.power, ARM: assassinBuild.armor },
+    assassinBuild.attackBonusPct
+  );
+  assert.ok(range !== null && range.max >= range.min && range.min > 0);
+});
+
+test('Skill card art resolution supports per-card overrides and global category defaults', () => {
+  const faction = makeSampleFaction();
+  const card = faction.cards.find((c) => c.id === 'fac_test_legend')!;
+  const atkId = 'fac_test_legend_atk';
+
+  const resolved = buildChampionFromVaultCard(
+    card,
+    faction,
+    {
+      skillCardArtOverrides: {
+        [atkId]: '/uploads/art/custom_atk.webp',
+      },
+    },
+    {
+      defend: '/uploads/art/global_defend.webp',
+    }
+  );
+
+  const atkCard = resolved.skillCards.find((s) => s.id === atkId)!;
+  const defCard = resolved.skillCards.find((s) => s.category === 'defend')!;
+  assert.equal(atkCard.artUrl, '/uploads/art/custom_atk.webp');
+  assert.equal(defCard.artUrl, '/uploads/art/global_defend.webp');
+});
+
+test('King Arthur Excalibur Slash targets 1 chosen row and converts Magic damage to Physical damage', () => {
+  const faction = makeSampleFaction('fac_camelot', 'Geoffrey of Monmouth');
+  const arthurCard: CardDefinition = {
+    id: 'card_1795805958708',
+    name: 'King Arthur',
+    type: 'unit',
+    row: 'any',
+    power: 630,
+    armor: 165,
+    tempPower: 100,
+    shield: true,
+    element: 'aether',
+    effect: 'cosmic_ascend',
+    effectValue: 155,
+    extraSkills: [{ effect: 'buff_row_all', effectValue: 110 }],
+    orderEffect: 'armor_self',
+    rarity: 'mythic',
+    description: 'Once and Future King',
+  };
+
+  const resolved = buildChampionFromVaultCard(arthurCard, faction);
+  assert.ok(resolved.physicalAttack > 0);
+  assert.ok(resolved.magicPower > 0);
+  assert.ok(resolved.magicResist > 0);
+
+  const ult = resolved.skillCards.find((s) => s.id === resolved.powerCardId)!;
+  assert.equal(ult.name, 'Excalibur Slash');
+  assert.equal(ult.target, 'enemy_chosen_row');
+  assert.equal(ult.convertMagicToPhysical, true);
+  assert.equal(ult.isPowerCard, true);
+  assert.equal(validateFormula(ult.damageFormula!).valid, true);
+  assert.equal(validateFormula(ult.magicDamageFormula!).valid, true);
+
+  const out = estimateSkillCardOutputs(ult, resolved);
+  assert.equal(out.damageLabel, 'PHYS (Magic→Phys)');
+  assert.ok(out.damageMax > out.damageMin && out.damageMin > 2500);
+
+  // Explicit isPowerCard override works on custom decks too
+  const customUlt = buildChampionFromVaultCard(arthurCard, faction, {
+    skillCards: [
+      {
+        id: 'c1',
+        name: 'Basic',
+        category: 'attack',
+        energyCost: 1,
+        target: 'single_enemy',
+        damageFormula: 'ATK * 2',
+        isPowerCard: false,
+        description: 'Basic',
+      },
+      {
+        id: 'c2',
+        name: 'Custom Ult',
+        category: 'attack',
+        energyCost: 1,
+        target: 'enemy_front_row',
+        damageFormula: 'ATK * 3',
+        isPowerCard: true,
+        description: 'Ult',
+      },
+    ],
+  });
+  assert.equal(customUlt.powerCardId, 'c2');
+});
+
+test('Skill card art framing (artPositionX/Y/Scale & skillCardArtFrames) is preserved and clamped', () => {
+  const faction = makeSampleFaction('fac_frame', 'Framing Test');
+  const card = faction.cards.find((c) => c.id === 'fac_frame_mythic')!;
+
+  const customFramed = buildChampionFromVaultCard(card, faction, {
+    skillCards: [
+      {
+        id: 'framed_card',
+        name: 'Framed Strike',
+        category: 'attack',
+        energyCost: 1,
+        target: 'single_enemy',
+        damageFormula: 'PWR * 2',
+        artUrl: '/uploads/art/sample.webp',
+        artPositionX: -20,
+        artPositionY: 145,
+        artScale: 4.5,
+        description: 'Framed custom card.',
+      },
+    ],
+  });
+  assert.equal(customFramed.skillCards[0].artPositionX, 0);
+  assert.equal(customFramed.skillCards[0].artPositionY, 100);
+  assert.equal(customFramed.skillCards[0].artScale, 2.5);
+
+  const autoFramed = buildChampionFromVaultCard(card, faction, {
+    skillCardArtFrames: {
+      [`${card.id}_atk`]: { x: 35.4, y: 72.5, scale: 0.4 },
+    },
+  });
+  const atk = autoFramed.skillCards.find((s) => s.id === `${card.id}_atk`)!;
+  assert.equal(atk.artPositionX, 35.4);
+  assert.equal(atk.artPositionY, 72.5);
+  assert.equal(atk.artScale, 0.8);
+});
+
+test('Built-in Slash, Shield, and Ascend Cosmic cards use uploaded default artworks without overriding Excalibur Slash or custom overrides', () => {
+  const faction = makeSampleFaction('fac_art', 'Builtin Skill Art');
+  const frontAscendCard: CardDefinition = {
+    id: 'card_front_ascend',
+    name: 'Paladin Fajar',
+    type: 'unit',
+    row: 'front',
+    power: 450,
+    armor: 80,
+    element: 'aether',
+    effect: 'cosmic_ascend',
+    effectValue: 100,
+    rarity: 'legendary',
+    artImageUrl: '/uploads/art/paladin.webp',
+    description: 'Champion depan dengan Ascend Cosmic.',
+  };
+
+  const resolvedDefault = buildChampionFromVaultCard(frontAscendCard, faction);
+  const slashCard = resolvedDefault.skillCards.find((s) => s.id === 'card_front_ascend_atk')!;
+  const shieldCard = resolvedDefault.skillCards.find((s) => s.id === 'card_front_ascend_def')!;
+  const ascendCard = resolvedDefault.skillCards.find((s) => s.name === 'Ascend Cosmic')!;
+
+  assert.equal(slashCard.name, 'Slash');
+  assert.equal(shieldCard.name, 'Shield');
+  assert.equal(slashCard.artUrl, '/uploads/art/1797410775024_slash.webp');
+  assert.equal(shieldCard.artUrl, '/uploads/art/1797411102466_shield.webp');
+  assert.equal(ascendCard.artUrl, '/uploads/art/1797411408615_Ascend.webp');
+
+  // Every Champion gets an English Ultimate card marked isPowerCard & selected as powerCardId
+  const roster = buildChampionsRoster([faction], DEFAULT_CHAMPIONS_CONFIG);
+  assert.ok(roster.length >= 3);
+  for (const champ of roster) {
+    const ult = champ.skillCards.find((s) => s.id === champ.powerCardId);
+    assert.ok(ult, `Expected powerCard for ${champ.name}`);
+    assert.equal(ult.isPowerCard, true, `Expected isPowerCard on ${champ.name}`);
+    for (const sc of champ.skillCards) {
+      assert.ok(!/tebasan|perisai|kosmik|pamungkas|seruan/i.test(sc.name), `Unexpected Indonesian title: ${sc.name}`);
+    }
+  }
+
+  // King Arthur's Excalibur Slash keeps Arthur's art, not slash.webp
+  const arthurCard: CardDefinition = {
+    ...frontAscendCard,
+    id: 'card_1795805958708',
+    name: 'King Arthur',
+    rarity: 'mythic',
+    artImageUrl: '/uploads/art/1795806582757_arthur.webp',
+  };
+  const resolvedArthur = buildChampionFromVaultCard(arthurCard, faction);
+  const excalibur = resolvedArthur.skillCards.find((s) => s.name === 'Excalibur Slash')!;
+  assert.equal(excalibur.artUrl, '/uploads/art/1795806582757_arthur.webp');
+
+  // Admin per-card & category overrides still take precedence
+  const resolvedOverridden = buildChampionFromVaultCard(
+    frontAscendCard,
+    faction,
+    { skillCardArtOverrides: { card_front_ascend_atk: '/uploads/art/override_slash.webp' } },
+    { defend: '/uploads/art/category_defend.webp' }
+  );
+  assert.equal(
+    resolvedOverridden.skillCards.find((s) => s.id === 'card_front_ascend_atk')!.artUrl,
+    '/uploads/art/override_slash.webp'
+  );
+  assert.equal(
+    resolvedOverridden.skillCards.find((s) => s.id === 'card_front_ascend_def')!.artUrl,
+    '/uploads/art/category_defend.webp'
+  );
+});

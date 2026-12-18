@@ -1,0 +1,3226 @@
+{
+  "campaigns": {
+    "astra_mxo60uhc_c75e6f": {
+      "id": "astra_mxo60uhc_c75e6f",
+      "title": "test",
+      "description": "Petualangan tabletop RPG di dunia Benua Vilia & Project ASTRA.",
+      "inviteCode": "TJKNTE",
+      "mode": "solo",
+      "ownerId": "ap_mxo5zgr5_281a12",
+      "ruleset": {
+        "id": "astra_core",
+        "name": "Astra Core v1.0",
+        "version": "1.0.0",
+        "description": "Standar resmi ASTRA: 7 atribut (0–10), 22 poin awal, 2 AP per giliran.",
+        "attributeMin": 0,
+        "attributeMax": 10,
+        "startingPointBudget": 20,
+        "maxLevel": 20,
+        "maxSkillRank": "master",
+        "actionPointsPerTurn": 2,
+        "allowFreeInteractions": true,
+        "permadeath": false,
+        "deathSaveFailureLimit": 3,
+        "hpFormula": "20 + VIT * 5 + (LEVEL - 1) * 4",
+        "mpFormula": "10 + INT * 3 + (LEVEL - 1) * 2",
+        "spFormula": "10 + 2 * (STR + VIT)",
+        "initiativeFormula": "1d20 + AGI",
+        "defaultDifficultyClasses": [
+          5,
+          10,
+          15,
+          20,
+          25,
+          30
+        ]
+      },
+      "members": [
+        {
+          "playerId": "ap_mxo5zgr5_281a12",
+          "name": "Orchestrator",
+          "role": "owner",
+          "online": false,
+          "joinedAt": 1797306732624
+        }
+      ],
+      "characters": [
+        {
+          "id": "char_mxo63ylr_b167ac",
+          "ownerId": "ap_mxo5zgr5_281a12",
+          "ownerName": "Orchestrator",
+          "name": "tes",
+          "portraitUrl": "",
+          "portraitColor": "#C59B43",
+          "raceId": "human",
+          "classId": "warrior",
+          "originId": "camelot",
+          "background": "Camelot",
+          "biography": "",
+          "personality": "",
+          "level": 1,
+          "experience": 0,
+          "attributes": {
+            "STR": 3,
+            "AGI": 3,
+            "VIT": 3,
+            "INT": 3,
+            "WIS": 3,
+            "CHA": 4,
+            "LCK": 3
+          },
+          "skills": {
+            "melee_weapon": "novice",
+            "defense": "novice",
+            "athletics": "novice",
+            "persuasion": "novice",
+            "tracking": "novice",
+            "navigation": "novice",
+            "perception": "novice"
+          },
+          "hp": 22,
+          "mp": 19,
+          "sp": 22,
+          "derived": {
+            "maxHp": 35,
+            "maxMp": 19,
+            "maxSp": 22,
+            "armorRating": 6,
+            "movementSpeed": 7
+          },
+          "inventory": [
+            {
+              "id": "iron_longsword",
+              "name": "Pedang Panjang Baja",
+              "category": "weapon",
+              "rarity": "common",
+              "weight": 3,
+              "durability": 100,
+              "damageFormula": "1d8+STR",
+              "damageType": "slashing",
+              "quantity": 1,
+              "equipped": true
+            },
+            {
+              "id": "kite_shield",
+              "name": "Perisai Legiun",
+              "category": "shield",
+              "rarity": "common",
+              "weight": 4,
+              "durability": 100,
+              "armorBonus": 2,
+              "quantity": 1,
+              "equipped": true
+            },
+            {
+              "id": "chainmail_coat",
+              "name": "Zirah Rantai Sekutu",
+              "category": "armor",
+              "rarity": "common",
+              "weight": 6,
+              "durability": 100,
+              "armorBonus": 2,
+              "quantity": 1,
+              "equipped": true
+            },
+            {
+              "id": "healing_draught",
+              "name": "Ramuan Pemulih Darah",
+              "category": "consumable",
+              "rarity": "common",
+              "weight": 1,
+              "durability": 1,
+              "healFormula": "2d4+2",
+              "quantity": 2,
+              "equipped": false
+            },
+            {
+              "id": "leather_jerkin",
+              "name": "Rompi Kulit Penyamun",
+              "category": "armor",
+              "rarity": "common",
+              "weight": 3,
+              "durability": 100,
+              "armorBonus": 1,
+              "quantity": 1,
+              "equipped": true
+            },
+            {
+              "id": "relic_camelot",
+              "name": "Avalon Oak Token",
+              "category": "accessory",
+              "rarity": "rare",
+              "weight": 0.5,
+              "durability": 100,
+              "specialEffect": "Penanda keberanian dari hutan suci Avalon.",
+              "quantity": 1,
+              "equipped": true
+            }
+          ],
+          "spells": [],
+          "conditions": [],
+          "createdAt": 1797306877936,
+          "updatedAt": 1797306877936
+        },
+        {
+          "id": "char_mxppbhfg_4cc588",
+          "ownerId": "ap_mxo5zgr5_281a12",
+          "ownerName": "Orchestrator",
+          "name": "Helena Finch",
+          "portraitUrl": "/uploads/art/helena_finch_demigod_chaos.webp",
+          "portraitColor": "#6E4A7E",
+          "raceId": "human",
+          "classId": "warrior",
+          "originId": "rondina",
+          "background": "Rondina (Iron & Soot)",
+          "biography": "",
+          "personality": "Liar, Tomboy",
+          "level": 1,
+          "experience": 0,
+          "attributes": {
+            "STR": 3,
+            "AGI": 3,
+            "VIT": 3,
+            "INT": 3,
+            "WIS": 3,
+            "CHA": 4,
+            "LCK": 3
+          },
+          "skills": {
+            "melee_weapon": "adept",
+            "defense": "adept",
+            "athletics": "novice",
+            "tactics": "novice",
+            "intimidation": "novice"
+          },
+          "hp": 0,
+          "mp": 19,
+          "sp": 22,
+          "derived": {
+            "maxHp": 35,
+            "maxMp": 19,
+            "maxSp": 22,
+            "armorRating": 0,
+            "movementSpeed": 7
+          },
+          "inventory": [
+            {
+              "id": "sacred_mace",
+              "name": "Gada Suci Fajar",
+              "category": "weapon",
+              "rarity": "common",
+              "weight": 3,
+              "durability": 100,
+              "damageFormula": "1d6+STR",
+              "damageType": "holy",
+              "quantity": 1,
+              "equipped": true
+            },
+            {
+              "id": "corsair_cutlass",
+              "name": "Pedang Lengkung Bajak Laut",
+              "category": "weapon",
+              "rarity": "common",
+              "weight": 2,
+              "durability": 100,
+              "damageFormula": "1d6+AGI",
+              "damageType": "slashing",
+              "quantity": 1,
+              "equipped": true
+            },
+            {
+              "id": "iron_longsword",
+              "name": "Pedang Panjang Baja",
+              "category": "weapon",
+              "rarity": "common",
+              "weight": 3,
+              "durability": 100,
+              "damageFormula": "1d8+STR",
+              "damageType": "slashing",
+              "quantity": 1,
+              "equipped": true
+            },
+            {
+              "id": "relic_rondina",
+              "name": "Chrono-Pocketwatch",
+              "category": "accessory",
+              "rarity": "rare",
+              "weight": 0.5,
+              "durability": 100,
+              "specialEffect": "Kompas waktu saku bercap roda gigi Rondina.",
+              "quantity": 1,
+              "equipped": true
+            }
+          ],
+          "spells": [],
+          "conditions": [],
+          "createdAt": 1797399607804,
+          "updatedAt": 1797399607804
+        }
+      ],
+      "world": {
+        "worldName": "Dunia Sandbox ASTRA",
+        "currentRegion": "Wilayah Awal",
+        "locationName": "Alun-Alun Awal",
+        "timeOfDay": "Senja",
+        "weather": "Berawan Tipis",
+        "politicalState": "Damai sementara sebelum konflik dimulai.",
+        "economySummary": "Standar Koin Emas Vilia"
+      },
+      "quests": [
+        {
+          "id": "quest_mxo60uhf_c261d3",
+          "title": "Jejak di Benua Vilia",
+          "type": "main",
+          "description": "Kumpulkan rombongan, buat lembar karakter, dan selidiki bisikan anomali di perbatasan.",
+          "status": "active",
+          "rewardSummary": "150 XP • Relik Perintis",
+          "objectives": [
+            {
+              "id": "obj_1",
+              "description": "Buat karakter ASTRA & tempatkan token di peta",
+              "completed": false
+            },
+            {
+              "id": "obj_2",
+              "description": "Lakukan Skill Check pertama di hadapan GM",
+              "completed": false
+            }
+          ],
+          "updatedAt": 1797306732624
+        }
+      ],
+      "map": {
+        "id": "map_mxo60uhf_244993",
+        "name": "Peta Grid Taktis",
+        "imageUrl": "",
+        "width": 1200,
+        "height": 800,
+        "movementMode": "grid",
+        "gridType": "square",
+        "gridCols": 20,
+        "gridRows": 12,
+        "fogCells": [],
+        "tokens": [
+          {
+            "id": "tok_mxo6405e_03c1f2",
+            "kind": "character",
+            "characterId": "char_mxo63ylr_b167ac",
+            "ownerId": "ap_mxo5zgr5_281a12",
+            "name": "tes",
+            "color": "#C59B43",
+            "portraitUrl": "",
+            "x": 11,
+            "y": 8,
+            "hp": 22,
+            "maxHp": 35,
+            "armorRating": 6,
+            "movementSpeed": 7,
+            "agiModifier": 3,
+            "attackFormula": "1d8+STR",
+            "visibility": "public",
+            "conditions": []
+          },
+          {
+            "id": "tok_mxppbpth_31f1e2",
+            "kind": "character",
+            "characterId": "char_mxppbhfg_4cc588",
+            "ownerId": "ap_mxo5zgr5_281a12",
+            "name": "Helena Finch",
+            "color": "#6E4A7E",
+            "portraitUrl": "/uploads/art/helena_finch_demigod_chaos.webp",
+            "title": "Rondina (Iron & Soot)",
+            "species": "human",
+            "x": 13,
+            "y": 7,
+            "hp": 0,
+            "maxHp": 35,
+            "armorRating": 0,
+            "movementSpeed": 7,
+            "agiModifier": 3,
+            "attackFormula": "1d6+STR",
+            "visibility": "public",
+            "conditions": []
+          },
+          {
+            "id": "tok_mxppd4nz_813024",
+            "kind": "creature",
+            "templateId": "goblin_raider",
+            "ownerId": "ap_mxo5zgr5_281a12",
+            "name": "Goblin Perampok",
+            "color": "#65A30D",
+            "portraitUrl": "",
+            "title": "Pengintai Hutan",
+            "species": "Goblinoid",
+            "x": 10,
+            "y": 5,
+            "hp": 0,
+            "maxHp": 22,
+            "armorRating": 1,
+            "movementSpeed": 6,
+            "agiModifier": 2,
+            "attackFormula": "1d6+2",
+            "visibility": "public",
+            "conditions": []
+          },
+          {
+            "id": "tok_mxpr4iic_2f3dde",
+            "kind": "creature",
+            "templateId": "clockwork_sentinel",
+            "ownerId": "ap_mxo5zgr5_281a12",
+            "name": "Sentinel Roda Gigi Rondina",
+            "color": "#D97706",
+            "portraitUrl": "",
+            "title": "Penjaga Kota Baja",
+            "species": "Construct",
+            "x": 12,
+            "y": 2,
+            "hp": 50,
+            "maxHp": 50,
+            "armorRating": 5,
+            "movementSpeed": 4,
+            "agiModifier": 0,
+            "attackFormula": "1d12+4",
+            "visibility": "public",
+            "conditions": []
+          },
+          {
+            "id": "tok_mxpr4iic_f0c9e2",
+            "kind": "creature",
+            "templateId": "abyssal_marauder",
+            "ownerId": "ap_mxo5zgr5_281a12",
+            "name": "Perompak Samudra Gelap",
+            "color": "#0284C7",
+            "portraitUrl": "",
+            "title": "Kru Ruebeu",
+            "species": "Human / Cursed Sailor",
+            "x": 12,
+            "y": 4,
+            "hp": 0,
+            "maxHp": 32,
+            "armorRating": 2,
+            "movementSpeed": 6,
+            "agiModifier": 3,
+            "attackFormula": "1d8+3",
+            "visibility": "public",
+            "conditions": []
+          },
+          {
+            "id": "tok_mxpr4iic_94b43a",
+            "kind": "creature",
+            "templateId": "ossuary_skeleton",
+            "ownerId": "ap_mxo5zgr5_281a12",
+            "name": "Prajurit Tengkorak Ossuary",
+            "color": "#9CA3AF",
+            "portraitUrl": "",
+            "title": "Legiun Zugo",
+            "species": "Undead",
+            "x": 12,
+            "y": 6,
+            "hp": 28,
+            "maxHp": 28,
+            "armorRating": 2,
+            "movementSpeed": 5,
+            "agiModifier": 1,
+            "attackFormula": "1d8+2",
+            "visibility": "public",
+            "conditions": []
+          }
+        ]
+      },
+      "combat": {
+        "phase": "ACTIVE",
+        "round": 7,
+        "activeIndex": 0,
+        "battleBgUrl": "",
+        "outcome": "ongoing",
+        "lastEffects": [
+          {
+            "id": "fx_mxpr94em_c0aaac",
+            "targetTokenId": "tok_mxpr4iic_2f3dde",
+            "text": "+15 Block",
+            "kind": "block",
+            "timestamp": 1797402856846
+          },
+          {
+            "id": "fx_mxpr94en_ffed14",
+            "targetTokenId": "tok_mxo6405e_03c1f2",
+            "text": "-0",
+            "kind": "damage",
+            "timestamp": 1797402856847
+          },
+          {
+            "id": "fx_mxpr94en_098261",
+            "targetTokenId": "tok_mxo6405e_03c1f2",
+            "text": "-0",
+            "kind": "damage",
+            "timestamp": 1797402856847
+          },
+          {
+            "id": "fx_mxpr9c09_9f947c",
+            "targetTokenId": "tok_mxo6405e_03c1f2",
+            "text": "+8 Block",
+            "kind": "block",
+            "timestamp": 1797402866697
+          },
+          {
+            "id": "fx_mxpr9cy0_c92764",
+            "targetTokenId": "tok_mxo6405e_03c1f2",
+            "text": "+8 Block",
+            "kind": "block",
+            "timestamp": 1797402867912
+          },
+          {
+            "id": "fx_mxpr9h4y_c330c6",
+            "targetTokenId": "tok_mxo6405e_03c1f2",
+            "text": "+7 Block",
+            "kind": "block",
+            "timestamp": 1797402873346
+          },
+          {
+            "id": "fx_mxpr9h4y_544599",
+            "targetTokenId": "tok_mxpr4iic_f0c9e2",
+            "text": "-4",
+            "kind": "damage",
+            "timestamp": 1797402873346
+          },
+          {
+            "id": "fx_mxpr9iff_637822",
+            "targetTokenId": "tok_mxo6405e_03c1f2",
+            "text": "BLOCKED!",
+            "kind": "block",
+            "timestamp": 1797402875019
+          },
+          {
+            "id": "fx_mxpr9iff_f57915",
+            "targetTokenId": "tok_mxo6405e_03c1f2",
+            "text": "BLOCKED!",
+            "kind": "block",
+            "timestamp": 1797402875019
+          },
+          {
+            "id": "fx_mxpr9iff_eed698",
+            "targetTokenId": "tok_mxpr4iic_94b43a",
+            "text": "+8 Block",
+            "kind": "block",
+            "timestamp": 1797402875019
+          },
+          {
+            "id": "fx_mxpr9n6z_98ed3a",
+            "targetTokenId": "tok_mxo6405e_03c1f2",
+            "text": "+8 Block",
+            "kind": "block",
+            "timestamp": 1797402881195
+          },
+          {
+            "id": "fx_mxpr9pgk_0c53ee",
+            "targetTokenId": "tok_mxpr4iic_f0c9e2",
+            "text": "-3",
+            "kind": "damage",
+            "timestamp": 1797402884132
+          },
+          {
+            "id": "fx_mxpr9q3x_1202c8",
+            "targetTokenId": "tok_mxpr4iic_f0c9e2",
+            "text": "-7",
+            "kind": "damage",
+            "timestamp": 1797402884973
+          },
+          {
+            "id": "fx_mxpr9rdn_0539ed",
+            "targetTokenId": "tok_mxpr4iic_94b43a",
+            "text": "-7",
+            "kind": "damage",
+            "timestamp": 1797402886619
+          },
+          {
+            "id": "fx_mxpr9ryi_1fb675",
+            "targetTokenId": "tok_mxo6405e_03c1f2",
+            "text": "BLOCKED!",
+            "kind": "block",
+            "timestamp": 1797402887370
+          },
+          {
+            "id": "fx_mxpr9ryi_41ae12",
+            "targetTokenId": "tok_mxpr4iic_94b43a",
+            "text": "+7 Block",
+            "kind": "block",
+            "timestamp": 1797402887370
+          }
+        ],
+        "participants": [
+          {
+            "tokenId": "tok_mxo6405e_03c1f2",
+            "name": "tes",
+            "kind": "character",
+            "side": "hero",
+            "characterId": "char_mxo63ylr_b167ac",
+            "ownerId": "ap_mxo5zgr5_281a12",
+            "portraitUrl": "",
+            "color": "#C59B43",
+            "hp": 22,
+            "maxHp": 35,
+            "armorRating": 6,
+            "block": 0,
+            "energy": 3,
+            "maxEnergy": 3,
+            "drawPile": [
+              {
+                "uid": "card_mxpr4iid_a0c96e",
+                "cardId": "executioner_cleave"
+              },
+              {
+                "uid": "card_mxpr4iid_4ffda1",
+                "cardId": "strike_basic"
+              },
+              {
+                "uid": "card_mxpr4iid_41d79b",
+                "cardId": "tactical_breath"
+              },
+              {
+                "uid": "card_mxpr4iid_98ca87",
+                "cardId": "strike_basic"
+              }
+            ],
+            "hand": [
+              {
+                "uid": "card_mxpr4iid_409485",
+                "cardId": "iron_guard"
+              },
+              {
+                "uid": "card_mxpr4iid_b2d47f",
+                "cardId": "shield_bash"
+              },
+              {
+                "uid": "card_mxpr4iid_067969",
+                "cardId": "iron_guard"
+              },
+              {
+                "uid": "card_mxpr4iid_3b58c0",
+                "cardId": "strike_basic"
+              },
+              {
+                "uid": "card_mxpr4iid_bb8692",
+                "cardId": "iron_guard"
+              }
+            ],
+            "discardPile": [],
+            "intent": null,
+            "conditions": [],
+            "initiative": 4,
+            "apRemaining": 2,
+            "maxAp": 2,
+            "movementUsedThisTurn": 0,
+            "defending": false,
+            "dodging": false,
+            "downed": false,
+            "dead": false,
+            "deathSaveSuccesses": 0,
+            "deathSaveFailures": 0
+          },
+          {
+            "tokenId": "tok_mxppbpth_31f1e2",
+            "name": "Helena Finch",
+            "kind": "character",
+            "side": "hero",
+            "characterId": "char_mxppbhfg_4cc588",
+            "ownerId": "ap_mxo5zgr5_281a12",
+            "portraitUrl": "/uploads/art/helena_finch_demigod_chaos.webp",
+            "color": "#6E4A7E",
+            "hp": 0,
+            "maxHp": 35,
+            "armorRating": 0,
+            "block": 0,
+            "energy": 3,
+            "maxEnergy": 3,
+            "drawPile": [
+              {
+                "uid": "card_mxpr4iil_710a10",
+                "cardId": "iron_guard"
+              },
+              {
+                "uid": "card_mxpr4iil_175954",
+                "cardId": "iron_guard"
+              },
+              {
+                "uid": "card_mxpr4iil_8f7fd2",
+                "cardId": "iron_guard"
+              },
+              {
+                "uid": "card_mxpr4iil_b7a4bf",
+                "cardId": "tactical_breath"
+              }
+            ],
+            "hand": [],
+            "discardPile": [
+              {
+                "uid": "card_mxpr4iil_1512b8",
+                "cardId": "shield_bash"
+              },
+              {
+                "uid": "card_mxpr4iil_5d821f",
+                "cardId": "strike_basic"
+              },
+              {
+                "uid": "card_mxpr4iil_156fbd",
+                "cardId": "executioner_cleave"
+              },
+              {
+                "uid": "card_mxpr4iil_d376ba",
+                "cardId": "strike_basic"
+              },
+              {
+                "uid": "card_mxpr4iil_74c81e",
+                "cardId": "strike_basic"
+              }
+            ],
+            "intent": null,
+            "conditions": [],
+            "initiative": 19,
+            "apRemaining": 2,
+            "maxAp": 2,
+            "movementUsedThisTurn": 0,
+            "defending": false,
+            "dodging": false,
+            "downed": true,
+            "dead": false,
+            "deathSaveSuccesses": 0,
+            "deathSaveFailures": 0
+          },
+          {
+            "tokenId": "tok_mxppd4nz_813024",
+            "name": "Goblin Perampok",
+            "kind": "creature",
+            "side": "enemy",
+            "ownerId": "ap_mxo5zgr5_281a12",
+            "portraitUrl": "",
+            "color": "#65A30D",
+            "hp": 0,
+            "maxHp": 22,
+            "armorRating": 1,
+            "block": 0,
+            "energy": 0,
+            "maxEnergy": 0,
+            "drawPile": [],
+            "hand": [],
+            "discardPile": [],
+            "intent": {
+              "type": "attack",
+              "label": "Serang Hero",
+              "formula": "1d6+2",
+              "previewValue": 6
+            },
+            "conditions": [],
+            "initiative": 9,
+            "apRemaining": 2,
+            "maxAp": 2,
+            "movementUsedThisTurn": 0,
+            "defending": false,
+            "dodging": false,
+            "downed": true,
+            "dead": false,
+            "deathSaveSuccesses": 0,
+            "deathSaveFailures": 0
+          },
+          {
+            "tokenId": "tok_mxpr4iic_2f3dde",
+            "name": "Sentinel Roda Gigi Rondina",
+            "kind": "creature",
+            "side": "enemy",
+            "ownerId": "ap_mxo5zgr5_281a12",
+            "portraitUrl": "",
+            "color": "#D97706",
+            "hp": 50,
+            "maxHp": 50,
+            "armorRating": 5,
+            "block": 0,
+            "energy": 0,
+            "maxEnergy": 0,
+            "drawPile": [],
+            "hand": [],
+            "discardPile": [],
+            "intent": {
+              "type": "defend",
+              "label": "Siaga Bertahan",
+              "blockAmount": 15,
+              "previewValue": 15
+            },
+            "conditions": [],
+            "initiative": 13,
+            "apRemaining": 2,
+            "maxAp": 2,
+            "movementUsedThisTurn": 0,
+            "defending": false,
+            "dodging": false,
+            "downed": false,
+            "dead": false,
+            "deathSaveSuccesses": 0,
+            "deathSaveFailures": 0
+          },
+          {
+            "tokenId": "tok_mxpr4iic_f0c9e2",
+            "name": "Perompak Samudra Gelap",
+            "kind": "creature",
+            "side": "enemy",
+            "ownerId": "ap_mxo5zgr5_281a12",
+            "portraitUrl": "",
+            "color": "#0284C7",
+            "hp": 0,
+            "maxHp": 32,
+            "armorRating": 2,
+            "block": 0,
+            "energy": 0,
+            "maxEnergy": 0,
+            "drawPile": [],
+            "hand": [],
+            "discardPile": [],
+            "intent": {
+              "type": "aoe_attack",
+              "label": "Serangan Area",
+              "formula": "1d8+3",
+              "previewValue": 5
+            },
+            "conditions": [],
+            "initiative": 16,
+            "apRemaining": 2,
+            "maxAp": 2,
+            "movementUsedThisTurn": 0,
+            "defending": false,
+            "dodging": false,
+            "downed": true,
+            "dead": false,
+            "deathSaveSuccesses": 0,
+            "deathSaveFailures": 0
+          },
+          {
+            "tokenId": "tok_mxpr4iic_94b43a",
+            "name": "Prajurit Tengkorak Ossuary",
+            "kind": "creature",
+            "side": "enemy",
+            "ownerId": "ap_mxo5zgr5_281a12",
+            "portraitUrl": "",
+            "color": "#9CA3AF",
+            "hp": 28,
+            "maxHp": 28,
+            "armorRating": 2,
+            "block": 7,
+            "energy": 0,
+            "maxEnergy": 0,
+            "drawPile": [],
+            "hand": [],
+            "discardPile": [],
+            "intent": {
+              "type": "attack",
+              "label": "Serang Hero",
+              "formula": "1d8+2",
+              "previewValue": 6
+            },
+            "conditions": [],
+            "initiative": 20,
+            "apRemaining": 2,
+            "maxAp": 2,
+            "movementUsedThisTurn": 0,
+            "defending": false,
+            "dodging": false,
+            "downed": false,
+            "dead": false,
+            "deathSaveSuccesses": 0,
+            "deathSaveFailures": 0
+          }
+        ],
+        "startedAt": 1797402641863
+      },
+      "feed": [
+        {
+          "id": "log_mxo60uhf_731c70",
+          "kind": "system",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "Orchestrator",
+          "content": "Kronik \"test\" resmi dibuka. Kode Undangan: TJKNTE.",
+          "visibility": "public",
+          "timestamp": 1797306732624
+        },
+        {
+          "id": "log_mxo63ylv_6d9aff",
+          "kind": "system",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "Orchestrator",
+          "content": "Orchestrator menciptakan karakter baru: tes (human / warrior).",
+          "visibility": "public",
+          "timestamp": 1797306877939
+        },
+        {
+          "id": "log_mxo649xl_640586",
+          "kind": "dice_roll",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "Melempar 1d20 -> Total 15",
+          "roll": {
+            "id": "roll_mxo649xk_4b8e78",
+            "campaignId": "astra_mxo60uhc_c75e6f",
+            "characterId": "char_mxo63ylr_b167ac",
+            "actorId": "ap_mxo5zgr5_281a12",
+            "actorName": "tes",
+            "formula": "1d20",
+            "rolls": [
+              {
+                "notation": "1d20",
+                "sides": 20,
+                "rolls": [
+                  15
+                ]
+              }
+            ],
+            "modifiers": 0,
+            "total": 15,
+            "naturalResult": null,
+            "classification": null,
+            "dc": null,
+            "visibility": "public",
+            "rulesetVersion": "1.0.0",
+            "timestamp": 1797306892617
+          },
+          "visibility": "public",
+          "timestamp": 1797306892617
+        },
+        {
+          "id": "log_mxo64arl_6dbabc",
+          "kind": "dice_roll",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "Melempar 1d20 -> Total 17",
+          "roll": {
+            "id": "roll_mxo64arl_661482",
+            "campaignId": "astra_mxo60uhc_c75e6f",
+            "characterId": "char_mxo63ylr_b167ac",
+            "actorId": "ap_mxo5zgr5_281a12",
+            "actorName": "tes",
+            "formula": "1d20",
+            "rolls": [
+              {
+                "notation": "1d20",
+                "sides": 20,
+                "rolls": [
+                  17
+                ]
+              }
+            ],
+            "modifiers": 0,
+            "total": 17,
+            "naturalResult": null,
+            "classification": null,
+            "dc": null,
+            "visibility": "public",
+            "rulesetVersion": "1.0.0",
+            "timestamp": 1797306893697
+          },
+          "visibility": "public",
+          "timestamp": 1797306893697
+        },
+        {
+          "id": "log_mxo64cb5_06b3ed",
+          "kind": "dice_roll",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "Melempar 1d100 -> Total 73",
+          "roll": {
+            "id": "roll_mxo64cb5_f543cc",
+            "campaignId": "astra_mxo60uhc_c75e6f",
+            "characterId": "char_mxo63ylr_b167ac",
+            "actorId": "ap_mxo5zgr5_281a12",
+            "actorName": "tes",
+            "formula": "1d100",
+            "rolls": [
+              {
+                "notation": "1d100",
+                "sides": 100,
+                "rolls": [
+                  73
+                ]
+              }
+            ],
+            "modifiers": 0,
+            "total": 73,
+            "naturalResult": null,
+            "classification": null,
+            "dc": null,
+            "visibility": "public",
+            "rulesetVersion": "1.0.0",
+            "timestamp": 1797306895697
+          },
+          "visibility": "public",
+          "timestamp": 1797306895697
+        },
+        {
+          "id": "log_mxo64d23_dcf959",
+          "kind": "dice_roll",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "Melempar 1d20 -> Total 20",
+          "roll": {
+            "id": "roll_mxo64d22_a824fb",
+            "campaignId": "astra_mxo60uhc_c75e6f",
+            "characterId": "char_mxo63ylr_b167ac",
+            "actorId": "ap_mxo5zgr5_281a12",
+            "actorName": "tes",
+            "formula": "1d20",
+            "rolls": [
+              {
+                "notation": "1d20",
+                "sides": 20,
+                "rolls": [
+                  20
+                ]
+              }
+            ],
+            "modifiers": 0,
+            "total": 20,
+            "naturalResult": "nat20",
+            "classification": null,
+            "dc": null,
+            "visibility": "public",
+            "rulesetVersion": "1.0.0",
+            "timestamp": 1797306896667
+          },
+          "visibility": "public",
+          "timestamp": 1797306896667
+        },
+        {
+          "id": "log_mxo6m4cy_b3c3e5",
+          "kind": "dice_roll",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "Melempar 1d12 -> Total 5",
+          "roll": {
+            "id": "roll_mxo6m4cw_c19b39",
+            "campaignId": "astra_mxo60uhc_c75e6f",
+            "characterId": "char_mxo63ylr_b167ac",
+            "actorId": "ap_mxo5zgr5_281a12",
+            "actorName": "tes",
+            "formula": "1d12",
+            "rolls": [
+              {
+                "notation": "1d12",
+                "sides": 12,
+                "rolls": [
+                  5
+                ]
+              }
+            ],
+            "modifiers": 0,
+            "total": 5,
+            "naturalResult": null,
+            "classification": null,
+            "dc": null,
+            "visibility": "public",
+            "rulesetVersion": "1.0.0",
+            "timestamp": 1797307725202
+          },
+          "visibility": "public",
+          "timestamp": 1797307725202
+        },
+        {
+          "id": "log_mxo6maj3_c96150",
+          "kind": "dice_roll",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "Melempar 1d100 -> Total 57",
+          "roll": {
+            "id": "roll_mxo6maj3_928ec4",
+            "campaignId": "astra_mxo60uhc_c75e6f",
+            "characterId": "char_mxo63ylr_b167ac",
+            "actorId": "ap_mxo5zgr5_281a12",
+            "actorName": "tes",
+            "formula": "1d100",
+            "rolls": [
+              {
+                "notation": "1d100",
+                "sides": 100,
+                "rolls": [
+                  57
+                ]
+              }
+            ],
+            "modifiers": 0,
+            "total": 57,
+            "naturalResult": null,
+            "classification": null,
+            "dc": null,
+            "visibility": "public",
+            "rulesetVersion": "1.0.0",
+            "timestamp": 1797307733199
+          },
+          "visibility": "public",
+          "timestamp": 1797307733199
+        },
+        {
+          "id": "log_mxpowu7w_a3bc91",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes mengerahkan Shield Cleave ke tes: 1 damage (mitigasi 6). HP target: 34/35.",
+          "visibility": "public",
+          "timestamp": 1797398924540
+        },
+        {
+          "id": "log_mxpowv7k_a8fcdb",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes mengerahkan Shield Cleave ke tes: 5 damage (mitigasi 6). HP target: 29/35.",
+          "visibility": "public",
+          "timestamp": 1797398925824
+        },
+        {
+          "id": "log_mxpowyzi_0cd40b",
+          "kind": "narrative",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes mengambil Istirahat Singkat (Stamina pulih penuh, HP/MP terpulih sebagian).",
+          "visibility": "public",
+          "timestamp": 1797398930718
+        },
+        {
+          "id": "log_mxpowzv2_afb2ad",
+          "kind": "narrative",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes mengambil Istirahat Singkat (Stamina pulih penuh, HP/MP terpulih sebagian).",
+          "visibility": "public",
+          "timestamp": 1797398931855
+        },
+        {
+          "id": "log_mxpox0n5_c0ebf9",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes mengerahkan Shield Cleave ke tes: 7 damage (mitigasi 6). HP target: 28/35.",
+          "visibility": "public",
+          "timestamp": 1797398932865
+        },
+        {
+          "id": "log_mxpox0sg_5544ba",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes mengerahkan Shield Cleave ke tes: 4 damage (mitigasi 6). HP target: 24/35.",
+          "visibility": "public",
+          "timestamp": 1797398933056
+        },
+        {
+          "id": "log_mxpox0y9_58e68d",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes mengerahkan Shield Cleave ke tes: 6 damage (mitigasi 6). HP target: 18/35.",
+          "visibility": "public",
+          "timestamp": 1797398933265
+        },
+        {
+          "id": "log_mxpox13t_3d4333",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes mengerahkan Shield Cleave ke tes: 4 damage (mitigasi 6). HP target: 14/35.",
+          "visibility": "public",
+          "timestamp": 1797398933465
+        },
+        {
+          "id": "log_mxpox18p_4f50c5",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes mengerahkan Shield Cleave ke tes: 6 damage (mitigasi 6). HP target: 8/35.",
+          "visibility": "public",
+          "timestamp": 1797398933641
+        },
+        {
+          "id": "log_mxpox1ep_ce7917",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes mengerahkan Shield Cleave ke tes: 6 damage (mitigasi 6). HP target: 2/35.",
+          "visibility": "public",
+          "timestamp": 1797398933857
+        },
+        {
+          "id": "log_mxpox1k9_4fae16",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes mengerahkan Shield Cleave ke tes: 1 damage (mitigasi 3). HP target: 1/35.",
+          "visibility": "public",
+          "timestamp": 1797398934057
+        },
+        {
+          "id": "log_mxpox1yy_5f11ee",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes mengerahkan Shield Cleave ke tes: 1 damage (mitigasi 3). HP target: 0/35.",
+          "visibility": "public",
+          "timestamp": 1797398934586
+        },
+        {
+          "id": "log_mxpox2j5_13cd91",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes mengerahkan Shield Cleave ke tes: 2 damage (mitigasi 6). HP target: 0/35.",
+          "visibility": "public",
+          "timestamp": 1797398935313
+        },
+        {
+          "id": "log_mxpox32e_4dbffb",
+          "kind": "narrative",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes mengambil Istirahat Singkat (Stamina pulih penuh, HP/MP terpulih sebagian).",
+          "visibility": "public",
+          "timestamp": 1797398936006
+        },
+        {
+          "id": "log_mxpox38m_173c6d",
+          "kind": "narrative",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes mengambil Istirahat Singkat (Stamina pulih penuh, HP/MP terpulih sebagian).",
+          "visibility": "public",
+          "timestamp": 1797398936230
+        },
+        {
+          "id": "log_mxpox3e6_13ecce",
+          "kind": "narrative",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes mengambil Istirahat Singkat (Stamina pulih penuh, HP/MP terpulih sebagian).",
+          "visibility": "public",
+          "timestamp": 1797398936430
+        },
+        {
+          "id": "log_mxpox3ku_1e3e7c",
+          "kind": "narrative",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes mengambil Istirahat Singkat (Stamina pulih penuh, HP/MP terpulih sebagian).",
+          "visibility": "public",
+          "timestamp": 1797398936670
+        },
+        {
+          "id": "log_mxpox3qv_becf82",
+          "kind": "narrative",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes mengambil Istirahat Singkat (Stamina pulih penuh, HP/MP terpulih sebagian).",
+          "visibility": "public",
+          "timestamp": 1797398936887
+        },
+        {
+          "id": "log_mxpoxc0x_8e3e17",
+          "kind": "dice_roll",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes menguji Acrobatics (AGI) vs DC 15 -> 11 (PARTIAL FAILURE)",
+          "roll": {
+            "id": "check_mxpoxc0w_f76eed",
+            "campaignId": "astra_mxo60uhc_c75e6f",
+            "characterId": "char_mxo63ylr_b167ac",
+            "actorId": "ap_mxo5zgr5_281a12",
+            "actorName": "tes",
+            "formula": "AGI(d8) + Acrobatics(d4)",
+            "rolls": [
+              {
+                "notation": "1d8",
+                "sides": 8,
+                "rolls": [
+                  7
+                ]
+              },
+              {
+                "notation": "1d4",
+                "sides": 4,
+                "rolls": [
+                  4
+                ]
+              }
+            ],
+            "modifiers": 0,
+            "total": 11,
+            "naturalResult": null,
+            "classification": "partial_failure",
+            "dc": 15,
+            "label": "Acrobatics (AGI) vs DC 15",
+            "visibility": "public",
+            "rulesetVersion": "1.0.0",
+            "timestamp": 1797398947617
+          },
+          "skillCheck": {
+            "success": false,
+            "total": 11,
+            "dc": 15,
+            "outcome": "partial_failure",
+            "details": {
+              "attributeDie": "d8",
+              "attributeRoll": 7,
+              "attributeBonus": 0,
+              "skillDie": "d4",
+              "skillRoll": 4,
+              "modifier": 0,
+              "rollMode": "normal"
+            },
+            "record": {
+              "id": "check_mxpoxc0w_f76eed",
+              "campaignId": "astra_mxo60uhc_c75e6f",
+              "characterId": "char_mxo63ylr_b167ac",
+              "actorId": "ap_mxo5zgr5_281a12",
+              "actorName": "tes",
+              "formula": "AGI(d8) + Acrobatics(d4)",
+              "rolls": [
+                {
+                  "notation": "1d8",
+                  "sides": 8,
+                  "rolls": [
+                    7
+                  ]
+                },
+                {
+                  "notation": "1d4",
+                  "sides": 4,
+                  "rolls": [
+                    4
+                  ]
+                }
+              ],
+              "modifiers": 0,
+              "total": 11,
+              "naturalResult": null,
+              "classification": "partial_failure",
+              "dc": 15,
+              "label": "Acrobatics (AGI) vs DC 15",
+              "visibility": "public",
+              "rulesetVersion": "1.0.0",
+              "timestamp": 1797398947617
+            }
+          },
+          "visibility": "public",
+          "timestamp": 1797398947617
+        },
+        {
+          "id": "log_mxpoxee9_ce9c4f",
+          "kind": "dice_roll",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes menguji Athletics (STR) vs DC 15 -> 4 (CRITICAL FAILURE)",
+          "roll": {
+            "id": "check_mxpoxee9_d7c26b",
+            "campaignId": "astra_mxo60uhc_c75e6f",
+            "characterId": "char_mxo63ylr_b167ac",
+            "actorId": "ap_mxo5zgr5_281a12",
+            "actorName": "tes",
+            "formula": "STR(d8) + Athletics(d6)",
+            "rolls": [
+              {
+                "notation": "1d8",
+                "sides": 8,
+                "rolls": [
+                  2
+                ]
+              },
+              {
+                "notation": "1d6",
+                "sides": 6,
+                "rolls": [
+                  2
+                ]
+              }
+            ],
+            "modifiers": 0,
+            "total": 4,
+            "naturalResult": null,
+            "classification": "critical_failure",
+            "dc": 15,
+            "label": "Athletics (STR) vs DC 15",
+            "visibility": "public",
+            "rulesetVersion": "1.0.0",
+            "timestamp": 1797398950689
+          },
+          "skillCheck": {
+            "success": false,
+            "total": 4,
+            "dc": 15,
+            "outcome": "critical_failure",
+            "details": {
+              "attributeDie": "d8",
+              "attributeRoll": 2,
+              "attributeBonus": 0,
+              "skillDie": "d6",
+              "skillRoll": 2,
+              "modifier": 0,
+              "rollMode": "normal"
+            },
+            "record": {
+              "id": "check_mxpoxee9_d7c26b",
+              "campaignId": "astra_mxo60uhc_c75e6f",
+              "characterId": "char_mxo63ylr_b167ac",
+              "actorId": "ap_mxo5zgr5_281a12",
+              "actorName": "tes",
+              "formula": "STR(d8) + Athletics(d6)",
+              "rolls": [
+                {
+                  "notation": "1d8",
+                  "sides": 8,
+                  "rolls": [
+                    2
+                  ]
+                },
+                {
+                  "notation": "1d6",
+                  "sides": 6,
+                  "rolls": [
+                    2
+                  ]
+                }
+              ],
+              "modifiers": 0,
+              "total": 4,
+              "naturalResult": null,
+              "classification": "critical_failure",
+              "dc": 15,
+              "label": "Athletics (STR) vs DC 15",
+              "visibility": "public",
+              "rulesetVersion": "1.0.0",
+              "timestamp": 1797398950689
+            }
+          },
+          "visibility": "public",
+          "timestamp": 1797398950689
+        },
+        {
+          "id": "log_mxpoxgdn_3c4206",
+          "kind": "dice_roll",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes menguji Athletics (STR) vs DC 15 -> 10 (PARTIAL FAILURE)",
+          "roll": {
+            "id": "check_mxpoxgdn_c8a404",
+            "campaignId": "astra_mxo60uhc_c75e6f",
+            "characterId": "char_mxo63ylr_b167ac",
+            "actorId": "ap_mxo5zgr5_281a12",
+            "actorName": "tes",
+            "formula": "STR(d8) + Athletics(d6)",
+            "rolls": [
+              {
+                "notation": "1d8",
+                "sides": 8,
+                "rolls": [
+                  4
+                ]
+              },
+              {
+                "notation": "1d6",
+                "sides": 6,
+                "rolls": [
+                  6
+                ]
+              }
+            ],
+            "modifiers": 0,
+            "total": 10,
+            "naturalResult": null,
+            "classification": "partial_failure",
+            "dc": 15,
+            "label": "Athletics (STR) vs DC 15",
+            "visibility": "public",
+            "rulesetVersion": "1.0.0",
+            "timestamp": 1797398953259
+          },
+          "skillCheck": {
+            "success": false,
+            "total": 10,
+            "dc": 15,
+            "outcome": "partial_failure",
+            "details": {
+              "attributeDie": "d8",
+              "attributeRoll": 4,
+              "attributeBonus": 0,
+              "skillDie": "d6",
+              "skillRoll": 6,
+              "modifier": 0,
+              "rollMode": "normal"
+            },
+            "record": {
+              "id": "check_mxpoxgdn_c8a404",
+              "campaignId": "astra_mxo60uhc_c75e6f",
+              "characterId": "char_mxo63ylr_b167ac",
+              "actorId": "ap_mxo5zgr5_281a12",
+              "actorName": "tes",
+              "formula": "STR(d8) + Athletics(d6)",
+              "rolls": [
+                {
+                  "notation": "1d8",
+                  "sides": 8,
+                  "rolls": [
+                    4
+                  ]
+                },
+                {
+                  "notation": "1d6",
+                  "sides": 6,
+                  "rolls": [
+                    6
+                  ]
+                }
+              ],
+              "modifiers": 0,
+              "total": 10,
+              "naturalResult": null,
+              "classification": "partial_failure",
+              "dc": 15,
+              "label": "Athletics (STR) vs DC 15",
+              "visibility": "public",
+              "rulesetVersion": "1.0.0",
+              "timestamp": 1797398953259
+            }
+          },
+          "visibility": "public",
+          "timestamp": 1797398953259
+        },
+        {
+          "id": "log_mxpoxlsm_c067d6",
+          "kind": "dice_roll",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes menguji Acrobatics (AGI) vs DC 15 -> 6 (FAILURE)",
+          "roll": {
+            "id": "check_mxpoxlsm_889008",
+            "campaignId": "astra_mxo60uhc_c75e6f",
+            "characterId": "char_mxo63ylr_b167ac",
+            "actorId": "ap_mxo5zgr5_281a12",
+            "actorName": "tes",
+            "formula": "AGI(d8) + Acrobatics(d4)",
+            "rolls": [
+              {
+                "notation": "1d8",
+                "sides": 8,
+                "rolls": [
+                  4
+                ]
+              },
+              {
+                "notation": "1d4",
+                "sides": 4,
+                "rolls": [
+                  2
+                ]
+              }
+            ],
+            "modifiers": 0,
+            "total": 6,
+            "naturalResult": null,
+            "classification": "failure",
+            "dc": 15,
+            "label": "Acrobatics (AGI) vs DC 15",
+            "visibility": "public",
+            "rulesetVersion": "1.0.0",
+            "timestamp": 1797398960278
+          },
+          "skillCheck": {
+            "success": false,
+            "total": 6,
+            "dc": 15,
+            "outcome": "failure",
+            "details": {
+              "attributeDie": "d8",
+              "attributeRoll": 4,
+              "attributeBonus": 0,
+              "skillDie": "d4",
+              "skillRoll": 2,
+              "modifier": 0,
+              "rollMode": "normal"
+            },
+            "record": {
+              "id": "check_mxpoxlsm_889008",
+              "campaignId": "astra_mxo60uhc_c75e6f",
+              "characterId": "char_mxo63ylr_b167ac",
+              "actorId": "ap_mxo5zgr5_281a12",
+              "actorName": "tes",
+              "formula": "AGI(d8) + Acrobatics(d4)",
+              "rolls": [
+                {
+                  "notation": "1d8",
+                  "sides": 8,
+                  "rolls": [
+                    4
+                  ]
+                },
+                {
+                  "notation": "1d4",
+                  "sides": 4,
+                  "rolls": [
+                    2
+                  ]
+                }
+              ],
+              "modifiers": 0,
+              "total": 6,
+              "naturalResult": null,
+              "classification": "failure",
+              "dc": 15,
+              "label": "Acrobatics (AGI) vs DC 15",
+              "visibility": "public",
+              "rulesetVersion": "1.0.0",
+              "timestamp": 1797398960278
+            }
+          },
+          "visibility": "public",
+          "timestamp": 1797398960278
+        },
+        {
+          "id": "log_mxppbhfi_22f14b",
+          "kind": "system",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "Orchestrator",
+          "content": "Orchestrator menciptakan karakter baru: Helena Finch (human / warrior).",
+          "visibility": "public",
+          "timestamp": 1797399607806
+        },
+        {
+          "id": "log_mxppcd6u_8c8656",
+          "kind": "dice_roll",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "Helena Finch",
+          "content": "Helena Finch menguji Melee Weapon (STR) vs DC 15 -> 7 (FAILURE)",
+          "roll": {
+            "id": "check_mxppcd6t_2958f7",
+            "campaignId": "astra_mxo60uhc_c75e6f",
+            "characterId": "char_mxppbhfg_4cc588",
+            "actorId": "ap_mxo5zgr5_281a12",
+            "actorName": "Helena Finch",
+            "formula": "STR(d8) + Melee Weapon(d8)",
+            "rolls": [
+              {
+                "notation": "1d8",
+                "sides": 8,
+                "rolls": [
+                  2
+                ]
+              },
+              {
+                "notation": "1d8",
+                "sides": 8,
+                "rolls": [
+                  5
+                ]
+              }
+            ],
+            "modifiers": 0,
+            "total": 7,
+            "naturalResult": null,
+            "classification": "failure",
+            "dc": 15,
+            "label": "Melee Weapon (STR) vs DC 15",
+            "visibility": "public",
+            "rulesetVersion": "1.0.0",
+            "timestamp": 1797399648966
+          },
+          "skillCheck": {
+            "success": false,
+            "total": 7,
+            "dc": 15,
+            "outcome": "failure",
+            "details": {
+              "attributeDie": "d8",
+              "attributeRoll": 2,
+              "attributeBonus": 0,
+              "skillDie": "d8",
+              "skillRoll": 5,
+              "modifier": 0,
+              "rollMode": "normal"
+            },
+            "record": {
+              "id": "check_mxppcd6t_2958f7",
+              "campaignId": "astra_mxo60uhc_c75e6f",
+              "characterId": "char_mxppbhfg_4cc588",
+              "actorId": "ap_mxo5zgr5_281a12",
+              "actorName": "Helena Finch",
+              "formula": "STR(d8) + Melee Weapon(d8)",
+              "rolls": [
+                {
+                  "notation": "1d8",
+                  "sides": 8,
+                  "rolls": [
+                    2
+                  ]
+                },
+                {
+                  "notation": "1d8",
+                  "sides": 8,
+                  "rolls": [
+                    5
+                  ]
+                }
+              ],
+              "modifiers": 0,
+              "total": 7,
+              "naturalResult": null,
+              "classification": "failure",
+              "dc": 15,
+              "label": "Melee Weapon (STR) vs DC 15",
+              "visibility": "public",
+              "rulesetVersion": "1.0.0",
+              "timestamp": 1797399648966
+            }
+          },
+          "visibility": "public",
+          "timestamp": 1797399648966
+        },
+        {
+          "id": "log_mxppcgye_6fdfb9",
+          "kind": "system",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "Orchestrator",
+          "content": "Checkpoint disimpan: \"Quick Save R0\".",
+          "visibility": "public",
+          "timestamp": 1797399653845
+        },
+        {
+          "id": "log_mxppcjod_a936a0",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "Orchestrator",
+          "content": "Pertempuran dimulai! Urutan Inisiatif: 1. Helena Finch (17) • 2. tes (9)",
+          "visibility": "public",
+          "timestamp": 1797399657373
+        },
+        {
+          "id": "log_mxppdcm6_ea3163",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "Helena Finch",
+          "content": "Helena Finch menyerang Goblin Perampok (1d6+STR): 6 damage (mitigasi 1). HP: 16/22.",
+          "visibility": "public",
+          "timestamp": 1797399694878
+        },
+        {
+          "id": "log_mxppdfhx_8a4b64",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "Helena Finch",
+          "content": "Helena Finch menyerang tes (1d6+STR): 1 damage (mitigasi 4). HP: 34/35.",
+          "visibility": "public",
+          "timestamp": 1797399698613
+        },
+        {
+          "id": "log_mxppdssd_b75080",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "Orchestrator",
+          "content": "Ronde 1 — Giliran tes (2 AP).",
+          "visibility": "public",
+          "timestamp": 1797399715837
+        },
+        {
+          "id": "log_mxppe170_499f42",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes menyerang tes (1d8+STR): 1 damage (mitigasi 3). HP: 33/35.",
+          "visibility": "public",
+          "timestamp": 1797399726732
+        },
+        {
+          "id": "log_mxppe1nw_028986",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes menyerang tes (1d8+STR): 4 damage (mitigasi 6). HP: 29/35.",
+          "visibility": "public",
+          "timestamp": 1797399727340
+        },
+        {
+          "id": "log_mxppe3jx_8071c7",
+          "kind": "system",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "Orchestrator",
+          "content": "Checkpoint disimpan: \"Quick Save R1\".",
+          "visibility": "public",
+          "timestamp": 1797399729789
+        },
+        {
+          "id": "log_mxpr46z5_c32f5c",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "Orchestrator",
+          "content": "Pertempuran selesai. Kembali ke Peta Dunia & Kronik.",
+          "visibility": "public",
+          "timestamp": 1797402626897
+        },
+        {
+          "id": "log_mxpr4iiv_4f656f",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "Orchestrator",
+          "content": "Pertempuran Deckbuilder dimulai melawan Goblin Perampok, Sentinel Roda Gigi Rondina, Perompak Samudra Gelap, Prajurit Tengkorak Ossuary!",
+          "visibility": "public",
+          "timestamp": 1797402641863
+        },
+        {
+          "id": "log_mxpr52p2_a7559a",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes memainkan [Perisai Besi] (+8 Block).",
+          "visibility": "public",
+          "timestamp": 1797402668006
+        },
+        {
+          "id": "log_mxpr58ix_582584",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes memainkan [Tebasan Algojo] (6 dmg ke Goblin Perampok).",
+          "visibility": "public",
+          "timestamp": 1797402675561
+        },
+        {
+          "id": "log_mxpr59rp_73aa1a",
+          "kind": "combat",
+          "actorId": "enemy_ai",
+          "actorName": "Giliran Musuh",
+          "content": "Goblin Perampok menyerang tes (0 dmg menembus Block) • Sentinel Roda Gigi Rondina menyerang Helena Finch (16 dmg menembus Block) • Perompak Samudra Gelap bertahan (+9 Block) • Prajurit Tengkorak Ossuary bertahan (+7 Block)",
+          "visibility": "public",
+          "timestamp": 1797402677173
+        },
+        {
+          "id": "log_mxpr59rp_428f02",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "ASTRA Combat",
+          "content": "Ronde 2 — Giliran Hero! Energy pulih (3/3) & 5 kartu ditarik.",
+          "visibility": "public",
+          "timestamp": 1797402677173
+        },
+        {
+          "id": "log_mxpr7p8a_bc8ca4",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes memainkan [Tebasan Algojo] (9 dmg ke Goblin Perampok).",
+          "visibility": "public",
+          "timestamp": 1797402790522
+        },
+        {
+          "id": "log_mxpr7roj_99e47e",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes memainkan [Napas Taktis] (+1 Energy • Tarik 1 kartu).",
+          "visibility": "public",
+          "timestamp": 1797402793699
+        },
+        {
+          "id": "log_mxpr7upf_3a96e8",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes memainkan [Tebasan Baja] (7 dmg ke Goblin Perampok).",
+          "visibility": "public",
+          "timestamp": 1797402797619
+        },
+        {
+          "id": "log_mxpr7xik_a66f0e",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes memainkan [Hantam Perisai] (+7 Block • 2 dmg ke Prajurit Tengkorak Ossuary).",
+          "visibility": "public",
+          "timestamp": 1797402801260
+        },
+        {
+          "id": "log_mxpr84ds_eaac45",
+          "kind": "combat",
+          "actorId": "enemy_ai",
+          "actorName": "Giliran Musuh",
+          "content": "Sentinel Roda Gigi Rondina menyerang Helena Finch (14 dmg menembus Block) • Perompak Samudra Gelap bertahan (+10 Block) • Prajurit Tengkorak Ossuary melepas Serangan Area (~7 dmg) ke seluruh party!",
+          "visibility": "public",
+          "timestamp": 1797402810160
+        },
+        {
+          "id": "log_mxpr84ds_580b9a",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "ASTRA Combat",
+          "content": "Ronde 3 — Giliran Hero! Energy pulih (3/3) & 5 kartu ditarik.",
+          "visibility": "public",
+          "timestamp": 1797402810160
+        },
+        {
+          "id": "log_mxpr88x4_c54b15",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes memainkan [Tebasan Algojo] (7 dmg ke Perompak Samudra Gelap).",
+          "visibility": "public",
+          "timestamp": 1797402816041
+        },
+        {
+          "id": "log_mxpr8ki9_a0ed24",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes memainkan [Tebasan Baja] (4 dmg ke Perompak Samudra Gelap).",
+          "visibility": "public",
+          "timestamp": 1797402831057
+        },
+        {
+          "id": "log_mxpr8qgc_311bde",
+          "kind": "combat",
+          "actorId": "enemy_ai",
+          "actorName": "Giliran Musuh",
+          "content": "Sentinel Roda Gigi Rondina menyerang tes (6 dmg menembus Block) • Perompak Samudra Gelap menyerang tes (1 dmg menembus Block) • Prajurit Tengkorak Ossuary bertahan (+9 Block)",
+          "visibility": "public",
+          "timestamp": 1797402838764
+        },
+        {
+          "id": "log_mxpr8qgc_0e0a42",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "ASTRA Combat",
+          "content": "Ronde 4 — Giliran Hero! Energy pulih (3/3) & 5 kartu ditarik.",
+          "visibility": "public",
+          "timestamp": 1797402838764
+        },
+        {
+          "id": "log_mxpr8upv_41c394",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes memainkan [Perisai Besi] (+8 Block).",
+          "visibility": "public",
+          "timestamp": 1797402844291
+        },
+        {
+          "id": "log_mxpr8x7l_66817c",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes memainkan [Napas Taktis] (+1 Energy • Tarik 1 kartu).",
+          "visibility": "public",
+          "timestamp": 1797402847521
+        },
+        {
+          "id": "log_mxpr91jf_15efe6",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes memainkan [Tebasan Algojo] (16 dmg ke Perompak Samudra Gelap).",
+          "visibility": "public",
+          "timestamp": 1797402853131
+        },
+        {
+          "id": "log_mxpr91xo_273703",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes memainkan [Hantam Perisai] (+7 Block • 3 dmg ke Perompak Samudra Gelap).",
+          "visibility": "public",
+          "timestamp": 1797402853644
+        },
+        {
+          "id": "log_mxpr94en_b7e1da",
+          "kind": "combat",
+          "actorId": "enemy_ai",
+          "actorName": "Giliran Musuh",
+          "content": "Sentinel Roda Gigi Rondina bertahan (+15 Block) • Perompak Samudra Gelap melepas Serangan Area (~8 dmg) ke seluruh party! • Prajurit Tengkorak Ossuary melepas Serangan Area (~2 dmg) ke seluruh party!",
+          "visibility": "public",
+          "timestamp": 1797402856847
+        },
+        {
+          "id": "log_mxpr94en_dbcd8e",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "ASTRA Combat",
+          "content": "Ronde 5 — Giliran Hero! Energy pulih (3/3) & 5 kartu ditarik.",
+          "visibility": "public",
+          "timestamp": 1797402856847
+        },
+        {
+          "id": "log_mxpr9c09_b05473",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes memainkan [Perisai Besi] (+8 Block).",
+          "visibility": "public",
+          "timestamp": 1797402866697
+        },
+        {
+          "id": "log_mxpr9cy0_aed7f2",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes memainkan [Perisai Besi] (+8 Block).",
+          "visibility": "public",
+          "timestamp": 1797402867912
+        },
+        {
+          "id": "log_mxpr9h4y_976e18",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes memainkan [Hantam Perisai] (+7 Block • 4 dmg ke Perompak Samudra Gelap).",
+          "visibility": "public",
+          "timestamp": 1797402873346
+        },
+        {
+          "id": "log_mxpr9iff_0dc5f0",
+          "kind": "combat",
+          "actorId": "enemy_ai",
+          "actorName": "Giliran Musuh",
+          "content": "Sentinel Roda Gigi Rondina menyerang tes (0 dmg menembus Block) • Perompak Samudra Gelap menyerang tes (0 dmg menembus Block) • Prajurit Tengkorak Ossuary bertahan (+8 Block)",
+          "visibility": "public",
+          "timestamp": 1797402875019
+        },
+        {
+          "id": "log_mxpr9iff_491f43",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "ASTRA Combat",
+          "content": "Ronde 6 — Giliran Hero! Energy pulih (3/3) & 5 kartu ditarik.",
+          "visibility": "public",
+          "timestamp": 1797402875019
+        },
+        {
+          "id": "log_mxpr9lka_badcfc",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes memainkan [Napas Taktis] (+1 Energy • Tarik 1 kartu).",
+          "visibility": "public",
+          "timestamp": 1797402879082
+        },
+        {
+          "id": "log_mxpr9n6z_eeb0f8",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes memainkan [Perisai Besi] (+8 Block).",
+          "visibility": "public",
+          "timestamp": 1797402881195
+        },
+        {
+          "id": "log_mxpr9pgk_b41af1",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes memainkan [Tebasan Baja] (3 dmg ke Perompak Samudra Gelap).",
+          "visibility": "public",
+          "timestamp": 1797402884132
+        },
+        {
+          "id": "log_mxpr9q3x_1797b0",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes memainkan [Tebasan Baja] (7 dmg ke Perompak Samudra Gelap).",
+          "visibility": "public",
+          "timestamp": 1797402884973
+        },
+        {
+          "id": "log_mxpr9rdn_3ec915",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "content": "tes memainkan [Tebasan Baja] (7 dmg ke Prajurit Tengkorak Ossuary).",
+          "visibility": "public",
+          "timestamp": 1797402886619
+        },
+        {
+          "id": "log_mxpr9ryi_fdd385",
+          "kind": "combat",
+          "actorId": "enemy_ai",
+          "actorName": "Giliran Musuh",
+          "content": "Sentinel Roda Gigi Rondina menyerang tes (0 dmg menembus Block) • Prajurit Tengkorak Ossuary bertahan (+7 Block)",
+          "visibility": "public",
+          "timestamp": 1797402887370
+        },
+        {
+          "id": "log_mxpr9ryi_d0d65a",
+          "kind": "combat",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "ASTRA Combat",
+          "content": "Ronde 7 — Giliran Hero! Energy pulih (3/3) & 5 kartu ditarik.",
+          "visibility": "public",
+          "timestamp": 1797402887370
+        }
+      ],
+      "rollHistory": [
+        {
+          "id": "roll_mxo649xk_4b8e78",
+          "campaignId": "astra_mxo60uhc_c75e6f",
+          "characterId": "char_mxo63ylr_b167ac",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "formula": "1d20",
+          "rolls": [
+            {
+              "notation": "1d20",
+              "sides": 20,
+              "rolls": [
+                15
+              ]
+            }
+          ],
+          "modifiers": 0,
+          "total": 15,
+          "naturalResult": null,
+          "classification": null,
+          "dc": null,
+          "visibility": "public",
+          "rulesetVersion": "1.0.0",
+          "timestamp": 1797306892617
+        },
+        {
+          "id": "roll_mxo64arl_661482",
+          "campaignId": "astra_mxo60uhc_c75e6f",
+          "characterId": "char_mxo63ylr_b167ac",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "formula": "1d20",
+          "rolls": [
+            {
+              "notation": "1d20",
+              "sides": 20,
+              "rolls": [
+                17
+              ]
+            }
+          ],
+          "modifiers": 0,
+          "total": 17,
+          "naturalResult": null,
+          "classification": null,
+          "dc": null,
+          "visibility": "public",
+          "rulesetVersion": "1.0.0",
+          "timestamp": 1797306893697
+        },
+        {
+          "id": "roll_mxo64cb5_f543cc",
+          "campaignId": "astra_mxo60uhc_c75e6f",
+          "characterId": "char_mxo63ylr_b167ac",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "formula": "1d100",
+          "rolls": [
+            {
+              "notation": "1d100",
+              "sides": 100,
+              "rolls": [
+                73
+              ]
+            }
+          ],
+          "modifiers": 0,
+          "total": 73,
+          "naturalResult": null,
+          "classification": null,
+          "dc": null,
+          "visibility": "public",
+          "rulesetVersion": "1.0.0",
+          "timestamp": 1797306895697
+        },
+        {
+          "id": "roll_mxo64d22_a824fb",
+          "campaignId": "astra_mxo60uhc_c75e6f",
+          "characterId": "char_mxo63ylr_b167ac",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "formula": "1d20",
+          "rolls": [
+            {
+              "notation": "1d20",
+              "sides": 20,
+              "rolls": [
+                20
+              ]
+            }
+          ],
+          "modifiers": 0,
+          "total": 20,
+          "naturalResult": "nat20",
+          "classification": null,
+          "dc": null,
+          "visibility": "public",
+          "rulesetVersion": "1.0.0",
+          "timestamp": 1797306896667
+        },
+        {
+          "id": "roll_mxo6m4cw_c19b39",
+          "campaignId": "astra_mxo60uhc_c75e6f",
+          "characterId": "char_mxo63ylr_b167ac",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "formula": "1d12",
+          "rolls": [
+            {
+              "notation": "1d12",
+              "sides": 12,
+              "rolls": [
+                5
+              ]
+            }
+          ],
+          "modifiers": 0,
+          "total": 5,
+          "naturalResult": null,
+          "classification": null,
+          "dc": null,
+          "visibility": "public",
+          "rulesetVersion": "1.0.0",
+          "timestamp": 1797307725202
+        },
+        {
+          "id": "roll_mxo6maj3_928ec4",
+          "campaignId": "astra_mxo60uhc_c75e6f",
+          "characterId": "char_mxo63ylr_b167ac",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "formula": "1d100",
+          "rolls": [
+            {
+              "notation": "1d100",
+              "sides": 100,
+              "rolls": [
+                57
+              ]
+            }
+          ],
+          "modifiers": 0,
+          "total": 57,
+          "naturalResult": null,
+          "classification": null,
+          "dc": null,
+          "visibility": "public",
+          "rulesetVersion": "1.0.0",
+          "timestamp": 1797307733199
+        },
+        {
+          "id": "check_mxpoxc0w_f76eed",
+          "campaignId": "astra_mxo60uhc_c75e6f",
+          "characterId": "char_mxo63ylr_b167ac",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "formula": "AGI(d8) + Acrobatics(d4)",
+          "rolls": [
+            {
+              "notation": "1d8",
+              "sides": 8,
+              "rolls": [
+                7
+              ]
+            },
+            {
+              "notation": "1d4",
+              "sides": 4,
+              "rolls": [
+                4
+              ]
+            }
+          ],
+          "modifiers": 0,
+          "total": 11,
+          "naturalResult": null,
+          "classification": "partial_failure",
+          "dc": 15,
+          "label": "Acrobatics (AGI) vs DC 15",
+          "visibility": "public",
+          "rulesetVersion": "1.0.0",
+          "timestamp": 1797398947617
+        },
+        {
+          "id": "check_mxpoxee9_d7c26b",
+          "campaignId": "astra_mxo60uhc_c75e6f",
+          "characterId": "char_mxo63ylr_b167ac",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "formula": "STR(d8) + Athletics(d6)",
+          "rolls": [
+            {
+              "notation": "1d8",
+              "sides": 8,
+              "rolls": [
+                2
+              ]
+            },
+            {
+              "notation": "1d6",
+              "sides": 6,
+              "rolls": [
+                2
+              ]
+            }
+          ],
+          "modifiers": 0,
+          "total": 4,
+          "naturalResult": null,
+          "classification": "critical_failure",
+          "dc": 15,
+          "label": "Athletics (STR) vs DC 15",
+          "visibility": "public",
+          "rulesetVersion": "1.0.0",
+          "timestamp": 1797398950689
+        },
+        {
+          "id": "check_mxpoxgdn_c8a404",
+          "campaignId": "astra_mxo60uhc_c75e6f",
+          "characterId": "char_mxo63ylr_b167ac",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "formula": "STR(d8) + Athletics(d6)",
+          "rolls": [
+            {
+              "notation": "1d8",
+              "sides": 8,
+              "rolls": [
+                4
+              ]
+            },
+            {
+              "notation": "1d6",
+              "sides": 6,
+              "rolls": [
+                6
+              ]
+            }
+          ],
+          "modifiers": 0,
+          "total": 10,
+          "naturalResult": null,
+          "classification": "partial_failure",
+          "dc": 15,
+          "label": "Athletics (STR) vs DC 15",
+          "visibility": "public",
+          "rulesetVersion": "1.0.0",
+          "timestamp": 1797398953259
+        },
+        {
+          "id": "check_mxpoxlsm_889008",
+          "campaignId": "astra_mxo60uhc_c75e6f",
+          "characterId": "char_mxo63ylr_b167ac",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "tes",
+          "formula": "AGI(d8) + Acrobatics(d4)",
+          "rolls": [
+            {
+              "notation": "1d8",
+              "sides": 8,
+              "rolls": [
+                4
+              ]
+            },
+            {
+              "notation": "1d4",
+              "sides": 4,
+              "rolls": [
+                2
+              ]
+            }
+          ],
+          "modifiers": 0,
+          "total": 6,
+          "naturalResult": null,
+          "classification": "failure",
+          "dc": 15,
+          "label": "Acrobatics (AGI) vs DC 15",
+          "visibility": "public",
+          "rulesetVersion": "1.0.0",
+          "timestamp": 1797398960278
+        },
+        {
+          "id": "check_mxppcd6t_2958f7",
+          "campaignId": "astra_mxo60uhc_c75e6f",
+          "characterId": "char_mxppbhfg_4cc588",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "Helena Finch",
+          "formula": "STR(d8) + Melee Weapon(d8)",
+          "rolls": [
+            {
+              "notation": "1d8",
+              "sides": 8,
+              "rolls": [
+                2
+              ]
+            },
+            {
+              "notation": "1d8",
+              "sides": 8,
+              "rolls": [
+                5
+              ]
+            }
+          ],
+          "modifiers": 0,
+          "total": 7,
+          "naturalResult": null,
+          "classification": "failure",
+          "dc": 15,
+          "label": "Melee Weapon (STR) vs DC 15",
+          "visibility": "public",
+          "rulesetVersion": "1.0.0",
+          "timestamp": 1797399648966
+        }
+      ],
+      "gmNotes": "",
+      "checkpoints": [
+        {
+          "id": "cp_mxppcgyd_7cdbc9",
+          "label": "Quick Save R0",
+          "createdBy": "Orchestrator",
+          "createdAt": 1797399653845,
+          "characters": [
+            {
+              "id": "char_mxo63ylr_b167ac",
+              "ownerId": "ap_mxo5zgr5_281a12",
+              "ownerName": "Orchestrator",
+              "name": "tes",
+              "portraitUrl": "",
+              "portraitColor": "#C59B43",
+              "raceId": "human",
+              "classId": "warrior",
+              "originId": "camelot",
+              "background": "Camelot",
+              "biography": "",
+              "personality": "",
+              "level": 1,
+              "experience": 0,
+              "attributes": {
+                "STR": 3,
+                "AGI": 3,
+                "VIT": 3,
+                "INT": 3,
+                "WIS": 3,
+                "CHA": 4,
+                "LCK": 3
+              },
+              "skills": {
+                "melee_weapon": "novice",
+                "defense": "novice",
+                "athletics": "novice",
+                "persuasion": "novice",
+                "tracking": "novice",
+                "navigation": "novice",
+                "perception": "novice"
+              },
+              "hp": 35,
+              "mp": 19,
+              "sp": 22,
+              "derived": {
+                "maxHp": 35,
+                "maxMp": 19,
+                "maxSp": 22,
+                "armorRating": 6,
+                "movementSpeed": 7
+              },
+              "inventory": [
+                {
+                  "id": "iron_longsword",
+                  "name": "Pedang Panjang Baja",
+                  "category": "weapon",
+                  "rarity": "common",
+                  "weight": 3,
+                  "durability": 100,
+                  "damageFormula": "1d8+STR",
+                  "damageType": "slashing",
+                  "quantity": 1,
+                  "equipped": true
+                },
+                {
+                  "id": "kite_shield",
+                  "name": "Perisai Legiun",
+                  "category": "shield",
+                  "rarity": "common",
+                  "weight": 4,
+                  "durability": 100,
+                  "armorBonus": 2,
+                  "quantity": 1,
+                  "equipped": true
+                },
+                {
+                  "id": "chainmail_coat",
+                  "name": "Zirah Rantai Sekutu",
+                  "category": "armor",
+                  "rarity": "common",
+                  "weight": 6,
+                  "durability": 100,
+                  "armorBonus": 2,
+                  "quantity": 1,
+                  "equipped": true
+                },
+                {
+                  "id": "healing_draught",
+                  "name": "Ramuan Pemulih Darah",
+                  "category": "consumable",
+                  "rarity": "common",
+                  "weight": 1,
+                  "durability": 1,
+                  "healFormula": "2d4+2",
+                  "quantity": 2,
+                  "equipped": false
+                },
+                {
+                  "id": "leather_jerkin",
+                  "name": "Rompi Kulit Penyamun",
+                  "category": "armor",
+                  "rarity": "common",
+                  "weight": 3,
+                  "durability": 100,
+                  "armorBonus": 1,
+                  "quantity": 1,
+                  "equipped": true
+                },
+                {
+                  "id": "relic_camelot",
+                  "name": "Avalon Oak Token",
+                  "category": "accessory",
+                  "rarity": "rare",
+                  "weight": 0.5,
+                  "durability": 100,
+                  "specialEffect": "Penanda keberanian dari hutan suci Avalon.",
+                  "quantity": 1,
+                  "equipped": true
+                }
+              ],
+              "spells": [],
+              "conditions": [],
+              "createdAt": 1797306877936,
+              "updatedAt": 1797306877936
+            },
+            {
+              "id": "char_mxppbhfg_4cc588",
+              "ownerId": "ap_mxo5zgr5_281a12",
+              "ownerName": "Orchestrator",
+              "name": "Helena Finch",
+              "portraitUrl": "/uploads/art/helena_finch_demigod_chaos.webp",
+              "portraitColor": "#6E4A7E",
+              "raceId": "human",
+              "classId": "warrior",
+              "originId": "rondina",
+              "background": "Rondina (Iron & Soot)",
+              "biography": "",
+              "personality": "Liar, Tomboy",
+              "level": 1,
+              "experience": 0,
+              "attributes": {
+                "STR": 3,
+                "AGI": 3,
+                "VIT": 3,
+                "INT": 3,
+                "WIS": 3,
+                "CHA": 4,
+                "LCK": 3
+              },
+              "skills": {
+                "melee_weapon": "adept",
+                "defense": "adept",
+                "athletics": "novice",
+                "tactics": "novice",
+                "intimidation": "novice"
+              },
+              "hp": 35,
+              "mp": 19,
+              "sp": 22,
+              "derived": {
+                "maxHp": 35,
+                "maxMp": 19,
+                "maxSp": 22,
+                "armorRating": 0,
+                "movementSpeed": 7
+              },
+              "inventory": [
+                {
+                  "id": "sacred_mace",
+                  "name": "Gada Suci Fajar",
+                  "category": "weapon",
+                  "rarity": "common",
+                  "weight": 3,
+                  "durability": 100,
+                  "damageFormula": "1d6+STR",
+                  "damageType": "holy",
+                  "quantity": 1,
+                  "equipped": true
+                },
+                {
+                  "id": "corsair_cutlass",
+                  "name": "Pedang Lengkung Bajak Laut",
+                  "category": "weapon",
+                  "rarity": "common",
+                  "weight": 2,
+                  "durability": 100,
+                  "damageFormula": "1d6+AGI",
+                  "damageType": "slashing",
+                  "quantity": 1,
+                  "equipped": true
+                },
+                {
+                  "id": "iron_longsword",
+                  "name": "Pedang Panjang Baja",
+                  "category": "weapon",
+                  "rarity": "common",
+                  "weight": 3,
+                  "durability": 100,
+                  "damageFormula": "1d8+STR",
+                  "damageType": "slashing",
+                  "quantity": 1,
+                  "equipped": true
+                },
+                {
+                  "id": "relic_rondina",
+                  "name": "Chrono-Pocketwatch",
+                  "category": "accessory",
+                  "rarity": "rare",
+                  "weight": 0.5,
+                  "durability": 100,
+                  "specialEffect": "Kompas waktu saku bercap roda gigi Rondina.",
+                  "quantity": 1,
+                  "equipped": true
+                }
+              ],
+              "spells": [],
+              "conditions": [],
+              "createdAt": 1797399607804,
+              "updatedAt": 1797399607804
+            }
+          ],
+          "world": {
+            "worldName": "Dunia Sandbox ASTRA",
+            "currentRegion": "Wilayah Awal",
+            "locationName": "Alun-Alun Awal",
+            "timeOfDay": "Senja",
+            "weather": "Berawan Tipis",
+            "politicalState": "Damai sementara sebelum konflik dimulai.",
+            "economySummary": "Standar Koin Emas Vilia"
+          },
+          "quests": [
+            {
+              "id": "quest_mxo60uhf_c261d3",
+              "title": "Jejak di Benua Vilia",
+              "type": "main",
+              "description": "Kumpulkan rombongan, buat lembar karakter, dan selidiki bisikan anomali di perbatasan.",
+              "status": "active",
+              "rewardSummary": "150 XP • Relik Perintis",
+              "objectives": [
+                {
+                  "id": "obj_1",
+                  "description": "Buat karakter ASTRA & tempatkan token di peta",
+                  "completed": false
+                },
+                {
+                  "id": "obj_2",
+                  "description": "Lakukan Skill Check pertama di hadapan GM",
+                  "completed": false
+                }
+              ],
+              "updatedAt": 1797306732624
+            }
+          ],
+          "map": {
+            "id": "map_mxo60uhf_244993",
+            "name": "Peta Grid Taktis",
+            "imageUrl": "",
+            "width": 1200,
+            "height": 800,
+            "movementMode": "grid",
+            "gridType": "square",
+            "gridCols": 20,
+            "gridRows": 12,
+            "fogCells": [],
+            "tokens": [
+              {
+                "id": "tok_mxo6405e_03c1f2",
+                "kind": "character",
+                "characterId": "char_mxo63ylr_b167ac",
+                "ownerId": "ap_mxo5zgr5_281a12",
+                "name": "tes",
+                "color": "#C59B43",
+                "portraitUrl": "",
+                "x": 3,
+                "y": 3,
+                "hp": 35,
+                "maxHp": 35,
+                "armorRating": 6,
+                "movementSpeed": 7,
+                "agiModifier": 3,
+                "attackFormula": "1d8+STR",
+                "visibility": "public",
+                "conditions": []
+              },
+              {
+                "id": "tok_mxppbpth_31f1e2",
+                "kind": "character",
+                "characterId": "char_mxppbhfg_4cc588",
+                "ownerId": "ap_mxo5zgr5_281a12",
+                "name": "Helena Finch",
+                "color": "#6E4A7E",
+                "portraitUrl": "/uploads/art/helena_finch_demigod_chaos.webp",
+                "title": "Rondina (Iron & Soot)",
+                "species": "human",
+                "x": 5,
+                "y": 5,
+                "hp": 35,
+                "maxHp": 35,
+                "armorRating": 0,
+                "movementSpeed": 7,
+                "agiModifier": 3,
+                "attackFormula": "1d6+STR",
+                "visibility": "public",
+                "conditions": []
+              }
+            ]
+          },
+          "combat": {
+            "phase": "IDLE",
+            "round": 0,
+            "activeIndex": 0,
+            "participants": [],
+            "startedAt": null
+          },
+          "ruleset": {
+            "id": "astra_core",
+            "name": "Astra Core v1.0",
+            "version": "1.0.0",
+            "description": "Standar resmi ASTRA: 7 atribut (0–10), 22 poin awal, 2 AP per giliran.",
+            "attributeMin": 0,
+            "attributeMax": 10,
+            "startingPointBudget": 20,
+            "maxLevel": 20,
+            "maxSkillRank": "master",
+            "actionPointsPerTurn": 2,
+            "allowFreeInteractions": true,
+            "permadeath": false,
+            "deathSaveFailureLimit": 3,
+            "hpFormula": "20 + VIT * 5 + (LEVEL - 1) * 4",
+            "mpFormula": "10 + INT * 3 + (LEVEL - 1) * 2",
+            "spFormula": "10 + 2 * (STR + VIT)",
+            "initiativeFormula": "1d20 + AGI",
+            "defaultDifficultyClasses": [
+              5,
+              10,
+              15,
+              20,
+              25,
+              30
+            ]
+          }
+        },
+        {
+          "id": "cp_mxppe3jx_56f019",
+          "label": "Quick Save R1",
+          "createdBy": "Orchestrator",
+          "createdAt": 1797399729789,
+          "characters": [
+            {
+              "id": "char_mxo63ylr_b167ac",
+              "ownerId": "ap_mxo5zgr5_281a12",
+              "ownerName": "Orchestrator",
+              "name": "tes",
+              "portraitUrl": "",
+              "portraitColor": "#C59B43",
+              "raceId": "human",
+              "classId": "warrior",
+              "originId": "camelot",
+              "background": "Camelot",
+              "biography": "",
+              "personality": "",
+              "level": 1,
+              "experience": 0,
+              "attributes": {
+                "STR": 3,
+                "AGI": 3,
+                "VIT": 3,
+                "INT": 3,
+                "WIS": 3,
+                "CHA": 4,
+                "LCK": 3
+              },
+              "skills": {
+                "melee_weapon": "novice",
+                "defense": "novice",
+                "athletics": "novice",
+                "persuasion": "novice",
+                "tracking": "novice",
+                "navigation": "novice",
+                "perception": "novice"
+              },
+              "hp": 29,
+              "mp": 19,
+              "sp": 22,
+              "derived": {
+                "maxHp": 35,
+                "maxMp": 19,
+                "maxSp": 22,
+                "armorRating": 6,
+                "movementSpeed": 7
+              },
+              "inventory": [
+                {
+                  "id": "iron_longsword",
+                  "name": "Pedang Panjang Baja",
+                  "category": "weapon",
+                  "rarity": "common",
+                  "weight": 3,
+                  "durability": 100,
+                  "damageFormula": "1d8+STR",
+                  "damageType": "slashing",
+                  "quantity": 1,
+                  "equipped": true
+                },
+                {
+                  "id": "kite_shield",
+                  "name": "Perisai Legiun",
+                  "category": "shield",
+                  "rarity": "common",
+                  "weight": 4,
+                  "durability": 100,
+                  "armorBonus": 2,
+                  "quantity": 1,
+                  "equipped": true
+                },
+                {
+                  "id": "chainmail_coat",
+                  "name": "Zirah Rantai Sekutu",
+                  "category": "armor",
+                  "rarity": "common",
+                  "weight": 6,
+                  "durability": 100,
+                  "armorBonus": 2,
+                  "quantity": 1,
+                  "equipped": true
+                },
+                {
+                  "id": "healing_draught",
+                  "name": "Ramuan Pemulih Darah",
+                  "category": "consumable",
+                  "rarity": "common",
+                  "weight": 1,
+                  "durability": 1,
+                  "healFormula": "2d4+2",
+                  "quantity": 2,
+                  "equipped": false
+                },
+                {
+                  "id": "leather_jerkin",
+                  "name": "Rompi Kulit Penyamun",
+                  "category": "armor",
+                  "rarity": "common",
+                  "weight": 3,
+                  "durability": 100,
+                  "armorBonus": 1,
+                  "quantity": 1,
+                  "equipped": true
+                },
+                {
+                  "id": "relic_camelot",
+                  "name": "Avalon Oak Token",
+                  "category": "accessory",
+                  "rarity": "rare",
+                  "weight": 0.5,
+                  "durability": 100,
+                  "specialEffect": "Penanda keberanian dari hutan suci Avalon.",
+                  "quantity": 1,
+                  "equipped": true
+                }
+              ],
+              "spells": [],
+              "conditions": [],
+              "createdAt": 1797306877936,
+              "updatedAt": 1797306877936
+            },
+            {
+              "id": "char_mxppbhfg_4cc588",
+              "ownerId": "ap_mxo5zgr5_281a12",
+              "ownerName": "Orchestrator",
+              "name": "Helena Finch",
+              "portraitUrl": "/uploads/art/helena_finch_demigod_chaos.webp",
+              "portraitColor": "#6E4A7E",
+              "raceId": "human",
+              "classId": "warrior",
+              "originId": "rondina",
+              "background": "Rondina (Iron & Soot)",
+              "biography": "",
+              "personality": "Liar, Tomboy",
+              "level": 1,
+              "experience": 0,
+              "attributes": {
+                "STR": 3,
+                "AGI": 3,
+                "VIT": 3,
+                "INT": 3,
+                "WIS": 3,
+                "CHA": 4,
+                "LCK": 3
+              },
+              "skills": {
+                "melee_weapon": "adept",
+                "defense": "adept",
+                "athletics": "novice",
+                "tactics": "novice",
+                "intimidation": "novice"
+              },
+              "hp": 35,
+              "mp": 19,
+              "sp": 22,
+              "derived": {
+                "maxHp": 35,
+                "maxMp": 19,
+                "maxSp": 22,
+                "armorRating": 0,
+                "movementSpeed": 7
+              },
+              "inventory": [
+                {
+                  "id": "sacred_mace",
+                  "name": "Gada Suci Fajar",
+                  "category": "weapon",
+                  "rarity": "common",
+                  "weight": 3,
+                  "durability": 100,
+                  "damageFormula": "1d6+STR",
+                  "damageType": "holy",
+                  "quantity": 1,
+                  "equipped": true
+                },
+                {
+                  "id": "corsair_cutlass",
+                  "name": "Pedang Lengkung Bajak Laut",
+                  "category": "weapon",
+                  "rarity": "common",
+                  "weight": 2,
+                  "durability": 100,
+                  "damageFormula": "1d6+AGI",
+                  "damageType": "slashing",
+                  "quantity": 1,
+                  "equipped": true
+                },
+                {
+                  "id": "iron_longsword",
+                  "name": "Pedang Panjang Baja",
+                  "category": "weapon",
+                  "rarity": "common",
+                  "weight": 3,
+                  "durability": 100,
+                  "damageFormula": "1d8+STR",
+                  "damageType": "slashing",
+                  "quantity": 1,
+                  "equipped": true
+                },
+                {
+                  "id": "relic_rondina",
+                  "name": "Chrono-Pocketwatch",
+                  "category": "accessory",
+                  "rarity": "rare",
+                  "weight": 0.5,
+                  "durability": 100,
+                  "specialEffect": "Kompas waktu saku bercap roda gigi Rondina.",
+                  "quantity": 1,
+                  "equipped": true
+                }
+              ],
+              "spells": [],
+              "conditions": [],
+              "createdAt": 1797399607804,
+              "updatedAt": 1797399607804
+            }
+          ],
+          "world": {
+            "worldName": "Dunia Sandbox ASTRA",
+            "currentRegion": "Wilayah Awal",
+            "locationName": "Alun-Alun Awal",
+            "timeOfDay": "Senja",
+            "weather": "Berawan Tipis",
+            "politicalState": "Damai sementara sebelum konflik dimulai.",
+            "economySummary": "Standar Koin Emas Vilia"
+          },
+          "quests": [
+            {
+              "id": "quest_mxo60uhf_c261d3",
+              "title": "Jejak di Benua Vilia",
+              "type": "main",
+              "description": "Kumpulkan rombongan, buat lembar karakter, dan selidiki bisikan anomali di perbatasan.",
+              "status": "active",
+              "rewardSummary": "150 XP • Relik Perintis",
+              "objectives": [
+                {
+                  "id": "obj_1",
+                  "description": "Buat karakter ASTRA & tempatkan token di peta",
+                  "completed": false
+                },
+                {
+                  "id": "obj_2",
+                  "description": "Lakukan Skill Check pertama di hadapan GM",
+                  "completed": false
+                }
+              ],
+              "updatedAt": 1797306732624
+            }
+          ],
+          "map": {
+            "id": "map_mxo60uhf_244993",
+            "name": "Peta Grid Taktis",
+            "imageUrl": "",
+            "width": 1200,
+            "height": 800,
+            "movementMode": "grid",
+            "gridType": "square",
+            "gridCols": 20,
+            "gridRows": 12,
+            "fogCells": [],
+            "tokens": [
+              {
+                "id": "tok_mxo6405e_03c1f2",
+                "kind": "character",
+                "characterId": "char_mxo63ylr_b167ac",
+                "ownerId": "ap_mxo5zgr5_281a12",
+                "name": "tes",
+                "color": "#C59B43",
+                "portraitUrl": "",
+                "x": 11,
+                "y": 8,
+                "hp": 29,
+                "maxHp": 35,
+                "armorRating": 6,
+                "movementSpeed": 7,
+                "agiModifier": 3,
+                "attackFormula": "1d8+STR",
+                "visibility": "public",
+                "conditions": []
+              },
+              {
+                "id": "tok_mxppbpth_31f1e2",
+                "kind": "character",
+                "characterId": "char_mxppbhfg_4cc588",
+                "ownerId": "ap_mxo5zgr5_281a12",
+                "name": "Helena Finch",
+                "color": "#6E4A7E",
+                "portraitUrl": "/uploads/art/helena_finch_demigod_chaos.webp",
+                "title": "Rondina (Iron & Soot)",
+                "species": "human",
+                "x": 13,
+                "y": 7,
+                "hp": 35,
+                "maxHp": 35,
+                "armorRating": 0,
+                "movementSpeed": 7,
+                "agiModifier": 3,
+                "attackFormula": "1d6+STR",
+                "visibility": "public",
+                "conditions": []
+              },
+              {
+                "id": "tok_mxppd4nz_813024",
+                "kind": "creature",
+                "templateId": "goblin_raider",
+                "ownerId": "ap_mxo5zgr5_281a12",
+                "name": "Goblin Perampok",
+                "color": "#65A30D",
+                "portraitUrl": "",
+                "title": "Pengintai Hutan",
+                "species": "Goblinoid",
+                "x": 10,
+                "y": 5,
+                "hp": 16,
+                "maxHp": 22,
+                "armorRating": 1,
+                "movementSpeed": 6,
+                "agiModifier": 2,
+                "attackFormula": "1d6+2",
+                "visibility": "public",
+                "conditions": []
+              }
+            ]
+          },
+          "combat": {
+            "phase": "ACTIVE",
+            "round": 1,
+            "activeIndex": 1,
+            "participants": [
+              {
+                "tokenId": "tok_mxppbpth_31f1e2",
+                "name": "Helena Finch",
+                "kind": "character",
+                "ownerId": "ap_mxo5zgr5_281a12",
+                "initiative": 17,
+                "apRemaining": 0,
+                "maxAp": 2,
+                "movementUsedThisTurn": 0,
+                "defending": false,
+                "dodging": false,
+                "downed": false,
+                "dead": false,
+                "deathSaveSuccesses": 0,
+                "deathSaveFailures": 0
+              },
+              {
+                "tokenId": "tok_mxo6405e_03c1f2",
+                "name": "tes",
+                "kind": "character",
+                "ownerId": "ap_mxo5zgr5_281a12",
+                "initiative": 9,
+                "apRemaining": 0,
+                "maxAp": 2,
+                "movementUsedThisTurn": 0,
+                "defending": false,
+                "dodging": false,
+                "downed": false,
+                "dead": false,
+                "deathSaveSuccesses": 0,
+                "deathSaveFailures": 0
+              }
+            ],
+            "startedAt": 1797399657373
+          },
+          "ruleset": {
+            "id": "astra_core",
+            "name": "Astra Core v1.0",
+            "version": "1.0.0",
+            "description": "Standar resmi ASTRA: 7 atribut (0–10), 22 poin awal, 2 AP per giliran.",
+            "attributeMin": 0,
+            "attributeMax": 10,
+            "startingPointBudget": 20,
+            "maxLevel": 20,
+            "maxSkillRank": "master",
+            "actionPointsPerTurn": 2,
+            "allowFreeInteractions": true,
+            "permadeath": false,
+            "deathSaveFailureLimit": 3,
+            "hpFormula": "20 + VIT * 5 + (LEVEL - 1) * 4",
+            "mpFormula": "10 + INT * 3 + (LEVEL - 1) * 2",
+            "spFormula": "10 + 2 * (STR + VIT)",
+            "initiativeFormula": "1d20 + AGI",
+            "defaultDifficultyClasses": [
+              5,
+              10,
+              15,
+              20,
+              25,
+              30
+            ]
+          }
+        }
+      ],
+      "createdAt": 1797306732624,
+      "updatedAt": 1797424266683
+    },
+    "astra_mxppehr0_5f9ae0": {
+      "id": "astra_mxppehr0_5f9ae0",
+      "title": "burh",
+      "description": "Petualangan tabletop RPG di dunia Benua Vilia & Project ASTRA.",
+      "inviteCode": "KMMV6R",
+      "mode": "solo",
+      "ownerId": "ap_mxo5zgr5_281a12",
+      "ruleset": {
+        "id": "astra_core",
+        "name": "Astra Core v1.0",
+        "version": "1.0.0",
+        "description": "Standar resmi ASTRA: 7 atribut (0–10), 22 poin awal, 2 AP per giliran.",
+        "attributeMin": 0,
+        "attributeMax": 10,
+        "startingPointBudget": 20,
+        "maxLevel": 20,
+        "maxSkillRank": "master",
+        "actionPointsPerTurn": 2,
+        "allowFreeInteractions": true,
+        "permadeath": false,
+        "deathSaveFailureLimit": 3,
+        "hpFormula": "20 + VIT * 5 + (LEVEL - 1) * 4",
+        "mpFormula": "10 + INT * 3 + (LEVEL - 1) * 2",
+        "spFormula": "10 + 2 * (STR + VIT)",
+        "initiativeFormula": "1d20 + AGI",
+        "defaultDifficultyClasses": [
+          5,
+          10,
+          15,
+          20,
+          25,
+          30
+        ]
+      },
+      "members": [
+        {
+          "playerId": "ap_mxo5zgr5_281a12",
+          "name": "Orchestrator",
+          "role": "owner",
+          "online": false,
+          "joinedAt": 1797399748188
+        }
+      ],
+      "characters": [],
+      "world": {
+        "worldName": "Benua Vilia",
+        "currentRegion": "Kota Baja Rondina & Perbatasan",
+        "locationName": "Kedai Lentera Jelaga",
+        "timeOfDay": "Senja",
+        "weather": "Berawan Tipis",
+        "politicalState": "Ketegangan antara faksi klasik dan ancaman Benua Mimpi Buruk meningkat.",
+        "economySummary": "Standar Koin Emas Vilia"
+      },
+      "quests": [
+        {
+          "id": "quest_mxppehr6_9912ff",
+          "title": "Jejak di Benua Vilia",
+          "type": "main",
+          "description": "Kumpulkan rombongan, buat lembar karakter, dan selidiki bisikan anomali di perbatasan.",
+          "status": "active",
+          "rewardSummary": "150 XP • Relik Perintis",
+          "objectives": [
+            {
+              "id": "obj_1",
+              "description": "Buat karakter ASTRA & tempatkan token di peta",
+              "completed": false
+            },
+            {
+              "id": "obj_2",
+              "description": "Lakukan Skill Check pertama di hadapan GM",
+              "completed": false
+            }
+          ],
+          "updatedAt": 1797399748188
+        }
+      ],
+      "map": {
+        "id": "map_mxppehr6_fecb2f",
+        "name": "Peta Benua Vilia",
+        "imageUrl": "/uploads/maps/1796397044526_Vilia_2026-12-01-15-49.webp",
+        "width": 1200,
+        "height": 800,
+        "movementMode": "grid",
+        "gridType": "square",
+        "gridCols": 20,
+        "gridRows": 12,
+        "fogCells": [],
+        "tokens": []
+      },
+      "combat": {
+        "phase": "IDLE",
+        "round": 0,
+        "activeIndex": 0,
+        "participants": [],
+        "startedAt": null
+      },
+      "feed": [
+        {
+          "id": "log_mxppehr6_f95811",
+          "kind": "system",
+          "actorId": "ap_mxo5zgr5_281a12",
+          "actorName": "Orchestrator",
+          "content": "Kronik \"burh\" resmi dibuka. Kode Undangan: KMMV6R.",
+          "visibility": "public",
+          "timestamp": 1797399748188
+        }
+      ],
+      "rollHistory": [],
+      "gmNotes": "",
+      "checkpoints": [],
+      "createdAt": 1797399748188,
+      "updatedAt": 1797402900543
+    }
+  }
+}

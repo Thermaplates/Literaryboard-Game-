@@ -217,6 +217,7 @@ export interface CardDefinition {
   tags?: string[];
   artImageUrl?: string;
   borderImageUrl?: string;
+  vfxPresetId?: string;
   playSfxUrl?: string;
   orderSfxUrl?: string;
   deathwishSfxUrl?: string;

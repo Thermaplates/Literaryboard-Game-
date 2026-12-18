@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  computePresetTotalDurationMs,
   findCardInFactions,
+  resolveVfxPresetFromLibrary,
+  type CardDefinition,
   type FactionDefinition,
   type GameEvent,
 } from '@aetherboard/shared';
 import { useGameSettings } from '../utils/gameSettings';
+import { useVfxLibrary } from '../contexts/VfxLibraryContext';
+import { UnifiedVfxStage } from '../vfx/UnifiedVfxStage';
+import type { VfxBurstRequest } from '../vfx/vfxEngineTypes';
 
 interface CombatSkillVfxLayerProps {
   event: GameEvent | null;
@@ -13,30 +19,15 @@ interface CombatSkillVfxLayerProps {
   fxEnabled: boolean;
 }
 
-type SkillVfxKind =
-  | 'slash_execute'
-  | 'scorch_fire'
-  | 'siphon_drain'
-  | 'damage_bolt'
-  | 'banish_void'
-  | 'buff_aegis'
-  | 'lock_chain'
-  | 'chrono_clock'
-  | 'chaos_rupture'
-  | 'deathwish_soul';
-
 interface Point {
   x: number;
   y: number;
 }
 
-interface ActiveSkillVfx {
-  id: string;
-  kind: SkillVfxKind;
-  from: Point;
-  targets: Point[];
-  primaryColor: string;
-  coreColor: string;
+interface ResolvedSkillVfxPlan {
+  effectKey?: string;
+  presetId?: string;
+  fallbackPresetId: string;
 }
 
 function getCenter(el: Element | null): Point | null {
@@ -83,10 +74,105 @@ function findRowPoint(seatId?: string, row?: string): Point | null {
   );
 }
 
-function inferSkillKind(
+function resolveEffectKeyMeta(rawEff: string): {
+  effectKey: string;
+  fallbackPresetId: string;
+} {
+  const normalizedEff =
+    rawEff === 'amaterasu_sunclair'
+      ? 'sunclair'
+      : rawEff === 'shuten_massacre'
+        ? 'shuten_mass_execute'
+        : rawEff === 'bounty_choose'
+          ? 'mark_bounty'
+          : rawEff;
+
+  let fb = 'vfx_arcane_comet';
+  if (
+    normalizedEff.includes('execute') ||
+    normalizedEff === 'judgement_banish'
+  ) {
+    fb = 'vfx_execute_cleave';
+  } else if (
+    normalizedEff.includes('scorch') ||
+    normalizedEff === 'sunclair' ||
+    normalizedEff === 'destroy_enemy_row'
+  ) {
+    fb = 'vfx_scorch_flame';
+  } else if (
+    normalizedEff.includes('banish') ||
+    normalizedEff === 'curse_transform' ||
+    normalizedEff === 'chronobreak' ||
+    normalizedEff === 'nullify_eternal_loop' ||
+    normalizedEff === 'zugo_boneeater' ||
+    normalizedEff === 'summon_graveyard' ||
+    normalizedEff === 'summon_any_graveyard' ||
+    normalizedEff === 'siphon_ally_to_one' ||
+    normalizedEff === 'consume_ally_choose' ||
+    normalizedEff === 'devour_hand_choose'
+  ) {
+    fb = 'vfx_void_banish';
+  } else if (
+    normalizedEff.includes('shield') ||
+    normalizedEff.includes('lock') ||
+    normalizedEff === 'stabilize_row' ||
+    normalizedEff === 'weather_frost'
+  ) {
+    fb = 'vfx_aegis_hex';
+  } else if (
+    normalizedEff === 'purify_row' ||
+    normalizedEff === 'grant_tp_row' ||
+    normalizedEff === 'spy_draw' ||
+    normalizedEff === 'summon_deck' ||
+    normalizedEff === 'summon_faction_card' ||
+    normalizedEff === 'summon_kraken' ||
+    normalizedEff === 'weather_clear' ||
+    normalizedEff === 'weather_rally'
+  ) {
+    fb = 'vfx_sanctuary_pillars';
+  } else if (
+    normalizedEff.includes('buff') ||
+    normalizedEff.includes('boost') ||
+    normalizedEff === 'cosmic_ascend' ||
+    normalizedEff === 'engine_neighbor' ||
+    normalizedEff === 'clockwork_overdrive' ||
+    normalizedEff === 'alchemical_transmute' ||
+    normalizedEff === 'berserk_self' ||
+    normalizedEff === 'swap_ally_row'
+  ) {
+    fb = 'vfx_solar_buff';
+  } else if (
+    normalizedEff === 'damage_row_all' ||
+    normalizedEff === 'weather_bloodmoon' ||
+    normalizedEff === 'weather_storm' ||
+    normalizedEff === 'weather_corrosion' ||
+    normalizedEff === 'weather_eclipse'
+  ) {
+    fb = 'vfx_enemy_cataclysm';
+  } else if (
+    normalizedEff === 'damage_enemy_top' ||
+    normalizedEff === 'hunter_mark_shot' ||
+    normalizedEff === 'drain_choose' ||
+    normalizedEff === 'mark_bounty' ||
+    normalizedEff === 'plunder_weak_to_deck' ||
+    normalizedEff === 'seize_unit_choose' ||
+    normalizedEff === 'steal_buff_choose' ||
+    normalizedEff === 'steal_hand_card' ||
+    normalizedEff === 'swap_power_choose' ||
+    normalizedEff === 'engine_damage' ||
+    normalizedEff === 'move_enemy_row' ||
+    normalizedEff === 'push_enemy_row'
+  ) {
+    fb = 'vfx_crimson_cross';
+  }
+
+  return { effectKey: normalizedEff, fallbackPresetId: fb };
+}
+
+function inferEventVfxPlans(
   event: GameEvent,
-  factionsSnapshot: Record<string, FactionDefinition>
-): SkillVfxKind | null {
+  cardDef?: CardDefinition
+): ResolvedSkillVfxPlan[] {
   if (
     event.kind === 'system' ||
     event.kind === 'pass' ||
@@ -94,185 +180,194 @@ function inferSkillKind(
     event.kind === 'round_end' ||
     event.kind === 'play_phantom'
   ) {
-    return null;
+    return [];
   }
 
   const text = `${event.title} ${event.subtitle}`.toLowerCase();
-  const cardDef = event.cardId
-    ? findCardInFactions(factionsSnapshot, event.cardId)?.card
-    : undefined;
-  const eff: string = cardDef?.effect ?? '';
 
-  if (text.includes('chaos mode')) return 'chaos_rupture';
-  if (text.includes('chronobreak') || event.kind === 'overclock') {
-    return 'chrono_clock';
+  if (event.kind === 'order_skill') {
+    const ord = cardDef?.orderEffect;
+    if (ord === 'execute_enemy' || ord === 'execute_aether_all') {
+      return [{ effectKey: 'order_execute', fallbackPresetId: 'vfx_execute_cleave' }];
+    }
+    if (ord === 'armor_self') {
+      return [{ effectKey: 'order_shield', fallbackPresetId: 'vfx_aegis_hex' }];
+    }
+    if (ord === 'buff_ally' || ord === 'grant_tp_ally') {
+      return [{ effectKey: 'order_buff', fallbackPresetId: 'vfx_solar_buff' }];
+    }
+    if (ord === 'last_stand_scorch') {
+      return [{ effectKey: 'scorch_highest', fallbackPresetId: 'vfx_scorch_flame' }];
+    }
+    if (ord === 'temporal_stasis') {
+      return [{ effectKey: 'lock_row_all', fallbackPresetId: 'vfx_aegis_hex' }];
+    }
+    if (ord === 'clone_self') {
+      return [{ effectKey: 'clone_self', fallbackPresetId: 'vfx_arcane_comet' }];
+    }
+    return [{ effectKey: 'order_damage', fallbackPresetId: 'vfx_golden_slash' }];
   }
+
+  const plans: ResolvedSkillVfxPlan[] = [];
+  const primaryEff: string = cardDef?.effect ?? '';
+
+  if (primaryEff && primaryEff !== 'none') {
+    const meta = resolveEffectKeyMeta(primaryEff);
+    plans.push({
+      presetId: cardDef?.vfxPresetId,
+      effectKey: meta.effectKey,
+      fallbackPresetId: meta.fallbackPresetId,
+    });
+  } else if (cardDef?.vfxPresetId) {
+    plans.push({
+      presetId: cardDef.vfxPresetId,
+      fallbackPresetId: 'vfx_golden_slash',
+    });
+  }
+
   if (
-    text.includes('siphon') ||
-    text.includes('kuras') ||
-    text.includes('drain') ||
-    text.includes('mencuri') ||
-    eff === 'siphon_ally_to_one' ||
-    eff === 'drain_choose' ||
-    eff === 'steal_buff_choose'
+    event.kind === 'play_card' &&
+    cardDef?.extraSkills &&
+    cardDef.extraSkills.length > 0
   ) {
-    return 'siphon_drain';
+    for (const extra of cardDef.extraSkills) {
+      if (!extra.effect || extra.effect === 'none') continue;
+      const meta = resolveEffectKeyMeta(extra.effect);
+      const alreadyPrimary =
+        plans.length > 0 && plans[0].effectKey === meta.effectKey;
+      if (!alreadyPrimary) {
+        plans.push({
+          effectKey: meta.effectKey,
+          fallbackPresetId: meta.fallbackPresetId,
+        });
+      }
+    }
+  }
+
+  if (plans.length > 0) {
+    return plans;
+  }
+
+  if (
+    text.includes('chaos mode') ||
+    text.includes('chronobreak') ||
+    event.kind === 'overclock'
+  ) {
+    return [{ effectKey: 'chronobreak', fallbackPresetId: 'vfx_void_banish' }];
   }
   if (
     text.includes('execute') ||
     text.includes('eksekusi') ||
     text.includes('pembantaian') ||
-    text.includes('true damage') ||
     text.includes('tebas') ||
-    eff === 'execute_choose' ||
-    eff === 'cleaner_row_execute' ||
-    eff === 'shuten_massacre'
+    text.includes('judgement')
   ) {
-    return 'slash_execute';
+    return [{ effectKey: 'execute_choose', fallbackPresetId: 'vfx_execute_cleave' }];
   }
-  if (
-    text.includes('scorch') ||
-    text.includes('sunclair') ||
-    text.includes('hangus') ||
-    text.includes('last stand') ||
-    eff === 'scorch_highest' ||
-    eff === 'destroy_enemy_row' ||
-    eff === 'piercing_row_scorch' ||
-    eff === 'amaterasu_sunclair'
-  ) {
-    return 'scorch_fire';
+  if (text.includes('scorch') || text.includes('sunclair') || text.includes('hangus')) {
+    return [{ effectKey: 'scorch_highest', fallbackPresetId: 'vfx_scorch_flame' }];
   }
-  if (
-    text.includes('banish') ||
-    text.includes('lebur') ||
-    text.includes('kutukan') ||
-    text.includes('the null') ||
-    text.includes('eldritch') ||
-    eff === 'banish_choose' ||
-    eff === 'curse_transform'
-  ) {
-    return 'banish_void';
+  if (text.includes('banish') || text.includes('lebur') || text.includes('kutukan')) {
+    return [{ effectKey: 'banish_choose', fallbackPresetId: 'vfx_void_banish' }];
   }
-  if (
-    text.includes('lock') ||
-    text.includes('kunci') ||
-    text.includes('stasis') ||
-    text.includes('beku') ||
-    eff === 'lock_unit'
-  ) {
-    return 'lock_chain';
+  if (text.includes('lock') || text.includes('kunci') || text.includes('stasis')) {
+    return [{ effectKey: 'lock_unit', fallbackPresetId: 'vfx_aegis_hex' }];
   }
-  if (event.kind === 'deathwish') return 'deathwish_soul';
+  if (event.kind === 'deathwish' || event.kind === 'null_summon' || event.kind === 'eternal_loop') {
+    return [{ effectKey: 'banish_choose', fallbackPresetId: 'vfx_void_banish' }];
+  }
+  if (event.kind === 'weather_tick' || event.kind === 'goblin_raid' || event.kind === 'env_event') {
+    return [{ effectKey: 'damage_row_all', fallbackPresetId: 'vfx_enemy_cataclysm' }];
+  }
   if (
     event.kind === 'bounty_claim' ||
-    event.kind === 'order_skill' ||
     text.includes('damage') ||
     text.includes('serang') ||
-    text.includes('kerusakan') ||
     text.includes('dorong') ||
-    eff.startsWith('damage') ||
-    eff === 'push_enemy_row' ||
-    eff === 'move_enemy_row' ||
-    eff === 'bounty_choose'
+    text.includes('plunder')
   ) {
-    return 'damage_bolt';
+    return [{ effectKey: 'damage_choose', fallbackPresetId: 'vfx_crimson_cross' }];
   }
   if (
     event.kind === 'leader_skill' ||
+    event.kind === 'engine_tick' ||
     text.includes('shield') ||
     text.includes('armor') ||
     text.includes('buff') ||
-    text.includes('ikatan lore') ||
-    text.includes('rival lore') ||
-    text.includes('ascend') ||
-    eff.startsWith('buff') ||
-    eff.startsWith('shield') ||
-    eff === 'grant_tp_row' ||
-    eff === 'stabilize_row' ||
-    eff === 'cosmic_ascend'
+    text.includes('ascend')
   ) {
-    return 'buff_aegis';
+    return [{ effectKey: 'buff_row_all', fallbackPresetId: 'vfx_solar_buff' }];
   }
 
-  return null;
-}
-
-const VFX_PALETTE: Record<SkillVfxKind, { primary: string; core: string }> = {
-  slash_execute: { primary: '#A3312E', core: '#FFFDF7' },
-  scorch_fire: { primary: '#C9A66B', core: '#DC2626' },
-  siphon_drain: { primary: '#B91C1C', core: '#E5C07B' },
-  damage_bolt: { primary: '#C9A66B', core: '#A3312E' },
-  banish_void: { primary: '#9B6B9E', core: '#EFE6D5' },
-  buff_aegis: { primary: '#C9A66B', core: '#FFFDF7' },
-  lock_chain: { primary: '#94A3B8', core: '#C9A66B' },
-  chrono_clock: { primary: '#7DD3FC', core: '#C9A66B' },
-  chaos_rupture: { primary: '#9B6B9E', core: '#DC2626' },
-  deathwish_soul: { primary: '#D9D2C5', core: '#C9A66B' },
-};
-
-function buildArcPath(from: Point, to: Point): string {
-  const mx = (from.x + to.x) / 2;
-  const my = (from.y + to.y) / 2;
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const dist = Math.hypot(dx, dy);
-  const curve = Math.min(48, dist * 0.16);
-  const nx = dist > 1 ? -dy / dist : 0;
-  const ny = dist > 1 ? dx / dist : -1;
-  const cx = mx + nx * curve;
-  const cy = my + ny * curve;
-  return `M ${from.x.toFixed(1)} ${from.y.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${to.x.toFixed(1)} ${to.y.toFixed(1)}`;
+  return [];
 }
 
 export function CombatSkillVfxLayer({
   event,
   factionsSnapshot,
   affectedCardUids = [],
-  fxEnabled,
 }: CombatSkillVfxLayerProps) {
   const { settings } = useGameSettings();
-  const [active, setActive] = useState<ActiveSkillVfx | null>(null);
+  const vfxLibrary = useVfxLibrary();
+  const [bursts, setBursts] = useState<VfxBurstRequest[]>([]);
   const lastEventIdRef = useRef<string | null>(null);
-  const timerRef = useRef<number | null>(null);
+  const timeoutsRef = useRef<number[]>([]);
+  const rafIdsRef = useRef<number[]>([]);
 
-  const isMediumOrFull =
-    fxEnabled &&
-    (settings.graphicsQuality === 'medium' ||
-      settings.graphicsQuality === 'full');
-  const isFull = settings.graphicsQuality === 'full';
+  const factionsSnapshotRef = useRef(factionsSnapshot);
+  factionsSnapshotRef.current = factionsSnapshot;
+  const affectedUidsRef = useRef<string[]>(affectedCardUids);
+  affectedUidsRef.current = affectedCardUids;
+  const vfxLibraryRef = useRef(vfxLibrary);
+  vfxLibraryRef.current = vfxLibrary;
+  const graphicsQualityRef = useRef(settings.graphicsQuality);
+  graphicsQualityRef.current = settings.graphicsQuality;
 
   useEffect(() => {
     return () => {
-      if (timerRef.current !== null) {
-        window.clearTimeout(timerRef.current);
+      for (const rafId of rafIdsRef.current) {
+        window.cancelAnimationFrame(rafId);
       }
+      rafIdsRef.current = [];
+      for (const tid of timeoutsRef.current) {
+        window.clearTimeout(tid);
+      }
+      timeoutsRef.current = [];
     };
   }, []);
 
   useEffect(() => {
-    if (!isMediumOrFull) {
-      setActive(null);
-      return;
-    }
     if (!event || lastEventIdRef.current === event.id) return;
     lastEventIdRef.current = event.id;
 
-    const kind = inferSkillKind(event, factionsSnapshot);
-    if (!kind) return;
+    const snap = factionsSnapshotRef.current;
+    const lib = vfxLibraryRef.current;
+    const cardDef = event.cardId
+      ? findCardInFactions(snap, event.cardId)?.card
+      : undefined;
 
-    // Wait 1 animation frame so newly placed cards are mounted in the DOM at exact coordinates
-    const raf = window.requestAnimationFrame(() => {
+    const plans = inferEventVfxPlans(event, cardDef);
+    if (plans.length === 0) return;
+
+    const quality = graphicsQualityRef.current;
+    const isFull = quality === 'full';
+    const isMedium = quality === 'medium';
+
+    // Wait 1 animation frame so newly placed cards and combatFloats are mounted in DOM at exact coordinates.
+    // Do NOT cancel on sibling re-renders (e.g. unstable affectedCardUids arrays).
+    const rafId = window.requestAnimationFrame(() => {
       const from =
         findCardPoint(event.highlightCardUid) ||
         findRowPoint(event.actorSeatId, 'front');
       if (!from) return;
 
       const targetPoints: Point[] = [];
-      for (const uid of affectedCardUids) {
+      const maxTargets = isFull ? 6 : isMedium ? 4 : 2;
+      for (const uid of affectedUidsRef.current) {
         if (uid === event.highlightCardUid) continue;
         const pt = findCardPoint(uid);
         if (pt) targetPoints.push(pt);
-        if (targetPoints.length >= (isFull ? 5 : 3)) break;
+        if (targetPoints.length >= maxTargets) break;
       }
 
       if (targetPoints.length === 0 && event.targetRow) {
@@ -289,223 +384,62 @@ export function CombatSkillVfxLayer({
         if (enemyPt) targetPoints.push(enemyPt);
       }
 
-      // Self-centered sigil fallback (Buff / Shield / Chronobreak / Chaos Mode / Deathwish)
+      // Self-centered sigil fallback (Buff / Shield / Chronobreak / Deathwish)
       if (targetPoints.length === 0) {
         targetPoints.push(from);
       }
 
-      const palette = VFX_PALETTE[kind];
-      const next: ActiveSkillVfx = {
-        id: event.id,
-        kind,
-        from,
-        targets: targetPoints,
-        primaryColor: palette.primary,
-        coreColor: palette.core,
-      };
-      setActive(next);
+      plans.forEach((plan, planIdx) => {
+        const preset = resolveVfxPresetFromLibrary(lib, {
+          presetId: plan.presetId,
+          effectKey: plan.effectKey,
+          fallbackPresetId: plan.fallbackPresetId,
+        });
 
-      if (timerRef.current !== null) {
-        window.clearTimeout(timerRef.current);
-      }
-      const eventId = event.id;
-      timerRef.current = window.setTimeout(() => {
-        setActive((prev) => (prev?.id === eventId ? null : prev));
-        timerRef.current = null;
-      }, 780);
+        const spawnBurst = () => {
+          const burstId = `${event.id}_${planIdx}_${Date.now()}`;
+          const isSupportSkill =
+            planIdx > 0 &&
+            (plan.fallbackPresetId === 'vfx_aegis_hex' ||
+              plan.fallbackPresetId === 'vfx_solar_buff' ||
+              plan.fallbackPresetId === 'vfx_sanctuary_pillars');
+          const resolvedTargets = isSupportSkill ? [from] : targetPoints;
+
+          const newBurst: VfxBurstRequest = {
+            id: burstId,
+            preset,
+            from,
+            targets: resolvedTargets,
+            label: cardDef?.name ?? event.title,
+          };
+
+          setBursts((prev) => [...prev.slice(-6), newBurst]);
+
+          const ttlMs = computePresetTotalDurationMs(preset) + 450;
+          const tid = window.setTimeout(() => {
+            setBursts((prev) => prev.filter((b) => b.id !== burstId));
+          }, ttlMs);
+          timeoutsRef.current.push(tid);
+        };
+
+        if (planIdx === 0) {
+          spawnBurst();
+        } else {
+          const staggerTid = window.setTimeout(spawnBurst, planIdx * 300);
+          timeoutsRef.current.push(staggerTid);
+        }
+      });
     });
 
-    return () => window.cancelAnimationFrame(raf);
-  }, [event, factionsSnapshot, affectedCardUids, isMediumOrFull, isFull]);
-
-  if (!isMediumOrFull || !active) return null;
-
-  const isProjectileKind =
-    active.kind === 'slash_execute' ||
-    active.kind === 'scorch_fire' ||
-    active.kind === 'siphon_drain' ||
-    active.kind === 'damage_bolt' ||
-    active.kind === 'lock_chain';
+    rafIdsRef.current.push(rafId);
+  }, [event]);
 
   return (
-    <svg
-      key={active.id}
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-[72] h-full w-full overflow-visible"
-    >
-      {/* Trajectory Beams / Tethers (Only when origin != target) */}
-      {isProjectileKind &&
-        active.targets.map((pt, idx) => {
-          const dist = Math.hypot(pt.x - active.from.x, pt.y - active.from.y);
-          if (dist < 18) return null;
-          const d = buildArcPath(active.from, pt);
-          const animClass =
-            active.kind === 'siphon_drain' ? 'vfx-siphon-path' : 'vfx-proj-path';
-          return (
-            <g key={`beam_${idx}`}>
-              {isFull && (
-                <path
-                  d={d}
-                  fill="none"
-                  stroke={active.primaryColor}
-                  strokeWidth={6}
-                  strokeOpacity={0.34}
-                  strokeLinecap="round"
-                  pathLength={100}
-                  className={animClass}
-                />
-              )}
-              <path
-                d={d}
-                fill="none"
-                stroke={active.primaryColor}
-                strokeWidth={2.5}
-                strokeLinecap="round"
-                pathLength={100}
-                className={animClass}
-              />
-              <path
-                d={d}
-                fill="none"
-                stroke={active.coreColor}
-                strokeWidth={1.1}
-                strokeLinecap="round"
-                pathLength={100}
-                className={animClass}
-              />
-            </g>
-          );
-        })}
-
-      {/* Precision Impact / Localized Sigil at exact Target Coordinates */}
-      {active.targets.map((pt, idx) => (
-        <g key={`imp_${idx}`}>
-          {/* Execute / Slash Cross-Cut */}
-          {active.kind === 'slash_execute' && (
-            <>
-              <line
-                x1={pt.x - 28}
-                y1={pt.y - 28}
-                x2={pt.x + 28}
-                y2={pt.y + 28}
-                stroke={active.primaryColor}
-                strokeWidth={isFull ? 4.5 : 3}
-                strokeLinecap="round"
-                pathLength={60}
-                className="vfx-slash-cross"
-              />
-              <line
-                x1={pt.x + 28}
-                y1={pt.y - 28}
-                x2={pt.x - 28}
-                y2={pt.y + 28}
-                stroke={active.coreColor}
-                strokeWidth={isFull ? 2.2 : 1.6}
-                strokeLinecap="round"
-                pathLength={60}
-                className="vfx-slash-cross"
-              />
-            </>
-          )}
-
-          {/* Banish / Void Implosion Ring */}
-          {active.kind === 'banish_void' && (
-            <>
-              <circle
-                cx={pt.x}
-                cy={pt.y}
-                r={30}
-                fill="none"
-                stroke={active.primaryColor}
-                strokeWidth={2}
-                strokeDasharray="6 4"
-                className="vfx-void-ring"
-              />
-              {isFull && (
-                <circle
-                  cx={pt.x}
-                  cy={pt.y}
-                  r={18}
-                  fill="none"
-                  stroke={active.coreColor}
-                  strokeWidth={1.2}
-                  className="vfx-void-ring"
-                />
-              )}
-            </>
-          )}
-
-          {/* Lock / Shackle Diamond */}
-          {active.kind === 'lock_chain' && (
-            <polygon
-              points={`${pt.x},${pt.y - 24} ${pt.x + 24},${pt.y} ${pt.x},${pt.y + 24} ${pt.x - 24},${pt.y}`}
-              fill="none"
-              stroke={active.coreColor}
-              strokeWidth={2}
-              className="vfx-sigil-ring"
-            />
-          )}
-
-          {/* Chronobreak Astrolabe / Buff Halo / Chaos Rupture */}
-          {(active.kind === 'chrono_clock' ||
-            active.kind === 'buff_aegis' ||
-            active.kind === 'chaos_rupture' ||
-            active.kind === 'deathwish_soul') && (
-            <>
-              <circle
-                cx={pt.x}
-                cy={pt.y}
-                r={34}
-                fill="none"
-                stroke={active.primaryColor}
-                strokeWidth={2}
-                strokeDasharray={
-                  active.kind === 'chrono_clock' ? '4 4' : '12 4'
-                }
-                className="vfx-sigil-ring"
-              />
-              {isFull && (
-                <polygon
-                  points={`${pt.x},${pt.y - 26} ${pt.x + 26},${pt.y} ${pt.x},${pt.y + 26} ${pt.x - 26},${pt.y}`}
-                  fill="none"
-                  stroke={active.coreColor}
-                  strokeWidth={1.2}
-                  className="vfx-sigil-ring"
-                />
-              )}
-            </>
-          )}
-
-          {/* Crisp Expanding Impact Ring for Damage / Scorch / Siphon / Execute */}
-          {(active.kind === 'damage_bolt' ||
-            active.kind === 'scorch_fire' ||
-            active.kind === 'siphon_drain' ||
-            active.kind === 'slash_execute') && (
-            <>
-              <circle
-                cx={pt.x}
-                cy={pt.y}
-                r={active.kind === 'scorch_fire' ? 36 : 22}
-                fill="none"
-                stroke={active.primaryColor}
-                strokeWidth={isFull ? 2.4 : 1.6}
-                className="vfx-impact-ring"
-              />
-              {isFull && (
-                <circle
-                  cx={pt.x}
-                  cy={pt.y}
-                  r={12}
-                  fill="none"
-                  stroke={active.coreColor}
-                  strokeWidth={1.2}
-                  className="vfx-impact-ring"
-                />
-              )}
-            </>
-          )}
-        </g>
-      ))}
-    </svg>
+    <UnifiedVfxStage
+      bursts={bursts}
+      graphicsQuality={settings.graphicsQuality}
+      containerMode="fixed"
+      className="z-[45]"
+    />
   );
 }

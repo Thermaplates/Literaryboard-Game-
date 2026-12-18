@@ -860,6 +860,11 @@ button,
   background-color: rgba(126, 36, 34, 0.95);
 }
 
+.admin-scroll-pane {
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
 @keyframes chain-pulse {
 
   0%,
@@ -2142,4 +2147,417 @@ html[data-reduced-motion='1'] *::after {
   transform-box: fill-box;
   transform-origin: center;
   animation: vfx-void-collapse 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ================================
+   CHAMPIONS RAID (ANCIENT GODS STYLE VFX)
+   ================================ */
+@keyframes champ-lunge-right {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  26% {
+    transform: translate3d(44px, -6px, 0) scale(1.09) rotate(4deg);
+  }
+  58% {
+    transform: translate3d(18px, -2px, 0) scale(1.04);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes champ-lunge-left {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  26% {
+    transform: translate3d(-44px, -6px, 0) scale(1.09) rotate(-4deg);
+  }
+  58% {
+    transform: translate3d(-18px, -2px, 0) scale(1.04);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes champ-hit-shake {
+  0% {
+    transform: translate3d(0, 0, 0);
+    filter: brightness(1);
+  }
+  18% {
+    transform: translate3d(-9px, -3px, 0) scale(0.96);
+    filter: brightness(1.75) saturate(1.4);
+  }
+  38% {
+    transform: translate3d(9px, 3px, 0) scale(0.98);
+    filter: brightness(1.35);
+  }
+  58% {
+    transform: translate3d(-6px, 2px, 0);
+  }
+  78% {
+    transform: translate3d(4px, -1px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    filter: brightness(1);
+  }
+}
+
+@keyframes champ-buff-bounce {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  35% {
+    transform: translate3d(0, -10px, 0) scale(1.06);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes champ-ring-expand {
+  0% {
+    transform: scale(0.25);
+    opacity: 0.95;
+  }
+  70% {
+    transform: scale(1.22);
+    opacity: 0.72;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes champ-slash-draw {
+  0% {
+    stroke-dashoffset: 140;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  65% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -30;
+    opacity: 0;
+  }
+}
+
+@keyframes champ-beam-sweep {
+  0% {
+    stroke-dashoffset: 34;
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.95;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+
+@keyframes champ-pillar-rise {
+  0% {
+    transform: translateY(18px) scaleY(0.35);
+    opacity: 0;
+  }
+  30% {
+    transform: translateY(-4px) scaleY(1);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(-28px) scaleY(1.15);
+    opacity: 0;
+  }
+}
+
+@keyframes champ-ult-callout {
+  0% {
+    transform: translate(-50%, -14px) scale(0.84);
+    opacity: 0;
+  }
+  18% {
+    transform: translate(-50%, 0) scale(1.04);
+    opacity: 1;
+  }
+  75% {
+    transform: translate(-50%, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -10px) scale(0.96);
+    opacity: 0;
+  }
+}
+
+@keyframes champ-arrow-dash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+@keyframes champ-stage-shake {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  20% {
+    transform: translate3d(-5px, 3px, 0);
+  }
+  45% {
+    transform: translate3d(5px, -3px, 0);
+  }
+  70% {
+    transform: translate3d(-3px, -2px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-champ-lunge-right {
+  animation: champ-lunge-right 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-champ-lunge-left {
+  animation: champ-lunge-left 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-champ-hit-shake {
+  animation: champ-hit-shake 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-champ-buff-bounce {
+  animation: champ-buff-bounce 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-champ-ult-callout {
+  animation: champ-ult-callout 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-champ-stage-shake {
+  animation: champ-stage-shake 0.32s ease-out;
+}
+
+.champ-arrow-flow {
+  stroke-dasharray: 10 6;
+  animation: champ-arrow-dash 0.55s linear infinite;
+}
+
+.champ-slash-path {
+  stroke-dasharray: 140;
+  stroke-dashoffset: 140;
+  animation: champ-slash-draw 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.champ-beam-path {
+  stroke-dasharray: 34 100;
+  stroke-dashoffset: 34;
+  animation: champ-beam-sweep 0.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.champ-ring-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: champ-ring-expand 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.champ-pillar-glow {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: champ-pillar-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes champ-impact-flash {
+  0% {
+    transform: translate(-50%, -50%) scale(0.35);
+    opacity: 0;
+  }
+  22% {
+    transform: translate(-50%, -50%) scale(1.05);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.45);
+    opacity: 0;
+  }
+}
+
+.animate-champ-impact-flash {
+  animation: champ-impact-flash 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes champ-slash-glint {
+  0% {
+    transform: translate(-50%, -50%) scale(0.15) rotate(-18deg);
+    opacity: 0;
+  }
+  32% {
+    transform: translate(-50%, -50%) scale(1.1) rotate(6deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(0.2) rotate(32deg);
+    opacity: 0;
+  }
+}
+
+.animate-champ-slash-glint {
+  animation: champ-slash-glint 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes champ-slash-dynamic {
+  0% {
+    transform: translate(-64%, -36%) scale(0.22) rotate(-62deg);
+    clip-path: inset(55% 65% 0% 0%);
+    opacity: 0;
+  }
+  22% {
+    transform: translate(-55%, -46%) scale(0.68) rotate(-26deg);
+    clip-path: inset(15% 18% 0% 0%);
+    opacity: 1;
+    filter: brightness(1.45);
+  }
+  52% {
+    transform: translate(-48%, -52%) scale(1.18) rotate(8deg);
+    clip-path: inset(0% 0% 0% 0%);
+    opacity: 1;
+    filter: brightness(1.25);
+  }
+  78% {
+    transform: translate(-42%, -58%) scale(1.34) rotate(22deg);
+    clip-path: inset(0% 0% 35% 25%);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate(-36%, -64%) scale(1.48) rotate(32deg);
+    clip-path: inset(0% 0% 80% 75%);
+    opacity: 0;
+  }
+}
+
+@keyframes champ-slash-dynamic-counter {
+  0% {
+    transform: translate(-36%, -36%) scaleX(-1) scale(0.22) rotate(-60deg);
+    clip-path: inset(55% 65% 0% 0%);
+    opacity: 0;
+  }
+  24% {
+    transform: translate(-44%, -46%) scaleX(-1) scale(0.72) rotate(-22deg);
+    clip-path: inset(15% 15% 0% 0%);
+    opacity: 1;
+    filter: brightness(1.45);
+  }
+  54% {
+    transform: translate(-52%, -52%) scaleX(-1) scale(1.22) rotate(10deg);
+    clip-path: inset(0% 0% 0% 0%);
+    opacity: 1;
+    filter: brightness(1.25);
+  }
+  80% {
+    transform: translate(-58%, -58%) scaleX(-1) scale(1.36) rotate(24deg);
+    clip-path: inset(0% 0% 35% 25%);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate(-64%, -64%) scaleX(-1) scale(1.5) rotate(34deg);
+    clip-path: inset(0% 0% 80% 75%);
+    opacity: 0;
+  }
+}
+
+@keyframes champ-slash-dynamic-enemy {
+  0% {
+    transform: translate(-36%, -36%) scaleX(-1) scale(0.22) rotate(-62deg);
+    clip-path: inset(55% 65% 0% 0%);
+    opacity: 0;
+  }
+  22% {
+    transform: translate(-45%, -46%) scaleX(-1) scale(0.68) rotate(-26deg);
+    clip-path: inset(15% 18% 0% 0%);
+    opacity: 1;
+  }
+  52% {
+    transform: translate(-52%, -52%) scaleX(-1) scale(1.16) rotate(8deg);
+    clip-path: inset(0% 0% 0% 0%);
+    opacity: 1;
+  }
+  78% {
+    transform: translate(-58%, -58%) scaleX(-1) scale(1.32) rotate(22deg);
+    clip-path: inset(0% 0% 35% 25%);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate(-64%, -64%) scaleX(-1) scale(1.46) rotate(32deg);
+    clip-path: inset(0% 0% 80% 75%);
+    opacity: 0;
+  }
+}
+
+@keyframes champ-spark-fly {
+  0% {
+    transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scaleX(0.2);
+    opacity: 0;
+  }
+  22% {
+    transform: translate(calc(-50% + var(--sx, 36px) * 0.45), calc(-50% + var(--sy, -24px) * 0.45)) rotate(var(--rot, 0deg)) scaleX(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--sx, 36px)), calc(-50% + var(--sy, -24px))) rotate(var(--rot, 0deg)) scaleX(0.12);
+    opacity: 0;
+  }
+}
+
+@keyframes champ-shield-build {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  28% {
+    transform: scale(0.75);
+    opacity: 0.95;
+  }
+  72% {
+    transform: scale(1.18);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.32);
+    opacity: 0;
+  }
+}
+
+.animate-champ-slash-dynamic {
+  animation: champ-slash-dynamic 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-champ-slash-dynamic-counter {
+  animation: champ-slash-dynamic-counter 0.52s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-champ-slash-dynamic-enemy {
+  animation: champ-slash-dynamic-enemy 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-champ-spark-fly {
+  animation: champ-spark-fly 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.champ-shield-build {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: champ-shield-build 0.62s cubic-bezier(0.16, 1, 0.3, 1) both;
 }

@@ -1,0 +1,2484 @@
+import { evaluateFormula, validateFormula } from '../astra/formula.js';
+import type {
+  CardDefinition,
+  CardEffectType,
+  ElementType,
+  FactionDefinition,
+  OrderEffectType,
+} from '../types.js';
+import type {
+  ChampionCardCategory,
+  ChampionEncounter,
+  ChampionEncounterWave,
+  ChampionEnemyTemplate,
+  ChampionOverride,
+  ChampionRarity,
+  ChampionRole,
+  ChampionRoleMeta,
+  ChampionRow,
+  ChampionSkillCard,
+  ChampionsConfig,
+  ChampionStatusKind,
+  ResolvedChampion,
+} from './types.js';
+
+export const CHAMPION_ROLES: readonly ChampionRole[] = [
+  'tank',
+  'fighter',
+  'marksman',
+  'assassin',
+  'mage',
+  'support',
+];
+
+export const CHAMPION_ROLE_META: Record<ChampionRole, ChampionRoleMeta> = {
+  tank: {
+    id: 'tank',
+    label: 'Tank',
+    title: 'Garda Pelindung',
+    color: '#60A5FA',
+    hpMult: 1.35,
+    armorMult: 1.45,
+    attackBonusPct: 0,
+    defenseBonusPct: 30,
+    critChancePct: 5,
+    critMultiplier: 1.4,
+    lifestealPct: 0,
+    pierceAllAttacks: false,
+    startRoundBlockMult: 1.5,
+    bonusSummary: '+35% HP, +45% Armor, +30% Block/Heal, +Block otomatis tiap awal ronde',
+  },
+  fighter: {
+    id: 'fighter',
+    label: 'Fighter',
+    title: 'Petarung Garis Depan',
+    color: '#FB923C',
+    hpMult: 1.18,
+    armorMult: 1.2,
+    attackBonusPct: 15,
+    defenseBonusPct: 10,
+    critChancePct: 14,
+    critMultiplier: 1.55,
+    lifestealPct: 10,
+    pierceAllAttacks: false,
+    startRoundBlockMult: 0,
+    bonusSummary: '+18% HP, +20% Armor, +15% Damage, 14% Crit (1.55x), 10% Lifesteal',
+  },
+  marksman: {
+    id: 'marksman',
+    label: 'Marksman',
+    title: 'Penembak Jitu',
+    color: '#FACC15',
+    hpMult: 0.9,
+    armorMult: 0.85,
+    attackBonusPct: 26,
+    defenseBonusPct: 0,
+    critChancePct: 26,
+    critMultiplier: 1.75,
+    lifestealPct: 0,
+    pierceAllAttacks: true,
+    startRoundBlockMult: 0,
+    bonusSummary: '+26% Damage, 26% Crit (1.75x), seluruh serangan menembus Garda Depan',
+  },
+  assassin: {
+    id: 'assassin',
+    label: 'Assassin',
+    title: 'Eksekutor Bayangan',
+    color: '#F43F5E',
+    hpMult: 0.88,
+    armorMult: 0.8,
+    attackBonusPct: 32,
+    defenseBonusPct: 0,
+    critChancePct: 34,
+    critMultiplier: 1.85,
+    lifestealPct: 8,
+    pierceAllAttacks: true,
+    startRoundBlockMult: 0,
+    bonusSummary: '+32% Damage, 34% Crit (1.85x), 8% Lifesteal, Tembus Garda Depan',
+  },
+  mage: {
+    id: 'mage',
+    label: 'Mage',
+    title: 'Penyihir Arkana',
+    color: '#C084FC',
+    hpMult: 0.92,
+    armorMult: 0.9,
+    attackBonusPct: 28,
+    defenseBonusPct: 12,
+    critChancePct: 18,
+    critMultiplier: 1.65,
+    lifestealPct: 0,
+    pierceAllAttacks: true,
+    startRoundBlockMult: 0,
+    bonusSummary: '+28% Damage Sihir, +12% Barrier, 18% Crit (1.65x), Tembus Garda Depan',
+  },
+  support: {
+    id: 'support',
+    label: 'Support',
+    title: 'Penyokong Tim',
+    color: '#34D399',
+    hpMult: 1.12,
+    armorMult: 1.15,
+    attackBonusPct: 5,
+    defenseBonusPct: 38,
+    critChancePct: 8,
+    critMultiplier: 1.4,
+    lifestealPct: 0,
+    pierceAllAttacks: false,
+    startRoundBlockMult: 0.5,
+    bonusSummary: '+12% HP, +15% Armor, +38% Heal & Block, +Block ringan awal ronde',
+  },
+};
+
+export function inferChampionRole(card: CardDefinition): ChampionRole {
+  const eff = card.effect;
+  if (
+    eff === 'purify_row' ||
+    eff === 'buff_row_all' ||
+    eff === 'buff_row_top' ||
+    eff === 'grant_tp_row' ||
+    eff === 'alchemical_transmute' ||
+    ((card.element === 'aether' || card.element === 'nature') &&
+      card.row === 'back' &&
+      eff !== 'sunclair')
+  ) {
+    return 'support';
+  }
+
+  if (
+    card.taunt ||
+    eff === 'summon_kraken' ||
+    eff === 'shield_row_all' ||
+    eff === 'stabilize_row' ||
+    eff === 'clockwork_overdrive' ||
+    (card.row === 'front' && ((card.armor ?? 0) >= 130 || card.element === 'earth'))
+  ) {
+    return 'tank';
+  }
+
+  if (
+    eff === 'execute_choose' ||
+    eff === 'banish_choose' ||
+    eff === 'hunter_mark_shot' ||
+    eff === 'plunder_weak_to_deck' ||
+    eff === 'shuten_mass_execute' ||
+    eff === 'piercing_row_scorch' ||
+    eff === 'steal_hand_card' ||
+    eff === 'spy_draw' ||
+    ((card.element === 'shadow' || card.element === 'blood' || card.element === 'venom') &&
+      card.row !== 'front')
+  ) {
+    return 'assassin';
+  }
+
+  if (
+    card.row === 'back' &&
+    (card.element === 'steel' ||
+      card.element === 'wind' ||
+      card.element === 'clockwork' ||
+      eff === 'damage_choose' ||
+      eff === 'mark_bounty' ||
+      eff === 'damage_enemy_top' ||
+      eff === 'lock_unit')
+  ) {
+    return 'marksman';
+  }
+
+  if (
+    card.row === 'back' ||
+    eff === 'sunclair' ||
+    eff === 'cosmic_nova' ||
+    eff === 'cosmic_ascend' ||
+    eff === 'chronobreak' ||
+    eff === 'judgement_banish'
+  ) {
+    return 'mage';
+  }
+
+  return 'fighter';
+}
+
+export function estimateFormulaRange(
+  formula: string | undefined,
+  vars: Record<string, number>,
+  bonusPct = 0
+): { min: number; max: number } | null {
+  if (!formula || !formula.trim()) return null;
+  try {
+    const rawMin = evaluateFormula(formula, vars, (min) => min).total;
+    const rawMax = evaluateFormula(formula, vars, (_min, max) => max).total;
+    const scale = 1 + bonusPct / 100;
+    const lo = Math.max(0, Math.round(Math.min(rawMin, rawMax) * scale));
+    const hi = Math.max(lo, Math.round(Math.max(rawMin, rawMax) * scale));
+    return { min: lo, max: hi };
+  } catch {
+    return null;
+  }
+}
+
+export const CHAMPION_ELIGIBLE_RARITIES: readonly ChampionRarity[] = [
+  'epic',
+  'legendary',
+  'mythic',
+];
+
+export function isBossOnlyVaultCard(card: CardDefinition): boolean {
+  const normName = (card.name || '').trim().toLowerCase();
+  if (
+    card.id === 'card_the_null' ||
+    card.id === 'card_1795711636775' ||
+    normName === 'the null' ||
+    normName === 'there is no god'
+  ) {
+    return true;
+  }
+  if (card.infinitePower === true || card.ritualOnly === true) {
+    return true;
+  }
+  if (card.effect === 'nullify_eternal_loop') {
+    return true;
+  }
+  if (!Number.isFinite(card.power) || card.power >= 50_000) {
+    return true;
+  }
+  return false;
+}
+
+export function isEligibleChampionCard(card: CardDefinition): boolean {
+  if (card.type !== 'unit') return false;
+  if (isBossOnlyVaultCard(card)) return false;
+  return (
+    card.rarity === 'epic' ||
+    card.rarity === 'legendary' ||
+    card.rarity === 'mythic'
+  );
+}
+
+export function clampVaultPower(rawPower: number | undefined): number {
+  if (!Number.isFinite(rawPower)) return 300;
+  return Math.max(100, Math.min(2000, Math.round(rawPower as number)));
+}
+
+const RARITY_ORDER: Record<ChampionRarity, number> = {
+  mythic: 0,
+  legendary: 1,
+  epic: 2,
+};
+
+function getElementProfile(element: ElementType): {
+  title: string;
+  skillVerb: string;
+  status: ChampionStatusKind;
+  style: 'aoe' | 'heal' | 'shield' | 'strike' | 'debuff';
+  statusDuration: number;
+} {
+  switch (element) {
+    case 'fire':
+    case 'chaos':
+      return {
+        title: 'Flame Burst',
+        skillVerb: 'Membakar',
+        status: 'burning',
+        style: 'aoe',
+        statusDuration: 2,
+      };
+    case 'frost':
+    case 'water':
+      return {
+        title: 'Frost Veil',
+        skillVerb: 'Membekukan',
+        status: 'frozen',
+        style: 'debuff',
+        statusDuration: 2,
+      };
+    case 'venom':
+    case 'flesh':
+      return {
+        title: 'Venom Strike',
+        skillVerb: 'Meracuni',
+        status: 'poisoned',
+        style: 'debuff',
+        statusDuration: 3,
+      };
+    case 'blood':
+      return {
+        title: 'Blood Oath',
+        skillVerb: 'Melukai',
+        status: 'bleeding',
+        style: 'strike',
+        statusDuration: 3,
+      };
+    case 'shadow':
+    case 'void':
+      return {
+        title: 'Void Slash',
+        skillVerb: 'Mengutuk',
+        status: 'cursed',
+        style: 'strike',
+        statusDuration: 2,
+      };
+    case 'aether':
+    case 'nature':
+      return {
+        title: 'Aether Grace',
+        skillVerb: 'Memberkati',
+        status: 'blessed',
+        style: 'heal',
+        statusDuration: 2,
+      };
+    case 'steel':
+    case 'earth':
+    case 'clockwork':
+      return {
+        title: 'Iron Bastion',
+        skillVerb: 'Memperkuat',
+        status: 'shielded',
+        style: 'shield',
+        statusDuration: 2,
+      };
+    case 'storm':
+    case 'wind':
+    case 'sound':
+    case 'gravity':
+    case 'arcane':
+    case 'psychic':
+    default:
+      return {
+        title: 'Arcane Surge',
+        skillVerb: 'Mengguncang',
+        status: 'vulnerable',
+        style: 'aoe',
+        statusDuration: 2,
+      };
+  }
+}
+
+export const BUILTIN_SKILL_CARD_ART = {
+  slash: '/uploads/art/1797410775024_slash.webp',
+  shield: '/uploads/art/1797411102466_shield.webp',
+  ascend: '/uploads/art/1797411408615_Ascend.webp',
+} as const;
+
+export function getBuiltInSkillCardArtUrl(
+  sc: Pick<ChampionSkillCard, 'id' | 'name'>
+): string | undefined {
+  const name = sc.name || '';
+  if (/ascend\s+(cosmic|kosmik)/i.test(name)) {
+    return BUILTIN_SKILL_CARD_ART.ascend;
+  }
+  if (sc.id.endsWith('_def') || /\b(shield|perisai)\b/i.test(name)) {
+    return BUILTIN_SKILL_CARD_ART.shield;
+  }
+  if (/^slash$/i.test(name.trim()) || /\b(void\s+slash|tebasan)\b/i.test(name)) {
+    return BUILTIN_SKILL_CARD_ART.slash;
+  }
+  return undefined;
+}
+
+function translateVaultEffectToSkillCard(
+  effect: CardEffectType,
+  effectValue: number,
+  card: CardDefinition,
+  preferredRow: ChampionRow,
+  slotKey: string,
+  copies = 2
+): ChampionSkillCard {
+  const safeIdBase = card.id.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const id = `${safeIdBase}_${slotKey}`;
+  const isBack = preferredRow === 'back';
+  const el = getElementProfile(card.element);
+  const valBonus = Math.max(0, Math.min(2000, Math.round(Number.isFinite(effectValue) ? effectValue : 0)));
+  const bonusTerm = valBonus > 0 ? ` + ${valBonus * 4}` : '';
+
+  switch (effect) {
+    case 'sunclair':
+      return {
+        id,
+        name: 'Sunclair',
+        category: 'spell',
+        energyCost: 2,
+        target: 'all_enemies',
+        damageFormula: 'PWR * 4 + 2d10 * 65',
+        applyStatus: 'burning',
+        statusDuration: 3,
+        pierceFrontRow: true,
+        copiesInDeck: copies,
+        artUrl: card.artImageUrl,
+        description:
+          'Adaptasi Sunclair (Wilayah): Menghanguskan seluruh formasi musuh menembus barisan & memicu Burning.',
+      };
+
+    case 'judgement_banish':
+      return {
+        id,
+        name: 'Judgement',
+        category: 'spell',
+        energyCost: 2,
+        target: 'all_enemies',
+        damageFormula: `PWR * 4${bonusTerm} + 2d8 * 55`,
+        applyStatus: 'vulnerable',
+        statusDuration: 2,
+        pierceFrontRow: true,
+        copiesInDeck: copies,
+        artUrl: card.artImageUrl,
+        description:
+          'Adaptasi Judgement (Wilayah): Menghantam semua musuh menembus pertahanan dan membuka Vulnerable.',
+      };
+
+    case 'zugo_boneeater':
+      return {
+        id,
+        name: 'Bone Devour',
+        category: 'attack',
+        energyCost: 2,
+        target: 'single_enemy',
+        damageFormula: `PWR * 4${bonusTerm} + 2d10 * 50`,
+        healFormula: 'PWR * 2 + 1d8 * 45',
+        applyStatus: 'bleeding',
+        statusDuration: 3,
+        pierceFrontRow: false,
+        copiesInDeck: copies,
+        artUrl: card.artImageUrl,
+        description:
+          'Adaptasi Zugo Boneeater (Wilayah): Melahap target dengan damage masif & memulihkan HP diri.',
+      };
+
+    case 'summon_kraken':
+      return {
+        id,
+        name: 'Abyssal Kraken',
+        category: 'skill',
+        energyCost: 2,
+        target: 'all_allies',
+        blockFormula: 'PWR * 3 + 2d8 * 55',
+        damageFormula: 'PWR * 2 + 1d8 * 40',
+        applyStatus: 'shielded',
+        statusDuration: 2,
+        copiesInDeck: copies,
+        artUrl: card.artImageUrl,
+        description:
+          'Adaptasi Kraken (Wilayah): Memanggil tentakel Kraken memberi Block besar ke seluruh party & Status Shielded.',
+      };
+
+    case 'plunder_weak_to_deck':
+      return {
+        id,
+        name: 'Plunder',
+        category: 'skill',
+        energyCost: 1,
+        target: 'single_enemy',
+        damageFormula: 'PWR * 2 + 1d8 * 45',
+        drawCards: 2,
+        applyStatus: 'weakened',
+        statusDuration: 2,
+        pierceFrontRow: true,
+        copiesInDeck: copies,
+        artUrl: card.artImageUrl,
+        description:
+          'Adaptasi Plunder (Wilayah): Menjarah pertahanan musuh, melemahkan serangan mereka & menarik +2 kartu.',
+      };
+
+    case 'hunter_mark_shot':
+      return {
+        id,
+        name: 'Hunter Mark',
+        category: 'attack',
+        energyCost: 1,
+        target: 'single_enemy',
+        damageFormula: `PWR * 3${bonusTerm} + 1d10 * 55`,
+        applyStatus: 'vulnerable',
+        statusDuration: 3,
+        pierceFrontRow: true,
+        copiesInDeck: copies,
+        artUrl: card.artImageUrl,
+        description:
+          'Adaptasi Hunter Mark (Wilayah): Menembus barisan depan & menandai target dengan Vulnerable (+25% damage masuk).',
+      };
+
+    case 'chronobreak':
+      return {
+        id,
+        name: 'Chronobreak',
+        category: 'spell',
+        energyCost: 2,
+        target: 'all_enemies',
+        damageFormula: `PWR * 3${bonusTerm} + 1d10 * 50`,
+        applyStatus: 'frozen',
+        statusDuration: 2,
+        gainEnergy: 1,
+        pierceFrontRow: true,
+        copiesInDeck: copies,
+        artUrl: card.artImageUrl,
+        description:
+          'Adaptasi Chronobreak (Wilayah): Mengikis seluruh barisan musuh (Frozen) & memulihkan +1 Energy.',
+      };
+
+    case 'clockwork_overdrive':
+      return {
+        id,
+        name: 'Steam Overdrive',
+        category: 'skill',
+        energyCost: 1,
+        target: 'all_allies',
+        blockFormula: 'ARM * 3 + PWR * 2 + 1d8 * 40',
+        applyStatus: 'blessed',
+        statusDuration: 2,
+        copiesInDeck: copies,
+        artUrl: card.artImageUrl,
+        description:
+          'Adaptasi Overdrive (Wilayah): Mengonversi kekuatan Armor menjadi perisai tim & status Blessed.',
+      };
+
+    case 'alchemical_transmute':
+      return {
+        id,
+        name: 'Transmute',
+        category: 'spell',
+        energyCost: 1,
+        target: 'single_enemy',
+        damageFormula: `PWR * 3${bonusTerm} + 1d8 * 45`,
+        blockFormula: 'PWR * 2 + ARM * 2',
+        healFormula: 'PWR + 1d6 * 40',
+        pierceFrontRow: isBack,
+        copiesInDeck: copies,
+        artUrl: card.artImageUrl,
+        description:
+          'Adaptasi Transmutasi (Wilayah): Menguras vitalitas musuh menjadi Block & pemulihan HP Champion.',
+      };
+
+    case 'piercing_row_scorch':
+    case 'scorch_highest':
+      return {
+        id,
+        name: 'Scorch',
+        category: 'spell',
+        energyCost: 2,
+        target: 'single_enemy',
+        damageFormula: `PWR * 4${bonusTerm} + 2d10 * 55`,
+        applyStatus: 'burning',
+        statusDuration: 3,
+        pierceFrontRow: effect === 'piercing_row_scorch' || isBack,
+        copiesInDeck: copies,
+        artUrl: card.artImageUrl,
+        description:
+          'Adaptasi Scorch (Wilayah): Serangan api penghancur tinggi & membakar musuh selama 3 giliran.',
+      };
+
+    case 'execute_choose':
+    case 'banish_choose':
+    case 'shuten_mass_execute':
+    case 'cleaner_row_execute':
+    case 'destroy_enemy_row':
+      return {
+        id,
+        name:
+          effect === 'banish_choose'
+            ? 'Banish'
+            : effect === 'destroy_enemy_row' ||
+                effect === 'shuten_mass_execute' ||
+                effect === 'cleaner_row_execute'
+              ? 'Row Execute'
+              : 'Execute',
+        category: 'attack',
+        energyCost: 2,
+        target:
+          effect === 'shuten_mass_execute' ||
+          effect === 'cleaner_row_execute' ||
+          effect === 'destroy_enemy_row'
+            ? 'all_enemies'
+            : 'single_enemy',
+        damageFormula:
+          effect === 'shuten_mass_execute' ||
+          effect === 'cleaner_row_execute' ||
+          effect === 'destroy_enemy_row'
+            ? 'PWR * 3 + 2d8 * 55'
+            : 'PWR * 4 + 2d12 * 65',
+        applyStatus: 'bleeding',
+        statusDuration: 2,
+        pierceFrontRow: true,
+        copiesInDeck: copies,
+        artUrl: card.artImageUrl,
+        description:
+          'Adaptasi Execute/Banish (Wilayah): Damage mematikan berdaya tembus barisan untuk menumbangkan target kuat.',
+      };
+
+    case 'cosmic_nova':
+      return {
+        id,
+        name: 'Cosmic Nova',
+        category: 'spell',
+        energyCost: 2,
+        target: 'all_enemies',
+        damageFormula: `PWR * 3${bonusTerm} + 2d10 * 50`,
+        blockFormula: 'PWR * 2',
+        pierceFrontRow: true,
+        copiesInDeck: copies,
+        artUrl: card.artImageUrl,
+        description:
+          'Adaptasi Cosmic Nova (Wilayah): Ledakan energi kosmik ke seluruh musuh sekaligus memperkuat Block diri.',
+      };
+
+    case 'cosmic_ascend':
+      return {
+        id,
+        name: 'Ascend Cosmic',
+        category: 'spell',
+        energyCost: 1,
+        target: 'self',
+        blockFormula: `PWR * 3${bonusTerm} + 1d8 * 45`,
+        applyStatus: 'blessed',
+        statusDuration: 3,
+        drawCards: 1,
+        copiesInDeck: copies,
+        artUrl: BUILTIN_SKILL_CARD_ART.ascend,
+        description:
+          'Adaptasi Cosmic Ascend (Wilayah): Memperoleh Block besar, Blessed 3 giliran & menarik +1 kartu.',
+      };
+
+    case 'drain_choose':
+    case 'siphon_ally_to_one':
+      return {
+        id,
+        name: 'Soul Siphon',
+        category: 'spell',
+        energyCost: 1,
+        target: 'single_enemy',
+        damageFormula: `PWR * 3${bonusTerm} + 1d8 * 40`,
+        healFormula: `PWR * 2 + 1d6 * 40`,
+        pierceFrontRow: isBack,
+        copiesInDeck: copies,
+        artUrl: card.artImageUrl,
+        description:
+          'Adaptasi Drain/Siphon (Wilayah): Menyerap kekuatan musuh untuk memulihkan HP Champion sendiri.',
+      };
+
+    case 'lock_unit':
+    case 'lock_row_all':
+      return {
+        id,
+        name: effect === 'lock_row_all' ? 'Row Seal' : 'Target Lock',
+        category: 'skill',
+        energyCost: 2,
+        target: effect === 'lock_row_all' ? 'all_enemies' : 'single_enemy',
+        damageFormula: `PWR * 2${bonusTerm} + 1d8 * 40`,
+        applyStatus: 'stunned',
+        statusDuration: 1,
+        pierceFrontRow: true,
+        copiesInDeck: copies,
+        artUrl: card.artImageUrl,
+        description:
+          'Adaptasi Lock (Wilayah): Memberi Stun ke musuh agar melewati giliran berikutnya.',
+      };
+
+    case 'shield_row_all':
+    case 'grant_tp_row':
+    case 'stabilize_row':
+    case 'purify_row':
+      return {
+        id,
+        name:
+          effect === 'purify_row'
+            ? 'Purify'
+            : effect === 'stabilize_row'
+              ? 'Stabilize'
+              : 'Aegis Shield',
+        category: 'defend',
+        energyCost: 1,
+        target: 'all_allies',
+        blockFormula: `PWR * 2 + ARM * 2${bonusTerm} + 1d8 * 35`,
+        healFormula: effect === 'purify_row' ? 'PWR * 2 + 1d6 * 35' : undefined,
+        applyStatus: 'shielded',
+        statusDuration: 2,
+        copiesInDeck: copies,
+        artUrl:
+          effect === 'shield_row_all' || effect === 'grant_tp_row'
+            ? BUILTIN_SKILL_CARD_ART.shield
+            : card.artImageUrl,
+        description:
+          'Adaptasi Shield/Purify/TP (Wilayah): Memberi perisai & pemulihan pertahanan untuk seluruh anggota party.',
+      };
+
+    case 'buff_row_all':
+    case 'buff_row_top':
+      return {
+        id,
+        name: 'Command Rally',
+        category: 'skill',
+        energyCost: 1,
+        target: effect === 'buff_row_all' ? 'all_allies' : 'single_ally',
+        blockFormula: `PWR * 2${bonusTerm} + 1d6 * 40`,
+        applyStatus: 'blessed',
+        statusDuration: 2,
+        drawCards: 1,
+        copiesInDeck: copies,
+        artUrl: card.artImageUrl,
+        description:
+          'Adaptasi Buff Baris (Wilayah): Memberi status Blessed (+25% damage/block), Block & +1 kartu.',
+      };
+
+    case 'damage_row_all':
+      return {
+        id,
+        name: 'Barrage',
+        category: 'spell',
+        energyCost: 2,
+        target: 'all_enemies',
+        damageFormula: `PWR * 3${bonusTerm} + 1d10 * 50`,
+        applyStatus: el.status,
+        statusDuration: 2,
+        pierceFrontRow: true,
+        copiesInDeck: copies,
+        artUrl: card.artImageUrl,
+        description: `Adaptasi Damage Area (Wilayah): Menghantam seluruh musuh dan menerapkan ${el.status}.`,
+      };
+
+    case 'spy_draw':
+    case 'steal_hand_card':
+      return {
+        id,
+        name: 'Shadow Intel',
+        category: 'skill',
+        energyCost: 1,
+        target: 'self',
+        blockFormula: 'PWR + 1d6 * 35',
+        drawCards: 2,
+        gainEnergy: 1,
+        copiesInDeck: copies,
+        artUrl: card.artImageUrl,
+        description:
+          'Adaptasi Spy/Steal (Wilayah): Menarik +2 kartu baru dan memulihkan +1 Energy.',
+      };
+
+    case 'damage_enemy_top':
+    case 'damage_choose':
+    case 'move_enemy_row':
+    case 'push_enemy_row':
+    case 'mark_bounty':
+    case 'engine_damage':
+    case 'berserk_self':
+    default:
+      if (el.style === 'heal') {
+        return {
+          id,
+          name: `${el.title}`,
+          category: 'spell',
+          energyCost: 1,
+          target: 'all_allies',
+          healFormula: 'PWR * 2 + 1d8 * 45',
+          applyStatus: 'blessed',
+          statusDuration: el.statusDuration,
+          copiesInDeck: copies,
+          artUrl: card.artImageUrl,
+          description: 'Memulihkan ribuan HP seluruh party dan memberi status Blessed.',
+        };
+      }
+      if (el.style === 'shield') {
+        return {
+          id,
+          name: `${el.title}`,
+          category: 'skill',
+          energyCost: 1,
+          target: 'single_ally',
+          blockFormula: 'PWR * 3 + ARM * 2 + 1d8 * 45',
+          applyStatus: 'shielded',
+          statusDuration: el.statusDuration,
+          copiesInDeck: copies,
+          artUrl: card.artImageUrl,
+          description: 'Melindungi satu sekutu dengan Block tebal & status Shielded.',
+        };
+      }
+      if (el.style === 'aoe') {
+        return {
+          id,
+          name: `${el.title}`,
+          category: 'spell',
+          energyCost: 2,
+          target: 'all_enemies',
+          damageFormula: `PWR * 3${bonusTerm} + 1d10 * 50`,
+          applyStatus: el.status,
+          statusDuration: el.statusDuration,
+          pierceFrontRow: true,
+          copiesInDeck: copies,
+          artUrl: card.artImageUrl,
+          description: `Menghantam semua musuh di arena dan ${el.skillVerb.toLowerCase()} mereka.`,
+        };
+      }
+      return {
+        id,
+        name: `${el.title}`,
+        category: 'attack',
+        energyCost: 1,
+        target: 'single_enemy',
+        damageFormula: `PWR * 3${bonusTerm} + 1d10 * 50`,
+        applyStatus: el.status,
+        statusDuration: el.statusDuration,
+        pierceFrontRow:
+          isBack ||
+          card.element === 'shadow' ||
+          card.element === 'void' ||
+          effect === 'mark_bounty',
+        copiesInDeck: copies,
+        artUrl: card.artImageUrl,
+        description: `Serangan terfokus dengan kekuatan penuh Vault Power + ${el.status}.`,
+      };
+  }
+}
+
+function translateOrderEffectToSkillCard(
+  orderEffect: OrderEffectType,
+  orderValue: number,
+  card: CardDefinition,
+  preferredRow: ChampionRow
+): ChampionSkillCard {
+  const safeIdBase = card.id.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const valBonus = Math.max(0, Math.min(2000, Math.round(Number.isFinite(orderValue) ? orderValue : 0)));
+  const bonusTerm = valBonus > 0 ? ` + ${valBonus * 5}` : '';
+  const isBack = preferredRow === 'back';
+
+  switch (orderEffect) {
+    case 'execute_aether_all':
+    case 'last_stand_scorch':
+      return {
+        id: `${safeIdBase}_order`,
+        name: 'Final Order',
+        category: 'spell',
+        energyCost: 2,
+        target: 'all_enemies',
+        damageFormula: 'PWR * 4 + 2d10 * 60',
+        applyStatus: 'cursed',
+        statusDuration: 2,
+        pierceFrontRow: true,
+        copiesInDeck: 1,
+        artUrl: card.artImageUrl,
+        description:
+          'Adaptasi Order (Wilayah): Melepaskan gelombang eksekusi ke seluruh musuh + Cursed.',
+      };
+    case 'execute_enemy':
+    case 'damage_enemy':
+      return {
+        id: `${safeIdBase}_order`,
+        name: 'Strike Order',
+        category: 'attack',
+        energyCost: 1,
+        target: 'single_enemy',
+        damageFormula: `PWR * 3${bonusTerm} + 1d10 * 55`,
+        pierceFrontRow: true,
+        copiesInDeck: 1,
+        artUrl: card.artImageUrl,
+        description:
+          'Adaptasi Order (Wilayah): Serangan cepat menembus Garda Depan dengan kerusakan tinggi.',
+      };
+    case 'temporal_stasis':
+      return {
+        id: `${safeIdBase}_order`,
+        name: 'Time Stasis',
+        category: 'spell',
+        energyCost: 2,
+        target: 'single_enemy',
+        damageFormula: `PWR * 3${bonusTerm} + 1d8 * 45`,
+        applyStatus: 'stunned',
+        statusDuration: 1,
+        pierceFrontRow: true,
+        copiesInDeck: 1,
+        artUrl: card.artImageUrl,
+        description: 'Adaptasi Order Stasis (Wilayah): Mengunci 1 musuh dengan Stun & damage.',
+      };
+    case 'armor_self':
+    case 'grant_tp_ally':
+    case 'buff_ally':
+      return {
+        id: `${safeIdBase}_order`,
+        name: 'Fortify Order',
+        category: 'defend',
+        energyCost: 1,
+        target: orderEffect === 'armor_self' ? 'self' : 'all_allies',
+        blockFormula: `ARM * 2 + PWR * 2${bonusTerm} + 1d8 * 40`,
+        applyStatus: 'blessed',
+        statusDuration: 2,
+        copiesInDeck: 1,
+        artUrl: card.artImageUrl,
+        description: 'Adaptasi Order (Wilayah): Menambah Block tim & berkah Blessed.',
+      };
+    case 'clone_self':
+    default:
+      return {
+        id: `${safeIdBase}_order`,
+        name: 'Mirror Surge',
+        category: isBack ? 'spell' : 'attack',
+        energyCost: 2,
+        target: 'single_enemy',
+        damageFormula: 'PWR * 4 + 2d10 * 55',
+        pierceFrontRow: isBack || card.rarity === 'mythic',
+        copiesInDeck: 1,
+        artUrl: card.artImageUrl,
+        description: 'Jurus pamungkas Champion berdaya serang ribuan poin.',
+      };
+  }
+}
+
+const ELEMENT_ULTIMATE_MOTIF: Record<ElementType, string> = {
+  fire: 'Solar',
+  frost: 'Glacial',
+  water: 'Tidal',
+  venom: 'Venom',
+  flesh: 'Abyssal',
+  blood: 'Crimson',
+  shadow: 'Eclipse',
+  void: 'Void',
+  aether: 'Aether',
+  nature: 'Verdant',
+  steel: 'Iron',
+  earth: 'Earthen',
+  clockwork: 'Clockwork',
+  storm: 'Tempest',
+  wind: 'Gale',
+  sound: 'Sonic',
+  gravity: 'Singularity',
+  arcane: 'Arcane',
+  psychic: 'Astral',
+  chaos: 'Chaos',
+};
+
+export function buildUltimateSkillCardForChampion(
+  card: CardDefinition,
+  rarity: ChampionRarity,
+  _preferredRow: ChampionRow,
+  role: ChampionRole
+): ChampionSkillCard {
+  const safeIdBase = card.id.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const normName = (card.name || '').trim().toLowerCase();
+  const baseUltimate = {
+    category: 'attack' as const,
+    energyCost: 2,
+    isPowerCard: true,
+    copiesInDeck: 1,
+    artUrl: card.artImageUrl,
+  };
+
+  // Bespoke Signature Ultimates for Mythic Champions
+  if (card.id === 'card_1795805958708' || normName === 'king arthur') {
+    return {
+      ...baseUltimate,
+      id: `${safeIdBase}_excalibur_slash`,
+      name: 'Excalibur Slash',
+      target: 'enemy_chosen_row',
+      damageType: 'physical',
+      damageFormula: 'ATK * 3 + 2d10 * 55',
+      magicDamageFormula: 'MAG * 2 + 1d10 * 40',
+      convertMagicToPhysical: true,
+      pierceFrontRow: true,
+      description:
+        'Ultimate Excalibur: Menebas seluruh musuh di 1 baris pilihan (Depan ATAU Belakang; baris lain tidak terkena) dan mengonversi seluruh damage Magic menjadi Physical Damage!',
+    };
+  }
+
+  switch (card.id) {
+    case 'cgd_azathoth_pipers':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Nuclear Chaos',
+        category: 'spell',
+        target: 'all_enemies',
+        damageType: 'magic',
+        damageFormula: 'MAG * 4 + 2d12 * 65',
+        applyStatus: 'cursed',
+        statusDuration: 2,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Azathoth: Membombardir seluruh formasi musuh dengan Nuclear Chaos dan mengutuk mereka.',
+      };
+    case 'cgd_shub':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Thousand Young',
+        category: 'spell',
+        target: 'all_enemies',
+        damageType: 'magic',
+        damageFormula: 'MAG * 3 + 2d10 * 50',
+        blockFormula: 'ARM * 3 + PWR * 2',
+        applyStatus: 'poisoned',
+        statusDuration: 3,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Shub-Niggurath: Menyerang seluruh musuh dengan racun purba sembari membangun perisai raksasa.',
+      };
+    case 'kos_astero':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Galactic Ascension',
+        category: 'spell',
+        target: 'all_allies',
+        healFormula: 'MAG * 3 + 2d10 * 55',
+        blockFormula: 'MAG * 2 + PWR * 2',
+        applyStatus: 'blessed',
+        statusDuration: 3,
+        drawCards: 2,
+        description:
+          'Ultimate Asteromorph: Memulihkan & melindungi seluruh party dengan Blessed dan menarik +2 kartu.',
+      };
+    case 'kos_qu':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Genetic Rewrite',
+        category: 'spell',
+        target: 'enemy_chosen_row',
+        damageType: 'true',
+        damageFormula: 'MAG * 3 + 2d10 * 60',
+        applyStatus: 'weakened',
+        statusDuration: 3,
+        pierceFrontRow: true,
+        description:
+          'Ultimate The Qu: Menulis ulang struktur genetik 1 baris pilihan dengan True Damage & Weakened.',
+      };
+    case 'lov_cthulhu':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: "R'lyeh Awakening",
+        category: 'spell',
+        target: 'all_enemies',
+        damageType: 'magic',
+        damageFormula: 'MAG * 4 + 2d10 * 60',
+        applyStatus: 'stunned',
+        statusDuration: 1,
+        pierceFrontRow: true,
+        description:
+          "Ultimate Great Cthulhu: Mengguncang seluruh musuh dengan panggilan R'lyeh dan memicu Stun.",
+      };
+    case 'lov_nyarla':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Crawling Chaos',
+        category: 'spell',
+        target: 'enemy_back_row',
+        damageType: 'magic',
+        damageFormula: 'MAG * 4 + 2d12 * 60',
+        applyStatus: 'bleeding',
+        statusDuration: 3,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Nyarlathotep: Menghantam langsung baris belakang musuh dengan damage Magic & Bleeding.',
+      };
+    case 'lov_yog':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Gate of All-In-One',
+        category: 'spell',
+        target: 'all_enemies',
+        damageType: 'magic',
+        damageFormula: 'MAG * 4 + 2d10 * 55',
+        applyStatus: 'vulnerable',
+        statusDuration: 2,
+        gainEnergy: 2,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Yog-Sothoth: Membuka gerbang dimensi menghantam semua musuh (+2 Energy & Vulnerable).',
+      };
+    case 'lok_aldric':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Unbroken Bastion',
+        target: 'enemy_front_row',
+        damageType: 'physical',
+        damageFormula: 'PWR * 3 + ARM * 3 + 2d10 * 55',
+        blockFormula: 'ARM * 4 + PWR * 3 + 2d10 * 55',
+        applyStatus: 'shielded',
+        statusDuration: 3,
+        description:
+          'Ultimate Sir Aldric: Menghantam seluruh baris depan musuh sekaligus mengangkat benteng Block masif.',
+      };
+    case 'may_ah_puch':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Xibalba Execution',
+        target: 'single_enemy',
+        damageType: 'true',
+        damageFormula: 'ATK * 3 + MAG * 2 + 2d12 * 65',
+        applyStatus: 'cursed',
+        statusDuration: 3,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Ah Puch: Eksekusi True Damage menembus Armor & Magic Resist serta mengutuk target.',
+      };
+    case 'may_kukulkan_avatar':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Feathered Tempest',
+        category: 'spell',
+        target: 'all_enemies',
+        damageType: 'magic',
+        damageFormula: 'MAG * 3 + 2d10 * 50',
+        healFormula: 'MAG * 2 + 1d8 * 45',
+        applyStatus: 'vulnerable',
+        statusDuration: 2,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Kukulkan: Badai surgawi menghantam semua musuh sekaligus memulihkan HP diri.',
+      };
+    case 'jpn_amaterasu_avatar':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Eternal Sunburst',
+        category: 'spell',
+        target: 'all_enemies',
+        damageType: 'magic',
+        damageFormula: 'MAG * 4 + 2d10 * 60',
+        healFormula: 'MAG * 2 + 1d8 * 40',
+        applyStatus: 'burning',
+        statusDuration: 3,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Amaterasu: Cahaya matahari suci membakar seluruh musuh & memulihkan vitalitas diri.',
+      };
+    case 'jpn_susanoo':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Kusanagi Tempest',
+        target: 'enemy_chosen_row',
+        damageType: 'physical',
+        damageFormula: 'ATK * 4 + 2d10 * 60',
+        applyStatus: 'vulnerable',
+        statusDuration: 2,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Susanoo: Tebasan badai Kusanagi ke seluruh musuh di 1 baris pilihan (Depan ATAU Belakang).',
+      };
+    case 'egy_anubis_avatar':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Scales of Duat',
+        target: 'single_enemy',
+        damageType: 'true',
+        damageFormula: 'ATK * 3 + MAG * 2 + 2d12 * 60',
+        applyStatus: 'cursed',
+        statusDuration: 3,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Anubis: Timbangan maut Duat menjatuhkan True Damage menembus barisan & pertahanan.',
+      };
+    case 'egy_ra':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Solar Zenith',
+        category: 'spell',
+        target: 'all_enemies',
+        damageType: 'magic',
+        damageFormula: 'MAG * 4 + 2d12 * 60',
+        applyStatus: 'burning',
+        statusDuration: 3,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Ra: Puncak sinar matahari menghanguskan seluruh musuh di arena dengan Burning 3 giliran.',
+      };
+    case 'nrs_odin_aspect':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Gungnir Decree',
+        category: 'spell',
+        target: 'enemy_chosen_row',
+        damageType: 'true',
+        damageFormula: 'MAG * 3 + ATK * 2 + 2d10 * 55',
+        applyStatus: 'vulnerable',
+        statusDuration: 2,
+        drawCards: 2,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Odin: Lemparan tombak Gungnir tak terelakkan menembus 1 baris pilihan (True Damage) & +2 kartu.',
+      };
+    case 'nrs_thor':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Mjolnir Cataclysm',
+        target: 'enemy_front_row',
+        damageType: 'physical',
+        damageFormula: 'ATK * 4 + 2d12 * 60',
+        magicDamageFormula: 'MAG * 2 + 1d8 * 40',
+        applyStatus: 'stunned',
+        statusDuration: 1,
+        description:
+          'Ultimate Thor: Hantaman petir Mjolnir meluluhlantakkan seluruh baris depan & memicu Stun.',
+      };
+    case 'nus_barong':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Sanctuary of Light',
+        category: 'spell',
+        target: 'all_allies',
+        blockFormula: 'ARM * 3 + MAG * 3 + 2d8 * 50',
+        healFormula: 'MAG * 3 + 1d10 * 50',
+        applyStatus: 'blessed',
+        statusDuration: 3,
+        description:
+          'Ultimate Barong Ket: Memberi perisai tebal, pemulihan HP & Blessed 3 giliran ke seluruh party.',
+      };
+    case 'nus_nyai_roro':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Southern Ocean Wrath',
+        category: 'spell',
+        target: 'all_enemies',
+        damageType: 'magic',
+        damageFormula: 'MAG * 4 + 2d10 * 60',
+        applyStatus: 'frozen',
+        statusDuration: 2,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Kadita: Gelombang Samudra Selatan menyapu seluruh musuh & membekukan (Frozen) mereka.',
+      };
+    case 'chn_jade_emperor':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Mandate of Heaven',
+        category: 'spell',
+        target: 'all_enemies',
+        damageType: 'true',
+        damageFormula: 'ATK * 2 + MAG * 3 + 2d10 * 55',
+        applyStatus: 'vulnerable',
+        statusDuration: 2,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Jade Emperor: Titah surgawi menghantam semua musuh dengan True Damage & Vulnerable.',
+      };
+    case 'chn_wukong':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Ruyi Jingu Crash',
+        target: 'enemy_chosen_row',
+        damageType: 'physical',
+        damageFormula: 'ATK * 4 + 2d12 * 60',
+        applyStatus: 'stunned',
+        statusDuration: 1,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Sun Wukong: Hantaman Ruyi Jingu Bang ke 1 baris pilihan (Depan ATAU Belakang) & Stun.',
+      };
+    case 'chn_pangu':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'World Splitter',
+        target: 'enemy_chosen_row',
+        damageType: 'physical',
+        damageFormula: 'ATK * 4 + ARM * 2 + 2d10 * 60',
+        blockFormula: 'ARM * 3 + PWR * 2',
+        pierceFrontRow: true,
+        description:
+          'Ultimate Pangu: Kapak pembelah semesta menghancurkan 1 baris pilihan sekaligus memperkuat Block diri.',
+      };
+    case 'grk_poseidon':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Tidal Abyss',
+        category: 'spell',
+        target: 'all_enemies',
+        damageType: 'magic',
+        damageFormula: 'MAG * 3 + ARM * 2 + 2d10 * 55',
+        applyStatus: 'frozen',
+        statusDuration: 2,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Poseidon: Pusaran laut dalam menenggelamkan semua musuh dengan Magic Damage & Frozen.',
+      };
+    case 'grk_zeus_avatar':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Olympus Thunderbolt',
+        category: 'spell',
+        target: 'all_enemies',
+        damageType: 'magic',
+        damageFormula: 'MAG * 4 + 2d12 * 65',
+        applyStatus: 'stunned',
+        statusDuration: 1,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Zeus: Petir tertinggi Olympus menyambar seluruh formasi musuh & memicu Stun.',
+      };
+    case 'ron_dimitri':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Iron Steam Barrage',
+        target: 'enemy_front_row',
+        damageType: 'physical',
+        damageFormula: 'ATK * 3 + ARM * 3 + 2d10 * 55',
+        blockFormula: 'ARM * 3 + PWR * 2',
+        applyStatus: 'burning',
+        statusDuration: 2,
+        description:
+          'Ultimate Dimitri: Salvo uap baja menghancurkan baris depan musuh sembari memperkuat zirah.',
+      };
+    case 'ron_helena':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Chaos Cataclysm',
+        category: 'spell',
+        target: 'all_enemies',
+        damageType: 'true',
+        damageFormula: 'ATK * 3 + MAG * 3 + 2d12 * 60',
+        applyStatus: 'cursed',
+        statusDuration: 3,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Helena Finch: Ledakan kekuatan Chaos sejati (True Damage) menembus seluruh pertahanan musuh.',
+      };
+    case 'dst_flesh_leviathan':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Abyssal Assimilation',
+        target: 'enemy_front_row',
+        damageType: 'physical',
+        damageFormula: 'ATK * 3 + ARM * 2 + 2d10 * 55',
+        healFormula: 'PWR * 3 + 2d8 * 50',
+        applyStatus: 'poisoned',
+        statusDuration: 3,
+        description:
+          'Ultimate Flesh Sovereign: Melumat baris depan musuh (Poisoned) dan memulihkan ribuan HP diri.',
+      };
+    case 'dst_skinwalker':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Endless Mimicry',
+        target: 'enemy_chosen_row',
+        damageType: 'physical',
+        damageFormula: 'ATK * 4 + 2d10 * 55',
+        applyStatus: 'bleeding',
+        statusDuration: 3,
+        drawCards: 2,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Mimic Swarm: Menyerbu 1 baris pilihan (Bleeding) sekaligus menarik +2 kartu baru.',
+      };
+    case 'pir_ruebeu':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: "Kraken's Maelstrom",
+        category: 'spell',
+        target: 'all_enemies',
+        damageType: 'magic',
+        damageFormula: 'MAG * 3 + ATK * 2 + 2d10 * 55',
+        blockFormula: 'ARM * 3 + PWR * 2',
+        applyStatus: 'weakened',
+        statusDuration: 2,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Captain Ruebeu: Badai Kraken menghantam semua musuh (Weakened) & memperkuat Block.',
+      };
+    case 'hun_vrey':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Bloodveil Judgement',
+        target: 'all_enemies',
+        damageType: 'true',
+        damageFormula: 'ATK * 3 + MAG * 2 + 2d10 * 60',
+        applyStatus: 'burning',
+        statusDuration: 3,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Vrey Bloodveil: Penghakiman mutlak menembus semua armor (True Damage) & membakar musuh.',
+      };
+    case 'und_zugo':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Eternal Bone Feast',
+        target: 'single_enemy',
+        damageType: 'physical',
+        damageFormula: 'ATK * 4 + 2d12 * 65',
+        healFormula: 'ATK * 3 + 2d10 * 55',
+        applyStatus: 'bleeding',
+        statusDuration: 3,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Zugo: Mengoyak 1 target hingga remuk (Bleeding) & menyerap kekuatannya menjadi HP.',
+      };
+    case 'unity_deus_mortuus':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: 'Absolute Nullification',
+        category: 'spell',
+        target: 'enemy_chosen_row',
+        damageType: 'true',
+        damageFormula: 'ATK * 3 + MAG * 3 + 2d10 * 60',
+        applyStatus: 'cursed',
+        statusDuration: 3,
+        pierceFrontRow: true,
+        description:
+          'Ultimate Deus Mortuus: Menghapus 1 baris pilihan dengan True Damage & mengutuk target.',
+      };
+    default:
+      break;
+  }
+
+  // Role x Element Ultimate generator for Legendary, Epic, and any remaining Mythic Champions
+  const motif = ELEMENT_ULTIMATE_MOTIF[card.element] ?? 'Arcane';
+  const el = getElementProfile(card.element);
+  const dice =
+    rarity === 'mythic'
+      ? '2d12 * 60'
+      : rarity === 'legendary'
+        ? '2d10 * 50'
+        : '2d8 * 45';
+
+  switch (role) {
+    case 'tank':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: `${motif} Rampart`,
+        target: 'enemy_front_row',
+        damageType: 'physical',
+        damageFormula: `PWR * 3 + ARM * 2 + ${dice}`,
+        blockFormula: `ARM * 3 + PWR * 2 + ${dice}`,
+        applyStatus: 'shielded',
+        statusDuration: 3,
+        description: `Ultimate Tank ${motif}: Menghantam baris depan musuh sembari mendirikan benteng Block & Shielded.`,
+      };
+    case 'fighter':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: `${motif} Cleave`,
+        target: 'enemy_chosen_row',
+        damageType: 'physical',
+        damageFormula: `ATK * 3 + PWR * 2 + ${dice}`,
+        applyStatus: el.status,
+        statusDuration: 2,
+        pierceFrontRow: true,
+        description: `Ultimate Fighter ${motif}: Tebasan ke seluruh musuh di 1 baris pilihan (Depan ATAU Belakang) + ${el.status}.`,
+      };
+    case 'marksman':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: `${motif} Snipe`,
+        target: 'enemy_back_row',
+        damageType: 'physical',
+        damageFormula: `ATK * 3 + PWR * 2 + ${dice}`,
+        applyStatus: 'vulnerable',
+        statusDuration: 3,
+        pierceFrontRow: true,
+        description: `Ultimate Marksman ${motif}: Tembakan presisi menyapu seluruh baris belakang musuh & memicu Vulnerable.`,
+      };
+    case 'assassin':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: `${motif} Execution`,
+        target: 'single_enemy',
+        damageType: 'physical',
+        damageFormula: `ATK * 4 + PWR * 2 + ${dice}`,
+        applyStatus: 'bleeding',
+        statusDuration: 3,
+        pierceFrontRow: true,
+        description: `Ultimate Assassin ${motif}: Serangan eksekusi mematikan menembus garda depan + Bleeding.`,
+      };
+    case 'support':
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: `${motif} Benediction`,
+        category: 'spell',
+        target: 'all_allies',
+        healFormula: `MAG * 3 + PWR * 2 + ${dice}`,
+        blockFormula: 'MAG * 2 + PWR * 2',
+        applyStatus: 'blessed',
+        statusDuration: 3,
+        drawCards: 1,
+        description: `Ultimate Support ${motif}: Memulihkan HP, menambah Block, memberi Blessed ke seluruh party & +1 kartu.`,
+      };
+    case 'mage':
+    default:
+      return {
+        ...baseUltimate,
+        id: `${safeIdBase}_ult`,
+        name: `${motif} Cataclysm`,
+        category: 'spell',
+        target: 'all_enemies',
+        damageType: 'magic',
+        damageFormula: `MAG * 3 + PWR * 2 + ${dice}`,
+        applyStatus: el.status,
+        statusDuration: 2,
+        pierceFrontRow: true,
+        description: `Ultimate Mage ${motif}: Melepaskan badai sihir ke seluruh musuh di arena + ${el.status}.`,
+      };
+  }
+}
+
+export function buildAutoSkillCardsForChampion(
+  card: CardDefinition,
+  preferredRow: ChampionRow,
+  role: ChampionRole = inferChampionRole(card)
+): ChampionSkillCard[] {
+  const rarity: ChampionRarity =
+    card.rarity === 'mythic' || card.rarity === 'legendary' || card.rarity === 'epic'
+      ? card.rarity
+      : 'epic';
+
+  const isBack = preferredRow === 'back';
+  const safeIdBase = card.id.replace(/[^a-zA-Z0-9_-]/g, '_');
+
+  const basicAttack: ChampionSkillCard = {
+    id: `${safeIdBase}_atk`,
+    name: isBack ? 'Shot' : 'Slash',
+    category: 'attack',
+    energyCost: 1,
+    target: 'single_enemy',
+    damageFormula:
+      rarity === 'mythic'
+        ? 'PWR * 2 + 1d10 * 55'
+        : rarity === 'legendary'
+          ? 'PWR * 2 + 1d8 * 50'
+          : 'PWR * 2 + 1d6 * 45',
+    pierceFrontRow: isBack,
+    copiesInDeck: 3,
+    artUrl: isBack ? card.artImageUrl : BUILTIN_SKILL_CARD_ART.slash,
+    description: isBack
+      ? 'Serangan jarak jauh berskala Power asli, menembus baris depan musuh.'
+      : 'Serangan langsung ke garis depan musuh berskala Power asli kartu Vault.',
+  };
+
+  const guardCard: ChampionSkillCard = isBack
+    ? {
+        id: `${safeIdBase}_def`,
+        name: 'Focus Shield',
+        category: 'defend',
+        energyCost: 1,
+        target: 'self',
+        blockFormula: 'PWR * 2 + 1d6 * 40',
+        drawCards: 1,
+        applyStatus: card.shield ? 'shielded' : undefined,
+        statusDuration: card.shield ? 2 : undefined,
+        copiesInDeck: 2,
+        artUrl: BUILTIN_SKILL_CARD_ART.shield,
+        description: 'Menaikkan ribuan Block pertahanan diri dan menarik +1 kartu.',
+      }
+    : {
+        id: `${safeIdBase}_def`,
+        name: 'Shield',
+        category: 'defend',
+        energyCost: 1,
+        target: 'self',
+        blockFormula: 'PWR * 2 + ARM * 2 + 1d8 * 45',
+        applyStatus: card.shield ? 'shielded' : undefined,
+        statusDuration: card.shield ? 2 : undefined,
+        copiesInDeck: 2,
+        artUrl: BUILTIN_SKILL_CARD_ART.shield,
+        description: 'Memperkuat Block baris depan memakai nilai Power & Armor Champion.',
+      };
+
+  const primarySkill = translateVaultEffectToSkillCard(
+    card.effect,
+    card.effectValue,
+    card,
+    preferredRow,
+    'sig',
+    2
+  );
+
+  const cards: ChampionSkillCard[] = [basicAttack, guardCard, primarySkill];
+
+  if (card.extraSkills && card.extraSkills.length > 0) {
+    const extra = card.extraSkills[0];
+    cards.push(
+      translateVaultEffectToSkillCard(
+        extra.effect,
+        extra.effectValue,
+        card,
+        preferredRow,
+        'extra',
+        1
+      )
+    );
+  }
+
+  if (card.orderEffect && card.orderEffect !== 'none') {
+    cards.push(
+      translateOrderEffectToSkillCard(
+        card.orderEffect,
+        card.orderValue ?? 0,
+        card,
+        preferredRow
+      )
+    );
+  }
+
+  // Dedicated Ultimate / Kartu Power for every Champion
+  cards.push(buildUltimateSkillCardForChampion(card, rarity, preferredRow, role));
+
+  return cards;
+}
+
+const MAGIC_ELEMENTS = new Set<ElementType>([
+  'arcane',
+  'aether',
+  'void',
+  'fire',
+  'frost',
+  'storm',
+  'shadow',
+  'psychic',
+  'gravity',
+  'chaos',
+  'nature',
+  'water',
+  'sound',
+]);
+
+export function computeChampionBaseStats(
+  card: CardDefinition,
+  rarity: ChampionRarity,
+  row: ChampionRow,
+  role: ChampionRole = inferChampionRole(card)
+): {
+  maxHp: number;
+  armor: number;
+  magicResist: number;
+  physicalAttack: number;
+  magicPower: number;
+  maxEnergy: number;
+  safePower: number;
+} {
+  const safePower = clampVaultPower(card.power);
+  const roleMeta = CHAMPION_ROLE_META[role];
+  const rowHpMult = row === 'front' ? 24 : 18;
+  const rarityHpBonus =
+    rarity === 'mythic' ? 4800 : rarity === 'legendary' ? 2600 : 1200;
+  const armorAttr = Math.max(0, Math.round(card.armor ?? 0));
+  const tpAttr = Math.max(0, Math.round(card.tempPower ?? 0));
+  const shieldBonus = card.shield ? 1500 : 0;
+
+  const rawHp =
+    safePower * rowHpMult + armorAttr * 14 + tpAttr * 12 + shieldBonus + rarityHpBonus;
+  const maxHp = Math.round(rawHp * roleMeta.hpMult);
+
+  const rawArmor = armorAttr * 3 + safePower * (row === 'front' ? 0.5 : 0.22);
+  const armor = Math.round(rawArmor * roleMeta.armorMult);
+
+  const physMultByRole: Record<ChampionRole, number> = {
+    tank: 1.0,
+    fighter: 1.25,
+    marksman: 1.3,
+    assassin: 1.3,
+    mage: 0.65,
+    support: 0.75,
+  };
+  const magMultByRole: Record<ChampionRole, number> = {
+    tank: 0.55,
+    fighter: 0.7,
+    marksman: 0.55,
+    assassin: 0.75,
+    mage: 1.45,
+    support: 1.25,
+  };
+  const mresMultByRole: Record<ChampionRole, number> = {
+    tank: 1.35,
+    fighter: 1.0,
+    marksman: 0.85,
+    assassin: 0.85,
+    mage: 1.25,
+    support: 1.3,
+  };
+
+  const hasMagicalAffinity =
+    MAGIC_ELEMENTS.has(card.element) ||
+    card.effect === 'sunclair' ||
+    card.effect === 'cosmic_nova' ||
+    card.effect === 'cosmic_ascend' ||
+    card.effect === 'chronobreak' ||
+    Boolean(card.tempPower);
+  const physAttack = Math.round(safePower * physMultByRole[role]);
+  const magicPower = Math.round(
+    safePower * (magMultByRole[role] + (hasMagicalAffinity ? 0.25 : 0))
+  );
+  const magicResist = Math.round(armor * 0.75 * mresMultByRole[role]);
+
+  const maxEnergy = rarity === 'mythic' ? 4 : 3;
+
+  return {
+    maxHp,
+    armor,
+    magicResist,
+    physicalAttack: physAttack,
+    magicPower,
+    maxEnergy,
+    safePower,
+  };
+}
+
+function selectPowerCardId(skillCards: ChampionSkillCard[]): string {
+  if (skillCards.length === 0) return '';
+  const explicit = skillCards.find((sc) => sc.isPowerCard === true);
+  if (explicit) return explicit.id;
+
+  let best = skillCards[0];
+  let bestScore = -1;
+  for (let i = 0; i < skillCards.length; i++) {
+    const sc = skillCards[i];
+    const score =
+      (i >= 2 ? 100 : 0) +
+      sc.energyCost * 25 +
+      (sc.damageFormula || sc.magicDamageFormula ? 15 : 0) +
+      (sc.target === 'all_enemies' ||
+      sc.target === 'all_allies' ||
+      sc.target === 'enemy_chosen_row'
+        ? 12
+        : 0) +
+      (sc.id.endsWith('_sig') || sc.id.endsWith('_ult') ? 20 : 0);
+    if (score > bestScore) {
+      bestScore = score;
+      best = sc;
+    }
+  }
+  return best.id;
+}
+
+export function estimateSkillCardOutputs(
+  sc: ChampionSkillCard,
+  champ: Pick<
+    ResolvedChampion,
+    'power' | 'armor' | 'magicResist' | 'physicalAttack' | 'magicPower' | 'maxHp' | 'attackBonusPct' | 'defenseBonusPct'
+  >
+): {
+  damageMin: number;
+  damageMax: number;
+  damageLabel: string;
+  blockMin: number;
+  blockMax: number;
+  healMin: number;
+  healMax: number;
+} {
+  const vars = {
+    PWR: champ.power,
+    ARM: champ.armor,
+    MRES: champ.magicResist,
+    ATK: champ.physicalAttack,
+    MAG: champ.magicPower,
+    HP: champ.maxHp,
+    MAX_HP: champ.maxHp,
+    BLK: 0,
+    WAVE: 1,
+  };
+  const physRange = estimateFormulaRange(sc.damageFormula, vars, 0);
+  const magRange = estimateFormulaRange(sc.magicDamageFormula, vars, 0);
+  const scaleAtk = 1 + (champ.attackBonusPct || 0) / 100;
+
+  let dmgMin = 0;
+  let dmgMax = 0;
+  let damageLabel = '';
+
+  if (sc.convertMagicToPhysical) {
+    const convMin = magRange
+      ? magRange.min
+      : champ.magicPower > 0
+        ? Math.round(champ.magicPower * 1.5)
+        : 0;
+    const convMax = magRange
+      ? magRange.max
+      : champ.magicPower > 0
+        ? Math.round(champ.magicPower * 1.5)
+        : 0;
+    dmgMin = Math.round(((physRange?.min ?? 0) + convMin) * scaleAtk);
+    dmgMax = Math.round(((physRange?.max ?? 0) + convMax) * scaleAtk);
+    if (dmgMax > 0) damageLabel = 'PHYS (Magic→Phys)';
+  } else {
+    dmgMin = Math.round(((physRange?.min ?? 0) + (magRange?.min ?? 0)) * scaleAtk);
+    dmgMax = Math.round(((physRange?.max ?? 0) + (magRange?.max ?? 0)) * scaleAtk);
+    if (physRange && magRange) damageLabel = 'MIXED';
+    else if (magRange || sc.damageType === 'magic') damageLabel = 'MAGIC';
+    else if (sc.damageType === 'true') damageLabel = 'TRUE DMG';
+    else if (dmgMax > 0) damageLabel = 'PHYS';
+  }
+
+  const blk = estimateFormulaRange(sc.blockFormula, vars, champ.defenseBonusPct);
+  const heal = estimateFormulaRange(sc.healFormula, vars, champ.defenseBonusPct);
+
+  return {
+    damageMin: dmgMin,
+    damageMax: dmgMax,
+    damageLabel,
+    blockMin: blk?.min ?? 0,
+    blockMax: blk?.max ?? 0,
+    healMin: heal?.min ?? 0,
+    healMax: heal?.max ?? 0,
+  };
+}
+
+function clampArtPos(value: unknown, fallback: number): number {
+  const n = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.round(Math.max(0, Math.min(100, n)) * 10) / 10;
+}
+
+function clampArtScale(value: unknown, fallback: number): number {
+  const n = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.round(Math.max(0.8, Math.min(2.5, n)) * 100) / 100;
+}
+
+export function buildChampionFromVaultCard(
+  card: CardDefinition,
+  faction: FactionDefinition,
+  override?: ChampionOverride,
+  defaultCategoryArtUrls?: Partial<Record<ChampionCardCategory, string>>
+): ResolvedChampion {
+  const rarity: ChampionRarity =
+    card.rarity === 'mythic' || card.rarity === 'legendary' || card.rarity === 'epic'
+      ? card.rarity
+      : 'epic';
+
+  const role: ChampionRole = override?.role ?? inferChampionRole(card);
+  const roleMeta = CHAMPION_ROLE_META[role];
+  const preferredRow: ChampionRow =
+    override?.preferredRow ?? (card.row === 'back' ? 'back' : 'front');
+  const allowRowSwap =
+    override?.allowRowSwap !== undefined ? override.allowRowSwap : card.row === 'any';
+  const base = computeChampionBaseStats(card, rarity, preferredRow, role);
+  const autoCards = buildAutoSkillCardsForChampion(card, preferredRow, role);
+  const customCards =
+    override?.skillCards && override.skillCards.length > 0
+      ? override.skillCards
+      : undefined;
+  const fallbackArtUrl = override?.customArtUrl || card.artImageUrl;
+  const skillCards = (customCards ?? autoCards).map((sc) => {
+    const perCardArt = override?.skillCardArtOverrides?.[sc.id]?.trim();
+    const explicitCustomArt = customCards ? sc.artUrl?.trim() : undefined;
+    const categoryDefault = defaultCategoryArtUrls?.[sc.category]?.trim();
+    const builtInSkillArt = !customCards ? getBuiltInSkillCardArtUrl(sc) : undefined;
+    const resolvedArt =
+      perCardArt || explicitCustomArt || categoryDefault || builtInSkillArt || fallbackArtUrl;
+
+    const frame = override?.skillCardArtFrames?.[sc.id];
+    const rawX = frame?.x !== undefined ? frame.x : sc.artPositionX;
+    const rawY = frame?.y !== undefined ? frame.y : sc.artPositionY;
+    const rawScale = frame?.scale !== undefined ? frame.scale : sc.artScale;
+    const resolvedVfxPresetId =
+      override?.skillCardVfxOverrides?.[sc.id]?.trim() ||
+      sc.vfxPresetId?.trim() ||
+      undefined;
+
+    const hasFrame =
+      rawX !== undefined || rawY !== undefined || rawScale !== undefined;
+
+    if (
+      resolvedArt === sc.artUrl &&
+      !hasFrame &&
+      resolvedVfxPresetId === sc.vfxPresetId
+    ) {
+      return sc;
+    }
+
+    return {
+      ...sc,
+      artUrl: resolvedArt,
+      ...(resolvedVfxPresetId ? { vfxPresetId: resolvedVfxPresetId } : {}),
+      ...(rawX !== undefined ? { artPositionX: clampArtPos(rawX, 50) } : {}),
+      ...(rawY !== undefined ? { artPositionY: clampArtPos(rawY, 20) } : {}),
+      ...(rawScale !== undefined ? { artScale: clampArtScale(rawScale, 1) } : {}),
+    };
+  });
+
+  const maxHp = Math.max(500, Math.round(override?.maxHp ?? base.maxHp));
+  const armor = Math.max(0, Math.round(override?.armor ?? base.armor));
+  const magicResist = Math.max(0, Math.round(override?.magicResist ?? base.magicResist));
+  const physicalAttack = Math.max(50, Math.round(override?.physicalAttack ?? base.physicalAttack));
+  const magicPower = Math.max(0, Math.round(override?.magicPower ?? base.magicPower));
+  const maxEnergy = Math.max(1, Math.min(8, Math.round(override?.maxEnergy ?? base.maxEnergy)));
+  const attackBonusPct = Math.round(override?.attackBonusPct ?? roleMeta.attackBonusPct);
+  const defenseBonusPct = Math.round(override?.defenseBonusPct ?? roleMeta.defenseBonusPct);
+  const critChancePct = Math.max(0, Math.min(100, Math.round(override?.critChancePct ?? roleMeta.critChancePct)));
+  const critMultiplier = roleMeta.critMultiplier;
+  const lifestealPct = Math.max(0, Math.min(100, Math.round(override?.lifestealPct ?? roleMeta.lifestealPct)));
+
+  const combatPowerScore = Math.round(
+    maxHp * 0.45 +
+      armor * 10 +
+      magicResist * 6 +
+      base.safePower *
+        18 *
+        (1 + attackBonusPct / 100) *
+        (1 + (critChancePct / 100) * (critMultiplier - 1)) +
+      defenseBonusPct * 40 +
+      lifestealPct * 50 +
+      maxEnergy * 1500
+  );
+
+  const rowTraitName =
+    preferredRow === 'front' ? 'Garda Depan' : 'Penembak / Sihir Belakang';
+  const defaultPassiveDesc = `${roleMeta.bonusSummary}.`;
+
+  return {
+    cardId: card.id,
+    factionId: faction.id,
+    factionName: faction.authorName,
+    factionEmblemUrl: faction.emblemImageUrl,
+    name: card.name,
+    rarity,
+    role,
+    element: card.element,
+    originalRow: card.row,
+    preferredRow,
+    allowRowSwap,
+    maxHp,
+    armor,
+    magicResist,
+    physicalAttack,
+    magicPower,
+    maxEnergy,
+    power: base.safePower,
+    attackBonusPct,
+    defenseBonusPct,
+    critChancePct,
+    critMultiplier,
+    lifestealPct,
+    combatPowerScore,
+    powerCardId: selectPowerCardId(skillCards),
+    artUrl: override?.customArtUrl || card.artImageUrl,
+    description: card.description,
+    lore: card.lore,
+    passiveName:
+      override?.passiveName?.trim() || `${roleMeta.label} · ${rowTraitName}`,
+    passiveDesc: override?.passiveDesc?.trim() || defaultPassiveDesc,
+    skillCards,
+    isCustomized: Boolean(override),
+    enabled: override?.enabled !== false,
+  };
+}
+
+export function buildChampionsRoster(
+  factions: FactionDefinition[],
+  config?: ChampionsConfig
+): ResolvedChampion[] {
+  const list: ResolvedChampion[] = [];
+  for (const faction of factions) {
+    for (const card of faction.cards) {
+      if (!isEligibleChampionCard(card)) continue;
+      const override = config?.championOverrides?.[card.id];
+      list.push(
+        buildChampionFromVaultCard(card, faction, override, config?.defaultCategoryArtUrls)
+      );
+    }
+  }
+  return list.sort((a, b) => {
+    const rDiff = RARITY_ORDER[a.rarity] - RARITY_ORDER[b.rarity];
+    if (rDiff !== 0) return rDiff;
+    const fDiff = a.factionName.localeCompare(b.factionName);
+    if (fDiff !== 0) return fDiff;
+    return a.name.localeCompare(b.name);
+  });
+}
+
+// ======================================================
+// DYNAMIC FACTION EXPEDITIONS & SPECIAL BOSS RAIDS
+// ======================================================
+
+function toEnemyTemplateFromCard(
+  card: CardDefinition,
+  tier: 'wave1' | 'wave2' | 'boss' | 'escort',
+  forceRow?: ChampionRow
+): ChampionEnemyTemplate {
+  const pwr = clampVaultPower(card.power);
+  const row: ChampionRow = forceRow ?? (card.row === 'back' ? 'back' : 'front');
+  const el = getElementProfile(card.element);
+  const armBase = Math.max(0, Math.round(card.armor ?? 0));
+
+  const hpMult =
+    tier === 'boss' ? 85 : tier === 'escort' ? 42 : tier === 'wave2' ? 38 : 28;
+  const maxHp = Math.max(2500, Math.round(pwr * hpMult + armBase * 18));
+  const armor = Math.round(armBase * 3 + pwr * (row === 'front' ? 0.55 : 0.25));
+
+  const atkVal = Math.round(pwr * (tier === 'boss' ? 7.2 : tier === 'wave2' ? 5.6 : 4.8));
+  const aoeVal = Math.round(pwr * (tier === 'boss' ? 4.6 : 3.6));
+  const defVal = Math.round(pwr * (tier === 'boss' ? 9.5 : 6.0));
+  const debVal = Math.round(pwr * 4.0);
+
+  const intentPattern =
+    tier === 'boss'
+      ? [
+          {
+            kind: 'attack' as const,
+            label: `Hantaman ${card.name.split(' ')[0]}`,
+            value: atkVal,
+            formula: `${Math.round(atkVal * 0.7)} + 2d8 * ${Math.max(40, Math.round(atkVal * 0.04))}`,
+            pierceFrontRow: row === 'back',
+          },
+          {
+            kind: 'aoe_attack' as const,
+            label: `${el.title} Area`,
+            value: aoeVal,
+            formula: `${Math.round(aoeVal * 0.7)} + 1d10 * ${Math.max(30, Math.round(aoeVal * 0.05))}`,
+          },
+          {
+            kind: 'defend' as const,
+            label: 'Benteng Boss',
+            value: defVal,
+          },
+        ]
+      : row === 'back'
+        ? [
+            {
+              kind: 'debuff' as const,
+              label: `${el.title}`,
+              value: debVal,
+              formula: `${Math.round(debVal * 0.7)} + 1d6 * ${Math.max(25, Math.round(debVal * 0.06))}`,
+              pierceFrontRow: true,
+              statusKind: el.status,
+              statusDuration: 2,
+            },
+            {
+              kind: 'attack' as const,
+              label: 'Serangan Jarak Jauh',
+              value: atkVal,
+              formula: `${Math.round(atkVal * 0.75)} + 1d8 * ${Math.max(25, Math.round(atkVal * 0.05))}`,
+              pierceFrontRow: true,
+            },
+          ]
+        : [
+            {
+              kind: 'attack' as const,
+              label: 'Serangan Barisan',
+              value: atkVal,
+              formula: `${Math.round(atkVal * 0.75)} + 1d8 * ${Math.max(25, Math.round(atkVal * 0.05))}`,
+            },
+            {
+              kind: 'defend' as const,
+              label: 'Siaga Bertahan',
+              value: defVal,
+            },
+          ];
+
+  return {
+    id: `en_${card.id}_${tier}`,
+    cardId: card.id,
+    name: card.name,
+    title: tier === 'boss' ? 'Boss Faksi' : card.rarity ? card.rarity.toUpperCase() : 'UNIT',
+    rarity: card.rarity,
+    element: card.element,
+    row,
+    maxHp,
+    armor,
+    artUrl: card.artImageUrl,
+    isBoss: tier === 'boss',
+    intentPattern,
+    description: card.description,
+  };
+}
+
+function buildFactionExpedition(faction: FactionDefinition): ChampionEncounter | null {
+  const units = faction.cards.filter(
+    (c) => c.type === 'unit' && !isBossOnlyVaultCard(c)
+  );
+  if (units.length < 2) return null;
+
+  const byPowerAsc = [...units].sort(
+    (a, b) => clampVaultPower(a.power) - clampVaultPower(b.power)
+  );
+  const byPowerDesc = [...byPowerAsc].reverse();
+
+  const usedIds = new Set<string>();
+
+  // Boss: highest Mythic or highest unit
+  const bossCard =
+    byPowerDesc.find((c) => c.rarity === 'mythic') ?? byPowerDesc[0];
+  usedIds.add(bossCard.id);
+
+  // Wave 1: 2-3 Common / Rare (fallback to lowest power units)
+  const w1Pool = byPowerAsc.filter(
+    (c) => !usedIds.has(c.id) && (c.rarity === 'common' || c.rarity === 'rare')
+  );
+  const wave1Cards = (
+    w1Pool.length >= 2
+      ? w1Pool.slice(0, 3)
+      : byPowerAsc.filter((c) => !usedIds.has(c.id)).slice(0, 2)
+  );
+  wave1Cards.forEach((c) => usedIds.add(c.id));
+
+  // Wave 2: 2-3 Epic / Legendary
+  const w2Pool = byPowerAsc.filter(
+    (c) => !usedIds.has(c.id) && (c.rarity === 'epic' || c.rarity === 'legendary')
+  );
+  const wave2Cards = (
+    w2Pool.length >= 2
+      ? w2Pool.slice(-3)
+      : byPowerAsc.filter((c) => !usedIds.has(c.id)).slice(0, 2)
+  );
+  wave2Cards.forEach((c) => usedIds.add(c.id));
+
+  // Wave 3 Escorts: 1-2 remaining strong units (Legendary/Epic/Mythic)
+  const escortCards = byPowerDesc
+    .filter((c) => !usedIds.has(c.id))
+    .slice(0, 2);
+
+  const waves: ChampionEncounterWave[] = [];
+  if (wave1Cards.length > 0) {
+    waves.push({
+      waveNumber: waves.length + 1,
+      name: 'Gelombang I · Garda Awal (Common & Rare)',
+      enemies: wave1Cards.map((c, idx) =>
+        toEnemyTemplateFromCard(
+          c,
+          'wave1',
+          idx === 0 ? 'front' : c.row === 'back' ? 'back' : 'front'
+        )
+      ),
+    });
+  }
+  if (wave2Cards.length > 0) {
+    waves.push({
+      waveNumber: waves.length + 1,
+      name: 'Gelombang II · Barisan Elit (Epic & Legendary)',
+      enemies: wave2Cards.map((c, idx) =>
+        toEnemyTemplateFromCard(
+          c,
+          'wave2',
+          idx === 0 ? 'front' : c.row === 'back' ? 'back' : 'front'
+        )
+      ),
+    });
+  }
+
+  const wave3Enemies: ChampionEnemyTemplate[] = [
+    toEnemyTemplateFromCard(bossCard, 'boss', 'front'),
+    ...escortCards.map((c) =>
+      toEnemyTemplateFromCard(c, 'escort', c.row === 'front' ? 'front' : 'back')
+    ),
+  ];
+  waves.push({
+    waveNumber: waves.length + 1,
+    name: `Gelombang Final · ${bossCard.name}`,
+    enemies: wave3Enemies,
+  });
+
+  const topPower = clampVaultPower(bossCard.power);
+  const difficulty: ChampionEncounter['difficulty'] =
+    topPower >= 540 || faction.edition === 'issue_1' ? 'hard' : 'normal';
+
+  return {
+    id: `enc_faction_${faction.id}`,
+    name: `Ekspedisi ${faction.authorName}`,
+    difficulty,
+    description: `Hadapi pasukan ${faction.authorName} dari tier Common–Rare hingga ${bossCard.name} (${faction.universeTitle}).`,
+    factionId: faction.id,
+    category: 'faction',
+    emblemUrl: faction.emblemImageUrl,
+    battleBgUrl: faction.bannerImageUrl || '',
+    isAutoGenerated: true,
+    waves,
+  };
+}
+
+function buildSpecialBossRaids(factions: FactionDefinition[]): ChampionEncounter[] {
+  const raids: ChampionEncounter[] = [];
+
+  for (const faction of factions) {
+    for (const card of faction.cards) {
+      if (!isBossOnlyVaultCard(card)) continue;
+      const normName = card.name.trim().toLowerCase();
+      const isNull =
+        card.id === 'card_the_null' ||
+        normName === 'the null' ||
+        card.effect === 'nullify_eternal_loop';
+      const isNoGod =
+        card.id === 'card_1795711636775' || normName === 'there is no god';
+      if (!isNull && !isNoGod) continue;
+
+      const guardians = faction.cards
+        .filter(
+          (c) =>
+            c.type === 'unit' &&
+            !isBossOnlyVaultCard(c) &&
+            (c.rarity === 'mythic' || c.rarity === 'legendary')
+        )
+        .slice(0, 3);
+
+      const wave1: ChampionEncounterWave = {
+        waveNumber: 1,
+        name: isNull
+          ? 'Gelombang I · Penjaga Kehampaan Kosmik'
+          : 'Gelombang I · Pengawal Kesatuan Abadi',
+        enemies:
+          guardians.length > 0
+            ? guardians.map((g, i) =>
+                toEnemyTemplateFromCard(g, 'escort', i === 0 ? 'front' : g.row === 'back' ? 'back' : 'front')
+              )
+            : [
+                {
+                  id: `guard_${card.id}`,
+                  name: 'Herald Ketiadaan',
+                  row: 'front',
+                  maxHp: 24_000,
+                  armor: 450,
+                  intentPattern: [
+                    { kind: 'attack', label: 'Hantaman Void', value: 2400, formula: '1800 + 2d10 * 60' },
+                  ],
+                },
+              ],
+      };
+
+      const bossEnemy: ChampionEnemyTemplate = isNull
+        ? {
+            id: `boss_${card.id}`,
+            cardId: card.id,
+            name: card.name,
+            title: 'RAID BOSS · ANOMALI ∞',
+            rarity: 'mythic',
+            element: card.element,
+            row: 'front',
+            maxHp: 125_000,
+            armor: 850,
+            artUrl: card.artImageUrl,
+            isBoss: true,
+            description: card.description,
+            intentPattern: [
+              {
+                kind: 'aoe_attack',
+                label: 'Kehampaan Mutlak',
+                value: 3200,
+                formula: '2000 + 2d10 * 120',
+              },
+              {
+                kind: 'debuff',
+                label: 'Nullify Eternal Loop',
+                value: 4200,
+                formula: '3000 + 2d8 * 100',
+                pierceFrontRow: true,
+                statusKind: 'cursed',
+                statusDuration: 3,
+              },
+              {
+                kind: 'defend',
+                label: 'Selubung Ketiadaan',
+                value: 8500,
+              },
+              {
+                kind: 'attack',
+                label: 'Penghapusan Eksistensi',
+                value: 5600,
+                formula: '4200 + 2d10 * 140',
+                pierceFrontRow: true,
+              },
+            ],
+          }
+        : {
+            id: `boss_${card.id}`,
+            cardId: card.id,
+            name: card.name,
+            title: 'RAID BOSS · PENGHAKIMAN ABSOLUT',
+            rarity: 'mythic',
+            element: card.element,
+            row: 'front',
+            maxHp: 140_000,
+            armor: 950,
+            artUrl: card.artImageUrl,
+            isBoss: true,
+            description: card.description,
+            intentPattern: [
+              {
+                kind: 'aoe_attack',
+                label: 'Penghapusan Barisan',
+                value: 3600,
+                formula: '2400 + 2d10 * 120',
+              },
+              {
+                kind: 'attack',
+                label: 'Dekrit Ketiadaan',
+                value: 6000,
+                formula: '4600 + 2d10 * 140',
+                pierceFrontRow: true,
+              },
+              {
+                kind: 'defend',
+                label: 'Perisai Unity',
+                value: 9500,
+              },
+              {
+                kind: 'debuff',
+                label: 'Kehancuran Iman',
+                value: 3800,
+                formula: '2600 + 2d8 * 120',
+                pierceFrontRow: true,
+                statusKind: 'vulnerable',
+                statusDuration: 2,
+              },
+            ],
+          };
+
+      raids.push({
+        id: isNull ? 'enc_boss_the_null' : 'enc_boss_there_is_no_god',
+        name: `Raid Boss: ${card.name}`,
+        difficulty: 'nightmare',
+        category: 'raid_boss',
+        factionId: faction.id,
+        emblemUrl: faction.emblemImageUrl,
+        battleBgUrl: faction.bannerImageUrl || '',
+        isAutoGenerated: true,
+        description: isNull
+          ? 'Boss Eksklusif (Tidak dapat dimainkan): Anomali kosmik dari luar logika. Hanya party terkuat yang sanggup menembus 125.000 HP-nya.'
+          : 'Boss Eksklusif (Tidak dapat dimainkan): Entitas penghancur barisan dari Unity dengan 140.000 HP dan serangan penghapusan massal.',
+        waves: [
+          wave1,
+          {
+            waveNumber: 2,
+            name: `Gelombang Final · ${card.name}`,
+            enemies: [bossEnemy],
+          },
+        ],
+      });
+    }
+  }
+
+  return raids;
+}
+
+export function buildEncountersFromFactions(
+  factions: FactionDefinition[],
+  config?: ChampionsConfig
+): ChampionEncounter[] {
+  const autoFactions: ChampionEncounter[] = [];
+  for (const faction of factions) {
+    const enc = buildFactionExpedition(faction);
+    if (enc) autoFactions.push(enc);
+  }
+  const specialBosses = buildSpecialBossRaids(factions);
+  const baseList = [...autoFactions, ...specialBosses];
+
+  const adminList = config?.encounters ?? [];
+  const adminMap = new Map<string, ChampionEncounter>();
+  for (const enc of adminList) {
+    adminMap.set(enc.id, enc);
+  }
+
+  const merged = baseList.map((enc) => adminMap.get(enc.id) ?? enc);
+  const existingIds = new Set(merged.map((e) => e.id));
+  for (const customEnc of adminList) {
+    if (!existingIds.has(customEnc.id)) {
+      merged.push(customEnc);
+    }
+  }
+  return merged;
+}
+
+function validateSkillCardFormulas(
+  card: ChampionSkillCard,
+  contextLabel: string,
+  errors: string[]
+): void {
+  if (!card.name.trim()) {
+    errors.push(`${contextLabel}: nama kartu wajib diisi.`);
+  }
+  if (!Number.isFinite(card.energyCost) || card.energyCost < 0 || card.energyCost > 10) {
+    errors.push(`${contextLabel} (${card.name}): biaya energy harus antara 0–10.`);
+  }
+  for (const [label, formula] of [
+    ['damageFormula', card.damageFormula],
+    ['magicDamageFormula', card.magicDamageFormula],
+    ['blockFormula', card.blockFormula],
+    ['healFormula', card.healFormula],
+  ] as const) {
+    if (formula && formula.trim()) {
+      const check = validateFormula(formula);
+      if (!check.valid) {
+        errors.push(`${contextLabel} (${card.name}) ${label}: ${check.error}`);
+      }
+    }
+  }
+}
+
+export function validateChampionsConfig(config: ChampionsConfig): {
+  valid: boolean;
+  errors: string[];
+} {
+  const errors: string[] = [];
+
+  for (const [cardId, ov] of Object.entries(config.championOverrides ?? {})) {
+    if (ov.maxHp !== undefined && ov.maxHp < 10) {
+      errors.push(`Champion ${cardId}: Max HP minimal 10.`);
+    }
+    if (ov.maxEnergy !== undefined && (ov.maxEnergy < 1 || ov.maxEnergy > 8)) {
+      errors.push(`Champion ${cardId}: Max Energy harus 1–8.`);
+    }
+    if (Array.isArray(ov.skillCards)) {
+      for (const sc of ov.skillCards) {
+        validateSkillCardFormulas(sc, `Champion ${cardId}`, errors);
+      }
+    }
+  }
+
+  for (const cc of config.customCards ?? []) {
+    validateSkillCardFormulas(cc, 'Kartu Kustom', errors);
+  }
+
+  for (const enc of config.encounters ?? []) {
+    if (!enc.name.trim()) {
+      errors.push(`Encounter ${enc.id}: nama wajib diisi.`);
+    }
+    if (!Array.isArray(enc.waves) || enc.waves.length === 0) {
+      errors.push(`Encounter "${enc.name || enc.id}" wajib memiliki minimal 1 wave.`);
+      continue;
+    }
+    for (const wave of enc.waves) {
+      if (!Array.isArray(wave.enemies) || wave.enemies.length === 0) {
+        errors.push(
+          `Encounter "${enc.name}" Wave ${wave.waveNumber}: wajib memiliki minimal 1 musuh.`
+        );
+        continue;
+      }
+      for (const enemy of wave.enemies) {
+        if (!enemy.name.trim()) {
+          errors.push(
+            `Encounter "${enc.name}" Wave ${wave.waveNumber}: nama musuh wajib diisi.`
+          );
+        }
+        if (enemy.maxHp < 5) {
+          errors.push(`Musuh "${enemy.name}": Max HP minimal 5.`);
+        }
+        for (const intent of enemy.intentPattern ?? []) {
+          if (intent.formula && intent.formula.trim()) {
+            const check = validateFormula(intent.formula);
+            if (!check.valid) {
+              errors.push(`Musuh "${enemy.name}" intent "${intent.label}": ${check.error}`);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return { valid: errors.length === 0, errors };
+}
+
+export const DEFAULT_CHAMPIONS_CONFIG: ChampionsConfig = {
+  version: '2.0.0',
+  updatedAt: Date.now(),
+  defaultBattleBgUrl: '',
+  defaultCategoryArtUrls: {},
+  championOverrides: {},
+  customCards: [],
+  encounters: [],
+};

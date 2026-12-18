@@ -171,6 +171,7 @@ export function TelemetryStudioPanel({
         </div>
       </div>
 
+      <div className="lg:max-h-[calc(100vh-13rem)] lg:overflow-y-auto slim-scroll admin-scroll-pane pr-1.5 space-y-5">
       {/* 5 Summary Stat Badges */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <div className="bg-[#181515] border border-[#3C3C3C] rounded-lg p-3">
@@ -474,6 +475,7 @@ export function TelemetryStudioPanel({
             </div>
           )}
         </div>
+      </div>
       </div>
     </section>
   );

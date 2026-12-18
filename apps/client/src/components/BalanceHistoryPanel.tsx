@@ -478,7 +478,7 @@ export function BalanceHistoryPanel({
             {patchLoading ? 'Memuat Patch Notes...' : 'Belum ada Patch Note.'}
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-3 max-h-[56vh] overflow-y-auto slim-scroll admin-scroll-pane pr-1.5">
             {patchNotes.map((note, idx) => (
               <div
                 key={note.id}
@@ -615,7 +615,7 @@ export function BalanceHistoryPanel({
             {loading ? 'Memuat riwayat...' : 'Belum ada perubahan keseimbangan yang tercatat.'}
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-[#3C3C3C]">
+          <div className="overflow-auto max-h-[56vh] slim-scroll admin-scroll-pane rounded-lg border border-[#3C3C3C]">
             <table className="w-full min-w-[640px] border-collapse text-left text-xs">
               <thead className="bg-[#1B1919] text-[10px] uppercase tracking-wider text-[#D9D9D9]/65">
                 <tr>

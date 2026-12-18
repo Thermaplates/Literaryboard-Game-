@@ -655,6 +655,7 @@ export function CardAnalyticsStudio({
         </div>
       </header>
 
+      <div className="lg:max-h-[calc(100vh-13.5rem)] lg:overflow-y-auto slim-scroll admin-scroll-pane pr-1.5 space-y-4">
       {activeTool === 'graph' ? (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -1932,6 +1933,7 @@ export function CardAnalyticsStudio({
           </aside>
         </div>
       )}
+      </div>
     </section>
   );
 }

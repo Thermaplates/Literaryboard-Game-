@@ -29,6 +29,7 @@ import { GuestEntry } from './components/GuestEntry';
 import { IntroLoadingScene } from './components/IntroLoadingScene';
 import { sfx } from './audio/sfx';
 import { UiSettingsProvider } from './contexts/UiSettingsContext';
+import { VfxLibraryProvider } from './contexts/VfxLibraryContext';
 import { initGameSettings } from './utils/gameSettings';
 
 const Lobby = lazy(() =>
@@ -48,6 +49,12 @@ const ConquestBoard = lazy(() =>
 );
 const AdminStudio = lazy(() =>
   import('./components/AdminStudio').then((m) => ({ default: m.AdminStudio }))
+);
+const AstraApp = lazy(() =>
+  import('./astra/AstraApp').then((m) => ({ default: m.AstraApp }))
+);
+const ChampionsApp = lazy(() =>
+  import('./champions/ChampionsApp').then((m) => ({ default: m.ChampionsApp }))
 );
 
 function ScreenFallback() {
@@ -93,17 +100,21 @@ export default function App() {
   if (isAdminRoute) {
     return (
       <UiSettingsProvider>
-        <Suspense fallback={<ScreenFallback />}>
-          <AdminStudio />
-        </Suspense>
+        <VfxLibraryProvider>
+          <Suspense fallback={<ScreenFallback />}>
+            <AdminStudio />
+          </Suspense>
+        </VfxLibraryProvider>
       </UiSettingsProvider>
     );
   }
 
   return (
     <UiSettingsProvider>
-      <GameApp />
-      {!introDone && <IntroLoadingScene onComplete={handleIntroComplete} />}
+      <VfxLibraryProvider>
+        <GameApp />
+        {!introDone && <IntroLoadingScene onComplete={handleIntroComplete} />}
+      </VfxLibraryProvider>
     </UiSettingsProvider>
   );
 }
@@ -116,6 +127,16 @@ function GameApp() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [astraMode, setAstraMode] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.location.pathname.startsWith('/astra');
+  });
+  const [astraPlayerName, setAstraPlayerName] = useState<string>('');
+  const [championsMode, setChampionsMode] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.location.pathname.startsWith('/champions');
+  });
+  const [championsPlayerName, setChampionsPlayerName] = useState<string>('');
   const [reconnecting, setReconnecting] = useState<{
     roomCode: string;
     attempt: number;
@@ -597,6 +618,28 @@ function GameApp() {
     );
   }
 
+  if (championsMode) {
+    return (
+      <Suspense fallback={<ScreenFallback />}>
+        <ChampionsApp
+          initialPlayerName={championsPlayerName || colyseusService.getSavedName()}
+          onBackToHome={() => setChampionsMode(false)}
+        />
+      </Suspense>
+    );
+  }
+
+  if (astraMode) {
+    return (
+      <Suspense fallback={<ScreenFallback />}>
+        <AstraApp
+          initialPlayerName={astraPlayerName || colyseusService.getSavedName()}
+          onBackToHome={() => setAstraMode(false)}
+        />
+      </Suspense>
+    );
+  }
+
   if (!gameState) {
     return (
       <GuestEntry
@@ -613,6 +656,14 @@ function GameApp() {
         onJoinRoom={handleJoinRoom}
         onRejoinSaved={handleRejoinSaved}
         onDismissSavedSession={handleDismissSavedSession}
+        onOpenChampions={(name) => {
+          setChampionsPlayerName(name);
+          setChampionsMode(true);
+        }}
+        onOpenAstra={(name) => {
+          setAstraPlayerName(name);
+          setAstraMode(true);
+        }}
       />
     );
   }

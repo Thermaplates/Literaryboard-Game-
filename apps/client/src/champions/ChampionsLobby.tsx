@@ -1,0 +1,947 @@
+import { useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowLeftRight,
+  Check,
+  Copy,
+  Crown,
+  Flame,
+  LogIn,
+  Play,
+  PlusCircle,
+  RefreshCw,
+  Search,
+  Shield,
+  Sparkles,
+  Swords,
+  Users,
+  Wand2,
+  X,
+} from 'lucide-react';
+import {
+  CHAMPION_ROLES,
+  CHAMPION_ROLE_META,
+  ELEMENT_META,
+  RARITY_META,
+  type ChampionEncounter,
+  type ChampionRarity,
+  type ChampionRole,
+  type ChampionRoomState,
+  type ChampionSkillCard,
+  type PublicChampionRoomListing,
+  type ResolvedChampion,
+} from '@aetherboard/shared';
+import { CrimsonStar, FiligreeDivider } from '../components/GothicOrnaments';
+import { ChampionsVaultModal } from './ChampionsVaultModal';
+import { getSkillArtImgStyle } from './skillArtStyle';
+
+interface ChampionsLobbyProps {
+  playerName: string;
+  onChangePlayerName: (name: string) => void;
+  roster: ResolvedChampion[];
+  encounters: ChampionEncounter[];
+  openRooms: PublicChampionRoomListing[];
+  roomsLoading: boolean;
+  roomState: ChampionRoomState | null;
+  busy: boolean;
+  error: string | null;
+  onRefreshRooms: () => void;
+  onCreateRoom: (encounterId: string) => void;
+  onJoinRoom: (roomCode: string) => void;
+  onLeaveRoom: () => void;
+  onBackToHome: () => void;
+  onSelectChampion: (cardId: string) => void;
+  onSetRow: (row: 'front' | 'back') => void;
+  onSetEncounter: (encounterId: string) => void;
+  onToggleReady: () => void;
+  onStartBattle: () => void;
+  onKickPlayer: (seatId: string) => void;
+}
+
+const RARITY_BORDER: Record<ChampionRarity, string> = {
+  mythic: 'border-[#F43F5E]',
+  legendary: 'border-[#FACC15]',
+  epic: 'border-[#C084FC]',
+};
+
+const DIFFICULTY_BADGE: Record<ChampionEncounter['difficulty'], string> = {
+  normal: 'text-[#86EFAC] border-[#86EFAC]/50 bg-[#16291D]',
+  hard: 'text-[#FACC15] border-[#FACC15]/50 bg-[#2D2212]',
+  nightmare: 'text-[#FCA5A5] border-[#F43F5E]/60 bg-[#2B1215]',
+};
+
+export function ChampionsLobby({
+  playerName,
+  onChangePlayerName,
+  roster,
+  encounters,
+  openRooms,
+  roomsLoading,
+  roomState,
+  busy,
+  error,
+  onRefreshRooms,
+  onCreateRoom,
+  onJoinRoom,
+  onLeaveRoom,
+  onBackToHome,
+  onSelectChampion,
+  onSetRow,
+  onSetEncounter,
+  onToggleReady,
+  onStartBattle,
+  onKickPlayer,
+}: ChampionsLobbyProps) {
+  const [selectedHubEncounterId, setSelectedHubEncounterId] = useState<string>(
+    () => encounters[0]?.id ?? ''
+  );
+  const [encCategoryFilter, setEncCategoryFilter] = useState<'all' | 'faction' | 'raid_boss'>('all');
+  const [encSearch, setEncSearch] = useState('');
+  const [joinCodeInput, setJoinCodeInput] = useState('');
+  const [search, setSearch] = useState('');
+  const [rarityFilter, setRarityFilter] = useState<'all' | ChampionRarity>('all');
+  const [roleFilter, setRoleFilter] = useState<'all' | ChampionRole>('all');
+  const [rowFilter, setRowFilter] = useState<'all' | 'front' | 'back'>('all');
+  const [factionFilter, setFactionFilter] = useState<string>('all');
+  const [vaultOpen, setVaultOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const factions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const c of roster) {
+      map.set(c.factionId, c.factionName);
+    }
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+  }, [roster]);
+
+  const filteredRoster = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return roster.filter((c) => {
+      if (rarityFilter !== 'all' && c.rarity !== rarityFilter) return false;
+      if (roleFilter !== 'all' && c.role !== roleFilter) return false;
+      if (rowFilter !== 'all' && c.preferredRow !== rowFilter) return false;
+      if (factionFilter !== 'all' && c.factionId !== factionFilter) return false;
+      if (q) {
+        const match =
+          c.name.toLowerCase().includes(q) ||
+          c.factionName.toLowerCase().includes(q) ||
+          c.element.toLowerCase().includes(q) ||
+          c.role.toLowerCase().includes(q);
+        if (!match) return false;
+      }
+      return true;
+    });
+  }, [roster, search, rarityFilter, roleFilter, rowFilter, factionFilter]);
+
+  const filteredEncounters = useMemo(() => {
+    const q = encSearch.trim().toLowerCase();
+    return encounters.filter((enc) => {
+      if (encCategoryFilter === 'faction' && enc.category !== 'faction') return false;
+      if (encCategoryFilter === 'raid_boss' && enc.category !== 'raid_boss') return false;
+      if (q) {
+        const hit =
+          enc.name.toLowerCase().includes(q) ||
+          enc.description.toLowerCase().includes(q);
+        if (!hit) return false;
+      }
+      return true;
+    });
+  }, [encounters, encCategoryFilter, encSearch]);
+
+  const effectiveHubEncId = selectedHubEncounterId || filteredEncounters[0]?.id || encounters[0]?.id || '';
+
+  // ==========================================
+  // VIEW 1: ENTRY HUB (CREATE / JOIN 1-6P RAID)
+  // ==========================================
+  if (!roomState) {
+    return (
+      <div className="min-h-screen bg-obsidian-grain text-[#EFE6D5] flex flex-col">
+        <header className="border-b border-[#C9A66B]/35 bg-[#121010]/95 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={onBackToHome}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-[#A6834B]/50 bg-[#1B1615] hover:border-[#C9A66B] text-xs font-display uppercase tracking-wider text-[#EFE6D5] cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 text-[#C9A66B]" />
+              Beranda
+            </button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-[10px] font-display uppercase tracking-[0.2em] text-[#C9A66B]">
+                <CrimsonStar className="w-3 h-3" />
+                <span>Vault Deckbuilder Co-op · 1–6 Pemain</span>
+              </div>
+              <h1 className="font-gothic text-2xl sm:text-3xl text-[#FFFDF7] leading-none truncate">
+                Champions Raid Vilia
+              </h1>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setVaultOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-[#C9A66B]/70 bg-[#261A18] hover:bg-[#3A2320] text-xs font-display uppercase tracking-wider text-[#F4D98B] cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              Vault Champions ({roster.length})
+            </button>
+          </div>
+        </header>
+
+        {vaultOpen && (
+          <ChampionsVaultModal
+            roster={roster}
+            encounters={encounters}
+            onClose={() => setVaultOpen(false)}
+          />
+        )}
+
+        <main className="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-5">
+          {error && (
+            <div className="rounded-sm border border-[#F43F5E]/70 bg-[#2A1315] px-4 py-2.5 text-xs text-[#FECACA]">
+              {error}
+            </div>
+          )}
+
+          <div className="grimoire-dialog p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="text-[10px] font-display uppercase tracking-[0.2em] text-[#C9A66B]">
+                Identitas Penjelajah
+              </div>
+              <p className="font-quill italic text-sm text-[#EFE6D5]/80">
+                Gunakan Champion Mythic, Legendary &amp; Epic dari Vault dalam formasi Baris Depan &amp; Belakang.
+              </p>
+            </div>
+            <input
+              type="text"
+              value={playerName}
+              maxLength={24}
+              onChange={(e) => onChangePlayerName(e.target.value)}
+              placeholder="Nama Pemain..."
+              className="sm:w-64 rounded-sm bg-[#121010] border border-[#A6834B]/60 px-3 py-2 text-sm text-[#FFFDF7] focus:outline-none focus:border-[#F4D98B]"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {/* Create Expedition Room */}
+            <section className="lg:col-span-7 grimoire-dialog p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <PlusCircle className="w-5 h-5 text-[#C9A66B]" />
+                  <h2 className="font-display text-base uppercase tracking-[0.15em] text-[#FFFDF7]">
+                    Buka Ekspedisi Baru (1–6P)
+                  </h2>
+                </div>
+                <span className="text-[10px] font-display uppercase tracking-wider text-[#C9A66B]">
+                  Solo / Co-op
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex-1 min-w-[160px]">
+                  <Search className="w-3.5 h-3.5 text-[#C9A66B] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={encSearch}
+                    onChange={(e) => setEncSearch(e.target.value)}
+                    placeholder="Cari ekspedisi faksi atau Raid Boss..."
+                    className="w-full rounded-sm bg-[#121010] border border-[#3C332B] pl-8 pr-2.5 py-1.5 text-xs text-[#FFFDF7] focus:outline-none focus:border-[#C9A66B]"
+                  />
+                </div>
+                <div className="flex items-center gap-1">
+                  {([
+                    { id: 'all', label: `Semua (${encounters.length})` },
+                    { id: 'faction', label: 'Ekspedisi Faksi' },
+                    { id: 'raid_boss', label: 'Raid Boss' },
+                  ] as const).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setEncCategoryFilter(tab.id)}
+                      className={`px-2.5 py-1.5 rounded-sm text-[10px] font-display uppercase tracking-wider border cursor-pointer ${
+                        encCategoryFilter === tab.id
+                          ? 'border-[#C9A66B] bg-[#551414] text-[#FFFDF7]'
+                          : 'border-[#3C332B] bg-[#161312] text-[#D9D2C5]/75'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2 max-h-80 overflow-y-auto slim-scroll pr-1">
+                {filteredEncounters.map((enc) => {
+                  const active = enc.id === effectiveHubEncId;
+                  const isBossRaid = enc.category === 'raid_boss';
+                  return (
+                    <button
+                      key={enc.id}
+                      type="button"
+                      onClick={() => setSelectedHubEncounterId(enc.id)}
+                      className={`w-full text-left p-3 rounded-sm border transition cursor-pointer flex items-start gap-3 ${
+                        active
+                          ? 'border-[#C9A66B] bg-[#241918] shadow-[0_0_20px_rgba(201,166,107,0.16)]'
+                          : isBossRaid
+                            ? 'border-[#7E2422]/60 bg-[#1B1112] hover:border-[#F43F5E]'
+                            : 'border-[#3C332B] bg-[#161312] hover:border-[#A6834B]/60'
+                      }`}
+                    >
+                      {enc.emblemUrl && (
+                        <img
+                          src={enc.emblemUrl}
+                          alt={enc.name}
+                          className="w-9 h-9 rounded-full object-cover border border-[#C9A66B]/50 shrink-0 mt-0.5"
+                        />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-gothic text-lg sm:text-xl text-[#FFFDF7] truncate">
+                            {enc.name}
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {isBossRaid && (
+                              <span className="text-[8px] font-display uppercase px-1.5 py-0.5 rounded-sm bg-[#450A0A] border border-[#F43F5E] text-[#FECACA]">
+                                Boss Eksklusif
+                              </span>
+                            )}
+                            <span
+                              className={`text-[9px] font-display uppercase tracking-wider px-2 py-0.5 rounded-sm border ${DIFFICULTY_BADGE[enc.difficulty]}`}
+                            >
+                              {enc.difficulty}
+                            </span>
+                            <span className="text-[10px] font-mono text-[#C9A66B]">
+                              {enc.waves.length} Wave
+                            </span>
+                          </div>
+                        </div>
+                        <p className="mt-1 font-quill italic text-xs text-[#EFE6D5]/75 line-clamp-2">
+                          {enc.description}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                disabled={busy || !effectiveHubEncId || roster.length === 0}
+                onClick={() => onCreateRoom(effectiveHubEncId)}
+                className="w-full wax-seal-btn py-3 rounded-sm font-display text-sm uppercase tracking-[0.18em] text-[#FFFDF7] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                <Swords className="w-4 h-4 text-[#F4D98B]" />
+                {busy ? 'Membuat Ruang Raid...' : 'Buat Ruang Champions Raid'}
+              </button>
+            </section>
+
+            {/* Join Room */}
+            <section className="lg:col-span-5 grimoire-dialog p-5 flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <LogIn className="w-5 h-5 text-[#C9A66B]" />
+                  <h2 className="font-display text-base uppercase tracking-[0.15em] text-[#FFFDF7]">
+                    Gabung Raid
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={onRefreshRooms}
+                  disabled={roomsLoading}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm border border-[#A6834B]/40 bg-[#181514] hover:border-[#C9A66B] text-[10px] font-display uppercase tracking-wider text-[#C9A66B] cursor-pointer"
+                >
+                  <RefreshCw className={`w-3 h-3 ${roomsLoading ? 'animate-spin' : ''}`} />
+                  Segarkan
+                </button>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (joinCodeInput.trim()) onJoinRoom(joinCodeInput.trim());
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="text"
+                  value={joinCodeInput}
+                  maxLength={8}
+                  onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
+                  placeholder="Kode Ruang (mis. AB12CD)"
+                  className="flex-1 rounded-sm bg-[#121010] border border-[#A6834B]/55 px-3 py-2 text-xs font-mono uppercase tracking-widest text-[#FFFDF7]"
+                />
+                <button
+                  type="submit"
+                  disabled={busy || !joinCodeInput.trim()}
+                  className="px-4 py-2 rounded-sm border border-[#C9A66B] bg-[#551414] hover:bg-[#7E2422] font-display text-xs uppercase tracking-wider text-[#FFFDF7] cursor-pointer disabled:opacity-50"
+                >
+                  Masuk
+                </button>
+              </form>
+
+              <FiligreeDivider />
+
+              <div className="flex-1 space-y-2 max-h-72 overflow-y-auto slim-scroll">
+                <div className="text-[10px] font-display uppercase tracking-[0.18em] text-[#C9A66B]/85">
+                  Ruang Raid Aktif ({openRooms.length})
+                </div>
+                {openRooms.length === 0 ? (
+                  <div className="py-8 text-center font-quill italic text-sm text-[#EFE6D5]/55 border border-dashed border-[#3C332B] rounded-sm">
+                    Belum ada ruang Raid terbuka. Buat ruang baru untuk bermain solo atau ajak 2–6 teman!
+                  </div>
+                ) : (
+                  openRooms.map((r) => (
+                    <div
+                      key={r.roomId}
+                      className="p-3 rounded-sm border border-[#A6834B]/35 bg-[#161312] flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs font-bold text-[#F4D98B]">
+                            {r.roomCode}
+                          </span>
+                          <span className="text-xs font-semibold text-[#FFFDF7] truncate">
+                            {r.hostName}
+                          </span>
+                        </div>
+                        <div className="text-[11px] font-quill italic text-[#EFE6D5]/70 truncate">
+                          {r.encounterName} · {r.playerCount}/{r.maxClients} Pemain
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => onJoinRoom(r.roomId)}
+                        className="px-3 py-1.5 rounded-sm bg-[#6A1B1A] hover:bg-[#7E2422] border border-[#C9A66B]/60 text-[10px] font-display uppercase tracking-wider text-[#FFFDF7] cursor-pointer shrink-0"
+                      >
+                        Gabung
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  // ==========================================
+  // VIEW 2: IN-ROOM LOBBY (CHAMPION PICK + FORMATION)
+  // ==========================================
+  const me = roomState.players[roomState.viewerSeatId];
+  const isHost = Boolean(me?.isHost);
+  const selectedChampion = roster.find((c) => c.cardId === me?.championCardId);
+  const allPlayers = roomState.playerOrder
+    .map((id) => roomState.players[id])
+    .filter(Boolean);
+  const frontPlayers = allPlayers.filter((p) => p.row === 'front');
+  const backPlayers = allPlayers.filter((p) => p.row === 'back');
+  const allReady = allPlayers.every((p) => p.isHost || p.ready);
+
+  const handleCopyCode = () => {
+    void navigator.clipboard?.writeText(roomState.roomCode);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  return (
+    <div className="h-screen bg-obsidian-grain text-[#EFE6D5] flex flex-col overflow-hidden">
+      {/* Top Bar */}
+      <header className="shrink-0 border-b border-[#C9A66B]/35 bg-[#121010]/95 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onLeaveRoom}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-[#551414] bg-[#221213] hover:bg-[#3A1718] text-xs font-display uppercase tracking-wider text-[#FCA5A5] cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Keluar
+          </button>
+          <div>
+            <div className="text-[10px] font-display uppercase tracking-[0.2em] text-[#C9A66B]">
+              Champions Raid · Lobi Formasi ({allPlayers.length}/6)
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="font-gothic text-xl text-[#FFFDF7]">
+                {roomState.encounterName}
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyCode}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm border border-[#C9A66B]/55 bg-[#1D1615] text-[11px] font-mono text-[#F4D98B] cursor-pointer"
+                title="Salin kode room"
+              >
+                {roomState.roomCode}
+                {copied ? <Check className="w-3 h-3 text-[#86EFAC]" /> : <Copy className="w-3 h-3" />}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setVaultOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm border border-[#C9A66B]/70 bg-[#261A18] hover:bg-[#3A2320] text-xs font-display uppercase tracking-wider text-[#F4D98B] cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            Vault
+          </button>
+          {!isHost && me && (
+            <button
+              type="button"
+              onClick={onToggleReady}
+              className={`px-4 py-2 rounded-sm border font-display text-xs uppercase tracking-wider cursor-pointer ${
+                me.ready
+                  ? 'border-[#86EFAC] bg-[#163022] text-[#86EFAC]'
+                  : 'border-[#C9A66B] bg-[#261918] text-[#FFFDF7]'
+              }`}
+            >
+              {me.ready ? 'Siap ✓' : 'Tandai Siap'}
+            </button>
+          )}
+          {isHost && (
+            <button
+              type="button"
+              disabled={!allReady || allPlayers.length === 0}
+              onClick={onStartBattle}
+              className="wax-seal-btn px-5 py-2 rounded-sm font-display text-xs uppercase tracking-[0.16em] text-[#FFFDF7] flex items-center gap-2 cursor-pointer disabled:opacity-45"
+            >
+              <Play className="w-4 h-4 fill-current text-[#F4D98B]" />
+              {allPlayers.length === 1 ? 'Mulai Solo Raid' : `Mulai Raid (${allPlayers.length}P)`}
+            </button>
+          )}
+        </div>
+      </header>
+
+      {error && (
+        <div className="shrink-0 mx-4 mt-2 rounded-sm border border-[#F43F5E]/70 bg-[#2A1315] px-3 py-1.5 text-xs text-[#FECACA]">
+          {error}
+        </div>
+      )}
+
+      {/* Main Grid */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 sm:p-4 overflow-hidden">
+        {/* LEFT (8 cols): Vault Champion Picker + Selected Deck Preview */}
+        <div className="lg:col-span-8 min-h-0 flex flex-col gap-3">
+          {/* Filters */}
+          <div className="shrink-0 grimoire-dialog p-3 flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[160px]">
+              <Search className="w-3.5 h-3.5 text-[#C9A66B] absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari Champion Mythic / Legendary / Epic..."
+                className="w-full rounded-sm bg-[#121010] border border-[#3C332B] pl-8 pr-2.5 py-1.5 text-xs text-[#FFFDF7] focus:outline-none focus:border-[#C9A66B]"
+              />
+            </div>
+
+            <div className="flex items-center gap-1">
+              {(['all', 'mythic', 'legendary', 'epic'] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setRarityFilter(r)}
+                  className={`px-2 py-1 rounded-sm text-[10px] font-display uppercase tracking-wider border cursor-pointer ${
+                    rarityFilter === r
+                      ? 'border-[#C9A66B] bg-[#551414] text-[#FFFDF7]'
+                      : 'border-[#3C332B] bg-[#161312] text-[#D9D2C5]/75'
+                  }`}
+                >
+                  {r === 'all' ? 'Semua' : RARITY_META[r].label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-1">
+              {([
+                { id: 'all', label: 'Semua Baris' },
+                { id: 'front', label: 'Depan' },
+                { id: 'back', label: 'Belakang' },
+              ] as const).map((rf) => (
+                <button
+                  key={rf.id}
+                  type="button"
+                  onClick={() => setRowFilter(rf.id)}
+                  className={`px-2 py-1 rounded-sm text-[10px] font-display uppercase tracking-wider border cursor-pointer ${
+                    rowFilter === rf.id
+                      ? 'border-[#C9A66B] bg-[#2D2118] text-[#F4D98B]'
+                      : 'border-[#3C332B] bg-[#161312] text-[#D9D2C5]/75'
+                  }`}
+                >
+                  {rf.label}
+                </button>
+              ))}
+            </div>
+
+            <select
+              value={factionFilter}
+              onChange={(e) => setFactionFilter(e.target.value)}
+              className="rounded-sm bg-[#121010] border border-[#3C332B] px-2 py-1.5 text-[11px] text-[#EFE6D5] max-w-[160px]"
+            >
+              <option value="all">Semua Faksi</option>
+              {factions.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </select>
+
+            <div className="w-full flex flex-wrap items-center gap-1 pt-1 border-t border-white/10">
+              <button
+                type="button"
+                onClick={() => setRoleFilter('all')}
+                className={`px-2 py-0.5 rounded-sm text-[9px] font-display uppercase border cursor-pointer ${
+                  roleFilter === 'all'
+                    ? 'border-[#C9A66B] bg-[#551414] text-[#FFFDF7]'
+                    : 'border-[#3C332B] bg-[#161312] text-[#D9D2C5]/75'
+                }`}
+              >
+                Semua Role
+              </button>
+              {CHAMPION_ROLES.map((rId) => {
+                const rm = CHAMPION_ROLE_META[rId];
+                const active = roleFilter === rId;
+                return (
+                  <button
+                    key={rId}
+                    type="button"
+                    onClick={() => setRoleFilter(rId)}
+                    style={{
+                      borderColor: active ? rm.color : undefined,
+                      color: active ? rm.color : undefined,
+                    }}
+                    className={`px-2 py-0.5 rounded-sm text-[9px] font-display uppercase border cursor-pointer ${
+                      active ? 'bg-[#211A19]' : 'border-[#3C332B] bg-[#161312] text-[#D9D2C5]/75'
+                    }`}
+                  >
+                    {rm.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Grid of Vault Champions */}
+          <div className="flex-1 min-h-0 overflow-y-auto slim-scroll pr-1">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2.5">
+              {filteredRoster.map((champ) => {
+                const isSelected = me?.championCardId === champ.cardId;
+                const elColor = ELEMENT_META[champ.element]?.color ?? '#C9A66B';
+                const roleMeta = CHAMPION_ROLE_META[champ.role];
+                return (
+                  <button
+                    key={champ.cardId}
+                    type="button"
+                    onClick={() => onSelectChampion(champ.cardId)}
+                    className={`group relative rounded-sm border-2 bg-[#161312] overflow-hidden text-left transition cursor-pointer flex flex-col ${
+                      isSelected
+                        ? 'border-[#FFFDF7] ring-2 ring-[#C9A66B] scale-[1.01]'
+                        : `${RARITY_BORDER[champ.rarity]} opacity-90 hover:opacity-100`
+                    }`}
+                  >
+                    <div className="relative h-32 bg-[#0F0D0D] overflow-hidden">
+                      {champ.artUrl ? (
+                        <img
+                          src={champ.artUrl}
+                          alt={champ.name}
+                          className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-[#C9A66B]/30">
+                          <Swords className="w-8 h-8" />
+                        </div>
+                      )}
+                      <div className="absolute top-1 left-1 flex items-center gap-1">
+                        <span
+                          className="px-1.5 py-0.5 rounded-sm bg-black/80 border text-[8px] font-display uppercase tracking-wider"
+                          style={{
+                            borderColor: RARITY_META[champ.rarity].color,
+                            color: RARITY_META[champ.rarity].color,
+                          }}
+                        >
+                          {RARITY_META[champ.rarity].label}
+                        </span>
+                      </div>
+                      <span
+                        className={`absolute top-1 right-1 px-1.5 py-0.5 rounded-sm text-[8px] font-display uppercase ${
+                          champ.preferredRow === 'front'
+                            ? 'bg-[#551414]/90 text-[#FECACA] border border-[#E06D6B]/50'
+                            : 'bg-[#172838]/90 text-[#BAE6FD] border border-[#60A5FA]/50'
+                        }`}
+                      >
+                        {champ.preferredRow === 'front' ? 'Depan' : 'Belakang'}
+                      </span>
+                      <span
+                        style={{ borderColor: roleMeta.color, color: roleMeta.color }}
+                        className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded-sm bg-black/85 border text-[8px] font-display uppercase"
+                      >
+                        {roleMeta.label}
+                      </span>
+                      {champ.isCustomized && (
+                        <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded-sm bg-[#291F10]/90 border border-[#F4D98B]/60 text-[8px] font-display text-[#F4D98B]">
+                          Kustom
+                        </span>
+                      )}
+                    </div>
+                    <div className="p-2 space-y-1">
+                      <div className="font-gothic text-sm text-[#FFFDF7] leading-tight truncate">
+                        {champ.name}
+                      </div>
+                      <div
+                        className="text-[9px] font-display uppercase tracking-wider truncate"
+                        style={{ color: elColor }}
+                      >
+                        {champ.factionName}
+                      </div>
+                      <div className="flex items-center justify-between text-[9px] font-mono text-[#EFE6D5]/80 pt-0.5 border-t border-white/10">
+                        <span>{champ.maxHp.toLocaleString('id-ID')} HP</span>
+                        <span>PWR {champ.power}</span>
+                        <span className="text-[#F4D98B]">{champ.maxEnergy} EN</span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Selected Champion Skill Deck Preview */}
+          {selectedChampion && (
+            <div className="shrink-0 grimoire-dialog p-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="font-gothic text-lg text-[#FFFDF7]">
+                    {selectedChampion.name}
+                  </span>
+                  <span className="ml-2 text-[10px] font-display uppercase tracking-wider text-[#C9A66B]">
+                    Pasif: {selectedChampion.passiveName}
+                  </span>
+                </div>
+                <span className="font-quill italic text-xs text-[#EFE6D5]/75">
+                  {selectedChampion.passiveDesc}
+                </span>
+              </div>
+              <div className="overflow-x-auto slim-scroll pb-1">
+                <div className="flex items-stretch gap-2 w-max">
+                  {selectedChampion.skillCards.map((sc: ChampionSkillCard) => (
+                    <div
+                      key={sc.id}
+                      className="w-52 shrink-0 rounded-sm border border-[#A6834B]/55 bg-[#161312] p-2 space-y-1.5"
+                    >
+                      <div className="flex items-start gap-2">
+                        {sc.artUrl && (
+                          <div className="w-14 h-16 rounded-sm overflow-hidden border border-[#C9A66B]/45 bg-[#0D0B0B] shrink-0">
+                            <img
+                              src={sc.artUrl}
+                              alt={sc.name}
+                              style={getSkillArtImgStyle(sc)}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-display text-[11px] font-bold text-[#FFFDF7] truncate">
+                              {sc.name}
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded-full bg-[#551414] border border-[#C9A66B]/60 font-mono text-[10px] text-[#F4D98B] shrink-0">
+                              {sc.energyCost} EN
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[9px] font-display uppercase tracking-wider text-[#C9A66B]">
+                            <span>{sc.category}</span>
+                            <span>· x{sc.copiesInDeck ?? 1}</span>
+                            {sc.pierceFrontRow && (
+                              <span className="text-[#93C5FD]">· Tembus</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-[10px] font-mono text-[#FCA5A5] truncate">
+                        {[
+                          sc.damageFormula ? `DMG ${sc.damageFormula}` : '',
+                          sc.blockFormula ? `BLK ${sc.blockFormula}` : '',
+                          sc.healFormula ? `HEAL ${sc.healFormula}` : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' | ')}
+                      </div>
+                      <p className="text-[10px] text-[#EFE6D5]/70 line-clamp-2 leading-snug">
+                        {sc.description}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* RIGHT (4 cols): Party Formation (Front & Back Row) + Encounter Selector */}
+        <div className="lg:col-span-4 min-h-0 flex flex-col gap-3 overflow-y-auto slim-scroll">
+          {/* Encounter Switcher */}
+          <div className="grimoire-dialog p-3.5 space-y-2 shrink-0">
+            <div className="text-[10px] font-display uppercase tracking-[0.18em] text-[#C9A66B]">
+              Panggung Ekspedisi
+            </div>
+            {isHost ? (
+              <select
+                value={roomState.encounterId}
+                onChange={(e) => onSetEncounter(e.target.value)}
+                className="w-full rounded-sm bg-[#121010] border border-[#C9A66B]/60 px-2.5 py-2 text-xs text-[#FFFDF7]"
+              >
+                {encounters.map((enc) => (
+                  <option key={enc.id} value={enc.id}>
+                    {enc.name} ({enc.difficulty.toUpperCase()} · {enc.waves.length} Wave)
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <div className="text-sm font-gothic text-[#FFFDF7]">
+                {roomState.encounterName} ({roomState.totalWaves} Wave)
+              </div>
+            )}
+          </div>
+
+          {/* Party Formation (Back Row | Front Row) */}
+          <div className="flex-1 grimoire-dialog p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-[10px] font-display uppercase tracking-[0.18em] text-[#C9A66B]">
+                Formasi Party ({allPlayers.length}/6 Pemain)
+              </div>
+              {me?.allowRowSwap && (
+                <button
+                  type="button"
+                  onClick={() => onSetRow(me.row === 'front' ? 'back' : 'front')}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-sm border border-[#C9A66B]/60 bg-[#241A15] hover:bg-[#33231C] text-[10px] font-display uppercase text-[#F4D98B] cursor-pointer"
+                >
+                  <ArrowLeftRight className="w-3 h-3" />
+                  Pindah Baris
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {/* Back Row Column */}
+              <div className="rounded-sm border border-[#60A5FA]/40 bg-[#131820]/80 p-2 space-y-2">
+                <div className="flex items-center gap-1 text-[10px] font-display uppercase tracking-wider text-[#93C5FD]">
+                  <Wand2 className="w-3 h-3" />
+                  Baris Belakang ({backPlayers.length})
+                </div>
+                {backPlayers.length === 0 ? (
+                  <div className="text-[10px] font-quill italic text-[#EFE6D5]/45 py-4 text-center">
+                    Kosong
+                  </div>
+                ) : (
+                  backPlayers.map((p) => (
+                    <div
+                      key={p.seatId}
+                      className="rounded-sm border border-[#3B4C61] bg-[#171C24] p-2 space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[11px] font-semibold text-[#FFFDF7] truncate flex items-center gap-1">
+                          {p.isHost && <Crown className="w-3 h-3 text-[#FACC15] shrink-0" />}
+                          {p.playerName}
+                        </span>
+                        {isHost && p.seatId !== me?.seatId && (
+                          <button
+                            type="button"
+                            onClick={() => onKickPlayer(p.seatId)}
+                            className="text-[#FCA5A5] hover:text-white cursor-pointer"
+                            title="Keluarkan pemain"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                      <div className="text-[10px] font-gothic text-[#93C5FD] truncate">
+                        {p.championName}
+                      </div>
+                      <div className="flex items-center justify-between text-[9px] text-[#EFE6D5]/70">
+                        <span>{p.maxHp.toLocaleString('id-ID')} HP</span>
+                        <span className={p.ready ? 'text-[#86EFAC]' : 'text-[#FACC15]'}>
+                          {p.isHost ? 'Host' : p.ready ? 'Siap' : 'Menunggu'}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Front Row Column */}
+              <div className="rounded-sm border border-[#E06D6B]/45 bg-[#201314]/80 p-2 space-y-2">
+                <div className="flex items-center gap-1 text-[10px] font-display uppercase tracking-wider text-[#FCA5A5]">
+                  <Shield className="w-3 h-3" />
+                  Baris Depan ({frontPlayers.length})
+                </div>
+                {frontPlayers.length === 0 ? (
+                  <div className="text-[10px] font-quill italic text-[#EFE6D5]/45 py-4 text-center">
+                    Kosong
+                  </div>
+                ) : (
+                  frontPlayers.map((p) => (
+                    <div
+                      key={p.seatId}
+                      className="rounded-sm border border-[#6E3030] bg-[#241617] p-2 space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[11px] font-semibold text-[#FFFDF7] truncate flex items-center gap-1">
+                          {p.isHost && <Crown className="w-3 h-3 text-[#FACC15] shrink-0" />}
+                          {p.playerName}
+                        </span>
+                        {isHost && p.seatId !== me?.seatId && (
+                          <button
+                            type="button"
+                            onClick={() => onKickPlayer(p.seatId)}
+                            className="text-[#FCA5A5] hover:text-white cursor-pointer"
+                            title="Keluarkan pemain"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                      <div className="text-[10px] font-gothic text-[#FCA5A5] truncate">
+                        {p.championName}
+                      </div>
+                      <div className="flex items-center justify-between text-[9px] text-[#EFE6D5]/70">
+                        <span>{p.maxHp.toLocaleString('id-ID')} HP</span>
+                        <span className={p.ready ? 'text-[#86EFAC]' : 'text-[#FACC15]'}>
+                          {p.isHost ? 'Host' : p.ready ? 'Siap' : 'Menunggu'}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-sm border border-[#A6834B]/30 bg-[#151211] p-2.5 text-[11px] font-quill italic text-[#EFE6D5]/75 space-y-1">
+              <div className="flex items-center gap-1.5 font-display not-italic text-[9px] uppercase tracking-wider text-[#C9A66B]">
+                <Flame className="w-3 h-3" />
+                Aturan Formasi Baris
+              </div>
+              <p>
+                Champion <strong>Baris Depan</strong> menahan serangan jarak dekat musuh sebelum Baris Belakang dapat disentuh. Champion <strong>Baris Belakang</strong> umumnya memiliki serangan <em>Tembus Baris</em>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {vaultOpen && (
+        <ChampionsVaultModal
+          roster={roster}
+          encounters={encounters}
+          selectedCardId={me?.championCardId}
+          canSelectChampion={true}
+          onSelectChampion={onSelectChampion}
+          onClose={() => setVaultOpen(false)}
+        />
+      )}
+    </div>
+  );
+}

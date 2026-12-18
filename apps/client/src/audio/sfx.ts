@@ -8,6 +8,7 @@ import {
   type ElementType,
   type LeaderDefinition,
   type SfxSlotId,
+  type VfxBuiltinSfx,
 } from '@aetherboard/shared';
 
 export interface AudioMixerState {
@@ -395,8 +396,8 @@ class SfxEngine {
     this.tone(chord[3], 1.5, 'sine', 0.01 * scale, 1.7);
   }
 
-  private getContext(): AudioContext | null {
-    if (this.muted || typeof window === 'undefined') return null;
+  private getContext(ignoreMuted = false): AudioContext | null {
+    if ((this.muted && !ignoreMuted) || typeof window === 'undefined') return null;
     if (!this.ctx) {
       const AudioCtx =
         window.AudioContext ||
@@ -417,12 +418,15 @@ class SfxEngine {
     type: OscillatorType = 'triangle',
     gainVal = 0.08,
     delay = 0,
-    endFreq?: number
+    endFreq?: number,
+    ignoreMuted = false
   ): void {
-    const ctx = this.getContext();
+    const ctx = this.getContext(ignoreMuted);
     if (!ctx) return;
 
-    const effSfx = this.getEffectiveSfxVolume();
+    const effSfx = ignoreMuted
+      ? Math.max(0.45, this.getEffectiveSfxVolume())
+      : this.getEffectiveSfxVolume();
     if (effSfx <= 0.001) return;
     const scaledGain = Math.max(0.0005, gainVal * effSfx);
     const now = ctx.currentTime + delay;
@@ -896,6 +900,94 @@ class SfxEngine {
 
   public playVictory(won: boolean): void {
     this.playSlot(won ? 'victory' : 'defeat');
+  }
+
+  /**
+   * Plays a VFX preset or per-frame SFX without interrupting overlapping frame sounds.
+   */
+  public playVfxSfx(opts: {
+    url?: string;
+    builtin?: VfxBuiltinSfx;
+    volume?: number;
+    pitch?: number;
+    forcePreview?: boolean;
+  }): void {
+    if (typeof window === 'undefined') return;
+    const forcePreview = Boolean(opts.forcePreview);
+    if (this.muted && !forcePreview) return;
+
+    const baseVol = forcePreview
+      ? Math.max(0.4, this.settings.sfxVolume)
+      : this.getEffectiveSfxVolume();
+    const vol = Math.max(0, Math.min(1, baseVol * (opts.volume ?? 0.85)));
+    if (vol <= 0.001) return;
+
+    const pitch = Math.max(0.5, Math.min(1.8, opts.pitch ?? 1.0));
+
+    if (opts.url) {
+      try {
+        const audio = new Audio(opts.url);
+        audio.volume = vol;
+        audio.playbackRate = pitch;
+        void audio.play().catch(() => {
+          this.bindUnlockOnce();
+        });
+        return;
+      } catch {
+        // fallback to built-in synth if custom audio fails
+      }
+    }
+
+    const kind = opts.builtin;
+    if (!kind || kind === 'none') return;
+
+    const g = (base: number) => Math.max(0.005, base * (opts.volume ?? 0.85));
+    const f = (hz: number) => Math.max(40, hz * pitch);
+
+    switch (kind) {
+      case 'slash':
+        this.tone(f(780), 0.11, 'sawtooth', g(0.11), 0, f(190), forcePreview);
+        this.tone(f(1220), 0.08, 'triangle', g(0.07), 0.02, f(420), forcePreview);
+        break;
+      case 'heavy_slash':
+        this.tone(f(520), 0.16, 'sawtooth', g(0.14), 0, f(95), forcePreview);
+        this.tone(f(980), 0.12, 'triangle', g(0.09), 0.03, f(260), forcePreview);
+        this.tone(f(140), 0.22, 'square', g(0.09), 0.06, f(55), forcePreview);
+        break;
+      case 'impact':
+        this.tone(f(190), 0.16, 'triangle', g(0.15), 0, f(55), forcePreview);
+        this.tone(f(120), 0.12, 'sawtooth', g(0.09), 0.01, f(45), forcePreview);
+        break;
+      case 'explosion':
+        this.tone(f(140), 0.34, 'sawtooth', g(0.16), 0, f(40), forcePreview);
+        this.tone(f(260), 0.24, 'square', g(0.08), 0.04, f(55), forcePreview);
+        break;
+      case 'magic':
+        this.tone(f(520), 0.16, 'sine', g(0.1), 0, f(880), forcePreview);
+        this.tone(f(780), 0.2, 'triangle', g(0.09), 0.05, f(1240), forcePreview);
+        break;
+      case 'shield':
+        this.tone(f(392), 0.15, 'triangle', g(0.11), 0, f(587), forcePreview);
+        this.tone(f(784), 0.22, 'sine', g(0.09), 0.04, f(784), forcePreview);
+        break;
+      case 'heal':
+        this.tone(f(523.25), 0.16, 'sine', g(0.09), 0, f(587), forcePreview);
+        this.tone(f(659.25), 0.18, 'sine', g(0.09), 0.06, f(784), forcePreview);
+        this.tone(f(1046.5), 0.24, 'triangle', g(0.07), 0.12, f(1046.5), forcePreview);
+        break;
+      case 'buff':
+        this.tone(f(440), 0.12, 'triangle', g(0.09), 0, f(554), forcePreview);
+        this.tone(f(659.25), 0.2, 'sine', g(0.09), 0.06, f(880), forcePreview);
+        break;
+      case 'void':
+        this.tone(f(280), 0.28, 'sine', g(0.11), 0, f(92), forcePreview);
+        this.tone(f(185), 0.32, 'sawtooth', g(0.07), 0.04, f(62), forcePreview);
+        break;
+      case 'thunder':
+        this.tone(f(860), 0.1, 'sawtooth', g(0.11), 0, f(160), forcePreview);
+        this.tone(f(120), 0.36, 'sawtooth', g(0.15), 0.05, f(42), forcePreview);
+        break;
+    }
   }
 }
 

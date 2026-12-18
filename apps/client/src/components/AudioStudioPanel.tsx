@@ -131,6 +131,7 @@ export function AudioStudioPanel({
         </div>
       </div>
 
+      <div className="lg:max-h-[calc(100vh-13rem)] lg:overflow-y-auto slim-scroll admin-scroll-pane pr-1.5 space-y-6">
       {/* Master Volume & Global Button Click Toggle */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-lg border border-[#3C3C3C] bg-[#181515] p-3 space-y-1.5">
@@ -454,6 +455,7 @@ export function AudioStudioPanel({
             );
           })}
         </div>
+      </div>
       </div>
     </section>
   );

@@ -14,7 +14,12 @@ import {
 import { conquestSettingsStore } from '../data/ConquestSettingsStore.js';
 import { audioSettingsStore } from '../data/AudioSettingsStore.js';
 import { campaignStore } from '../data/CampaignStore.js';
+import {
+  findCardInFactions,
+  validateVfxLibraryConfig,
+} from '@aetherboard/shared';
 import { uiSettingsStore } from '../data/UiSettingsStore.js';
+import { vfxLibraryStore } from '../data/VfxLibraryStore.js';
 import { telemetryStore } from '../data/TelemetryStore.js';
 import { balanceHistoryStore } from '../data/BalanceHistoryStore.js';
 import { patchNotesStore } from '../data/PatchNotesStore.js';
@@ -159,6 +164,10 @@ factionsRouter.get('/api/ui-settings', (_req, res) => {
   res.json({ settings: uiSettingsStore.getSettings() });
 });
 
+factionsRouter.get('/api/vfx-library', (_req, res) => {
+  res.json({ config: vfxLibraryStore.getConfig() });
+});
+
 factionsRouter.get('/api/campaign', (_req, res) => {
   res.json({ campaign: campaignStore.getConfig() });
 });
@@ -255,6 +264,28 @@ factionsRouter.put('/api/admin/ui-settings', (req, res) => {
 factionsRouter.post('/api/admin/ui-settings/reset', (_req, res) => {
   const settings = uiSettingsStore.resetToDefault();
   res.json({ settings });
+});
+
+factionsRouter.get('/api/admin/vfx-library', (_req, res) => {
+  res.json({ config: vfxLibraryStore.getConfig() });
+});
+
+factionsRouter.put('/api/admin/vfx-library', (req, res) => {
+  const validation = validateVfxLibraryConfig(req.body);
+  if (!validation.valid) {
+    res.status(400).json({
+      error: validation.errors[0] ?? 'Konfigurasi VFX tidak valid.',
+      errors: validation.errors,
+    });
+    return;
+  }
+  const config = vfxLibraryStore.saveConfig(req.body);
+  res.json({ config });
+});
+
+factionsRouter.post('/api/admin/vfx-library/reset', (_req, res) => {
+  const config = vfxLibraryStore.resetToDefault();
+  res.json({ config });
 });
 
 factionsRouter.get('/api/admin/campaign', (_req, res) => {

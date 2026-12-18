@@ -6,3 +6,6 @@ export * from './scoring.js';
 export * from './privacy.js';
 export * from './balance.js';
 export * from './campaign.js';
+export * from './astra/index.js';
+export * from './champions/index.js';
+export * from './vfx/index.js';

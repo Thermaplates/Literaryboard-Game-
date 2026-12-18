@@ -151,6 +151,7 @@ export function UiStudioPanel({
         </div>
       </div>
 
+      <div className="lg:max-h-[calc(100vh-13rem)] lg:overflow-y-auto slim-scroll admin-scroll-pane pr-1.5 space-y-5">
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {UI_SLOTS.map((slot) => {
           const val = settings[slot.key] ?? '';
@@ -340,6 +341,7 @@ export function UiStudioPanel({
             );
           })}
         </div>
+      </div>
       </div>
     </section>
   );

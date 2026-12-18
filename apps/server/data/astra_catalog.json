@@ -1,0 +1,1163 @@
+{
+  "version": "1.0.0",
+  "updatedAt": 1797307940108,
+  "defaultMapUrl": "/uploads/maps/1796397044526_Vilia_2026-12-01-15-49.webp",
+  "defaultWorld": {
+    "worldName": "Benua Vilia",
+    "currentRegion": "Kota Baja Rondina & Perbatasan",
+    "locationName": "Kedai Lentera Jelaga",
+    "timeOfDay": "Senja",
+    "weather": "Berawan Tipis",
+    "politicalState": "Ketegangan antara faksi klasik dan ancaman Benua Mimpi Buruk meningkat.",
+    "economySummary": "Standar Koin Emas Vilia"
+  },
+  "rulesets": [
+    {
+      "id": "astra_core",
+      "name": "Astra Core v1.0",
+      "version": "1.0.0",
+      "description": "Standar resmi ASTRA: 7 atribut (0–10), 22 poin awal, 2 AP per giliran.",
+      "attributeMin": 0,
+      "attributeMax": 10,
+      "startingPointBudget": 20,
+      "maxLevel": 20,
+      "maxSkillRank": "master",
+      "actionPointsPerTurn": 2,
+      "allowFreeInteractions": true,
+      "permadeath": false,
+      "deathSaveFailureLimit": 3,
+      "hpFormula": "20 + VIT * 5 + (LEVEL - 1) * 4",
+      "mpFormula": "10 + INT * 3 + (LEVEL - 1) * 2",
+      "spFormula": "10 + 2 * (STR + VIT)",
+      "initiativeFormula": "1d20 + AGI",
+      "defaultDifficultyClasses": [
+        5,
+        10,
+        15,
+        20,
+        25,
+        30
+      ]
+    },
+    {
+      "id": "tactical_fantasy",
+      "name": "Tactical Fantasy",
+      "version": "1.0.0",
+      "description": "Pertempuran taktis ketat dengan 3 AP per giliran dan aturan permadeath aktif.",
+      "attributeMin": 0,
+      "attributeMax": 10,
+      "startingPointBudget": 22,
+      "maxLevel": 20,
+      "maxSkillRank": "master",
+      "actionPointsPerTurn": 3,
+      "allowFreeInteractions": false,
+      "permadeath": true,
+      "deathSaveFailureLimit": 3,
+      "hpFormula": "20 + VIT * 5 + (LEVEL - 1) * 4",
+      "mpFormula": "10 + INT * 3 + (LEVEL - 1) * 2",
+      "spFormula": "10 + 2 * (STR + VIT)",
+      "initiativeFormula": "1d20 + AGI",
+      "defaultDifficultyClasses": [
+        5,
+        10,
+        15,
+        20,
+        25,
+        30
+      ]
+    },
+    {
+      "id": "narrative_adventure",
+      "name": "Narrative Adventure",
+      "version": "1.0.0",
+      "description": "Fokus cerita dan roleplay dengan poin awal lebih longgar serta tanpa permadeath.",
+      "attributeMin": 0,
+      "attributeMax": 10,
+      "startingPointBudget": 24,
+      "maxLevel": 20,
+      "maxSkillRank": "master",
+      "actionPointsPerTurn": 2,
+      "allowFreeInteractions": true,
+      "permadeath": false,
+      "deathSaveFailureLimit": 4,
+      "hpFormula": "24 + VIT * 5 + (LEVEL - 1) * 4",
+      "mpFormula": "12 + INT * 3 + (LEVEL - 1) * 2",
+      "spFormula": "12 + 2 * (STR + VIT)",
+      "initiativeFormula": "1d20 + AGI",
+      "defaultDifficultyClasses": [
+        5,
+        10,
+        15,
+        20,
+        25
+      ]
+    },
+    {
+      "id": "high_magic",
+      "name": "High Magic Vilia",
+      "version": "1.0.0",
+      "description": "Aliran Aether berlimpah; MP dasar lebih besar untuk petualangan sihir tinggi.",
+      "attributeMin": 0,
+      "attributeMax": 12,
+      "startingPointBudget": 24,
+      "maxLevel": 20,
+      "maxSkillRank": "master",
+      "actionPointsPerTurn": 2,
+      "allowFreeInteractions": true,
+      "permadeath": false,
+      "deathSaveFailureLimit": 3,
+      "hpFormula": "20 + VIT * 5 + (LEVEL - 1) * 4",
+      "mpFormula": "18 + INT * 4 + (LEVEL - 1) * 3",
+      "spFormula": "10 + 2 * (STR + VIT)",
+      "initiativeFormula": "1d20 + AGI",
+      "defaultDifficultyClasses": [
+        5,
+        10,
+        15,
+        20,
+        25,
+        30
+      ]
+    },
+    {
+      "id": "low_fantasy",
+      "name": "Low Fantasy Survival",
+      "version": "1.0.0",
+      "description": "Dunia brutal dengan sumber daya terbatas dan konsekuensi kematian nyata.",
+      "attributeMin": 0,
+      "attributeMax": 8,
+      "startingPointBudget": 16,
+      "maxLevel": 15,
+      "maxSkillRank": "expert",
+      "actionPointsPerTurn": 2,
+      "allowFreeInteractions": false,
+      "permadeath": true,
+      "deathSaveFailureLimit": 2,
+      "hpFormula": "16 + VIT * 4 + (LEVEL - 1) * 3",
+      "mpFormula": "6 + INT * 2 + (LEVEL - 1)",
+      "spFormula": "10 + 2 * (STR + VIT)",
+      "initiativeFormula": "1d20 + AGI",
+      "defaultDifficultyClasses": [
+        8,
+        12,
+        16,
+        22,
+        28
+      ]
+    },
+    {
+      "id": "fully_custom",
+      "name": "Fully Custom Sandbox",
+      "version": "1.0.0",
+      "description": "Ruleset modular yang bebas disesuaikan penuh oleh Game Master.",
+      "attributeMin": 0,
+      "attributeMax": 12,
+      "startingPointBudget": 20,
+      "maxLevel": 20,
+      "maxSkillRank": "master",
+      "actionPointsPerTurn": 2,
+      "allowFreeInteractions": true,
+      "permadeath": false,
+      "deathSaveFailureLimit": 3,
+      "hpFormula": "20 + VIT * 5 + (LEVEL - 1) * 4",
+      "mpFormula": "10 + INT * 3 + (LEVEL - 1) * 2",
+      "spFormula": "10 + 2 * (STR + VIT)",
+      "initiativeFormula": "1d20 + AGI",
+      "defaultDifficultyClasses": [
+        5,
+        10,
+        15,
+        20,
+        25,
+        30
+      ]
+    }
+  ],
+  "races": [
+    {
+      "id": "human",
+      "name": "Human",
+      "summary": "Adaptif dan serba bisa; cepat menguasai keahlian baru di seluruh Benua Vilia.",
+      "attributeModifiers": {
+        "CHA": 1,
+        "LCK": 1
+      },
+      "baseSpeed": 6,
+      "traits": [
+        "Versatile Ambition",
+        "Quick Learner"
+      ],
+      "resistances": []
+    },
+    {
+      "id": "elf",
+      "name": "Elf",
+      "summary": "Anggun dan tajam indranya, memiliki ikatan alami dengan aliran Aether.",
+      "attributeModifiers": {
+        "AGI": 1,
+        "INT": 1
+      },
+      "baseSpeed": 7,
+      "traits": [
+        "Keen Senses",
+        "Aether Affinity"
+      ],
+      "resistances": [
+        "arcane"
+      ]
+    },
+    {
+      "id": "dwarf",
+      "name": "Dwarf",
+      "summary": "Kokoh laksana batu karang dan piawai menempa baja maupun menghadapi racun.",
+      "attributeModifiers": {
+        "VIT": 2
+      },
+      "baseSpeed": 5,
+      "traits": [
+        "Stoneborn Resilience",
+        "Ironforged"
+      ],
+      "resistances": [
+        "poison"
+      ]
+    },
+    {
+      "id": "drakonid",
+      "name": "Drakonid",
+      "summary": "Keturunan sisik naga dengan kekuatan fisik menggetarkan dan ketahanan api.",
+      "attributeModifiers": {
+        "STR": 1,
+        "CHA": 1
+      },
+      "baseSpeed": 6,
+      "traits": [
+        "Scaled Hide (+1 Armor)",
+        "Draconic Presence"
+      ],
+      "resistances": [
+        "fire"
+      ]
+    },
+    {
+      "id": "beastfolk",
+      "name": "Beastfolk",
+      "summary": "Pemburu gesit berinsting liar yang menguasai medan rimba dan perburuan.",
+      "attributeModifiers": {
+        "AGI": 1,
+        "WIS": 1
+      },
+      "baseSpeed": 7,
+      "traits": [
+        "Predator Instinct",
+        "Fleet-Footed"
+      ],
+      "resistances": []
+    },
+    {
+      "id": "undead",
+      "name": "Undead",
+      "summary": "Bangkit dari ladang tulang; tidak gentar menghadapi bayangan dan dinginnya makam.",
+      "attributeModifiers": {
+        "VIT": 1,
+        "WIS": 1
+      },
+      "baseSpeed": 6,
+      "traits": [
+        "Hollow Marrow",
+        "Gravebound"
+      ],
+      "resistances": [
+        "shadow",
+        "poison"
+      ]
+    },
+    {
+      "id": "construct",
+      "name": "Construct",
+      "summary": "Automaton hidup berjantung roda gigi Rondina dengan tubuh baja berlapis.",
+      "attributeModifiers": {
+        "STR": 1,
+        "VIT": 1
+      },
+      "baseSpeed": 5,
+      "traits": [
+        "Clockwork Plating (+2 Armor)",
+        "Tireless Frame"
+      ],
+      "resistances": [
+        "poison",
+        "lightning"
+      ]
+    }
+  ],
+  "classes": [
+    {
+      "id": "warrior",
+      "name": "Warrior",
+      "summary": "Garda depan berzirah berat yang menguasai benturan baja dan pertahanan barisan.",
+      "primaryAttributes": [
+        "STR",
+        "VIT"
+      ],
+      "startingSkills": [
+        "melee_weapon",
+        "defense",
+        "athletics"
+      ],
+      "startingEquipmentIds": [
+        "iron_longsword",
+        "kite_shield",
+        "chainmail_coat",
+        "healing_draught"
+      ],
+      "startingSpellIds": [],
+      "passiveAbility": "Bastion Stance (+1 Defense saat memakai perisai)",
+      "activeAbility": {
+        "name": "Shield Cleave",
+        "description": "Tebasan bertenaga yang menghancurkan pertahanan lawan.",
+        "apCost": 1,
+        "mpCost": 0,
+        "formula": "1d10+STR",
+        "damageType": "slashing"
+      }
+    },
+    {
+      "id": "mage",
+      "name": "Mage",
+      "summary": "Sarjana aliran Aether dan mantra unsur jarak jauh dengan cadangan Mana luas.",
+      "primaryAttributes": [
+        "INT",
+        "WIS"
+      ],
+      "startingSkills": [
+        "arcana",
+        "investigation",
+        "history"
+      ],
+      "startingEquipmentIds": [
+        "aether_staff",
+        "scholar_robe",
+        "aether_tonic"
+      ],
+      "startingSpellIds": [
+        "arcane_bolt",
+        "sun_flare"
+      ],
+      "passiveAbility": "Aether Conduit (+2 Max MP di awal)",
+      "activeAbility": {
+        "name": "Arcane Surge",
+        "description": "Melepaskan ledakan energi arkana terfokus.",
+        "apCost": 1,
+        "mpCost": 3,
+        "formula": "1d10+INT",
+        "damageType": "arcane"
+      }
+    },
+    {
+      "id": "rogue",
+      "name": "Rogue",
+      "summary": "Pembunuh bayangan dan pengintai lincah yang menyerang dari titik buta.",
+      "primaryAttributes": [
+        "AGI",
+        "LCK"
+      ],
+      "startingSkills": [
+        "stealth",
+        "acrobatics",
+        "deception"
+      ],
+      "startingEquipmentIds": [
+        "twin_daggers",
+        "leather_jerkin",
+        "healing_draught"
+      ],
+      "startingSpellIds": [],
+      "passiveAbility": "Shadow Step (Advantage saat Stealth di kondisi gelap)",
+      "activeAbility": {
+        "name": "Precision Ambush",
+        "description": "Tusukan kilat ke celah zirah lawan.",
+        "apCost": 1,
+        "mpCost": 0,
+        "formula": "1d8+AGI+2",
+        "damageType": "piercing"
+      }
+    },
+    {
+      "id": "cleric",
+      "name": "Cleric",
+      "summary": "Penjaga sumpah suci yang memulihkan rekan dan menghukum makhluk terkutuk.",
+      "primaryAttributes": [
+        "WIS",
+        "VIT"
+      ],
+      "startingSkills": [
+        "medicine",
+        "insight",
+        "defense"
+      ],
+      "startingEquipmentIds": [
+        "sacred_mace",
+        "kite_shield",
+        "chainmail_coat",
+        "healing_draught"
+      ],
+      "startingSpellIds": [
+        "sacred_mend",
+        "judgment_smite"
+      ],
+      "passiveAbility": "Sanctuary Ward (+1 stabilisasi Death Save kawan)",
+      "activeAbility": {
+        "name": "Radiant Pulse",
+        "description": "Menyalurkan doa cahaya untuk memulihkan diri atau sekutu.",
+        "apCost": 1,
+        "mpCost": 3,
+        "formula": "1d8+WIS",
+        "damageType": "holy"
+      }
+    },
+    {
+      "id": "ranger",
+      "name": "Ranger",
+      "summary": "Pemburu buronan jarak jauh yang menguasai jejak, medan liar, dan tembakan jitu.",
+      "primaryAttributes": [
+        "AGI",
+        "WIS"
+      ],
+      "startingSkills": [
+        "ranged_weapon",
+        "tracking",
+        "perception"
+      ],
+      "startingEquipmentIds": [
+        "hunter_longbow",
+        "leather_jerkin",
+        "healing_draught"
+      ],
+      "startingSpellIds": [],
+      "passiveAbility": "Hunter Mark (+2 damage pada target yang ditandai)",
+      "activeAbility": {
+        "name": "Piercing Volley",
+        "description": "Anak panah berkecepatan tinggi yang menembus jarak jauh.",
+        "apCost": 1,
+        "mpCost": 0,
+        "formula": "1d10+AGI",
+        "damageType": "piercing"
+      }
+    },
+    {
+      "id": "bard",
+      "name": "Bard",
+      "summary": "Juru kisah kronik Benua Vilia yang membalikkan moral kawan dan musuh dengan suara.",
+      "primaryAttributes": [
+        "CHA",
+        "LCK"
+      ],
+      "startingSkills": [
+        "performance",
+        "persuasion",
+        "history"
+      ],
+      "startingEquipmentIds": [
+        "corsair_cutlass",
+        "leather_jerkin",
+        "aether_tonic"
+      ],
+      "startingSpellIds": [
+        "discordant_echo",
+        "sacred_mend"
+      ],
+      "passiveAbility": "Chronicle Inspiration (+1 bonus cek sosial tim)",
+      "activeAbility": {
+        "name": "Rousing Verse",
+        "description": "Menggetarkan medan dengan syair yang mematahkan mental musuh.",
+        "apCost": 1,
+        "mpCost": 2,
+        "formula": "1d8+CHA",
+        "damageType": "arcane"
+      }
+    }
+  ],
+  "origins": [
+    {
+      "id": "rondina",
+      "name": "Rondina (Iron & Soot)",
+      "region": "Kota Baja Rondina",
+      "factionId": "faction_rondina",
+      "summary": "Insinir jam uap dan alkimia dari kota jelaga yang percaya logika dan mesin mengalahkan takdir.",
+      "bonusSkillId": "tactics",
+      "startingRelicName": "Chrono-Pocketwatch",
+      "startingRelicDesc": "Kompas waktu saku bercap roda gigi Rondina."
+    },
+    {
+      "id": "legion_knights",
+      "name": "Legion of Knights",
+      "region": "Benteng Sekutu Vilia",
+      "factionId": "faction_legion_knights",
+      "summary": "Ksatria bersumpah baja yang menjunjung kehormatan kerajaan bersekutu tanpa sihir terlarang.",
+      "bonusSkillId": "defense",
+      "startingRelicName": "Signet of Greystone",
+      "startingRelicDesc": "Cincin segel sumpah baja High Marshal Baldwin."
+    },
+    {
+      "id": "ossuary_of_bone",
+      "name": "The Ossuary of Bone",
+      "region": "Benua Mimpi Buruk — Ladang Tulang",
+      "factionId": "faction_undead",
+      "summary": "Penyintas kutukan Undying dari wilayah Zugo The Boneeater yang mengerti bahasa kematian.",
+      "bonusSkillId": "endurance",
+      "startingRelicName": "Carved Marrow Charm",
+      "startingRelicDesc": "Jimat tulang berukir rune pemakan kekuatan."
+    },
+    {
+      "id": "abyssal_corsairs",
+      "name": "The Abyssal Corsairs",
+      "region": "Samudra Gelap Vilia",
+      "factionId": "faction_pirates",
+      "summary": "Kelasi dan perompak laut dalam dari armada gelap Kapten Ruebeu donn Edolf.",
+      "bonusSkillId": "navigation",
+      "startingRelicName": "Black Kraken Compass",
+      "startingRelicDesc": "Kompas perunggu yang menunjuk harta dan bahaya."
+    },
+    {
+      "id": "bloodveil_hunters",
+      "name": "The Bloodveil Hunters",
+      "region": "Perbatasan Terkutuk",
+      "factionId": "faction_hunters",
+      "summary": "Pemburu iblis, mayat hidup, dan buronan bayaran di bawah naungan Ordo Vrey Bloodveil.",
+      "bonusSkillId": "tracking",
+      "startingRelicName": "Silver Contract Seal",
+      "startingRelicDesc": "Lencana kontrak berdarah pemburu bounty."
+    },
+    {
+      "id": "samudraloka",
+      "name": "Kingdom of Samudraloka",
+      "region": "Kepulauan Selatan Nusantara",
+      "factionId": "faction_nusantara",
+      "summary": "Pendekar pusaka dan penjaga sumpah samudra selatan.",
+      "bonusSkillId": "acrobatics",
+      "startingRelicName": "Jimat Keris Pusaka",
+      "startingRelicDesc": "Belati seremonial berenergi ombak selatan."
+    },
+    {
+      "id": "camelot",
+      "name": "Camelot",
+      "region": "Dataran Avalon",
+      "factionId": "faction_1795805362447",
+      "summary": "Pengembara idealis yang berpegang pada kode ksatria Meja Bundar.",
+      "bonusSkillId": "persuasion",
+      "startingRelicName": "Avalon Oak Token",
+      "startingRelicDesc": "Penanda keberanian dari hutan suci Avalon."
+    },
+    {
+      "id": "takamagahara",
+      "name": "Empire of Takamagahara",
+      "region": "Kuil Matahari Timur",
+      "factionId": "faction_japan",
+      "summary": "Penjaga gerbang torii dan pemurni roh jahat di bawah cahaya Amaterasu.",
+      "bonusSkillId": "insight",
+      "startingRelicName": "Mirror Shard of Yata",
+      "startingRelicDesc": "Pecahan cermin suci pemantul kebenaran."
+    },
+    {
+      "id": "tianlong",
+      "name": "Tianlong Dynasty",
+      "region": "Pegunungan Naga Giok",
+      "factionId": "faction_china",
+      "summary": "Murid keseimbangan Yin-Yang dan penjaga mandat langit empat penjuru.",
+      "bonusSkillId": "history",
+      "startingRelicName": "Jade Mandate Seal",
+      "startingRelicDesc": "Segel giok berukir naga penjaga timur."
+    },
+    {
+      "id": "lovecraft_mythos",
+      "name": "Depths of R’lyeh",
+      "region": "Palung Mimpi Buruk",
+      "factionId": "faction_lovecraft",
+      "summary": "Peneliti naskah terlarang yang mendengar bisikan dari dasar samudra kuno.",
+      "bonusSkillId": "arcana",
+      "startingRelicName": "Abyssal Idol Fragment",
+      "startingRelicDesc": "Pecahan batu kuno berukir simbol kosmik."
+    },
+    {
+      "id": "free_wanderer",
+      "name": "Pengembara Bebas Vilia",
+      "region": "Jalan Lintas Benua",
+      "summary": "Petualang netral tanpa ikatan kerajaan yang hidup dari misi ke misi.",
+      "bonusSkillId": "survival",
+      "startingRelicName": "Weathered Chronicle Journal",
+      "startingRelicDesc": "Buku catatan kosong siap diisi legenda baru."
+    }
+  ],
+  "skills": [
+    {
+      "id": "athletics",
+      "name": "Athletics",
+      "category": "physical",
+      "primaryAttribute": "STR",
+      "description": "Memanjat, mendobrak, berenang, dan mengangkat beban."
+    },
+    {
+      "id": "acrobatics",
+      "name": "Acrobatics",
+      "category": "physical",
+      "primaryAttribute": "AGI",
+      "description": "Menjaga keseimbangan, berguling, dan menghindari rintangan."
+    },
+    {
+      "id": "endurance",
+      "name": "Endurance",
+      "category": "physical",
+      "primaryAttribute": "VIT",
+      "description": "Menahan rasa sakit, kelelahan panjang, dan racun."
+    },
+    {
+      "id": "stealth",
+      "name": "Stealth",
+      "category": "physical",
+      "primaryAttribute": "AGI",
+      "description": "Menyelinap di bayangan tanpa menimbulkan suara."
+    },
+    {
+      "id": "melee_weapon",
+      "name": "Melee Weapon",
+      "category": "combat",
+      "primaryAttribute": "STR",
+      "description": "Penguasaan pedang, kapak, tombak, dan senjata jarak dekat."
+    },
+    {
+      "id": "ranged_weapon",
+      "name": "Ranged Weapon",
+      "category": "combat",
+      "primaryAttribute": "AGI",
+      "description": "Akurasi busur, pistol uap, dan lemparan presisi."
+    },
+    {
+      "id": "defense",
+      "name": "Defense",
+      "category": "combat",
+      "primaryAttribute": "VIT",
+      "description": "Menangkis dengan perisai, menjaga posisi, dan menahan serangan."
+    },
+    {
+      "id": "tactics",
+      "name": "Tactics",
+      "category": "combat",
+      "primaryAttribute": "INT",
+      "description": "Membaca formasi medan perang dan memberi komando."
+    },
+    {
+      "id": "arcana",
+      "name": "Arcana",
+      "category": "knowledge",
+      "primaryAttribute": "INT",
+      "description": "Memahami sihir, artefak Aether, dan ritual kuno."
+    },
+    {
+      "id": "history",
+      "name": "History",
+      "category": "knowledge",
+      "primaryAttribute": "INT",
+      "description": "Pengetahuan kronik Benua Vilia dan kerajaan kuno."
+    },
+    {
+      "id": "investigation",
+      "name": "Investigation",
+      "category": "knowledge",
+      "primaryAttribute": "INT",
+      "description": "Mencari petunjuk tersembunyi dan memecahkan teka-teki."
+    },
+    {
+      "id": "nature",
+      "name": "Nature",
+      "category": "knowledge",
+      "primaryAttribute": "WIS",
+      "description": "Mengenali flora, fauna, monster, dan gejala alam."
+    },
+    {
+      "id": "medicine",
+      "name": "Medicine",
+      "category": "knowledge",
+      "primaryAttribute": "WIS",
+      "description": "Merawat luka, menstabilkan rekan sekarat, dan penawar."
+    },
+    {
+      "id": "persuasion",
+      "name": "Persuasion",
+      "category": "social",
+      "primaryAttribute": "CHA",
+      "description": "Meyakinkan lawan bicara lewat argumen dan diplomasi."
+    },
+    {
+      "id": "deception",
+      "name": "Deception",
+      "category": "social",
+      "primaryAttribute": "CHA",
+      "description": "Berbohong meyakinkan, menyamar, dan mengecoh penjaga."
+    },
+    {
+      "id": "intimidation",
+      "name": "Intimidation",
+      "category": "social",
+      "primaryAttribute": "CHA",
+      "description": "Menundukkan lawan dengan aura ancaman dan tekanan."
+    },
+    {
+      "id": "insight",
+      "name": "Insight",
+      "category": "social",
+      "primaryAttribute": "WIS",
+      "description": "Membaca niat tersembunyi dan kebohongan."
+    },
+    {
+      "id": "performance",
+      "name": "Performance",
+      "category": "social",
+      "primaryAttribute": "CHA",
+      "description": "Musik, orasi, dan seni panggung untuk memengaruhi massa."
+    },
+    {
+      "id": "tracking",
+      "name": "Tracking",
+      "category": "survival",
+      "primaryAttribute": "WIS",
+      "description": "Membaca jejak kaki, arah buruan, dan sisa pertempuran."
+    },
+    {
+      "id": "survival",
+      "name": "Survival",
+      "category": "survival",
+      "primaryAttribute": "WIS",
+      "description": "Bertahan hidup di alam liar, cuaca ekstrem, dan mencari perbekalan."
+    },
+    {
+      "id": "perception",
+      "name": "Perception",
+      "category": "survival",
+      "primaryAttribute": "WIS",
+      "description": "Menangkap jebakan, penyergap, dan detail kecil di sekitar."
+    },
+    {
+      "id": "navigation",
+      "name": "Navigation",
+      "category": "survival",
+      "primaryAttribute": "LCK",
+      "description": "Membaca peta, kompas, dan rute laut maupun darat."
+    }
+  ],
+  "items": [
+    {
+      "id": "iron_longsword",
+      "name": "Pedang Panjang Baja",
+      "category": "weapon",
+      "rarity": "common",
+      "weight": 3,
+      "durability": 100,
+      "damageFormula": "1d8+STR",
+      "damageType": "slashing",
+      "quantity": 1,
+      "equipped": true
+    },
+    {
+      "id": "kite_shield",
+      "name": "Perisai Legiun",
+      "category": "shield",
+      "rarity": "common",
+      "weight": 4,
+      "durability": 100,
+      "armorBonus": 2,
+      "quantity": 1,
+      "equipped": true
+    },
+    {
+      "id": "chainmail_coat",
+      "name": "Zirah Rantai Sekutu",
+      "category": "armor",
+      "rarity": "common",
+      "weight": 6,
+      "durability": 100,
+      "armorBonus": 2,
+      "quantity": 1,
+      "equipped": true
+    },
+    {
+      "id": "aether_staff",
+      "name": "Tongkat Fokus Aether",
+      "category": "weapon",
+      "rarity": "uncommon",
+      "weight": 2,
+      "durability": 100,
+      "damageFormula": "1d6+INT",
+      "damageType": "arcane",
+      "specialEffect": "+1 daya fokus mantra",
+      "quantity": 1,
+      "equipped": true
+    },
+    {
+      "id": "scholar_robe",
+      "name": "Jubah Arkanis Vilia",
+      "category": "armor",
+      "rarity": "common",
+      "weight": 2,
+      "durability": 100,
+      "armorBonus": 1,
+      "quantity": 1,
+      "equipped": true
+    },
+    {
+      "id": "twin_daggers",
+      "name": "Belati Kembar Bayangan",
+      "category": "weapon",
+      "rarity": "common",
+      "weight": 1,
+      "durability": 100,
+      "damageFormula": "1d6+AGI",
+      "damageType": "piercing",
+      "quantity": 1,
+      "equipped": true
+    },
+    {
+      "id": "leather_jerkin",
+      "name": "Rompi Kulit Penyamun",
+      "category": "armor",
+      "rarity": "common",
+      "weight": 3,
+      "durability": 100,
+      "armorBonus": 1,
+      "quantity": 1,
+      "equipped": true
+    },
+    {
+      "id": "sacred_mace",
+      "name": "Gada Suci Fajar",
+      "category": "weapon",
+      "rarity": "common",
+      "weight": 3,
+      "durability": 100,
+      "damageFormula": "1d6+STR",
+      "damageType": "holy",
+      "quantity": 1,
+      "equipped": true
+    },
+    {
+      "id": "hunter_longbow",
+      "name": "Busur Pemburu Cadar Darah",
+      "category": "weapon",
+      "rarity": "uncommon",
+      "weight": 2,
+      "durability": 100,
+      "damageFormula": "1d8+AGI",
+      "damageType": "piercing",
+      "quantity": 1,
+      "equipped": true
+    },
+    {
+      "id": "corsair_cutlass",
+      "name": "Pedang Lengkung Bajak Laut",
+      "category": "weapon",
+      "rarity": "common",
+      "weight": 2,
+      "durability": 100,
+      "damageFormula": "1d6+AGI",
+      "damageType": "slashing",
+      "quantity": 1,
+      "equipped": true
+    },
+    {
+      "id": "healing_draught",
+      "name": "Ramuan Pemulih Darah",
+      "category": "consumable",
+      "rarity": "common",
+      "weight": 1,
+      "durability": 1,
+      "healFormula": "2d4+2",
+      "quantity": 2,
+      "equipped": false
+    },
+    {
+      "id": "aether_tonic",
+      "name": "Tonik Aether Biru",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "weight": 1,
+      "durability": 1,
+      "manaRestore": 8,
+      "quantity": 2,
+      "equipped": false
+    }
+  ],
+  "spells": [
+    {
+      "id": "arcane_bolt",
+      "name": "Arcane Bolt",
+      "description": "Menembakkan proyektil energi Aether murni ke satu target.",
+      "school": "arcane",
+      "manaCost": 3,
+      "apCost": 1,
+      "range": 8,
+      "duration": "Instant",
+      "targetType": "single",
+      "damageFormula": "1d8+INT",
+      "damageType": "arcane"
+    },
+    {
+      "id": "sun_flare",
+      "name": "Cinder Flare",
+      "description": "Membakar target dengan api menyala yang dapat menimbulkan status Burning.",
+      "school": "elemental",
+      "manaCost": 4,
+      "apCost": 1,
+      "range": 6,
+      "duration": "Instant",
+      "targetType": "single",
+      "damageFormula": "1d8+INT",
+      "damageType": "fire",
+      "applyStatus": "burning"
+    },
+    {
+      "id": "sacred_mend",
+      "name": "Sacred Mend",
+      "description": "Memulihkan luka kawan dan memberkati jiwanya.",
+      "school": "divine",
+      "manaCost": 4,
+      "apCost": 1,
+      "range": 6,
+      "duration": "Instant",
+      "targetType": "ally",
+      "healFormula": "1d8+WIS",
+      "applyStatus": "blessed"
+    },
+    {
+      "id": "judgment_smite",
+      "name": "Judgment Smite",
+      "description": "Hantaman cahaya penghakiman ke musuh jarak menengah.",
+      "school": "divine",
+      "manaCost": 5,
+      "apCost": 1,
+      "range": 5,
+      "duration": "Instant",
+      "targetType": "single",
+      "damageFormula": "1d10+WIS",
+      "damageType": "holy"
+    },
+    {
+      "id": "discordant_echo",
+      "name": "Discordant Echo",
+      "description": "Gelombang nada psikis yang mengguncang fokus dan melemahkan target.",
+      "school": "enchantment",
+      "manaCost": 4,
+      "apCost": 1,
+      "range": 7,
+      "duration": "2 Rounds",
+      "targetType": "single",
+      "damageFormula": "1d6+CHA",
+      "damageType": "arcane",
+      "applyStatus": "weakened"
+    }
+  ],
+  "creatures": [
+    {
+      "id": "goblin_raider",
+      "name": "Goblin Perampok",
+      "title": "Pengintai Hutan",
+      "species": "Goblinoid",
+      "color": "#65A30D",
+      "maxHp": 22,
+      "armorRating": 1,
+      "movementSpeed": 6,
+      "agiModifier": 2,
+      "attackFormula": "1d6+2",
+      "damageType": "slashing",
+      "abilities": [
+        "Hit & Run",
+        "Jebakan Beracun"
+      ]
+    },
+    {
+      "id": "ossuary_skeleton",
+      "name": "Prajurit Tengkorak Ossuary",
+      "title": "Legiun Zugo",
+      "species": "Undead",
+      "color": "#9CA3AF",
+      "maxHp": 28,
+      "armorRating": 2,
+      "movementSpeed": 5,
+      "agiModifier": 1,
+      "attackFormula": "1d8+2",
+      "damageType": "slashing",
+      "abilities": [
+        "Undying Remnant",
+        "Tebasan Tulang"
+      ]
+    },
+    {
+      "id": "abyssal_marauder",
+      "name": "Perompak Samudra Gelap",
+      "title": "Kru Ruebeu",
+      "species": "Human / Cursed Sailor",
+      "color": "#0284C7",
+      "maxHp": 32,
+      "armorRating": 2,
+      "movementSpeed": 6,
+      "agiModifier": 3,
+      "attackFormula": "1d8+3",
+      "damageType": "piercing",
+      "abilities": [
+        "Pistol Bubuk Hitam",
+        "Plunder Hook"
+      ]
+    },
+    {
+      "id": "bloodveil_stalker",
+      "name": "Pemburu Cadar Darah",
+      "title": "Eksekutor Kontrak",
+      "species": "Demon Hunter",
+      "color": "#DC2626",
+      "maxHp": 36,
+      "armorRating": 3,
+      "movementSpeed": 7,
+      "agiModifier": 4,
+      "attackFormula": "1d10+3",
+      "damageType": "piercing",
+      "abilities": [
+        "Hunter Mark",
+        "Peluru Perak"
+      ]
+    },
+    {
+      "id": "void_wraith",
+      "name": "Bayangan Hampa",
+      "title": "Anomali Void",
+      "species": "Void Entity",
+      "color": "#7C3AED",
+      "maxHp": 42,
+      "armorRating": 2,
+      "movementSpeed": 7,
+      "agiModifier": 3,
+      "attackFormula": "2d6+2",
+      "damageType": "shadow",
+      "abilities": [
+        "Phase Shift",
+        "Drain Sanity"
+      ]
+    },
+    {
+      "id": "clockwork_sentinel",
+      "name": "Sentinel Roda Gigi Rondina",
+      "title": "Penjaga Kota Baja",
+      "species": "Construct",
+      "color": "#D97706",
+      "maxHp": 50,
+      "armorRating": 5,
+      "movementSpeed": 4,
+      "agiModifier": 0,
+      "attackFormula": "1d12+4",
+      "damageType": "bludgeoning",
+      "abilities": [
+        "Zirah Uap Tebal",
+        "Hantaman Piston"
+      ]
+    }
+  ],
+  "statusEffects": [
+    {
+      "id": "poisoned",
+      "name": "Poisoned",
+      "description": "Menerima 2 damage racun tiap giliran.",
+      "defaultDuration": 3,
+      "tickDamage": 2,
+      "armorPenalty": 0,
+      "attackModifier": -1,
+      "blocksActions": false,
+      "blocksSpells": false
+    },
+    {
+      "id": "burning",
+      "name": "Burning",
+      "description": "Api membakar tubuh; menerima 3 damage api tiap giliran.",
+      "defaultDuration": 2,
+      "tickDamage": 3,
+      "armorPenalty": 0,
+      "attackModifier": 0,
+      "blocksActions": false,
+      "blocksSpells": false
+    },
+    {
+      "id": "frozen",
+      "name": "Frozen",
+      "description": "Membeku; tidak dapat bergerak atau beraksi selama 1 giliran.",
+      "defaultDuration": 1,
+      "tickDamage": 0,
+      "armorPenalty": 0,
+      "attackModifier": -2,
+      "blocksActions": true,
+      "blocksSpells": false
+    },
+    {
+      "id": "stunned",
+      "name": "Stunned",
+      "description": "Lumpuh sementara; kehilangan kesempatan beraksi.",
+      "defaultDuration": 1,
+      "tickDamage": 0,
+      "armorPenalty": 2,
+      "attackModifier": 0,
+      "blocksActions": true,
+      "blocksSpells": true
+    },
+    {
+      "id": "bleeding",
+      "name": "Bleeding",
+      "description": "Pendarahan terbuka; menerima 2 damage per giliran.",
+      "defaultDuration": 3,
+      "tickDamage": 2,
+      "armorPenalty": 0,
+      "attackModifier": 0,
+      "blocksActions": false,
+      "blocksSpells": false
+    },
+    {
+      "id": "weakened",
+      "name": "Weakened",
+      "description": "Serangan berkurang -2 hingga efek berakhir.",
+      "defaultDuration": 2,
+      "tickDamage": 0,
+      "armorPenalty": 0,
+      "attackModifier": -2,
+      "blocksActions": false,
+      "blocksSpells": false
+    },
+    {
+      "id": "silenced",
+      "name": "Silenced",
+      "description": "Tidak dapat merapal mantra sihir.",
+      "defaultDuration": 2,
+      "tickDamage": 0,
+      "armorPenalty": 0,
+      "attackModifier": 0,
+      "blocksActions": false,
+      "blocksSpells": true
+    },
+    {
+      "id": "blessed",
+      "name": "Blessed",
+      "description": "Diberkati cahaya; mendapat +2 pada roll serangan.",
+      "defaultDuration": 3,
+      "tickDamage": 0,
+      "armorPenalty": 0,
+      "attackModifier": 2,
+      "blocksActions": false,
+      "blocksSpells": false
+    },
+    {
+      "id": "cursed",
+      "name": "Cursed",
+      "description": "Kutukan gelap menurunkan Armor sebesar 2.",
+      "defaultDuration": 3,
+      "tickDamage": 0,
+      "armorPenalty": 2,
+      "attackModifier": -1,
+      "blocksActions": false,
+      "blocksSpells": false
+    }
+  ]
+}

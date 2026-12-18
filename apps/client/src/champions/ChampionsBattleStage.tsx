@@ -1,0 +1,1886 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Crosshair,
+  Flame,
+  Layers,
+  Lock,
+  RotateCcw,
+  ScrollText,
+  Shield,
+  Skull,
+  Sparkles,
+  Swords,
+  Trophy,
+  Wand2,
+  X,
+} from 'lucide-react';
+import {
+  CHAMPION_ROLE_META,
+  ELEMENT_META,
+  RARITY_META,
+  computePresetTotalDurationMs,
+  resolveVfxPresetFromLibrary,
+  type ChampionCardCategory,
+  type ChampionCombatVfxEvent,
+  type ChampionEnemyInstance,
+  type ChampionPlayerState,
+  type ChampionRoomState,
+  type ChampionRow,
+  type ChampionSkillCard,
+  type ChampionStatusKind,
+} from '@aetherboard/shared';
+import { CrimsonStar, FiligreeDivider } from '../components/GothicOrnaments';
+import { useVfxLibrary } from '../contexts/VfxLibraryContext';
+import { useGameSettings } from '../utils/gameSettings';
+import {
+  ChampionsActiveVfxOverlay,
+  ChampionsDragArrowOverlay,
+  type ActiveChampionVfx,
+} from './ChampionsBattleVfxOverlay';
+import { getSkillArtImgStyle } from './skillArtStyle';
+
+interface ChampionsBattleStageProps {
+  state: ChampionRoomState;
+  error: string | null;
+  onPlayCard: (handIndex: number, targetId?: string) => void;
+  onEndTurn: () => void;
+  onRestartBattle: () => void;
+  onReturnToLobby: () => void;
+  onLeaveRoom: () => void;
+}
+
+const CARD_STYLE: Record<
+  ChampionCardCategory,
+  { border: string; headerBg: string; tag: string; icon: typeof Swords }
+> = {
+  attack: {
+    border: 'border-[#7E2422] hover:border-[#E06D6B]',
+    headerBg: 'bg-gradient-to-r from-[#551414] to-[#7E2422]',
+    tag: 'ATTACK',
+    icon: Swords,
+  },
+  defend: {
+    border: 'border-[#4A6B82] hover:border-[#8BB4CE]',
+    headerBg: 'bg-gradient-to-r from-[#1A2936] to-[#2C475E]',
+    tag: 'DEFEND',
+    icon: Shield,
+  },
+  skill: {
+    border: 'border-[#A6834B] hover:border-[#F4D98B]',
+    headerBg: 'bg-gradient-to-r from-[#3A2B16] to-[#6E5229]',
+    tag: 'SKILL',
+    icon: Sparkles,
+  },
+  spell: {
+    border: 'border-[#6E4A7E] hover:border-[#C084FC]',
+    headerBg: 'bg-gradient-to-r from-[#281633] to-[#4F2D63]',
+    tag: 'SPELL',
+    icon: Wand2,
+  },
+};
+
+const STATUS_VISUAL: Record<ChampionStatusKind, { label: string; cls: string }> = {
+  burning: {
+    label: 'Burn',
+    cls: 'bg-[#3B1510] border-[#F97316]/75 text-[#FDBA74]',
+  },
+  frozen: {
+    label: 'Frost',
+    cls: 'bg-[#0F2433] border-[#38BDF8]/75 text-[#BAE6FD]',
+  },
+  poisoned: {
+    label: 'Poison',
+    cls: 'bg-[#122B1B] border-[#4ADE80]/75 text-[#BBF7D0]',
+  },
+  bleeding: {
+    label: 'Bleed',
+    cls: 'bg-[#3A1118] border-[#F43F5E]/75 text-[#FECDD3]',
+  },
+  stunned: {
+    label: 'Stun',
+    cls: 'bg-[#33270E] border-[#FACC15]/80 text-[#FEF08A]',
+  },
+  shielded: {
+    label: 'Shield',
+    cls: 'bg-[#11273A] border-[#60A5FA]/80 text-[#DBEAFE]',
+  },
+  blessed: {
+    label: 'Bless',
+    cls: 'bg-[#33290E] border-[#FDE047]/80 text-[#FEF9C3]',
+  },
+  vulnerable: {
+    label: 'Vuln',
+    cls: 'bg-[#351329] border-[#E879F9]/75 text-[#F5D0FE]',
+  },
+  weakened: {
+    label: 'Weak',
+    cls: 'bg-[#2C2014] border-[#FB923C]/75 text-[#FED7AA]',
+  },
+  cursed: {
+    label: 'Curse',
+    cls: 'bg-[#261236] border-[#A855F7]/75 text-[#E9D5FF]',
+  },
+};
+
+interface DragCastState {
+  handIndex: number;
+  card: ChampionSkillCard;
+  origin: { x: number; y: number };
+  pointer: { x: number; y: number };
+  hoveredEnemyId: string | null;
+  hoveredEnemyRow: ChampionRow | null;
+  hoveredHeroId: string | null;
+  overStage: boolean;
+}
+
+export function ChampionsBattleStage({
+  state,
+  error,
+  onPlayCard,
+  onEndTurn,
+  onRestartBattle,
+  onReturnToLobby,
+  onLeaveRoom,
+}: ChampionsBattleStageProps) {
+  const { settings, updateSettings } = useGameSettings();
+  const vfxLibrary = useVfxLibrary();
+  const vfxLibraryRef = useRef(vfxLibrary);
+  vfxLibraryRef.current = vfxLibrary;
+  const [selectedHandIdx, setSelectedHandIdx] = useState<number | null>(null);
+  const [dragState, setDragState] = useState<DragCastState | null>(null);
+  const [activeVfx, setActiveVfx] = useState<ActiveChampionVfx[]>([]);
+  const [vfxClearKey, setVfxClearKey] = useState(0);
+  const [logOpen, setLogOpen] = useState(false);
+  const [pileModal, setPileModal] = useState<'draw' | 'discard' | null>(null);
+  const [dismissedPopupKeys, setDismissedPopupKeys] = useState<Record<string, true>>({});
+
+  const unitRefs = useRef<Record<string, HTMLElement | null>>({});
+  const lastUnitPosRef = useRef<Record<string, { x: number; y: number }>>({});
+  const rowRefs = useRef<Record<ChampionRow, HTMLDivElement | null>>({
+    front: null,
+    back: null,
+  });
+  const dockRef = useRef<HTMLElement | null>(null);
+  const didDragRef = useRef(false);
+  const vfxTimersRef = useRef<number[]>([]);
+  const prevWaveRef = useRef<number>(state.waveIndex);
+  const prevPhaseRef = useRef<ChampionRoomState['phase']>(state.phase);
+  const seenVfxSeqRef = useRef<number>(
+    Math.max(0, ...(state.vfxEvents ?? []).map((ev) => ev.seq))
+  );
+
+  const clearAllActiveVfx = useCallback(() => {
+    for (const t of vfxTimersRef.current) {
+      window.clearTimeout(t);
+    }
+    vfxTimersRef.current = [];
+    setActiveVfx([]);
+    setVfxClearKey((k) => k + 1);
+  }, []);
+
+  const me = state.players[state.viewerSeatId];
+  const isHost = Boolean(me?.isHost);
+  const players = state.playerOrder
+    .map((id) => state.players[id])
+    .filter(Boolean);
+  const heroBack = players.filter((p) => p.row === 'back');
+  const heroFront = players.filter((p) => p.row === 'front');
+  const enemyFront = state.enemies.filter((e) => e.row === 'front');
+  const enemyBack = state.enemies.filter((e) => e.row === 'back');
+
+  const hasLivingFrontEnemy = state.enemies.some(
+    (e) => !e.defeated && e.row === 'front'
+  );
+
+  const selectedCard: ChampionSkillCard | undefined = useMemo(() => {
+    if (selectedHandIdx === null || !me) return undefined;
+    const cardId = me.hand[selectedHandIdx];
+    return cardId ? state.cardCatalog[cardId] : undefined;
+  }, [selectedHandIdx, me, state.cardCatalog]);
+
+  const activeCard = dragState?.card ?? selectedCard;
+
+  const getUnitCenter = useCallback((side: 'hero' | 'enemy', id: string) => {
+    const key = `${side}:${id}`;
+    const el = unitRefs.current[key];
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const pt = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        lastUnitPosRef.current[key] = pt;
+        return pt;
+      }
+    }
+    const cached = lastUnitPosRef.current[key];
+    if (cached) return cached;
+    if (side === 'enemy') {
+      const rowEl = rowRefs.current.front ?? rowRefs.current.back;
+      if (rowEl) {
+        const r = rowEl.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        }
+      }
+    }
+    return null;
+  }, []);
+
+  // Snapshot live unit coordinates so wave-killing skills still resolve target positions
+  useEffect(() => {
+    for (const [key, el] of Object.entries(unitRefs.current)) {
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        lastUnitPosRef.current[key] = {
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2,
+        };
+      }
+    }
+  }, [state.waveIndex, state.round, state.enemies, players]);
+
+  useEffect(() => {
+    const preload = new Image();
+    preload.src = '/vfx/slash-golden.png';
+    return () => {
+      for (const t of vfxTimersRef.current) {
+        window.clearTimeout(t);
+      }
+      vfxTimersRef.current = [];
+    };
+  }, []);
+
+  // Auto-clear targeting if hand changed or turn ended
+  useEffect(() => {
+    setSelectedHandIdx(null);
+    setDragState(null);
+  }, [state.round, state.waveIndex, me?.endTurnReady]);
+
+  // Wipe lingering VFX immediately on wave transition or when battle ends (victory/defeat/lobby)
+  useEffect(() => {
+    const waveChanged = state.waveIndex !== prevWaveRef.current;
+    const leftBattle =
+      state.phase !== 'battle' && prevPhaseRef.current === 'battle';
+    prevWaveRef.current = state.waveIndex;
+    prevPhaseRef.current = state.phase;
+
+    if (waveChanged || leftBattle || state.phase !== 'battle') {
+      const latestSeq = Math.max(
+        seenVfxSeqRef.current,
+        ...(state.vfxEvents ?? []).map((ev) => ev.seq)
+      );
+      seenVfxSeqRef.current = latestSeq;
+      if (waveChanged) {
+        for (const k of Object.keys(lastUnitPosRef.current)) {
+          if (k.startsWith('enemy:')) delete lastUnitPosRef.current[k];
+        }
+      }
+      if (waveChanged || leftBattle) {
+        clearAllActiveVfx();
+      }
+    }
+  }, [state.waveIndex, state.phase, state.vfxEvents, clearAllActiveVfx]);
+
+  // Reset VFX watermark on new battle / lobby reset
+  useEffect(() => {
+    if (!state.vfxEvents || state.vfxEvents.length === 0) {
+      seenVfxSeqRef.current = 0;
+      clearAllActiveVfx();
+    }
+  }, [state.vfxEvents, clearAllActiveVfx]);
+
+  // Play incoming authoritative combat VFX events (staggering enemy actions)
+  useEffect(() => {
+    const events: ChampionCombatVfxEvent[] = state.vfxEvents ?? [];
+    if (state.phase !== 'battle') {
+      seenVfxSeqRef.current = Math.max(
+        seenVfxSeqRef.current,
+        ...events.map((ev) => ev.seq)
+      );
+      return;
+    }
+    const fresh = events
+      .filter((ev) => ev.seq > seenVfxSeqRef.current)
+      .sort((a, b) => a.seq - b.seq);
+    if (fresh.length === 0) return;
+
+    seenVfxSeqRef.current = Math.max(
+      seenVfxSeqRef.current,
+      ...fresh.map((ev) => ev.seq)
+    );
+
+    let enemyStaggerIdx = 0;
+    for (const ev of fresh) {
+      const delay = ev.actorSide === 'enemy' ? enemyStaggerIdx * 240 : 0;
+      if (ev.actorSide === 'enemy') enemyStaggerIdx += 1;
+      const resolvedPreset = resolveVfxPresetFromLibrary(vfxLibraryRef.current, {
+        presetId: ev.vfxPresetId,
+        effectKey: ev.kind,
+        fallbackPresetId:
+          ev.kind === 'ultimate'
+            ? 'vfx_excalibur_combo'
+            : ev.kind === 'enemy_aoe'
+              ? 'vfx_enemy_cataclysm'
+              : ev.kind === 'enemy_attack'
+                ? 'vfx_enemy_rend'
+                : 'vfx_golden_slash',
+      });
+      const presetTotalMs = computePresetTotalDurationMs(resolvedPreset);
+      const minBase = ev.isUltimate || ev.kind === 'ultimate' ? 1220 : 840;
+      const duration = Math.max(minBase, presetTotalMs + 450);
+
+      const startTimer = window.setTimeout(() => {
+        setActiveVfx((prev) => [...prev, { event: ev, startedAt: Date.now() }]);
+        const endTimer = window.setTimeout(() => {
+          setActiveVfx((prev) => prev.filter((a) => a.event.id !== ev.id));
+        }, duration);
+        vfxTimersRef.current.push(endTimer);
+      }, delay);
+      vfxTimersRef.current.push(startTimer);
+    }
+  }, [state.vfxEvents, state.phase]);
+
+  // Esc key cancels card target selection or drag
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedHandIdx(null);
+        setDragState(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Auto-dismiss floating unit action badges after 2.6 seconds
+  const popupKeys = useMemo(() => {
+    const keys: string[] = [];
+    for (const p of players) {
+      if (p.lastActionText) {
+        keys.push(`${p.seatId}_${state.updatedAt}_${p.lastActionText}`);
+      }
+    }
+    for (const e of state.enemies) {
+      if (e.lastActionText) {
+        keys.push(`${e.instanceId}_${state.updatedAt}_${e.lastActionText}`);
+      }
+    }
+    return keys;
+  }, [players, state.enemies, state.updatedAt]);
+
+  useEffect(() => {
+    const pending = popupKeys.filter((k) => !dismissedPopupKeys[k]);
+    if (pending.length === 0) return;
+    const timer = window.setTimeout(() => {
+      setDismissedPopupKeys((prev) => {
+        const next = { ...prev };
+        for (const k of pending) next[k] = true;
+        return next;
+      });
+    }, 2600);
+    return () => window.clearTimeout(timer);
+  }, [popupKeys, dismissedPopupKeys]);
+
+  const needsEnemyTarget = Boolean(
+    activeCard &&
+      (activeCard.target === 'single_enemy' ||
+        activeCard.target === 'front_enemy' ||
+        activeCard.target === 'enemy_chosen_row')
+  );
+  const needsAllyTarget = Boolean(
+    activeCard && activeCard.target === 'single_ally'
+  );
+
+  const rolePierce = Boolean(me && CHAMPION_ROLE_META[me.role]?.pierceAllAttacks);
+
+  const isEnemyValidTargetForCard = (
+    en: ChampionEnemyInstance,
+    card?: ChampionSkillCard
+  ): boolean => {
+    if (en.defeated || !card) return false;
+    if (card.target === 'enemy_chosen_row') {
+      return true;
+    }
+    if (card.target === 'front_enemy') {
+      return !hasLivingFrontEnemy || en.row === 'front';
+    }
+    if (card.target === 'single_enemy') {
+      if (
+        !card.pierceFrontRow &&
+        !rolePierce &&
+        hasLivingFrontEnemy &&
+        en.row === 'back'
+      ) {
+        return false;
+      }
+      return true;
+    }
+    if (card.target === 'enemy_front_row') {
+      return en.row === 'front';
+    }
+    if (card.target === 'enemy_back_row') {
+      return en.row === 'back';
+    }
+    if (card.target === 'all_enemies') {
+      return true;
+    }
+    return false;
+  };
+
+  const isEnemyValidTarget = (en: ChampionEnemyInstance): boolean =>
+    isEnemyValidTargetForCard(en, activeCard);
+
+  const resolveDragDrop = (
+    d: DragCastState
+  ): {
+    valid: boolean;
+    targetId?: string;
+    targetPoints: Array<{ x: number; y: number }>;
+    isSelfOrAlly: boolean;
+    dropHint: string;
+    highlightedEnemyRow: ChampionRow | null;
+    highlightedEnemyIds: Set<string>;
+    highlightedHeroIds: Set<string>;
+  } => {
+    const { card, hoveredEnemyId, hoveredEnemyRow, hoveredHeroId, overStage } = d;
+    const livingEnemies = state.enemies.filter((e) => !e.defeated);
+    const livingHeroes = players.filter((p) => !p.downed);
+
+    const highlightedEnemyIds = new Set<string>();
+    const highlightedHeroIds = new Set<string>();
+    const pts: Array<{ x: number; y: number }> = [];
+
+    const addHeroPoint = (id: string) => {
+      highlightedHeroIds.add(id);
+      const pt = getUnitCenter('hero', id);
+      if (pt) pts.push(pt);
+    };
+    const addEnemyPoint = (id: string) => {
+      highlightedEnemyIds.add(id);
+      const pt = getUnitCenter('enemy', id);
+      if (pt) pts.push(pt);
+    };
+
+    if (card.target === 'self') {
+      const valid = Boolean(overStage || (me && hoveredHeroId === me.seatId));
+      if (valid && me) {
+        addHeroPoint(me.seatId);
+      }
+      return {
+        valid,
+        targetPoints: pts,
+        isSelfOrAlly: true,
+        dropHint: valid
+          ? `Lepas untuk ${card.category === 'defend' ? 'Perisai' : 'Buff'} Diri`
+          : 'Seret ke atas untuk pasang ke Diri Sendiri',
+        highlightedEnemyRow: null,
+        highlightedEnemyIds,
+        highlightedHeroIds,
+      };
+    }
+
+    if (card.target === 'all_allies') {
+      if (overStage) {
+        for (const h of livingHeroes) addHeroPoint(h.seatId);
+      }
+      return {
+        valid: overStage,
+        targetPoints: pts,
+        isSelfOrAlly: true,
+        dropHint: overStage
+          ? 'Lepas untuk Buff Seluruh Party'
+          : 'Seret ke atas untuk aktifkan ke Tim',
+        highlightedEnemyRow: null,
+        highlightedEnemyIds,
+        highlightedHeroIds,
+      };
+    }
+
+    if (card.target === 'single_ally') {
+      const hoveredHero = hoveredHeroId
+        ? livingHeroes.find((h) => h.seatId === hoveredHeroId)
+        : undefined;
+      if (hoveredHero) {
+        addHeroPoint(hoveredHero.seatId);
+        return {
+          valid: true,
+          targetId: hoveredHero.seatId,
+          targetPoints: pts,
+          isSelfOrAlly: true,
+          dropHint: `Lepas ke ${hoveredHero.championName}`,
+          highlightedEnemyRow: null,
+          highlightedEnemyIds,
+          highlightedHeroIds,
+        };
+      }
+      return {
+        valid: false,
+        targetPoints: [],
+        isSelfOrAlly: true,
+        dropHint: 'Arahkan ke Hero Sekutu',
+        highlightedEnemyRow: null,
+        highlightedEnemyIds,
+        highlightedHeroIds,
+      };
+    }
+
+    if (card.target === 'all_enemies') {
+      if (overStage) {
+        for (const en of livingEnemies) addEnemyPoint(en.instanceId);
+      }
+      return {
+        valid: overStage && livingEnemies.length > 0,
+        targetPoints: pts,
+        isSelfOrAlly: false,
+        dropHint: overStage
+          ? 'Lepas untuk Serang Semua Musuh!'
+          : 'Seret ke arena untuk Serang Area',
+        highlightedEnemyRow: null,
+        highlightedEnemyIds,
+        highlightedHeroIds,
+      };
+    }
+
+    if (card.target === 'enemy_front_row' || card.target === 'enemy_back_row') {
+      const targetRow: ChampionRow =
+        card.target === 'enemy_front_row' ? 'front' : 'back';
+      const rowEnemies = livingEnemies.filter((e) => e.row === targetRow);
+      if (overStage) {
+        for (const en of rowEnemies) addEnemyPoint(en.instanceId);
+      }
+      const valid = overStage && rowEnemies.length > 0;
+      return {
+        valid,
+        targetPoints: pts,
+        isSelfOrAlly: false,
+        dropHint:
+          rowEnemies.length === 0
+            ? `Baris ${targetRow === 'front' ? 'Depan' : 'Belakang'} sudah kosong`
+            : overStage
+              ? `Lepas: Serang Baris ${targetRow === 'front' ? 'Depan' : 'Belakang'}`
+              : 'Seret ke atas untuk tebas 1 baris',
+        highlightedEnemyRow: overStage ? targetRow : null,
+        highlightedEnemyIds,
+        highlightedHeroIds,
+      };
+    }
+
+    if (card.target === 'enemy_chosen_row') {
+      const chosenRow = hoveredEnemyRow;
+      if (chosenRow) {
+        const rowEnemies = livingEnemies.filter((e) => e.row === chosenRow);
+        if (rowEnemies.length > 0) {
+          for (const en of rowEnemies) addEnemyPoint(en.instanceId);
+          const pickId =
+            (hoveredEnemyId &&
+            rowEnemies.some((e) => e.instanceId === hoveredEnemyId)
+              ? hoveredEnemyId
+              : rowEnemies[0]?.instanceId) ?? undefined;
+          return {
+            valid: true,
+            targetId: pickId,
+            targetPoints: pts,
+            isSelfOrAlly: false,
+            dropHint:
+              chosenRow === 'front'
+                ? '★ Lepas: Tebas Baris Depan!'
+                : '★ Lepas: Tebas Baris Belakang!',
+            highlightedEnemyRow: chosenRow,
+            highlightedEnemyIds,
+            highlightedHeroIds,
+          };
+        }
+      }
+      return {
+        valid: false,
+        targetPoints: [],
+        isSelfOrAlly: false,
+        dropHint: 'Arahkan ke Baris Depan ATAU Belakang Musuh',
+        highlightedEnemyRow: null,
+        highlightedEnemyIds,
+        highlightedHeroIds,
+      };
+    }
+
+    // single_enemy / front_enemy
+    const hoveredEnemy = hoveredEnemyId
+      ? livingEnemies.find((e) => e.instanceId === hoveredEnemyId)
+      : undefined;
+    if (hoveredEnemy) {
+      if (isEnemyValidTargetForCard(hoveredEnemy, card)) {
+        addEnemyPoint(hoveredEnemy.instanceId);
+        return {
+          valid: true,
+          targetId: hoveredEnemy.instanceId,
+          targetPoints: pts,
+          isSelfOrAlly: false,
+          dropHint: `Lepas untuk Serang ${hoveredEnemy.name}`,
+          highlightedEnemyRow: null,
+          highlightedEnemyIds,
+          highlightedHeroIds,
+        };
+      }
+      return {
+        valid: false,
+        targetPoints: [],
+        isSelfOrAlly: false,
+        dropHint: 'Terhalang Garda Depan!',
+        highlightedEnemyRow: null,
+        highlightedEnemyIds,
+        highlightedHeroIds,
+      };
+    }
+
+    return {
+      valid: false,
+      targetPoints: [],
+      isSelfOrAlly: false,
+      dropHint: 'Arahkan ke Musuh Target',
+      highlightedEnemyRow: null,
+      highlightedEnemyIds,
+      highlightedHeroIds,
+    };
+  };
+
+  const dragResolution = dragState ? resolveDragDrop(dragState) : null;
+
+  const {
+    lungingHeroIds,
+    lungingEnemyIds,
+    hitHeroIds,
+    hitEnemyIds,
+    buffedHeroIds,
+    buffedEnemyIds,
+    hasUltimateShake,
+  } = useMemo(() => {
+    const lHero = new Set<string>();
+    const lEnemy = new Set<string>();
+    const hHero = new Set<string>();
+    const hEnemy = new Set<string>();
+    const bHero = new Set<string>();
+    const bEnemy = new Set<string>();
+    let ultShake = false;
+
+    for (const { event: ev } of activeVfx) {
+      if (ev.isUltimate || ev.kind === 'ultimate') ultShake = true;
+      if (ev.actorSide === 'hero') {
+        if (ev.kind === 'slash' || ev.kind === 'spell' || ev.kind === 'ultimate') {
+          lHero.add(ev.actorId);
+          for (const id of ev.targetIds) hEnemy.add(id);
+        } else {
+          for (const id of ev.targetIds) bHero.add(id);
+        }
+      } else {
+        if (ev.kind === 'enemy_attack' || ev.kind === 'enemy_aoe') {
+          lEnemy.add(ev.actorId);
+          for (const id of ev.targetIds) hHero.add(id);
+        } else {
+          for (const id of ev.targetIds) bEnemy.add(id);
+        }
+      }
+    }
+    return {
+      lungingHeroIds: lHero,
+      lungingEnemyIds: lEnemy,
+      hitHeroIds: hHero,
+      hitEnemyIds: hEnemy,
+      buffedHeroIds: bHero,
+      buffedEnemyIds: bEnemy,
+      hasUltimateShake: ultShake,
+    };
+  }, [activeVfx]);
+
+  const handleCardPointerDown = (
+    e: React.PointerEvent<HTMLButtonElement>,
+    handIndex: number,
+    card: ChampionSkillCard
+  ) => {
+    if (!me || me.downed || me.endTurnReady || state.phase !== 'battle') return;
+    if (me.energy < card.energyCost) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+    const cardRect = e.currentTarget.getBoundingClientRect();
+    const origin = {
+      x: cardRect.left + cardRect.width / 2,
+      y: cardRect.top + 28,
+    };
+    const startX = e.clientX;
+    const startY = e.clientY;
+    let dragging = false;
+    didDragRef.current = false;
+
+    const computeHit = (clientX: number, clientY: number): DragCastState => {
+      const pad = 10;
+      let hoveredEnemyId: string | null = null;
+      let hoveredEnemyRow: ChampionRow | null = null;
+      let hoveredHeroId: string | null = null;
+
+      for (const en of state.enemies) {
+        if (en.defeated) continue;
+        const el = unitRefs.current[`enemy:${en.instanceId}`];
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (
+          clientX >= r.left - pad &&
+          clientX <= r.right + pad &&
+          clientY >= r.top - pad &&
+          clientY <= r.bottom + pad
+        ) {
+          hoveredEnemyId = en.instanceId;
+          hoveredEnemyRow = en.row;
+          break;
+        }
+      }
+
+      if (!hoveredEnemyRow) {
+        for (const rowKey of ['front', 'back'] as const) {
+          const rEl = rowRefs.current[rowKey];
+          if (!rEl) continue;
+          const r = rEl.getBoundingClientRect();
+          if (
+            clientX >= r.left &&
+            clientX <= r.right &&
+            clientY >= r.top &&
+            clientY <= r.bottom
+          ) {
+            hoveredEnemyRow = rowKey;
+            break;
+          }
+        }
+      }
+
+      for (const p of players) {
+        if (p.downed) continue;
+        const el = unitRefs.current[`hero:${p.seatId}`];
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (
+          clientX >= r.left - pad &&
+          clientX <= r.right + pad &&
+          clientY >= r.top - pad &&
+          clientY <= r.bottom + pad
+        ) {
+          hoveredHeroId = p.seatId;
+          break;
+        }
+      }
+
+      const dockTop =
+        dockRef.current?.getBoundingClientRect().top ?? window.innerHeight - 230;
+      const overStage = clientY < dockTop - 8;
+
+      return {
+        handIndex,
+        card,
+        origin,
+        pointer: { x: clientX, y: clientY },
+        hoveredEnemyId,
+        hoveredEnemyRow,
+        hoveredHeroId,
+        overStage,
+      };
+    };
+
+    const onMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!dragging) {
+        const dist = Math.hypot(dx, dy);
+        if (
+          ev.pointerType !== 'mouse' &&
+          Math.abs(dx) > Math.abs(dy) * 1.3 &&
+          dy > -16
+        ) {
+          cleanup();
+          return;
+        }
+        if (dist < 10) return;
+        dragging = true;
+        didDragRef.current = true;
+        setSelectedHandIdx(null);
+      }
+      setDragState(computeHit(ev.clientX, ev.clientY));
+    };
+
+    const cleanup = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+    };
+
+    const onUp = (ev: PointerEvent) => {
+      cleanup();
+      if (dragging) {
+        const finalDrag = computeHit(ev.clientX, ev.clientY);
+        const drop = resolveDragDrop(finalDrag);
+        setDragState(null);
+        if (drop.valid) {
+          onPlayCard(finalDrag.handIndex, drop.targetId);
+        }
+        window.setTimeout(() => {
+          didDragRef.current = false;
+        }, 40);
+      }
+    };
+
+    const onCancel = () => {
+      cleanup();
+      setDragState(null);
+      window.setTimeout(() => {
+        didDragRef.current = false;
+      }, 40);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+  };
+
+  const handleCardClick = (handIndex: number, card: ChampionSkillCard) => {
+    if (didDragRef.current) return;
+    if (!me || me.downed || me.endTurnReady || state.phase !== 'battle') return;
+    if (me.energy < card.energyCost) return;
+
+    if (selectedHandIdx === handIndex) {
+      setSelectedHandIdx(null);
+      return;
+    }
+
+    if (
+      card.target === 'self' ||
+      card.target === 'all_enemies' ||
+      card.target === 'all_allies' ||
+      card.target === 'enemy_front_row' ||
+      card.target === 'enemy_back_row'
+    ) {
+      setSelectedHandIdx(null);
+      onPlayCard(handIndex);
+      return;
+    }
+
+    setSelectedHandIdx(handIndex);
+  };
+
+  const handleEnemyClick = (en: ChampionEnemyInstance) => {
+    if (selectedHandIdx === null || !needsEnemyTarget) return;
+    if (!isEnemyValidTarget(en)) return;
+    const idx = selectedHandIdx;
+    setSelectedHandIdx(null);
+    onPlayCard(idx, en.instanceId);
+  };
+
+  const handleHeroClick = (hero: ChampionPlayerState) => {
+    if (selectedHandIdx === null || !needsAllyTarget || hero.downed) return;
+    const idx = selectedHandIdx;
+    setSelectedHandIdx(null);
+    onPlayCard(idx, hero.seatId);
+  };
+
+  const renderPopup = (id: string, text?: string) => {
+    if (!text) return null;
+    const key = `${id}_${state.updatedAt}_${text}`;
+    if (dismissedPopupKeys[key]) return null;
+    const isBlock = text.includes('BLOCK');
+    const isHealOrBuff = !isBlock && (text.includes('+') || text.includes('BUFF'));
+    const isCrit = text.includes('KRIT');
+    return (
+      <div
+        className={`pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-40 px-2.5 py-0.5 rounded-sm border text-xs font-mono font-bold whitespace-nowrap shadow-[0_6px_18px_rgba(0,0,0,0.9)] animate-float-combat-pop ${
+          isBlock
+            ? 'bg-[#122638]/95 border-[#38BDF8] text-[#BAE6FD]'
+            : isHealOrBuff
+              ? 'bg-[#0F2C20]/95 border-[#34D399] text-[#A7F3D0]'
+              : isCrit
+                ? 'bg-[#4B1A0D]/95 border-[#FACC15] text-[#FEF08A] scale-110'
+                : 'bg-[#451212]/95 border-[#F43F5E] text-[#FECACA]'
+        }`}
+      >
+        {text}
+      </div>
+    );
+  };
+
+  const laneFlexClass = (count: number) =>
+    count === 0
+      ? 'lg:flex-[0.55] lg:min-w-[110px]'
+      : count === 1
+        ? 'lg:flex-1 lg:min-w-[165px]'
+        : count === 2
+          ? 'lg:flex-[1.35] lg:min-w-[230px]'
+          : 'lg:flex-[1.95] lg:min-w-[330px]';
+
+  const getHeroCardSizeClass = (laneCount: number) => {
+    const effective = players.length >= 4 ? Math.max(laneCount, 3) : laneCount;
+    if (effective >= 3) {
+      return 'w-[86px] h-[106px] sm:w-[98px] sm:h-[120px] xl:w-[110px] xl:h-[134px]';
+    }
+    if (effective === 2) {
+      return 'w-[96px] h-[118px] sm:w-[110px] sm:h-[136px] xl:w-[120px] xl:h-[148px]';
+    }
+    return 'w-24 h-[118px] sm:w-28 sm:h-36 xl:w-32 xl:h-40';
+  };
+
+  const getEnemyCardSizeClass = (laneCount: number) => {
+    if (laneCount >= 3) {
+      return 'w-[86px] h-[106px] sm:w-[98px] sm:h-[120px] xl:w-[110px] xl:h-[134px]';
+    }
+    if (laneCount === 2) {
+      return 'w-[96px] h-[118px] sm:w-[110px] sm:h-[136px] xl:w-[120px] xl:h-[148px]';
+    }
+    return 'w-24 h-[118px] sm:w-28 sm:h-36 xl:w-32 xl:h-40';
+  };
+
+  const livingConnected = players.filter((p) => !p.downed && p.connected);
+  const endTurnReadyCount = livingConnected.filter((p) => p.endTurnReady).length;
+
+  const renderHeroUnit = (p: ChampionPlayerState, laneCount: number) => {
+    const compactUnit = laneCount >= 3 || players.length >= 4;
+    const isMe = p.seatId === me?.seatId;
+    const hpPct = Math.max(0, Math.min(100, (p.hp / Math.max(1, p.maxHp)) * 100));
+    const targetableAlly =
+      (needsAllyTarget && !p.downed) ||
+      Boolean(dragResolution?.highlightedHeroIds.has(p.seatId));
+    const rarityColor = RARITY_META[p.rarity]?.color ?? '#C9A66B';
+    const elColor = ELEMENT_META[p.element]?.color ?? '#C9A66B';
+
+    const isLunging = lungingHeroIds.has(p.seatId);
+    const isHit = hitHeroIds.has(p.seatId);
+    const isBuffed = buffedHeroIds.has(p.seatId);
+    const isShieldedStatus = p.statuses.some((s) => s.kind === 'shielded');
+    const isBlessedStatus = p.statuses.some((s) => s.kind === 'blessed');
+
+    return (
+      <button
+        key={p.seatId}
+        ref={(el) => {
+          unitRefs.current[`hero:${p.seatId}`] = el;
+        }}
+        type="button"
+        disabled={!targetableAlly || Boolean(dragState)}
+        onClick={() => handleHeroClick(p)}
+        className={`relative flex flex-col items-center ${compactUnit ? 'pt-0.5' : 'pt-1'} transition-transform ${
+          targetableAlly ? 'cursor-pointer hover:scale-105' : 'cursor-default'
+        } ${p.downed ? 'grayscale opacity-40' : ''} ${
+          isLunging
+            ? 'animate-champ-lunge-right z-20'
+            : isHit
+              ? 'animate-champ-hit-shake z-20'
+              : isBuffed
+                ? 'animate-champ-buff-bounce z-20'
+                : ''
+        }`}
+      >
+        {renderPopup(p.seatId, p.lastActionText)}
+
+        <div
+          style={{
+            borderColor: targetableAlly
+              ? '#34D399'
+              : isBuffed
+                ? '#FACC15'
+                : isHit
+                  ? '#F43F5E'
+                  : isMe
+                    ? '#F4D98B'
+                    : rarityColor,
+          }}
+          className={`relative ${getHeroCardSizeClass(laneCount)} rounded-sm border-2 bg-[#141313] overflow-hidden shadow-[0_12px_28px_rgba(0,0,0,0.85)] ${
+            targetableAlly
+              ? 'ring-2 ring-[#34D399] shadow-[0_0_24px_rgba(52,211,153,0.45)] animate-pulse'
+              : isShieldedStatus
+                ? 'shadow-[0_0_18px_rgba(56,189,248,0.35)]'
+                : isBlessedStatus
+                  ? 'shadow-[0_0_18px_rgba(250,204,21,0.3)]'
+                  : ''
+          }`}
+        >
+          {p.artUrl ? (
+            <img
+              src={p.artUrl}
+              alt={p.championName}
+              className="w-full h-full object-cover object-top"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center bg-[#1F1818]">
+              <Swords className="w-8 h-8 text-[#C9A66B]" />
+            </div>
+          )}
+
+          {isHit && (
+            <div className="pointer-events-none absolute inset-0 bg-[#F43F5E]/35" />
+          )}
+          {isBuffed && (
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#34D399]/30 via-transparent to-[#FACC15]/20" />
+          )}
+
+          {p.block > 0 && (
+            <div className="absolute top-1 left-1 px-1.5 py-0.5 rounded-sm bg-[#1A2D3D]/95 border border-[#8BB4CE] text-[#D7E9F7] text-[9px] font-mono flex items-center gap-0.5">
+              <Shield className="w-2.5 h-2.5" />
+              {p.block.toLocaleString('id-ID')}
+            </div>
+          )}
+
+          <span
+            style={{
+              borderColor: CHAMPION_ROLE_META[p.role]?.color ?? '#C9A66B',
+              color: CHAMPION_ROLE_META[p.role]?.color ?? '#C9A66B',
+            }}
+            className={`absolute ${p.block > 0 ? 'top-6 left-1' : 'top-1 left-1'} px-1 py-0.5 rounded-sm bg-black/85 border text-[7px] font-display uppercase`}
+            title={CHAMPION_ROLE_META[p.role]?.bonusSummary}
+          >
+            {CHAMPION_ROLE_META[p.role]?.label ?? p.role}
+          </span>
+
+          {p.endTurnReady && !p.downed && (
+            <div className="absolute top-1 right-1 px-1 py-0.5 rounded-sm bg-[#152D1E]/95 border border-[#86EFAC] text-[#86EFAC] text-[8px] font-display uppercase flex items-center gap-0.5">
+              <CheckCircle2 className="w-2.5 h-2.5" />
+              Siap
+            </div>
+          )}
+
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent p-1.5 text-left">
+            <div className="font-gothic text-xs sm:text-sm text-[#FFFDF7] leading-none truncate">
+              {p.championName}
+            </div>
+            <div className="flex items-center justify-between text-[8px] font-display uppercase mt-0.5">
+              <span style={{ color: elColor }} className="truncate">
+                {p.playerName}
+              </span>
+              <span className="text-[#C9A66B] shrink-0">ARM {p.armor.toLocaleString('id-ID')}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* HP Bar */}
+        <div className={`mt-1 w-full ${compactUnit ? 'max-w-[108px]' : 'max-w-[126px]'}`}>
+          <div
+            className={`${compactUnit ? 'h-2.5' : 'h-3'} rounded-sm bg-[#141313] border border-[#C9A66B]/60 overflow-hidden relative`}
+          >
+            <div
+              style={{ width: `${hpPct}%` }}
+              className="h-full bg-gradient-to-r from-[#551414] to-[#B91C1C] transition-all"
+            />
+            <span
+              className={`absolute inset-0 flex items-center justify-center ${compactUnit ? 'text-[8px]' : 'text-[9px]'} font-mono text-[#FFFDF7]`}
+            >
+              {p.hp.toLocaleString('id-ID')}/{p.maxHp.toLocaleString('id-ID')}
+            </span>
+          </div>
+          {p.statuses.length > 0 && (
+            <div className="flex flex-wrap justify-center gap-0.5 mt-0.5">
+              {p.statuses.map((st) => {
+                const sv = STATUS_VISUAL[st.kind];
+                return (
+                  <span
+                    key={st.kind}
+                    className={`px-1 py-px rounded-sm border text-[8px] font-mono font-semibold leading-tight ${
+                      sv?.cls ?? 'bg-[#1D1618] border-[#C9A66B]/40 text-[#F4D98B]'
+                    }`}
+                  >
+                    {sv?.label ?? st.kind} {st.duration}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </button>
+    );
+  };
+
+  const renderEnemyUnit = (en: ChampionEnemyInstance, laneCount: number) => {
+    const compactUnit = laneCount >= 3;
+    const hpPct = Math.max(0, Math.min(100, (en.hp / Math.max(1, en.maxHp)) * 100));
+    const dragTargeted = Boolean(dragResolution?.highlightedEnemyIds.has(en.instanceId));
+    const canTarget = (!dragState && isEnemyValidTarget(en)) || dragTargeted;
+    const blockedByFront =
+      needsEnemyTarget &&
+      !en.defeated &&
+      en.row === 'back' &&
+      hasLivingFrontEnemy &&
+      !activeCard?.pierceFrontRow &&
+      !rolePierce;
+
+    const isLunging = lungingEnemyIds.has(en.instanceId);
+    const isHit = hitEnemyIds.has(en.instanceId);
+    const isBuffed = buffedEnemyIds.has(en.instanceId);
+    const hasBurning = en.statuses.some((s) => s.kind === 'burning');
+    const hasFrozen = en.statuses.some((s) => s.kind === 'frozen');
+    const hasStunned = en.statuses.some((s) => s.kind === 'stunned');
+
+    return (
+      <button
+        key={en.instanceId}
+        ref={(el) => {
+          unitRefs.current[`enemy:${en.instanceId}`] = el;
+        }}
+        type="button"
+        disabled={!canTarget || Boolean(dragState)}
+        onClick={() => handleEnemyClick(en)}
+        className={`relative flex flex-col items-center ${compactUnit ? 'pt-0.5' : 'pt-1'} transition-transform ${
+          canTarget
+            ? 'cursor-pointer hover:scale-105'
+            : blockedByFront
+              ? 'cursor-not-allowed opacity-65'
+              : 'cursor-default'
+        } ${en.defeated ? 'grayscale opacity-30' : ''} ${
+          isLunging
+            ? 'animate-champ-lunge-left z-20'
+            : isHit
+              ? 'animate-champ-hit-shake z-20'
+              : isBuffed
+                ? 'animate-champ-buff-bounce z-20'
+                : ''
+        }`}
+      >
+        {renderPopup(en.instanceId, en.lastActionText)}
+
+        {/* Enemy Intent Badge */}
+        {!en.defeated ? (
+          <div
+            className={`mb-1 rounded-sm border border-[#C9A66B]/70 bg-[#1B1413]/95 flex items-center gap-1 shadow-lg ${
+              compactUnit
+                ? 'px-1.5 py-0.5 max-w-[106px]'
+                : 'px-2 py-0.5 max-w-[124px]'
+            }`}
+          >
+            {en.intent.kind === 'defend' || en.intent.kind === 'buff' ? (
+              <Shield className="w-2.5 h-2.5 text-[#8BB4CE] shrink-0" />
+            ) : en.intent.kind === 'aoe_attack' ? (
+              <Flame className="w-2.5 h-2.5 text-[#E06D6B] shrink-0" />
+            ) : (
+              <Swords className="w-2.5 h-2.5 text-[#E06D6B] shrink-0" />
+            )}
+            <span
+              className={`font-display ${compactUnit ? 'text-[8px]' : 'text-[9px]'} uppercase tracking-wider text-[#FFFDF7] truncate`}
+            >
+              {en.intent.label}
+            </span>
+            <span
+              className={`font-mono ${compactUnit ? 'text-[9px]' : 'text-[10px]'} font-bold text-[#C9A66B] shrink-0`}
+            >
+              {en.intent.value.toLocaleString('id-ID')}
+            </span>
+          </div>
+        ) : (
+          <div className="h-4" />
+        )}
+
+        <div
+          className={`relative ${getEnemyCardSizeClass(laneCount)} rounded-sm border-2 bg-[#141313] overflow-hidden shadow-[0_14px_30px_rgba(0,0,0,0.85)] ${
+            dragTargeted
+              ? 'border-[#FACC15] ring-2 ring-[#FACC15] shadow-[0_0_26px_rgba(250,204,21,0.55)] animate-pulse'
+              : canTarget
+                ? 'border-[#FFFDF7] ring-2 ring-[#F43F5E] animate-pulse'
+                : hasBurning
+                  ? 'border-[#F97316] shadow-[0_0_18px_rgba(249,115,22,0.4)]'
+                  : hasFrozen
+                    ? 'border-[#38BDF8] shadow-[0_0_18px_rgba(56,189,248,0.4)]'
+                    : hasStunned
+                      ? 'border-[#FACC15]'
+                      : en.isBoss
+                        ? 'border-[#F43F5E]'
+                        : 'border-[#7E2422]'
+          }`}
+        >
+          {en.artUrl ? (
+            <img
+              src={en.artUrl}
+              alt={en.name}
+              className="w-full h-full object-cover object-top"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center bg-gradient-to-b from-[#291718] to-[#141313]">
+              <Skull className="w-9 h-9 text-[#7E2422]" />
+            </div>
+          )}
+
+          {isHit && (
+            <div className="pointer-events-none absolute inset-0 bg-[#FFFDF7]/25" />
+          )}
+          {isBuffed && (
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#F59E0B]/30 via-transparent to-transparent" />
+          )}
+
+          {canTarget && (
+            <span className="absolute top-1.5 right-1.5 p-0.5 rounded-full bg-[#7E2422] border border-[#FFFDF7]">
+              <Crosshair className="w-3 h-3 text-[#FFFDF7]" />
+            </span>
+          )}
+
+          {blockedByFront && (
+            <span
+              className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-sm bg-black/85 border border-[#C9A66B]/60 text-[8px] font-display uppercase text-[#C9A66B] flex items-center gap-0.5"
+              title="Dilindungi oleh musuh Baris Depan"
+            >
+              <Lock className="w-2.5 h-2.5" />
+              Garda
+            </span>
+          )}
+
+          {en.block > 0 && (
+            <div className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-sm bg-[#1A2D3D]/95 border border-[#8BB4CE] text-[#D7E9F7] text-[9px] font-mono flex items-center gap-0.5">
+              <Shield className="w-2.5 h-2.5" />
+              {en.block.toLocaleString('id-ID')}
+            </div>
+          )}
+
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent p-1.5 text-left">
+            <div className="font-gothic text-xs sm:text-sm text-[#FFFDF7] leading-none truncate">
+              {en.name}
+            </div>
+            <div className="flex items-center justify-between text-[8px] font-display uppercase mt-0.5">
+              <span className="text-[#E06D6B] truncate">
+                {en.isBoss
+                  ? 'BOSS'
+                  : en.rarity
+                    ? en.rarity.toUpperCase()
+                    : en.title || (en.row === 'front' ? 'Depan' : 'Belakang')}
+              </span>
+              <span className="text-[#C9A66B] shrink-0">ARM {en.armor.toLocaleString('id-ID')}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className={`mt-1 w-full ${compactUnit ? 'max-w-[108px]' : 'max-w-[126px]'}`}>
+          <div
+            className={`${compactUnit ? 'h-2.5' : 'h-3'} rounded-sm bg-[#141313] border border-[#7E2422]/70 overflow-hidden relative`}
+          >
+            <div style={{ width: `${hpPct}%` }} className="h-full bg-[#7E2422] transition-all" />
+            <span
+              className={`absolute inset-0 flex items-center justify-center ${compactUnit ? 'text-[8px]' : 'text-[9px]'} font-mono text-[#FFFDF7]`}
+            >
+              {en.hp.toLocaleString('id-ID')}/{en.maxHp.toLocaleString('id-ID')}
+            </span>
+          </div>
+          {en.statuses.length > 0 && (
+            <div className="flex flex-wrap justify-center gap-0.5 mt-0.5">
+              {en.statuses.map((st) => {
+                const sv = STATUS_VISUAL[st.kind];
+                return (
+                  <span
+                    key={st.kind}
+                    className={`px-1 py-px rounded-sm border text-[8px] font-mono font-semibold leading-tight ${
+                      sv?.cls ?? 'bg-[#291416] border-[#F43F5E]/45 text-[#FECACA]'
+                    }`}
+                  >
+                    {sv?.label ?? st.kind} {st.duration}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </button>
+    );
+  };
+
+  return (
+    <div
+      className={`relative h-[100dvh] w-full overflow-hidden flex flex-col bg-[#0D0B0B] text-[#EFE6D5] select-none ${
+        hasUltimateShake && settings.graphicsQuality !== 'low' ? 'animate-champ-stage-shake' : ''
+      }`}
+    >
+      {/* Arena Background */}
+      {state.battleBgUrl ? (
+        <img
+          src={state.battleBgUrl}
+          alt="Arena"
+          className="absolute inset-0 w-full h-full object-cover opacity-30 pointer-events-none"
+        />
+      ) : null}
+      <div className="absolute inset-0 bg-gradient-to-b from-[#0C0A0A]/90 via-transparent to-[#0A0808]/95 pointer-events-none" />
+
+      {/* Top HUD */}
+      <header className="relative z-20 shrink-0 border-b border-[#C9A66B]/35 bg-[#121010]/95 px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <CrimsonStar className="w-4 h-4 shrink-0" />
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-[10px] font-display uppercase tracking-[0.18em] text-[#C9A66B]">
+              <span>Wave {state.waveIndex + 1}/{state.totalWaves}</span>
+              <span>·</span>
+              <span>Ronde {state.round}</span>
+              <span>·</span>
+              <span className="font-mono text-[#F4D98B]">{state.roomCode}</span>
+            </div>
+            <div className="font-gothic text-base sm:text-lg text-[#FFFDF7] leading-none truncate">
+              {state.encounterName}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {selectedCard && (
+            <button
+              type="button"
+              onClick={() => setSelectedHandIdx(null)}
+              className="px-3 py-1 rounded-sm border border-[#F4D98B] bg-[#362614] text-[10px] font-display uppercase tracking-wider text-[#F4D98B] flex items-center gap-1 cursor-pointer"
+            >
+              <Crosshair className="w-3 h-3" />
+              Pilih Target [{selectedCard.name}] · Batal (Esc)
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              const order = ['low', 'medium', 'full'] as const;
+              const next =
+                order[(order.indexOf(settings.graphicsQuality) + 1) % order.length];
+              updateSettings({ graphicsQuality: next });
+            }}
+            title="Ganti engine grafis efek (Low/Medium: Canvas 2D ringan · High: PixiJS WebGL)"
+            className={`px-2.5 py-1.5 rounded-sm border text-[10px] font-display uppercase tracking-wider flex items-center gap-1 cursor-pointer transition ${
+              settings.graphicsQuality === 'full'
+                ? 'border-[#FACC15]/80 bg-[#2C2010] text-[#FEF08A] hover:bg-[#3A2A14]'
+                : settings.graphicsQuality === 'medium'
+                  ? 'border-[#38BDF8]/70 bg-[#13222E] text-[#BAE6FD] hover:bg-[#192D3D]'
+                  : 'border-[#A6834B]/50 bg-[#1B1615] text-[#EFE6D5] hover:border-[#C9A66B]'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            {settings.graphicsQuality === 'full'
+              ? 'GFX: HIGH · PIXI'
+              : settings.graphicsQuality === 'medium'
+                ? 'GFX: MED · 2D+'
+                : 'GFX: LOW · 2D'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setLogOpen((o) => !o)}
+            className="px-2.5 py-1.5 rounded-sm border border-[#A6834B]/50 bg-[#1B1615] hover:border-[#C9A66B] text-[10px] font-display uppercase tracking-wider text-[#EFE6D5] flex items-center gap-1 cursor-pointer"
+          >
+            <ScrollText className="w-3.5 h-3.5 text-[#C9A66B]" />
+            Log ({state.combatLog.length})
+          </button>
+          {isHost && (
+            <button
+              type="button"
+              onClick={onReturnToLobby}
+              className="px-2.5 py-1.5 rounded-sm border border-[#A6834B]/50 bg-[#1B1615] hover:border-[#C9A66B] text-[10px] font-display uppercase tracking-wider text-[#EFE6D5] cursor-pointer"
+            >
+              Lobi
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onLeaveRoom}
+            className="px-2.5 py-1.5 rounded-sm border border-[#551414] bg-[#241213] hover:bg-[#3A1718] text-[10px] font-display uppercase tracking-wider text-[#FCA5A5] flex items-center gap-1 cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Keluar
+          </button>
+        </div>
+      </header>
+
+      {error && (
+        <div className="relative z-20 mx-4 mt-2 rounded-sm border border-[#F43F5E]/80 bg-[#2C1214]/95 px-3 py-1.5 text-xs text-[#FECACA] text-center">
+          {error}
+        </div>
+      )}
+
+      {/* CENTER FORMATION STAGE (Hero Back | Hero Front || Enemy Front | Enemy Back) */}
+      <div className="relative z-10 flex-1 min-h-0 overflow-y-auto slim-scroll px-2.5 sm:px-5 py-2 flex flex-col">
+        <div className="max-w-[1440px] w-full mx-auto my-auto grid grid-cols-2 gap-2 sm:gap-3 lg:flex lg:items-stretch lg:gap-3 xl:gap-4">
+          {/* Col 1: Hero Back Row */}
+          <div
+            className={`${laneFlexClass(heroBack.length)} flex flex-col items-center gap-1.5 rounded-sm border border-[#60A5FA]/20 bg-[#0F131A]/55 p-2 pt-2 min-h-[145px] sm:min-h-[170px]`}
+          >
+            <div className="text-[9px] font-display uppercase tracking-[0.18em] text-[#93C5FD]/85 text-center">
+              Sekutu · Belakang
+            </div>
+            <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5 my-auto">
+              {heroBack.length === 0 ? (
+                <span className="font-quill italic text-xs text-[#EFE6D5]/35">Kosong</span>
+              ) : (
+                heroBack.map((p) => renderHeroUnit(p, heroBack.length))
+              )}
+            </div>
+          </div>
+
+          {/* Col 2: Hero Front Row */}
+          <div
+            className={`${laneFlexClass(heroFront.length)} flex flex-col items-center gap-1.5 rounded-sm border border-[#C9A66B]/25 bg-[#181211]/55 p-2 pt-2 min-h-[145px] sm:min-h-[170px]`}
+          >
+            <div className="text-[9px] font-display uppercase tracking-[0.18em] text-[#F4D98B]/90 text-center">
+              Sekutu · Garda Depan
+            </div>
+            <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5 my-auto">
+              {heroFront.length === 0 ? (
+                <span className="font-quill italic text-xs text-[#EFE6D5]/35">Kosong</span>
+              ) : (
+                heroFront.map((p) => renderHeroUnit(p, heroFront.length))
+              )}
+            </div>
+          </div>
+
+          {/* Col 3: Enemy Front Row */}
+          <div
+            ref={(el) => {
+              rowRefs.current.front = el;
+            }}
+            className={`${laneFlexClass(enemyFront.length)} flex flex-col items-center gap-1.5 rounded-sm border p-2 pt-2 min-h-[145px] sm:min-h-[170px] transition-all ${
+              dragResolution?.highlightedEnemyRow === 'front'
+                ? 'border-[#FACC15] bg-[#2D1415]/80 ring-2 ring-[#FACC15]/70 shadow-[0_0_28px_rgba(250,204,21,0.3)]'
+                : 'border-[#E06D6B]/30 bg-[#1B1011]/55'
+            }`}
+          >
+            <div className="text-[9px] font-display uppercase tracking-[0.18em] text-[#FCA5A5]/90 text-center">
+              {dragResolution?.highlightedEnemyRow === 'front'
+                ? '★ TARGET 1 BARIS DEPAN ★'
+                : 'Musuh · Garda Depan'}
+            </div>
+            <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5 my-auto">
+              {enemyFront.length === 0 ? (
+                <span className="font-quill italic text-xs text-[#EFE6D5]/35">Kosong</span>
+              ) : (
+                enemyFront.map((en) => renderEnemyUnit(en, enemyFront.length))
+              )}
+            </div>
+          </div>
+
+          {/* Col 4: Enemy Back Row */}
+          <div
+            ref={(el) => {
+              rowRefs.current.back = el;
+            }}
+            className={`${laneFlexClass(enemyBack.length)} flex flex-col items-center gap-1.5 rounded-sm border p-2 pt-2 min-h-[145px] sm:min-h-[170px] transition-all ${
+              dragResolution?.highlightedEnemyRow === 'back'
+                ? 'border-[#FACC15] bg-[#261433]/80 ring-2 ring-[#FACC15]/70 shadow-[0_0_28px_rgba(250,204,21,0.3)]'
+                : 'border-[#C084FC]/25 bg-[#15101B]/55'
+            }`}
+          >
+            <div className="text-[9px] font-display uppercase tracking-[0.18em] text-[#D8B4FE]/90 text-center">
+              {dragResolution?.highlightedEnemyRow === 'back'
+                ? '★ TARGET 1 BARIS BELAKANG ★'
+                : 'Musuh · Belakang'}
+            </div>
+            <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5 my-auto">
+              {enemyBack.length === 0 ? (
+                <span className="font-quill italic text-xs text-[#EFE6D5]/35">Kosong</span>
+              ) : (
+                enemyBack.map((en) => renderEnemyUnit(en, enemyBack.length))
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* BOTTOM DECKBUILDER BAR */}
+      <footer
+        ref={dockRef}
+        className="relative z-20 shrink-0 border-t-2 border-[#A6834B]/45 bg-[#121010]/95 px-2.5 sm:px-4 py-1.5 sm:py-2"
+      >
+        <div className="max-w-[1440px] mx-auto flex flex-col lg:flex-row items-center justify-between gap-2">
+          {/* Left: Draw Pile & Energy Orb */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setPileModal('draw')}
+              className="px-2 py-1 rounded-sm border border-[#A6834B]/45 bg-[#181514] hover:border-[#C9A66B] text-center cursor-pointer"
+            >
+              <div className="flex items-center justify-center gap-1 text-[#C9A66B] text-[9px] font-display uppercase">
+                <Layers className="w-3 h-3" />
+                Draw
+              </div>
+              <div className="font-gothic text-base text-[#FFFDF7] leading-tight">
+                {me?.drawPile.length ?? 0}
+              </div>
+            </button>
+
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full border-2 border-[#C9A66B] bg-gradient-to-br from-[#7E2422] to-[#3A1010] flex flex-col items-center justify-center shadow-[0_0_20px_rgba(197,155,67,0.35)]">
+              <span className="font-gothic text-lg sm:text-xl text-[#FFFDF7] leading-none">
+                {me?.energy ?? 0}/{me?.maxEnergy ?? 3}
+              </span>
+              <span className="font-display text-[7px] uppercase tracking-widest text-[#F4D98B]">
+                Energy
+              </span>
+            </div>
+          </div>
+
+          {/* Center: Scroll-Safe Hand */}
+          <div className="flex-1 min-w-0 w-full overflow-x-auto slim-scroll pb-1 pt-2.5 touch-pan-x">
+            <div className="flex items-end gap-2 w-max mx-auto px-2">
+              {!me || me.downed ? (
+                <div className="font-quill italic text-sm text-[#FCA5A5]/80 px-6 py-6">
+                  Champion Anda tumbang pada gelombang ini — tunggu sekutu menyelesaikan pertempuran.
+                </div>
+              ) : me.hand.length === 0 ? (
+                <div className="font-quill italic text-sm text-[#EFE6D5]/60 px-6 py-6">
+                  Tangan kosong — klik Akhiri Giliran untuk menarik 5 kartu baru.
+                </div>
+              ) : (
+                me.hand.map((cardId, idx) => {
+                  const def = state.cardCatalog[cardId];
+                  if (!def) return null;
+                  const style = CARD_STYLE[def.category];
+                  const Icon = style.icon;
+                  const affordable =
+                    state.phase === 'battle' &&
+                    !me.endTurnReady &&
+                    me.energy >= def.energyCost;
+                  const isSelected = selectedHandIdx === idx;
+                  const isBeingDragged = dragState?.handIndex === idx;
+                  const statPreview = [
+                    def.damageFormula ? `DMG ${def.damageFormula}` : '',
+                    def.magicDamageFormula
+                      ? `${def.convertMagicToPhysical ? 'MAG→PHYS' : 'MAG'} ${def.magicDamageFormula}`
+                      : '',
+                    def.blockFormula ? `BLK ${def.blockFormula}` : '',
+                    def.healFormula ? `HEAL ${def.healFormula}` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ');
+
+                  return (
+                    <button
+                      key={`${cardId}_${idx}`}
+                      type="button"
+                      disabled={!affordable}
+                      draggable={false}
+                      onPointerDown={(e) => handleCardPointerDown(e, idx, def)}
+                      onClick={() => handleCardClick(idx, def)}
+                      className={`group relative w-32 sm:w-[140px] h-[176px] sm:h-[192px] shrink-0 rounded-sm border-2 bg-[#161413] flex flex-col overflow-hidden text-left transition-all ${
+                        isBeingDragged
+                          ? 'opacity-30 scale-95 border-[#F4D98B] cursor-grabbing'
+                          : isSelected
+                            ? 'border-[#FFFDF7] -translate-y-2.5 ring-2 ring-[#F4D98B] cursor-grab'
+                            : `${style.border} ${affordable ? 'cursor-grab' : ''}`
+                      } ${
+                        affordable && !isBeingDragged
+                          ? 'hover:-translate-y-1.5 hover:shadow-[0_12px_24px_rgba(0,0,0,0.9)]'
+                          : !affordable
+                            ? 'opacity-45 grayscale cursor-not-allowed'
+                            : ''
+                      }`}
+                    >
+                      <div
+                        className={`px-1.5 py-0.5 ${style.headerBg} flex items-center justify-between gap-1 shrink-0`}
+                      >
+                        <span className="inline-flex items-center gap-1 text-[8px] font-display uppercase tracking-wider text-[#FFFDF7]">
+                          <Icon className="w-2.5 h-2.5" />
+                          {style.tag}
+                        </span>
+                        <span className="w-4 h-4 rounded-full bg-[#141313] border border-[#C9A66B] flex items-center justify-center font-gothic text-[11px] text-[#F4D98B]">
+                          {def.energyCost}
+                        </span>
+                      </div>
+
+                      {def.artUrl && (
+                        <div className="h-14 sm:h-[66px] bg-[#0E0C0C] overflow-hidden shrink-0 border-b border-white/10">
+                          <img
+                            src={def.artUrl}
+                            alt={def.name}
+                            draggable={false}
+                            style={getSkillArtImgStyle(def)}
+                            className="w-full h-full object-cover pointer-events-none"
+                          />
+                        </div>
+                      )}
+
+                      <div className="flex-1 p-1.5 flex flex-col justify-between min-h-0 gap-0.5">
+                        <div className="space-y-0.5 min-h-0">
+                          <div className="font-gothic text-xs sm:text-[13px] text-[#FFFDF7] leading-tight truncate">
+                            {def.name}
+                          </div>
+                          {(def.isPowerCard ||
+                            def.target === 'enemy_chosen_row' ||
+                            def.target === 'enemy_front_row' ||
+                            def.target === 'enemy_back_row' ||
+                            def.convertMagicToPhysical ||
+                            def.pierceFrontRow) && (
+                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[7.5px] font-display uppercase tracking-wider leading-none">
+                              {def.isPowerCard && (
+                                <span className="text-[#FACC15]">★ ULT</span>
+                              )}
+                              {(def.target === 'enemy_chosen_row' ||
+                                def.target === 'enemy_front_row' ||
+                                def.target === 'enemy_back_row') && (
+                                <span className="text-[#FDE68A]">
+                                  {def.target === 'enemy_chosen_row'
+                                    ? '1 Baris'
+                                    : def.target === 'enemy_front_row'
+                                      ? 'B.Depan'
+                                      : 'B.Belakang'}
+                                </span>
+                              )}
+                              {def.convertMagicToPhysical && (
+                                <span className="text-[#FCA5A5]">Mag→Phys</span>
+                              )}
+                              {def.pierceFrontRow && (
+                                <span className="text-[#93C5FD]">Tembus Garda</span>
+                              )}
+                            </div>
+                          )}
+                          <p className="text-[8.5px] text-[#EFE6D5]/75 line-clamp-2 leading-tight">
+                            {def.description}
+                          </p>
+                        </div>
+
+                        {statPreview && (
+                          <div className="shrink-0 pt-0.5 border-t border-white/10 text-[8.5px] font-mono text-[#C9A66B] truncate">
+                            {statPreview}
+                          </div>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Right: End Turn + Discard */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={!me || me.downed || state.phase !== 'battle'}
+              onClick={onEndTurn}
+              className={`px-3.5 py-2 rounded-sm font-display text-[11px] uppercase tracking-[0.14em] border transition cursor-pointer disabled:opacity-45 ${
+                me?.endTurnReady
+                  ? 'border-[#86EFAC] bg-[#163022] text-[#86EFAC]'
+                  : 'wax-seal-btn border-[#C9A66B] text-[#FFFDF7]'
+              }`}
+            >
+              {me?.endTurnReady
+                ? `Menunggu (${endTurnReadyCount}/${livingConnected.length})`
+                : 'Akhiri Giliran'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPileModal('discard')}
+              className="px-2 py-1 rounded-sm border border-[#A6834B]/45 bg-[#181514] hover:border-[#C9A66B] text-center cursor-pointer"
+            >
+              <div className="flex items-center justify-center gap-1 text-[#C9A66B] text-[9px] font-display uppercase">
+                <Layers className="w-3 h-3" />
+                Buang
+              </div>
+              <div className="font-gothic text-base text-[#FFFDF7] leading-tight">
+                {me?.discardPile.length ?? 0}
+              </div>
+            </button>
+          </div>
+        </div>
+      </footer>
+
+      {/* COMBAT LOG DRAWER */}
+      {logOpen && (
+        <div className="fixed right-3 top-14 z-40 w-80 max-w-[92vw] max-h-[60vh] grimoire-dialog flex flex-col">
+          <div className="grimoire-dialog-header px-3 py-2 flex items-center justify-between">
+            <span className="font-display text-xs uppercase tracking-wider text-[#FFFDF7]">
+              Kronik Pertempuran
+            </span>
+            <button
+              type="button"
+              onClick={() => setLogOpen(false)}
+              className="text-[#EFE6D5] hover:text-white cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto slim-scroll p-3 space-y-1.5 text-xs">
+            {state.combatLog
+              .slice()
+              .reverse()
+              .map((entry) => (
+                <div
+                  key={entry.id}
+                  className={`p-2 rounded-sm border text-[11px] ${
+                    entry.kind === 'enemy'
+                      ? 'border-[#7E2422]/60 bg-[#241314] text-[#FECACA]'
+                      : entry.kind === 'wave'
+                        ? 'border-[#C9A66B]/60 bg-[#292014] text-[#F4D98B]'
+                        : 'border-[#3C332B] bg-[#161312] text-[#EFE6D5]/85'
+                  }`}
+                >
+                  <span className="font-mono text-[9px] text-[#C9A66B] mr-1.5">
+                    [W{entry.wave}·R{entry.round}]
+                  </span>
+                  {entry.text}
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
+
+      {/* DRAW / DISCARD PILE MODAL */}
+      {pileModal && me && (
+        <div
+          className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-4"
+          onClick={() => setPileModal(null)}
+        >
+          <div
+            className="grimoire-dialog w-full max-w-2xl max-h-[75vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="grimoire-dialog-header px-4 py-3 flex items-center justify-between">
+              <span className="font-display text-sm uppercase tracking-wider text-[#FFFDF7]">
+                {pileModal === 'draw'
+                  ? `Tumpukan Draw (${me.drawPile.length})`
+                  : `Tumpukan Buangan (${me.discardPile.length})`}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPileModal(null)}
+                className="text-[#EFE6D5] hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto slim-scroll p-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {(pileModal === 'draw' ? me.drawPile : me.discardPile).map((cid, idx) => {
+                  const c = state.cardCatalog[cid];
+                  if (!c) return null;
+                  return (
+                    <div
+                      key={`${cid}_${idx}`}
+                      className="rounded-sm border border-[#A6834B]/50 bg-[#161312] p-2.5 flex items-start gap-2"
+                    >
+                      {c.artUrl && (
+                        <div className="w-12 h-14 rounded-sm overflow-hidden border border-[#C9A66B]/40 bg-[#0D0B0B] shrink-0">
+                          <img
+                            src={c.artUrl}
+                            alt={c.name}
+                            style={getSkillArtImgStyle(c)}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-gothic text-sm text-[#FFFDF7] truncate">
+                            {c.name}
+                          </span>
+                          <span className="text-[10px] font-mono text-[#F4D98B] shrink-0">
+                            {c.energyCost} EN
+                          </span>
+                        </div>
+                        <div className="text-[9px] font-display uppercase text-[#C9A66B]">
+                          {c.category}
+                        </div>
+                        <p className="text-[10px] text-[#EFE6D5]/75 line-clamp-2">
+                          {c.description}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* VICTORY / DEFEAT OVERLAY */}
+      {(state.phase === 'victory' || state.phase === 'defeat') && (
+        <div className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-4">
+          <div className="grimoire-dialog w-full max-w-md p-6 text-center space-y-4">
+            {state.phase === 'victory' ? (
+              <Trophy className="w-12 h-12 text-[#F4D98B] mx-auto" />
+            ) : (
+              <Skull className="w-12 h-12 text-[#F43F5E] mx-auto" />
+            )}
+            <div className="space-y-1">
+              <h2 className="font-gothic text-3xl text-[#FFFDF7]">
+                {state.phase === 'victory' ? 'Ekspedisi Berhasil!' : 'Party Tumbang'}
+              </h2>
+              <p className="font-quill italic text-sm text-[#EFE6D5]/80">
+                {state.phase === 'victory'
+                  ? `Seluruh ${state.totalWaves} gelombang di "${state.encounterName}" telah ditaklukkan dalam ${state.round} ronde.`
+                  : `Party tumbang pada Gelombang ${state.waveIndex + 1} · Ronde ${state.round}.`}
+              </p>
+            </div>
+            <FiligreeDivider />
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              {isHost && (
+                <>
+                  <button
+                    type="button"
+                    onClick={onRestartBattle}
+                    className="wax-seal-btn px-4 py-2 rounded-sm font-display text-xs uppercase tracking-wider text-[#FFFDF7] flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Ulangi Raid
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onReturnToLobby}
+                    className="px-4 py-2 rounded-sm border border-[#C9A66B] bg-[#1F1817] hover:bg-[#2C211E] font-display text-xs uppercase tracking-wider text-[#F4D98B] cursor-pointer"
+                  >
+                    Kembali ke Lobi
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={onLeaveRoom}
+                className="px-4 py-2 rounded-sm border border-[#551414] bg-[#241213] hover:bg-[#3A1718] font-display text-xs uppercase tracking-wider text-[#FCA5A5] cursor-pointer"
+              >
+                Keluar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ANCIENT GODS COMBAT VFX OVERLAY (SERVER AUTHORITATIVE EVENTS) */}
+      <ChampionsActiveVfxOverlay
+        activeEvents={state.phase === 'battle' ? activeVfx : []}
+        getUnitCenter={getUnitCenter}
+        graphicsQuality={settings.graphicsQuality}
+        clearKey={vfxClearKey}
+      />
+
+      {/* DIRECTIONAL DRAG-TO-CAST ARROW & FLOATING CARD PREVIEW */}
+      {dragState && dragResolution && (
+        <>
+          <div
+            style={{
+              left: dragState.origin.x,
+              top: Math.min(dragState.origin.y - 34, dragState.pointer.y + 40),
+            }}
+            className="pointer-events-none fixed z-40 -translate-x-1/2 -translate-y-1/2 w-28 h-36 rounded-sm border-2 border-[#F4D98B] bg-[#161413]/95 shadow-[0_14px_30px_rgba(0,0,0,0.9)] overflow-hidden rotate-[-3deg]"
+          >
+            {dragState.card.artUrl && (
+              <img
+                src={dragState.card.artUrl}
+                alt={dragState.card.name}
+                style={getSkillArtImgStyle(dragState.card)}
+                className="w-full h-20 object-cover border-b border-[#C9A66B]/40"
+              />
+            )}
+            <div className="p-1.5 text-center space-y-0.5">
+              {dragState.card.isPowerCard && (
+                <div className="text-[7px] font-display uppercase text-[#FACC15]">
+                  ★ ULTIMATE
+                </div>
+              )}
+              <div className="font-gothic text-xs text-[#FFFDF7] truncate">
+                {dragState.card.name}
+              </div>
+              <div className="text-[9px] font-mono text-[#F4D98B]">
+                {dragState.card.energyCost} EN
+              </div>
+            </div>
+          </div>
+
+          <ChampionsDragArrowOverlay
+            origin={{
+              x: dragState.origin.x,
+              y: Math.min(dragState.origin.y - 34, dragState.pointer.y + 20),
+            }}
+            pointer={dragState.pointer}
+            card={dragState.card}
+            resolvedTargetPoints={dragResolution.targetPoints}
+            isSelfOrAlly={dragResolution.isSelfOrAlly}
+            isValidDrop={dragResolution.valid}
+            dropHint={dragResolution.dropHint}
+          />
+        </>
+      )}
+    </div>
+  );
+}

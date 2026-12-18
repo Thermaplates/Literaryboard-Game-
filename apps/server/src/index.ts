@@ -16,6 +16,10 @@ import { requestLogger } from './middleware/requestLogger.js';
 import { factionsRouter } from './routes/factionsRoutes.js';
 import { MatchRoom } from './rooms/MatchRoom.js';
 import { toPublicRoomListings } from './rooms/roomListing.js';
+import { astraRouter } from './astra/AstraRoutes.js';
+import { AstraRoom } from './astra/AstraRoom.js';
+import { championsRouter } from './champions/ChampionsRoutes.js';
+import { ChampionsRoom } from './champions/ChampionsRoom.js';
 
 const { matchMaker, Server } = colyseusPkg;
 const { WebSocketTransport } = wsTransportPkg;
@@ -168,6 +172,8 @@ app.get('/uploads/*', (req, res) => {
   });
 });
 app.use(factionsRouter);
+app.use(astraRouter);
+app.use(championsRouter);
 
 // Guard Creator Studio UI route before static SPA fallback
 app.get(['/admin', '/admin/*'], localhostGuard, (_req, res, next) => {
@@ -220,6 +226,8 @@ const gameServer = new Server({
 });
 
 gameServer.define('match', MatchRoom);
+gameServer.define('astra_campaign', AstraRoom);
+gameServer.define('champions_raid', ChampionsRoom);
 
 async function start(): Promise<void> {
   await gameServer.listen(env.PORT);

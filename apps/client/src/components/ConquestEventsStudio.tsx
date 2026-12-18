@@ -147,7 +147,7 @@ export function ConquestEventsStudio({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-            <div className="md:col-span-4 space-y-1.5 max-h-80 overflow-y-auto pr-1">
+            <div className="md:col-span-4 space-y-1.5 max-h-[50vh] lg:max-h-[calc(100vh-20rem)] overflow-y-auto slim-scroll admin-scroll-pane pr-1">
               {bosses.map((b, i) => (
                 <button
                   key={b.id}
@@ -181,7 +181,7 @@ export function ConquestEventsStudio({
             </div>
 
             {selectedBoss && (
-              <div className="md:col-span-8 space-y-3">
+              <div className="md:col-span-8 space-y-3 lg:max-h-[calc(100vh-20rem)] lg:overflow-y-auto slim-scroll admin-scroll-pane pr-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="inline-flex items-center gap-2 text-xs text-[#FFFDF7] cursor-pointer">
                     <input
@@ -486,7 +486,7 @@ export function ConquestEventsStudio({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-            <div className="md:col-span-4 space-y-1.5 max-h-80 overflow-y-auto pr-1">
+            <div className="md:col-span-4 space-y-1.5 max-h-[50vh] lg:max-h-[calc(100vh-20rem)] overflow-y-auto slim-scroll admin-scroll-pane pr-1">
               {npcs.map((n, i) => (
                 <button
                   key={n.id}
@@ -510,7 +510,7 @@ export function ConquestEventsStudio({
             </div>
 
             {selectedNpc && (
-              <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-12 gap-4">
+              <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-12 gap-4 lg:max-h-[calc(100vh-20rem)] lg:overflow-y-auto slim-scroll admin-scroll-pane pr-1.5">
                 <div className="sm:col-span-7 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-[#D4A351]">
@@ -767,7 +767,7 @@ export function ConquestEventsStudio({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-        <div className="md:col-span-4 space-y-1.5 max-h-[540px] overflow-y-auto pr-1">
+        <div className="md:col-span-4 space-y-1.5 max-h-[50vh] lg:max-h-[calc(100vh-20rem)] overflow-y-auto slim-scroll admin-scroll-pane pr-1">
           {events.map((ev, i) => (
             <button
               key={ev.id}
@@ -797,7 +797,7 @@ export function ConquestEventsStudio({
         </div>
 
         {selectedEvent && (
-          <div className="md:col-span-8 space-y-3">
+          <div className="md:col-span-8 space-y-3 lg:max-h-[calc(100vh-20rem)] lg:overflow-y-auto slim-scroll admin-scroll-pane pr-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="inline-flex items-center gap-2 text-xs text-[#FFFDF7] cursor-pointer">
                 <input

@@ -19,6 +19,8 @@ import {
   Save,
   Search,
   History,
+  Sparkles,
+  Swords,
   Trash2,
   Upload,
   X,
@@ -27,16 +29,21 @@ import {
   ALL_CONQUEST_LAYOUTS,
   ALL_ENVIRONMENT_EVENTS,
   ALL_TECH_IDS,
+  DEFAULT_ASTRA_CATALOG,
   DEFAULT_AUDIO_SETTINGS,
   DEFAULT_CAMPAIGN_CONFIG,
+  DEFAULT_CHAMPIONS_CONFIG,
   DEFAULT_CONQUEST_SETTINGS,
   DEFAULT_UI_SETTINGS,
+  DEFAULT_VFX_LIBRARY_CONFIG,
   ELEMENT_META,
   ENVIRONMENT_EVENT_CATALOG,
   LEADER_EFFECT_META,
   MIN_DECK_SIZE,
   RARITY_META,
   TECH_CATALOG,
+  buildEncountersFromFactions,
+  type AstraContentCatalog,
   type AudioSettings,
   type BalanceHistoryEntry,
   type CardDefinition,
@@ -44,6 +51,7 @@ import {
   type CardRarity,
   type CardType,
   type CampaignConfig,
+  type ChampionsConfig,
   type ConquestLayoutMode,
   type ConquestSettings,
   type DeathwishEffectType,
@@ -56,6 +64,7 @@ import {
   type ServerTelemetry,
   type TechCardId,
   type UiSettings,
+  type VfxLibraryConfig,
 } from '@aetherboard/shared';
 import { CardBackView } from './CardBackView';
 const CodexModal = lazy(() =>
@@ -72,7 +81,11 @@ import { CardAnalyticsStudio } from './CardAnalyticsStudio';
 import { BalanceHistoryPanel } from './BalanceHistoryPanel';
 import { StorytellingStudioPanel } from './StorytellingStudioPanel';
 import { UiStudioPanel } from './UiStudioPanel';
+import { VfxStudioPanel } from './VfxStudioPanel';
+import { AstraStudioPanel } from './AstraStudioPanel';
+import { ChampionsStudioPanel } from './ChampionsStudioPanel';
 import { notifyUiSettingsUpdated } from '../contexts/UiSettingsContext';
+import { notifyVfxLibraryUpdated } from '../contexts/VfxLibraryContext';
 import { sfx } from '../audio/sfx';
 
 const LEADER_EFFECT_OPTIONS: Array<{ value: LeaderEffectType; label: string }> = (
@@ -208,16 +221,25 @@ export function AdminStudio() {
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [factions, setFactions] = useState<FactionDefinition[]>([]);
   const [selectedFactionId, setSelectedFactionId] = useState<string>('');
-  const [tab, setTab] = useState<'faction' | 'cards' | 'conquest' | 'audio' | 'ui' | 'storytelling' | 'telemetry' | 'balance' | 'analytics'>('faction');
+  const [tab, setTab] = useState<'faction' | 'cards' | 'conquest' | 'champions' | 'astra' | 'audio' | 'ui' | 'vfx' | 'storytelling' | 'telemetry' | 'balance' | 'analytics'>('faction');
   const [selectedCardIdx, setSelectedCardIdx] = useState<number>(0);
   const [conquestSettings, setConquestSettings] = useState<ConquestSettings>(
     DEFAULT_CONQUEST_SETTINGS
+  );
+  const [championsConfig, setChampionsConfig] = useState<ChampionsConfig>(
+    DEFAULT_CHAMPIONS_CONFIG
+  );
+  const [astraCatalog, setAstraCatalog] = useState<AstraContentCatalog>(
+    DEFAULT_ASTRA_CATALOG
   );
   const [audioSettings, setAudioSettings] = useState<AudioSettings>(
     DEFAULT_AUDIO_SETTINGS
   );
   const [uiSettings, setUiSettings] = useState<UiSettings>(
     DEFAULT_UI_SETTINGS
+  );
+  const [vfxLibrary, setVfxLibrary] = useState<VfxLibraryConfig>(
+    DEFAULT_VFX_LIBRARY_CONFIG
   );
   const [campaignConfig, setCampaignConfig] = useState<CampaignConfig>(
     DEFAULT_CAMPAIGN_CONFIG
@@ -263,17 +285,26 @@ export function AdminStudio() {
       setAuthError(body.error ?? `Akses ditolak (HTTP ${verify.status}).`);
       return false;
     }
-    const [res, cqRes, auRes, uiRes, campRes, telRes, balanceRes] = await Promise.all([
+    const [res, cqRes, champRes, astraRes, auRes, uiRes, vfxRes, campRes, telRes, balanceRes] = await Promise.all([
       fetch('/api/admin/factions', {
         headers: { 'x-admin-pin': pinVal },
       }),
       fetch('/api/admin/conquest-settings', {
         headers: { 'x-admin-pin': pinVal },
       }),
+      fetch('/api/admin/champions/config', {
+        headers: { 'x-admin-pin': pinVal },
+      }),
+      fetch('/api/admin/astra/catalog', {
+        headers: { 'x-admin-pin': pinVal },
+      }),
       fetch('/api/admin/audio-settings', {
         headers: { 'x-admin-pin': pinVal },
       }),
       fetch('/api/admin/ui-settings', {
+        headers: { 'x-admin-pin': pinVal },
+      }),
+      fetch('/api/admin/vfx-library', {
         headers: { 'x-admin-pin': pinVal },
       }),
       fetch('/api/admin/campaign', {
@@ -291,6 +322,14 @@ export function AdminStudio() {
       const cqData = (await cqRes.json()) as { settings?: ConquestSettings };
       if (cqData.settings) setConquestSettings(cqData.settings);
     }
+    if (champRes.ok) {
+      const champData = (await champRes.json()) as { config?: ChampionsConfig };
+      if (champData.config) setChampionsConfig(champData.config);
+    }
+    if (astraRes.ok) {
+      const astraData = (await astraRes.json()) as { catalog?: AstraContentCatalog };
+      if (astraData.catalog) setAstraCatalog(astraData.catalog);
+    }
     if (auRes.ok) {
       const auData = (await auRes.json()) as { settings?: AudioSettings };
       if (auData.settings) {
@@ -301,6 +340,10 @@ export function AdminStudio() {
     if (uiRes.ok) {
       const uiData = (await uiRes.json()) as { settings?: UiSettings };
       if (uiData.settings) setUiSettings(uiData.settings);
+    }
+    if (vfxRes.ok) {
+      const vfxData = (await vfxRes.json()) as { config?: VfxLibraryConfig };
+      if (vfxData.config) setVfxLibrary(vfxData.config);
     }
     if (campRes.ok) {
       const campData = (await campRes.json()) as { campaign?: CampaignConfig };
@@ -645,6 +688,30 @@ export function AdminStudio() {
             setMobileNavOpen(false);
           },
         },
+        {
+          id: 'champions' as const,
+          active: tab === 'champions',
+          label: 'Champions Raid (Vault)',
+          subtitle: 'Champion Mythic–Epic, Kartu Skill & Gelombang Boss',
+          icon: Swords,
+          badge: `${buildEncountersFromFactions(factions, championsConfig).length} raid`,
+          onClick: () => {
+            setTab('champions');
+            setMobileNavOpen(false);
+          },
+        },
+        {
+          id: 'astra' as const,
+          active: tab === 'astra',
+          label: 'Project ASTRA (Roleplay)',
+          subtitle: 'Ruleset, Formula, Ras, Kelas, Origin, Skill, Item, Sihir & Bestiary',
+          icon: Sparkles,
+          badge: `${astraCatalog.rulesets.length} rules`,
+          onClick: () => {
+            setTab('astra');
+            setMobileNavOpen(false);
+          },
+        },
       ],
     },
     {
@@ -658,6 +725,18 @@ export function AdminStudio() {
           icon: ImageIcon,
           onClick: () => {
             setTab('ui');
+            setMobileNavOpen(false);
+          },
+        },
+        {
+          id: 'vfx' as const,
+          active: tab === 'vfx',
+          label: 'VFX Studio (2D & Pixi)',
+          subtitle: 'Library animasi Low/Med/High Wilayah, Duel & Champions',
+          icon: Sparkles,
+          badge: `${vfxLibrary.presets.length}`,
+          onClick: () => {
+            setTab('vfx');
             setMobileNavOpen(false);
           },
         },
@@ -868,7 +947,7 @@ export function AdminStudio() {
   );
 
   return (
-    <div className="min-h-screen admin-atelier text-[#EFE6D5] flex">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden admin-atelier text-[#EFE6D5] flex">
       {/* Desktop Collapsible Left Sidebar */}
       <aside
         className={`hidden lg:block shrink-0 sticky top-0 h-screen border-r border-[#C9A66B]/20 transition-all duration-200 ${
@@ -894,7 +973,7 @@ export function AdminStudio() {
       )}
 
       {/* Main Dynamic Workspace Column */}
-      <div className="flex-1 min-w-0 flex flex-col min-h-screen">
+      <div className="flex-1 min-w-0 flex flex-col min-h-screen lg:h-screen lg:overflow-hidden">
         {/* Sticky Top Utility Bar */}
         <header className="sticky top-0 z-30 h-14 shrink-0 grimoire-dialog-header px-3 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -960,7 +1039,8 @@ export function AdminStudio() {
         </header>
 
         {/* Scrollable Workspace Content */}
-        <main className="flex-1 w-full max-w-[1440px] mx-auto p-3 sm:p-5 lg:p-6 space-y-4">
+        <main className="flex-1 min-h-0 overflow-y-auto slim-scroll admin-scroll-pane">
+          <div className="w-full max-w-[1440px] mx-auto p-3 sm:p-5 lg:p-6 space-y-4">
           {statusMsg && (
             <div className="rounded-lg bg-[#1C1617] border border-[#D4A351]/70 px-4 py-2 text-xs text-[#FFFDF7] flex items-center justify-between gap-2 shadow-lg">
               <span>{statusMsg}</span>
@@ -980,6 +1060,78 @@ export function AdminStudio() {
             factions={factions}
             campaignConfig={campaignConfig}
             onOpenStorytelling={() => setTab('storytelling')}
+          />
+        ) : tab === 'champions' ? (
+          <ChampionsStudioPanel
+            config={championsConfig}
+            factions={factions}
+            vfxPresets={vfxLibrary.presets}
+            onChange={setChampionsConfig}
+            uploadArtImage={(file) => uploadImage('art', file)}
+            onSave={async (next) => {
+              const r = await fetch('/api/admin/champions/config', {
+                method: 'PUT',
+                headers: headers(),
+                body: JSON.stringify(next),
+              });
+              const d = (await r.json().catch(() => ({}))) as {
+                config?: ChampionsConfig;
+                error?: string;
+              };
+              if (r.ok && d.config) {
+                setChampionsConfig(d.config);
+                setStatusMsg('✓ Konfigurasi Champions Raid & Kartu Skill berhasil disimpan!');
+              } else {
+                setStatusMsg(`Gagal menyimpan Champions Config: ${d.error ?? 'Validasi gagal'}`);
+              }
+            }}
+            onReset={async () => {
+              const r = await fetch('/api/admin/champions/config/reset', {
+                method: 'POST',
+                headers: headers(false),
+              });
+              if (r.ok) {
+                const d = (await r.json()) as { config: ChampionsConfig };
+                setChampionsConfig(d.config);
+                setStatusMsg('✓ Konfigurasi Champions Raid dikembalikan ke bawaan.');
+              }
+            }}
+          />
+        ) : tab === 'astra' ? (
+          <AstraStudioPanel
+            catalog={astraCatalog}
+            onChange={setAstraCatalog}
+            uploadMapImage={(file) => uploadImage('maps', file)}
+            uploadArtImage={(file) => uploadImage('art', file)}
+            adminHeaders={headers}
+            onSave={async (next) => {
+              const r = await fetch('/api/admin/astra/catalog', {
+                method: 'PUT',
+                headers: headers(),
+                body: JSON.stringify(next),
+              });
+              const d = (await r.json().catch(() => ({}))) as {
+                catalog?: AstraContentCatalog;
+                error?: string;
+              };
+              if (r.ok && d.catalog) {
+                setAstraCatalog(d.catalog);
+                setStatusMsg('✓ Katalog Project ASTRA berhasil disimpan & langsung aktif!');
+              } else {
+                setStatusMsg(`Gagal menyimpan Katalog ASTRA: ${d.error ?? 'Validasi gagal'}`);
+              }
+            }}
+            onReset={async () => {
+              const r = await fetch('/api/admin/astra/catalog/reset', {
+                method: 'POST',
+                headers: headers(false),
+              });
+              if (r.ok) {
+                const d = (await r.json()) as { catalog: AstraContentCatalog };
+                setAstraCatalog(d.catalog);
+                setStatusMsg('✓ Katalog Project ASTRA dikembalikan ke bawaan.');
+              }
+            }}
           />
         ) : tab === 'balance' ? (
           <BalanceHistoryPanel
@@ -1051,6 +1203,43 @@ export function AdminStudio() {
                 setUiSettings(d.settings);
                 notifyUiSettingsUpdated(d.settings);
                 setStatusMsg('✓ Gambar tampilan layar awal dikembalikan ke bawaan.');
+              }
+            }}
+          />
+        ) : tab === 'vfx' ? (
+          <VfxStudioPanel
+            config={vfxLibrary}
+            onChange={setVfxLibrary}
+            uploadArtImage={(file) => uploadImage('art', file)}
+            uploadAudio={uploadAudio}
+            onSave={async (next) => {
+              const r = await fetch('/api/admin/vfx-library', {
+                method: 'PUT',
+                headers: headers(),
+                body: JSON.stringify(next),
+              });
+              const d = (await r.json().catch(() => ({}))) as {
+                config?: VfxLibraryConfig;
+                error?: string;
+              };
+              if (r.ok && d.config) {
+                setVfxLibrary(d.config);
+                notifyVfxLibraryUpdated(d.config);
+                setStatusMsg('✓ Library VFX Studio berhasil disimpan & langsung aktif di seluruh mode!');
+              } else {
+                setStatusMsg(`Gagal menyimpan Library VFX: ${d.error ?? 'Validasi gagal'}`);
+              }
+            }}
+            onReset={async () => {
+              const r = await fetch('/api/admin/vfx-library/reset', {
+                method: 'POST',
+                headers: headers(false),
+              });
+              if (r.ok) {
+                const d = (await r.json()) as { config: VfxLibraryConfig };
+                setVfxLibrary(d.config);
+                notifyVfxLibraryUpdated(d.config);
+                setStatusMsg('✓ Library VFX dikembalikan ke preset bawaan.');
               }
             }}
           />
@@ -1164,6 +1353,7 @@ export function AdminStudio() {
               </div>
             </div>
 
+            <div className="lg:max-h-[calc(100vh-13.5rem)] lg:overflow-y-auto slim-scroll admin-scroll-pane pr-1.5 space-y-5">
             {conquestSubTab === 'bosses' || conquestSubTab === 'events' ? (
               <ConquestEventsStudio
                 mode={conquestSubTab}
@@ -1472,6 +1662,7 @@ export function AdminStudio() {
             </div>
             </>
             )}
+            </div>
           </section>
         ) : tab === 'telemetry' ? (
           <TelemetryStudioPanel
@@ -1484,7 +1675,7 @@ export function AdminStudio() {
         ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Sidebar Factions */}
-          <aside className="lg:col-span-3 bg-[#141313] border border-[#551414] rounded-xl p-4 space-y-3 h-fit">
+          <aside className="lg:col-span-3 bg-[#141313] border border-[#551414] rounded-xl p-4 space-y-3 h-fit lg:max-h-[calc(100vh-7.5rem)] lg:flex lg:flex-col">
             <div className="flex items-center justify-between">
               <span className="text-xs uppercase tracking-widest text-[#D9D9D9]/80 font-semibold">
                 Daftar Faksi
@@ -1515,7 +1706,7 @@ export function AdminStudio() {
               />
             </div>
 
-            <div className="space-y-2 max-h-[68vh] overflow-y-auto slim-scroll pr-0.5">
+            <div className="space-y-2 max-h-[55vh] lg:max-h-none lg:flex-1 min-h-0 overflow-y-auto slim-scroll admin-scroll-pane pr-1">
               {filteredFactions.map((f) => {
                 const active = f.id === selectedFactionId;
                 return (
@@ -1600,6 +1791,7 @@ export function AdminStudio() {
               </div>
 
               {tab === 'faction' && (
+                <div className="lg:max-h-[calc(100vh-13.5rem)] lg:overflow-y-auto slim-scroll admin-scroll-pane pr-1.5">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                   <div className="space-y-3">
                     <h3 className="font-gothic text-xl text-[#FFFDF7]">
@@ -2046,12 +2238,13 @@ export function AdminStudio() {
                     </div>
                   </div>
                 </div>
+                </div>
               )}
 
               {tab === 'cards' && (
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4 text-xs">
                   {/* Card Selector List */}
-                  <div className="md:col-span-4 space-y-2 max-h-[460px] overflow-y-auto pr-1">
+                  <div className="md:col-span-4 space-y-2 max-h-[52vh] lg:max-h-[calc(100vh-14rem)] overflow-y-auto slim-scroll admin-scroll-pane pr-1">
                     <button
                       type="button"
                       onClick={() => {
@@ -2090,8 +2283,8 @@ export function AdminStudio() {
 
                   {/* Card Form + Live 2-Layer Preview */}
                   {selectedCard && (
-                    <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-12 gap-4">
-                      <div className="sm:col-span-7 space-y-2.5">
+                    <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
+                      <div className="sm:col-span-7 space-y-2.5 lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto slim-scroll admin-scroll-pane pr-1.5">
                         <div className="flex items-center justify-between">
                           <h3 className="font-gothic text-xl text-[#FFFDF7]">
                             Edit Kartu
@@ -2908,6 +3101,34 @@ export function AdminStudio() {
                           </div>
                         </div>
 
+                        <div className="rounded border border-[#3C332B] bg-[#181616] p-2 space-y-1">
+                          <label className="block text-[#FDE68A] font-semibold">
+                            Efek VFX Kustom (Mode Wilayah &amp; Duel)
+                          </label>
+                          <select
+                            value={selectedCard.vfxPresetId ?? ''}
+                            onChange={(e) => {
+                              const next = [...selectedFaction.cards];
+                              next[selectedCardIdx] = {
+                                ...selectedCard,
+                                vfxPresetId: e.target.value || undefined,
+                              };
+                              updateFactionLocal({
+                                ...selectedFaction,
+                                cards: next,
+                              });
+                            }}
+                            className="w-full rounded bg-[#FFFDF7] text-[#141313] px-2 py-1 text-[11px]"
+                          >
+                            <option value="">Otomatis (Ikuti Mapping Efek Global)</option>
+                            {vfxLibrary.presets.map((vp) => (
+                              <option key={vp.id} value={vp.id}>
+                                {vp.name} ({vp.shape} · {vp.animationStyle})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
                         <div>
                           <label className="block text-[#D9D9D9]/80 mb-1">
                             Layer 1: Gambar Karakter
@@ -3124,7 +3345,7 @@ export function AdminStudio() {
                       </div>
 
                       {/* Live Card Preview */}
-                      <div className="sm:col-span-5 flex flex-col items-center justify-start bg-[#191616] border border-[#551414] rounded-xl p-4 space-y-2">
+                      <div className="sm:col-span-5 lg:sticky lg:top-0 self-start flex flex-col items-center justify-start bg-[#191616] border border-[#551414] rounded-xl p-4 space-y-2">
                         <span className="text-[10px] uppercase tracking-widest text-[#D9D9D9]/70 font-semibold">
                           Live Shader & 3D Holo Preview
                         </span>
@@ -3150,6 +3371,7 @@ export function AdminStudio() {
           )}
         </div>
         )}
+          </div>
         </main>
       </div>
       <Suspense fallback={null}>

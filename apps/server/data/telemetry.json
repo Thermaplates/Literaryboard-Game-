@@ -1,15 +1,15 @@
 {
-  "totalMatches": 24,
+  "totalMatches": 33,
   "totalRounds": 33,
   "avgRoundDurationSec": 61,
-  "avgMatchDurationSec": 142,
+  "avgMatchDurationSec": 103,
   "factions": {
     "faction_kosemen": {
-      "matches": 17,
-      "wins": 1,
+      "matches": 21,
+      "wins": 2,
       "losses": 5,
       "draws": 0,
-      "winRate": 5.9
+      "winRate": 9.5
     },
     "faction_greek": {
       "matches": 9,
@@ -26,9 +26,9 @@
       "winRate": 0
     },
     "faction_lovecraft": {
-      "matches": 9,
+      "matches": 18,
       "wins": 0,
-      "losses": 0,
+      "losses": 1,
       "draws": 0,
       "winRate": 0
     },
@@ -68,7 +68,7 @@
       "winRate": 0
     },
     "faction_japan": {
-      "matches": 4,
+      "matches": 5,
       "wins": 3,
       "losses": 0,
       "draws": 0,
@@ -78,6 +78,13 @@
       "matches": 5,
       "wins": 0,
       "losses": 5,
+      "draws": 0,
+      "winRate": 0
+    },
+    "faction_china": {
+      "matches": 4,
+      "wins": 0,
+      "losses": 0,
       "draws": 0,
       "winRate": 0
     }
@@ -149,7 +156,7 @@
     "ron_alistair": 3,
     "card_1795808198755": 8,
     "ron_julian": 2,
-    "kos_colonial": 3,
+    "kos_colonial": 4,
     "card_1795808361859": 8,
     "art_percival": 6,
     "jpn_onmyoji": 6,
@@ -185,7 +192,7 @@
     "chn_wukong": 2,
     "grk_zeus_avatar": 1,
     "nrs_hel": 5,
-    "kos_qu": 2,
+    "kos_qu": 3,
     "unity_deus_mortuus": 2,
     "grk_apollo": 8,
     "nrs_skald": 7,
@@ -208,7 +215,7 @@
     "unity_pale_idol": 4,
     "grk_cerberus": 4,
     "nrs_bifrost_light": 6,
-    "kos_gravital": 6,
+    "kos_gravital": 8,
     "unity_hollow_sun": 6,
     "unity_necro_archivist": 4,
     "kos_symbiote": 5,
@@ -251,7 +258,7 @@
     "lok_dawnlight": 1,
     "unity_the_black": 4,
     "jpn_raijin": 3,
-    "jpn_izanami": 3,
+    "jpn_izanami": 4,
     "jpn_kitsune_spy": 1,
     "jpn_orochi": 3,
     "jpn_kamikaze": 3,
@@ -276,10 +283,18 @@
     "may_balam": 2,
     "orch_astra": 1,
     "egy_thoth": 1,
-    "chn_yanluo": 1
+    "chn_yanluo": 1,
+    "chn_jade_emperor": 4,
+    "lov_nyarla": 2,
+    "lov_engine": 1,
+    "kos_storm": 1,
+    "lov_mover": 1,
+    "lov_tindalos": 1,
+    "lov_starspawn": 1,
+    "lov_byakhee": 1
   },
   "modes": {
-    "duel": 13,
+    "duel": 22,
     "conquest": 11,
     "allOfOne": 0
   },
@@ -290,5 +305,5 @@
     "round": 6,
     "timestamp": 1796721620999
   },
-  "lastUpdated": 1796722926058
+  "lastUpdated": 1797305286332
 }

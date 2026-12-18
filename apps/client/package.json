@@ -11,6 +11,7 @@
     "@aetherboard/shared": "*",
     "colyseus.js": "^0.15.28",
     "lucide-react": "^0.469.0",
+    "pixi.js": "^8.23.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

@@ -113,6 +113,8 @@ interface GuestEntryProps {
   ) => void;
   onRejoinSaved?: () => void;
   onDismissSavedSession?: () => void;
+  onOpenChampions?: (name: string) => void;
+  onOpenAstra?: (name: string) => void;
 }
 
 export function GuestEntry({
@@ -129,6 +131,8 @@ export function GuestEntry({
   onJoinRoom,
   onRejoinSaved,
   onDismissSavedSession,
+  onOpenChampions,
+  onOpenAstra,
 }: GuestEntryProps) {
   const [name, setName] = useState(initialName || 'Pemain');
   const [editingName, setEditingName] = useState(false);
@@ -622,6 +626,38 @@ export function GuestEntry({
               </div>
               <Settings className="w-4 h-4 text-[#C9A66B]/65 group-hover:text-[#EFE6D5] shrink-0" strokeWidth={1.4} />
             </button>
+
+            {onOpenChampions && (
+              <button
+                type="button"
+                onClick={() => onOpenChampions(cleanName)}
+                className="title-menu-item group cursor-pointer border-[#A3312E]/55 bg-[#551414]/35 hover:bg-[#6A1B1A]/55"
+              >
+                <div className="flex items-baseline gap-3 min-w-0">
+                  <span className="font-display text-[11px] text-[#FECACA] w-5 shrink-0">VI</span>
+                  <span className="font-display text-base sm:text-lg lg:text-xl font-semibold tracking-[0.12em] uppercase truncate text-[#FFFDF7]">
+                    Champions Raid (1–6P)
+                  </span>
+                </div>
+                <Swords className="w-4 h-4 text-[#F4D98B] shrink-0" strokeWidth={1.4} />
+              </button>
+            )}
+
+            {onOpenAstra && (
+              <button
+                type="button"
+                onClick={() => onOpenAstra(cleanName)}
+                className="title-menu-item group cursor-pointer border-[#C59B43]/35 bg-[#C59B43]/10"
+              >
+                <div className="flex items-baseline gap-3 min-w-0">
+                  <span className="font-display text-[11px] text-[#F4D98B] w-5 shrink-0">VII</span>
+                  <span className="font-display text-base sm:text-lg lg:text-xl font-semibold tracking-[0.12em] uppercase truncate text-[#F4D98B]">
+                    Project ASTRA (Roleplay)
+                  </span>
+                </div>
+                <Sparkles className="w-4 h-4 text-[#F4D98B] shrink-0" strokeWidth={1.4} />
+              </button>
+            )}
           </div>
 
           {/* Single Confident Primary CTA */}

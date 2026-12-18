@@ -212,6 +212,7 @@ export function StorytellingStudioPanel({
         </button>
       </div>
 
+      <div className="max-h-[55vh] lg:max-h-[calc(100vh-27rem)] overflow-y-auto slim-scroll admin-scroll-pane pr-1.5 space-y-3">
       {lines.map((line, i) => {
         const updateLine = (patch: Partial<CampaignDialogueLine>) => {
           onChangeLines(lines.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
@@ -583,6 +584,7 @@ export function StorytellingStudioPanel({
           </div>
         );
       })}
+      </div>
     </div>
   );
   };
@@ -666,6 +668,7 @@ export function StorytellingStudioPanel({
         </button>
       </div>
 
+      <div className="lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto slim-scroll admin-scroll-pane pr-1.5 space-y-4">
       {section === 'characters' ? (
         <div className="space-y-3">
           {selectedCharacter && (
@@ -1694,6 +1697,7 @@ export function StorytellingStudioPanel({
           </button>
         </div>
       )}
+      </div>
     </section>
   );
 }

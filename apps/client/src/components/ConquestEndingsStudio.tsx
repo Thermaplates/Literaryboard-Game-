@@ -363,6 +363,7 @@ export function ConquestEndingsStudio({
           </button>
         </div>
 
+        <div className="space-y-3 lg:max-h-[calc(100vh-22rem)] lg:overflow-y-auto slim-scroll admin-scroll-pane pr-1.5">
         {currentEnding.slides.map((slide, idx) => (
           <div
             key={`${slide.id}_${idx}`}
@@ -590,6 +591,7 @@ export function ConquestEndingsStudio({
             </div>
           </div>
         ))}
+        </div>
       </div>
 
       {/* Fullscreen Live Cinematic Preview */}

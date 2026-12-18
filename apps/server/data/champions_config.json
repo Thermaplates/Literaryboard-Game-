@@ -1,0 +1,907 @@
+{
+  "version": "1.0.0",
+  "updatedAt": 1797606222364,
+  "defaultBattleBgUrl": "",
+  "defaultCategoryArtUrls": {},
+  "championOverrides": {
+    "cgd_azathoth_pipers": {},
+    "card_1795805958708": {
+      "skillCards": [
+        {
+          "id": "card_1795805958708_atk",
+          "name": "Slash",
+          "category": "attack",
+          "energyCost": 1,
+          "target": "single_enemy",
+          "damageFormula": "PWR * 2 + 1d10 * 55",
+          "pierceFrontRow": false,
+          "copiesInDeck": 3,
+          "artUrl": "/uploads/art/1797410775024_slash.webp",
+          "description": "Serangan langsung ke garis depan musuh berskala Power asli kartu Vault.",
+          "artPositionX": 50,
+          "artPositionY": 56,
+          "artScale": 1
+        },
+        {
+          "id": "card_1795805958708_def",
+          "name": "Shield",
+          "category": "defend",
+          "energyCost": 1,
+          "target": "self",
+          "blockFormula": "PWR * 2 + ARM * 2 + 1d8 * 45",
+          "applyStatus": "shielded",
+          "statusDuration": 2,
+          "copiesInDeck": 2,
+          "artUrl": "/uploads/art/1797411102466_shield.webp",
+          "description": "Memperkuat Block baris depan memakai nilai Power & Armor Champion.",
+          "artPositionX": 50,
+          "artPositionY": 52,
+          "artScale": 1
+        },
+        {
+          "id": "card_1795805958708_sig",
+          "name": "Ascend Cosmic",
+          "category": "skill",
+          "energyCost": 1,
+          "target": "self",
+          "blockFormula": "PWR * 3 + 620 + 1d8 * 45",
+          "applyStatus": "blessed",
+          "statusDuration": 3,
+          "drawCards": 1,
+          "copiesInDeck": 2,
+          "artUrl": "/uploads/art/1797411408615_Ascend.webp",
+          "description": "Adaptasi Cosmic Ascend (Wilayah): Memperoleh Block besar, Blessed 3 giliran & menarik +1 kartu.",
+          "artPositionX": 50,
+          "artPositionY": 49,
+          "artScale": 1
+        },
+        {
+          "id": "card_1795805958708_extra",
+          "name": "Command Rally",
+          "category": "skill",
+          "energyCost": 1,
+          "target": "all_allies",
+          "blockFormula": "PWR * 2 + 440 + 1d6 * 40",
+          "applyStatus": "blessed",
+          "statusDuration": 2,
+          "drawCards": 1,
+          "copiesInDeck": 1,
+          "artUrl": "/uploads/art/1797411629478_Command.webp",
+          "description": "Adaptasi Buff Baris (Wilayah): Memberi status Blessed (+25% damage/block), Block & +1 kartu.",
+          "artPositionX": 50,
+          "artPositionY": 0,
+          "artScale": 1
+        },
+        {
+          "id": "card_1795805958708_order",
+          "name": "Fortify Order",
+          "category": "spell",
+          "energyCost": 1,
+          "target": "self",
+          "blockFormula": "ARM * 2 + PWR * 2 + 500 + 1d8 * 40",
+          "applyStatus": "blessed",
+          "statusDuration": 2,
+          "copiesInDeck": 1,
+          "artUrl": "/uploads/art/1797412542671_Arthur-Order.webp",
+          "description": "Adaptasi Order (Wilayah): Menambah Block tim & berkah Blessed.",
+          "artPositionX": 59,
+          "artPositionY": 0,
+          "artScale": 1
+        },
+        {
+          "id": "card_1795805958708_excalibur_slash",
+          "name": "Excalibur Slash",
+          "category": "attack",
+          "energyCost": 2,
+          "target": "enemy_chosen_row",
+          "damageType": "physical",
+          "damageFormula": "ATK * 3 + 2d10 * 55",
+          "magicDamageFormula": "MAG * 2 + 1d10 * 40",
+          "convertMagicToPhysical": true,
+          "pierceFrontRow": true,
+          "isPowerCard": true,
+          "copiesInDeck": 1,
+          "artUrl": "/uploads/art/1797414702117_Excalibur.webp",
+          "description": "Ultimate Excalibur: Menebas seluruh musuh di 1 baris pilihan (Depan ATAU Belakang; baris lain tidak terkena) dan mengonversi seluruh damage Magic menjadi Physical Damage!",
+          "artPositionX": 50,
+          "artPositionY": 52,
+          "artScale": 1,
+          "vfxPresetId": "vfx_custom_mxspi5tk"
+        }
+      ],
+      "role": "fighter"
+    },
+    "jpn_amaterasu_avatar": {
+      "skillCardArtOverrides": {
+        "jpn_amaterasu_avatar_atk": "/uploads/art/1797418518058_Shot.webp",
+        "jpn_amaterasu_avatar_sig": "/uploads/art/1797419023509_sunclair.webp",
+        "jpn_amaterasu_avatar_extra": "/uploads/art/1797419359926_Stabilize.webp",
+        "jpn_amaterasu_avatar_order": "/uploads/art/1797419697659_Sunstrike.webp"
+      },
+      "skillCardArtFrames": {
+        "jpn_amaterasu_avatar_atk": {
+          "x": 56,
+          "y": 74,
+          "scale": 1.05
+        },
+        "jpn_amaterasu_avatar_order": {
+          "x": 50,
+          "y": 60,
+          "scale": 1
+        }
+      },
+      "skillCards": [
+        {
+          "id": "jpn_amaterasu_avatar_atk",
+          "name": "Shot",
+          "category": "attack",
+          "energyCost": 1,
+          "target": "single_enemy",
+          "damageFormula": "PWR * 2 + 1d10 * 55",
+          "pierceFrontRow": true,
+          "copiesInDeck": 3,
+          "artUrl": "/uploads/art/1797418518058_Shot.webp",
+          "description": "Serangan jarak jauh berskala Power asli, menembus baris depan musuh.",
+          "artPositionX": 56,
+          "artPositionY": 74,
+          "artScale": 1.05,
+          "vfxPresetId": "vfx_custom_mxsmqoxx"
+        },
+        {
+          "id": "jpn_amaterasu_avatar_def",
+          "name": "Focus Shield",
+          "category": "defend",
+          "energyCost": 1,
+          "target": "self",
+          "blockFormula": "PWR * 2 + 1d6 * 40",
+          "drawCards": 1,
+          "applyStatus": "shielded",
+          "statusDuration": 2,
+          "copiesInDeck": 2,
+          "artUrl": "/uploads/art/1797411102466_shield.webp",
+          "description": "Menaikkan ribuan Block pertahanan diri dan menarik +1 kartu.",
+          "artPositionX": 50,
+          "artPositionY": 20,
+          "artScale": 1
+        },
+        {
+          "id": "jpn_amaterasu_avatar_sig",
+          "name": "Sunstrike",
+          "category": "spell",
+          "energyCost": 2,
+          "target": "all_enemies",
+          "damageFormula": "PWR * 4 + 2d10 * 65",
+          "applyStatus": "burning",
+          "statusDuration": 3,
+          "pierceFrontRow": true,
+          "copiesInDeck": 2,
+          "artUrl": "/uploads/art/1797419023509_sunclair.webp",
+          "description": "Adaptasi Sunclair (Wilayah): Menghanguskan seluruh formasi musuh menembus barisan & memicu Burning.",
+          "artPositionX": 50,
+          "artPositionY": 45,
+          "artScale": 1,
+          "vfxPresetId": "vfx_custom_mxsmqjb1",
+          "damageType": "magic"
+        },
+        {
+          "id": "jpn_amaterasu_avatar_extra",
+          "name": "Stabilize",
+          "category": "defend",
+          "energyCost": 1,
+          "target": "all_allies",
+          "blockFormula": "PWR * 2 + ARM * 2 + 440 + 1d8 * 35",
+          "applyStatus": "shielded",
+          "statusDuration": 2,
+          "copiesInDeck": 1,
+          "artUrl": "/uploads/art/1797419359926_Stabilize.webp",
+          "description": "Adaptasi Shield/Purify/TP (Wilayah): Memberi perisai & pemulihan pertahanan untuk seluruh anggota party."
+        },
+        {
+          "id": "jpn_amaterasu_avatar_order",
+          "name": "Sunburst",
+          "category": "attack",
+          "energyCost": 1,
+          "target": "single_enemy",
+          "damageFormula": "PWR * 3 + 800 + 1d10 * 55",
+          "pierceFrontRow": true,
+          "copiesInDeck": 1,
+          "artUrl": "/uploads/art/1797419697659_Sunstrike.webp",
+          "description": "Adaptasi Order (Wilayah): Serangan cepat menembus Garda Depan dengan kerusakan tinggi.",
+          "artPositionX": 50,
+          "artPositionY": 60,
+          "artScale": 1,
+          "damageType": "magic",
+          "vfxPresetId": "vfx_custom_mxsmzygn"
+        },
+        {
+          "category": "spell",
+          "energyCost": 2,
+          "isPowerCard": true,
+          "copiesInDeck": 1,
+          "artUrl": "/uploads/art/1797420007502_Eternal.webp",
+          "id": "jpn_amaterasu_avatar_ult",
+          "name": "Eternal Sunburst ",
+          "target": "all_enemies",
+          "damageType": "magic",
+          "damageFormula": "MAG * 4 + 2d10 * 60",
+          "healFormula": "MAG * 2 + 1d8 * 40",
+          "applyStatus": "burning",
+          "statusDuration": 3,
+          "pierceFrontRow": true,
+          "description": "Ultimate Amaterasu: Cahaya matahari suci membakar seluruh musuh & memulihkan vitalitas diri.",
+          "artPositionX": 50,
+          "artPositionY": 64,
+          "artScale": 0.95,
+          "vfxPresetId": "vfx_custom_mxsno29d"
+        }
+      ]
+    },
+    "kos_ruinhaunter": {
+      "role": "fighter"
+    },
+    "pir_ruebeu": {
+      "skillCardArtOverrides": {
+        "pir_ruebeu_atk": "/uploads/art/1797486926581_Shot.webp",
+        "pir_ruebeu_sig": "/uploads/art/1797487311118_Abysall_kraken.webp",
+        "pir_ruebeu_extra": "/uploads/art/1797487965011_plunber.webp"
+      },
+      "skillCardArtFrames": {
+        "pir_ruebeu_sig": {
+          "x": 50,
+          "y": 31,
+          "scale": 1
+        },
+        "pir_ruebeu_extra": {
+          "x": 50,
+          "y": 32,
+          "scale": 1
+        }
+      },
+      "skillCards": [
+        {
+          "id": "pir_ruebeu_atk",
+          "name": "Shot",
+          "category": "attack",
+          "energyCost": 1,
+          "target": "single_enemy",
+          "damageFormula": "PWR * 2 + 1d10 * 55",
+          "pierceFrontRow": true,
+          "copiesInDeck": 3,
+          "artUrl": "/uploads/art/1797486926581_Shot.webp",
+          "description": "Serangan jarak jauh berskala Power asli, menembus baris depan musuh."
+        },
+        {
+          "id": "pir_ruebeu_def",
+          "name": "Focus Shield",
+          "category": "defend",
+          "energyCost": 1,
+          "target": "self",
+          "blockFormula": "PWR * 2 + 1d6 * 40",
+          "drawCards": 1,
+          "applyStatus": "shielded",
+          "statusDuration": 2,
+          "copiesInDeck": 2,
+          "artUrl": "/uploads/art/1797411102466_shield.webp",
+          "description": "Menaikkan ribuan Block pertahanan diri dan menarik +1 kartu."
+        },
+        {
+          "id": "pir_ruebeu_sig",
+          "name": "Abyssal Kraken",
+          "category": "skill",
+          "energyCost": 2,
+          "target": "all_allies",
+          "blockFormula": "PWR * 3 + 2d8 * 55",
+          "damageFormula": "PWR * 2 + 1d8 * 40",
+          "applyStatus": "shielded",
+          "statusDuration": 2,
+          "copiesInDeck": 2,
+          "artUrl": "/uploads/art/1797487311118_Abysall_kraken.webp",
+          "description": "Adaptasi Kraken (Wilayah): Memanggil tentakel Kraken memberi Block besar ke seluruh party & Status Shielded.",
+          "artPositionX": 50,
+          "artPositionY": 31,
+          "artScale": 1
+        },
+        {
+          "id": "pir_ruebeu_extra",
+          "name": "Plunder",
+          "category": "skill",
+          "energyCost": 1,
+          "target": "single_enemy",
+          "damageFormula": "PWR * 2 + 1d8 * 45",
+          "drawCards": 2,
+          "applyStatus": "weakened",
+          "statusDuration": 2,
+          "pierceFrontRow": true,
+          "copiesInDeck": 1,
+          "artUrl": "/uploads/art/1797487965011_plunber.webp",
+          "description": "Adaptasi Plunder (Wilayah): Menjarah pertahanan musuh, melemahkan serangan mereka & menarik +2 kartu.",
+          "artPositionX": 50,
+          "artPositionY": 32,
+          "artScale": 1
+        },
+        {
+          "id": "pir_ruebeu_order",
+          "name": "Cannonball Strike ",
+          "category": "attack",
+          "energyCost": 1,
+          "target": "all_enemies",
+          "damageFormula": "PWR * 3 + 900 + 1d10 * 55",
+          "pierceFrontRow": true,
+          "copiesInDeck": 1,
+          "artUrl": "/uploads/art/1797489980543_Cannonball.webp",
+          "description": "Adaptasi Order (Wilayah): Serangan Bola meriam cepat menembus Garda Depan dengan kerusakan tinggi.",
+          "artPositionX": 50,
+          "artPositionY": 73,
+          "artScale": 1,
+          "damageType": "true"
+        },
+        {
+          "category": "spell",
+          "energyCost": 2,
+          "isPowerCard": true,
+          "copiesInDeck": 1,
+          "artUrl": "/uploads/art/1797490637043_Kraken_maelstorm.webp",
+          "id": "pir_ruebeu_ult",
+          "name": "Kraken's Maelstrom",
+          "target": "all_enemies",
+          "damageType": "magic",
+          "damageFormula": "MAG * 3 + ATK * 2 + 2d10 * 55",
+          "blockFormula": "ARM * 3 + PWR * 2",
+          "applyStatus": "weakened",
+          "statusDuration": 2,
+          "pierceFrontRow": true,
+          "description": "Ultimate Captain Ruebeu: Badai Kraken menghantam semua musuh (Weakened) & memperkuat Block."
+        }
+      ]
+    },
+    "ron_helena": {
+      "skillCards": [
+        {
+          "id": "ron_helena_atk",
+          "name": "Slash",
+          "category": "attack",
+          "energyCost": 1,
+          "target": "single_enemy",
+          "damageFormula": "PWR * 2 + 1d10 * 55",
+          "pierceFrontRow": false,
+          "copiesInDeck": 3,
+          "artUrl": "/uploads/art/1797410775024_slash.webp",
+          "description": "Serangan langsung ke garis depan musuh berskala Power asli kartu Vault.",
+          "artPositionX": 50,
+          "artPositionY": 20,
+          "artScale": 0.8
+        },
+        {
+          "id": "ron_helena_def",
+          "name": "Shield",
+          "category": "defend",
+          "energyCost": 1,
+          "target": "self",
+          "blockFormula": "PWR * 2 + ARM * 2 + 1d8 * 45",
+          "applyStatus": "shielded",
+          "statusDuration": 2,
+          "copiesInDeck": 2,
+          "artUrl": "/uploads/art/1797411102466_shield.webp",
+          "description": "Memperkuat Block baris depan memakai nilai Power & Armor Champion."
+        },
+        {
+          "id": "ron_helena_sig",
+          "name": "JAB!",
+          "category": "attack",
+          "energyCost": 2,
+          "target": "all_enemies",
+          "damageFormula": "PWR * 3 + 2d8 * 55",
+          "applyStatus": "bleeding",
+          "statusDuration": 2,
+          "pierceFrontRow": true,
+          "copiesInDeck": 2,
+          "artUrl": "/uploads/art/1796996858808_helena2.webp",
+          "description": "Adaptasi Execute/Banish (Wilayah): Damage mematikan berdaya tembus barisan untuk menumbangkan target kuat."
+        },
+        {
+          "id": "ron_helena_extra",
+          "name": "Aegis Shield",
+          "category": "defend",
+          "energyCost": 1,
+          "target": "all_allies",
+          "blockFormula": "PWR * 2 + ARM * 2 + 440 + 1d8 * 35",
+          "applyStatus": "shielded",
+          "statusDuration": 2,
+          "copiesInDeck": 1,
+          "artUrl": "/uploads/art/1797411102466_shield.webp",
+          "description": "Adaptasi Shield/Purify/TP (Wilayah): Memberi perisai & pemulihan pertahanan untuk seluruh anggota party."
+        },
+        {
+          "id": "ron_helena_order",
+          "name": "Fortify Order",
+          "category": "attack",
+          "energyCost": 1,
+          "target": "enemy_chosen_row",
+          "blockFormula": "",
+          "applyStatus": "stunned",
+          "statusDuration": 2,
+          "copiesInDeck": 1,
+          "artUrl": "/uploads/art/1796996858808_helena2.webp",
+          "description": "Adaptasi Order (Wilayah): Pukulan kuat Keatas.",
+          "damageType": "true",
+          "damageFormula": "PWR * 3 + 2d8 * 55"
+        },
+        {
+          "category": "spell",
+          "energyCost": 2,
+          "isPowerCard": true,
+          "copiesInDeck": 1,
+          "artUrl": "/uploads/art/1796996858808_helena2.webp",
+          "id": "ron_helena_ult",
+          "name": "Chaos Cataclysm",
+          "target": "all_enemies",
+          "damageType": "true",
+          "damageFormula": "ATK * 3 + MAG * 3 + 2d12 * 60",
+          "applyStatus": "cursed",
+          "statusDuration": 3,
+          "pierceFrontRow": true,
+          "description": "Ultimate Helena Finch: Ledakan kekuatan Chaos sejati (True Damage) menembus seluruh pertahanan musuh."
+        }
+      ]
+    }
+  },
+  "customCards": [],
+  "encounters": [
+    {
+      "id": "enc_vilia_gate",
+      "name": "Gerbang Reruntuhan Vilia",
+      "difficulty": "normal",
+      "description": "Patroli penjaga gerbang perbatasan Vilia. Cocok untuk pemanasan formasi Baris Depan & Belakang.",
+      "waves": [
+        {
+          "waveNumber": 1,
+          "name": "Gelombang I · Pengintai Besi",
+          "enemies": [
+            {
+              "id": "en_iron_vanguard",
+              "name": "Penjaga Tameng Besi",
+              "title": "Garda Depan",
+              "row": "front",
+              "maxHp": 58,
+              "armor": 3,
+              "intentPattern": [
+                {
+                  "kind": "attack",
+                  "label": "Hantaman Tombak",
+                  "value": 11,
+                  "formula": "1d6+8"
+                },
+                {
+                  "kind": "defend",
+                  "label": "Formasi Perisai",
+                  "value": 12
+                }
+              ]
+            },
+            {
+              "id": "en_ash_arbalist",
+              "name": "Pemanah Abu Kelam",
+              "title": "Penembak Belakang",
+              "row": "back",
+              "maxHp": 44,
+              "armor": 0,
+              "intentPattern": [
+                {
+                  "kind": "debuff",
+                  "label": "Panah Pelemah",
+                  "value": 6,
+                  "formula": "1d4+4",
+                  "pierceFrontRow": true,
+                  "statusKind": "weakened",
+                  "statusDuration": 2
+                },
+                {
+                  "kind": "attack",
+                  "label": "Tembakan Tepat",
+                  "value": 13,
+                  "formula": "1d6+9",
+                  "pierceFrontRow": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "waveNumber": 2,
+          "name": "Gelombang II · Komandan Gerbang",
+          "enemies": [
+            {
+              "id": "en_gate_warden",
+              "name": "Sipir Baja Vilia",
+              "title": "Boss Gerbang",
+              "row": "front",
+              "maxHp": 96,
+              "armor": 5,
+              "isBoss": true,
+              "intentPattern": [
+                {
+                  "kind": "attack",
+                  "label": "Gada Penghancur",
+                  "value": 16,
+                  "formula": "2d6+9"
+                },
+                {
+                  "kind": "defend",
+                  "label": "Benteng Besi",
+                  "value": 16
+                },
+                {
+                  "kind": "aoe_attack",
+                  "label": "Gelombang Kejut",
+                  "value": 11,
+                  "formula": "1d6+8"
+                }
+              ]
+            },
+            {
+              "id": "en_hex_acolyte",
+              "name": "Akolit Mantra Gerbang",
+              "title": "Penyihir Belakang",
+              "row": "back",
+              "maxHp": 50,
+              "armor": 1,
+              "intentPattern": [
+                {
+                  "kind": "buff",
+                  "label": "Berkah Baja",
+                  "value": 8
+                },
+                {
+                  "kind": "aoe_attack",
+                  "label": "Hujan Bara",
+                  "value": 9,
+                  "formula": "1d6+6"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "enc_iron_mist",
+      "name": "Benteng Kabut Besi",
+      "difficulty": "hard",
+      "description": "Ekspedisi 3 gelombang menghadapi legiun mekanis dan alkemis Rondina di balik kabut tebal.",
+      "waves": [
+        {
+          "waveNumber": 1,
+          "name": "Gelombang I · Automaton Penjaga",
+          "enemies": [
+            {
+              "id": "en_gear_sentinel",
+              "name": "Sentinel Roda Gigi",
+              "row": "front",
+              "maxHp": 74,
+              "armor": 5,
+              "intentPattern": [
+                {
+                  "kind": "defend",
+                  "label": "Pelat Baja",
+                  "value": 14
+                },
+                {
+                  "kind": "attack",
+                  "label": "Gergaji Uap",
+                  "value": 15,
+                  "formula": "2d6+8"
+                }
+              ]
+            },
+            {
+              "id": "en_steam_sniper",
+              "name": "Penembak Senapan Uap",
+              "row": "back",
+              "maxHp": 56,
+              "armor": 1,
+              "intentPattern": [
+                {
+                  "kind": "attack",
+                  "label": "Peluru Tembus",
+                  "value": 16,
+                  "formula": "2d6+9",
+                  "pierceFrontRow": true
+                },
+                {
+                  "kind": "debuff",
+                  "label": "Asap Pelumpuh",
+                  "value": 7,
+                  "formula": "1d4+5",
+                  "pierceFrontRow": true,
+                  "statusKind": "vulnerable",
+                  "statusDuration": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "waveNumber": 2,
+          "name": "Gelombang II · Pasukan Alkimia",
+          "enemies": [
+            {
+              "id": "en_iron_drake",
+              "name": "Ksatria Pelat Hitam",
+              "row": "front",
+              "maxHp": 82,
+              "armor": 4,
+              "intentPattern": [
+                {
+                  "kind": "attack",
+                  "label": "Tebasan Berat",
+                  "value": 17,
+                  "formula": "2d6+10"
+                },
+                {
+                  "kind": "aoe_attack",
+                  "label": "Sabetan Luas",
+                  "value": 12,
+                  "formula": "1d8+7"
+                }
+              ]
+            },
+            {
+              "id": "en_plague_chemist",
+              "name": "Alkimis Kabut Hijau",
+              "row": "back",
+              "maxHp": 64,
+              "armor": 1,
+              "intentPattern": [
+                {
+                  "kind": "debuff",
+                  "label": "Tabung Racun",
+                  "value": 8,
+                  "formula": "1d6+5",
+                  "pierceFrontRow": true,
+                  "statusKind": "poisoned",
+                  "statusDuration": 3
+                },
+                {
+                  "kind": "buff",
+                  "label": "Serum Penguat",
+                  "value": 10
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "waveNumber": 3,
+          "name": "Gelombang III · Raja Jam Mekanis",
+          "enemies": [
+            {
+              "id": "en_clockwork_colossus",
+              "name": "Kolosus Kronos",
+              "title": "Boss Mekanis",
+              "row": "front",
+              "maxHp": 138,
+              "armor": 7,
+              "isBoss": true,
+              "intentPattern": [
+                {
+                  "kind": "attack",
+                  "label": "Palu Raksasa",
+                  "value": 22,
+                  "formula": "2d8+12"
+                },
+                {
+                  "kind": "defend",
+                  "label": "Perisai Roda Gigi",
+                  "value": 20
+                },
+                {
+                  "kind": "aoe_attack",
+                  "label": "Ledakan Tungku Uap",
+                  "value": 15,
+                  "formula": "2d6+8"
+                }
+              ]
+            },
+            {
+              "id": "en_chrono_mage",
+              "name": "Penyihir Waktu",
+              "title": "Dukungan Boss",
+              "row": "back",
+              "maxHp": 72,
+              "armor": 2,
+              "intentPattern": [
+                {
+                  "kind": "buff",
+                  "label": "Percepatan Roda",
+                  "value": 12
+                },
+                {
+                  "kind": "debuff",
+                  "label": "Kutukan Karat",
+                  "value": 9,
+                  "formula": "1d6+6",
+                  "pierceFrontRow": true,
+                  "statusKind": "cursed",
+                  "statusDuration": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "enc_nightmare_throne",
+      "name": "Takhta Mimpi Buruk Benua Lain",
+      "difficulty": "nightmare",
+      "description": "Raid tingkat Nightmare melawan horor benua seberang. Membutuhkan sinergi tangguh antara Tank Depan dan Penyerang Belakang.",
+      "waves": [
+        {
+          "waveNumber": 1,
+          "name": "Gelombang I · Pelopor Tulang & Bajak Laut",
+          "enemies": [
+            {
+              "id": "en_bone_juggernaut",
+              "name": "Golem Tulang Raksasa",
+              "row": "front",
+              "maxHp": 95,
+              "armor": 5,
+              "intentPattern": [
+                {
+                  "kind": "attack",
+                  "label": "Tumbukan Tulang",
+                  "value": 18,
+                  "formula": "2d6+11"
+                },
+                {
+                  "kind": "defend",
+                  "label": "Zirah Tengkorak",
+                  "value": 16
+                }
+              ]
+            },
+            {
+              "id": "en_abyss_gunner",
+              "name": "Penembak Terkutuk",
+              "row": "back",
+              "maxHp": 70,
+              "armor": 1,
+              "intentPattern": [
+                {
+                  "kind": "attack",
+                  "label": "Meriam Mini",
+                  "value": 19,
+                  "formula": "2d8+10",
+                  "pierceFrontRow": true
+                },
+                {
+                  "kind": "debuff",
+                  "label": "Tanda Buronan",
+                  "value": 10,
+                  "formula": "1d6+6",
+                  "pierceFrontRow": true,
+                  "statusKind": "vulnerable",
+                  "statusDuration": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "waveNumber": 2,
+          "name": "Gelombang II · Pengawal Takhta",
+          "enemies": [
+            {
+              "id": "en_crimson_reaper",
+              "name": "Algojo Cadar Darah",
+              "row": "front",
+              "maxHp": 112,
+              "armor": 4,
+              "intentPattern": [
+                {
+                  "kind": "attack",
+                  "label": "Sabit Darah",
+                  "value": 21,
+                  "formula": "2d8+12"
+                },
+                {
+                  "kind": "debuff",
+                  "label": "Luka Dalam",
+                  "value": 12,
+                  "formula": "1d8+7",
+                  "statusKind": "bleeding",
+                  "statusDuration": 3
+                }
+              ]
+            },
+            {
+              "id": "en_void_oracle",
+              "name": "Peramal Kehampaan",
+              "row": "back",
+              "maxHp": 80,
+              "armor": 2,
+              "intentPattern": [
+                {
+                  "kind": "aoe_attack",
+                  "label": "Bisikan Void",
+                  "value": 15,
+                  "formula": "2d6+8"
+                },
+                {
+                  "kind": "buff",
+                  "label": "Selubung Gelap",
+                  "value": 14
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "waveNumber": 3,
+          "name": "Gelombang III · Penguasa Mimpi Buruk",
+          "enemies": [
+            {
+              "id": "en_nightmare_sovereign",
+              "name": "Penguasa Benua Mimpi Buruk",
+              "title": "Raid Boss",
+              "row": "front",
+              "maxHp": 185,
+              "armor": 8,
+              "isBoss": true,
+              "intentPattern": [
+                {
+                  "kind": "aoe_attack",
+                  "label": "Kiamat Mimpi Buruk",
+                  "value": 18,
+                  "formula": "2d8+9"
+                },
+                {
+                  "kind": "attack",
+                  "label": "Eksekusi Mutlak",
+                  "value": 26,
+                  "formula": "3d6+15"
+                },
+                {
+                  "kind": "defend",
+                  "label": "Benteng Kegelapan",
+                  "value": 24
+                },
+                {
+                  "kind": "debuff",
+                  "label": "Kutukan Abadi",
+                  "value": 14,
+                  "formula": "2d6+7",
+                  "pierceFrontRow": true,
+                  "statusKind": "cursed",
+                  "statusDuration": 2
+                }
+              ]
+            },
+            {
+              "id": "en_abyss_tentacle",
+              "name": "Tentakel Laut Dalam",
+              "title": "Pelindung Boss",
+              "row": "back",
+              "maxHp": 88,
+              "armor": 2,
+              "intentPattern": [
+                {
+                  "kind": "buff",
+                  "label": "Tameng Kraken",
+                  "value": 16
+                },
+                {
+                  "kind": "attack",
+                  "label": "Cambuk Samudra",
+                  "value": 17,
+                  "formula": "2d6+10",
+                  "pierceFrontRow": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
