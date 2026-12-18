@@ -2,18 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ARCHETYPE_REWARD_CARDS,
+  CHAMPION_EXPEDITION_ITEMS,
   CHAMPION_ROLES,
   CHAMPION_RUNES,
   CHAMPION_RUN_PASSIVES,
   DEFAULT_CHAMPIONS_CONFIG,
+  EXPEDITION_EVENTS,
   buildChampionFromVaultCard,
   buildChampionsRoster,
   buildEncountersFromFactions,
+  buildEnemyTemplateFromVaultCard,
   estimateFormulaRange,
   estimateSkillCardOutputs,
   evaluateFormula,
   getCardUpgradeMultiplier,
   getEffectiveCardCost,
+  getExpeditionItemMeta,
   inferCardComboColor,
   inferChampionRole,
   isBossOnlyVaultCard,
@@ -632,12 +636,17 @@ test('Ancient Gods Roguelike Engine: validateChampionsConfig rejects out-of-rang
 });
 
 test('Ancient Gods Roguelike Engine: runes, run passives, and cross-pantheon reward cards coverage', () => {
-  assert.equal(CHAMPION_RUNES.length, 8);
+  assert.equal(CHAMPION_RUNES.length, 16);
   assert.ok(CHAMPION_RUNES.some((r) => r.id === 'eternal_rune'));
+  assert.ok(CHAMPION_RUNES.some((r) => r.id === 'frost_rune'));
+  assert.ok(CHAMPION_RUNES.some((r) => r.id === 'pierce_rune'));
+  assert.ok(CHAMPION_RUNES.some((r) => r.id === 'sanctuary_rune'));
 
-  assert.equal(CHAMPION_RUN_PASSIVES.length, 8);
+  assert.equal(CHAMPION_RUN_PASSIVES.length, 16);
+  assert.ok(CHAMPION_RUN_PASSIVES.some((p) => p.id === 'phoenix_ember'));
+  assert.ok(CHAMPION_RUN_PASSIVES.some((p) => p.id === 'alchemist_satchel'));
 
-  assert.equal(ARCHETYPE_REWARD_CARDS.length, 12);
+  assert.equal(ARCHETYPE_REWARD_CARDS.length, 20);
   const costTypes = new Set(ARCHETYPE_REWARD_CARDS.map((c) => c.costType ?? 'mana'));
   assert.ok(costTypes.has('mana'));
   assert.ok(costTypes.has('health'));
@@ -674,4 +683,67 @@ test('Ancient Gods Roguelike Engine: card cost discount, upgrade multiplier, and
   assert.equal(inferCardComboColor(mkSkill({ isPowerCard: true })), 'purple');
   assert.equal(inferCardComboColor(mkSkill({ isPowerCard: true, comboColor: 'green' })), 'green');
   assert.equal(inferCardComboColor(mkSkill({ category: 'spell' })), 'blue');
+});
+
+test('Ancient Gods Roguelike Engine: expedition item catalog and helper lookup', () => {
+  assert.equal(CHAMPION_EXPEDITION_ITEMS.length, 12);
+  for (const item of CHAMPION_EXPEDITION_ITEMS) {
+    assert.ok(item.name.trim().length > 0);
+    assert.ok(item.description.trim().length > 0);
+    assert.ok(item.price > 0);
+    assert.deepEqual(getExpeditionItemMeta(item.id), item);
+  }
+  const potion = getExpeditionItemMeta('potion_crimson');
+  assert.ok(potion);
+  assert.equal(potion.battleOnly, false);
+
+  const regenElixir = getExpeditionItemMeta('elixir_regen');
+  assert.ok(regenElixir);
+  assert.equal(regenElixir.battleOnly, false);
+
+  const aegis = getExpeditionItemMeta('talisman_aegis');
+  assert.ok(aegis);
+  assert.match(aegis.description, /2\.500 Block/);
+});
+
+test('Ancient Gods Roguelike Engine: expanded narrative events catalog', () => {
+  assert.equal(EXPEDITION_EVENTS.length, 12);
+  const ids = new Set<string>();
+  for (const evt of EXPEDITION_EVENTS) {
+    assert.ok(!ids.has(evt.id), `Duplicate event id ${evt.id}`);
+    ids.add(evt.id);
+    assert.ok(evt.title.trim().length > 0);
+    assert.ok(evt.description.trim().length > 0);
+    assert.ok(evt.choices.length >= 2, `Expected >=2 choices on ${evt.id}`);
+  }
+});
+
+test('Enemy templates include shield-piercing attacks, large damage buffs, and varied archetypes', () => {
+  const mkUnit = (id: string, power: number, row: 'front' | 'back'): CardDefinition => ({
+    id,
+    name: `Unit ${id}`,
+    type: 'unit',
+    row,
+    power,
+    armor: 50,
+    element: 'fire',
+    effect: 'none',
+    effectValue: 0,
+    rarity: 'epic',
+    description: 'Unit test',
+  });
+
+  const bossTpl = buildEnemyTemplateFromVaultCard(mkUnit('boss_alpha', 600, 'front'), 'boss');
+  assert.ok(bossTpl.intentPattern.some((it) => (it.pierceShieldPct ?? 0) >= 0.5));
+  assert.ok(bossTpl.intentPattern.some((it) => it.kind === 'buff' && (it.buffDamagePct ?? 0) >= 40));
+  assert.ok(bossTpl.intentPattern.some((it) => it.kind === 'aoe_attack' && (it.pierceShieldPct ?? 0) > 0));
+
+  const frontTemplates = [
+    buildEnemyTemplateFromVaultCard(mkUnit('a', 300, 'front'), 'wave2'),
+    buildEnemyTemplateFromVaultCard(mkUnit('b', 300, 'front'), 'wave2'),
+    buildEnemyTemplateFromVaultCard(mkUnit('c', 300, 'front'), 'wave2'),
+    buildEnemyTemplateFromVaultCard(mkUnit('d', 300, 'front'), 'wave2'),
+  ];
+  const uniqueFirstLabels = new Set(frontTemplates.map((t) => t.intentPattern[0]?.label));
+  assert.ok(uniqueFirstLabels.size >= 3, 'Expected varied enemy intent archetypes across faction units');
 });

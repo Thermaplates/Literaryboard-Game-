@@ -168,6 +168,17 @@ export function ChampionsApp({
         onEventChoice={(choiceId) =>
           championsClient.send('EVENT_CHOICE', { choiceId })
         }
+        onToggleNodeReady={() => championsClient.send('NODE_READY')}
+        onUseInventoryItem={(itemId) =>
+          championsClient.send('USE_INVENTORY_ITEM', { itemId })
+        }
+        onSocketInventoryRune={(runeId, targetCardId, runeIndex) =>
+          championsClient.send('SOCKET_INVENTORY_RUNE', {
+            runeId,
+            targetCardId,
+            runeIndex,
+          })
+        }
       />
     );
   }

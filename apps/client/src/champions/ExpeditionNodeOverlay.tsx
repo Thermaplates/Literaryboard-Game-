@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
+  Backpack,
   Biohazard,
   Check,
   Coins,
@@ -27,6 +28,7 @@ import {
   CHAMPION_RUN_PASSIVES,
   RARITY_META,
   getEffectiveCardCost,
+  getExpeditionItemMeta,
   inferCardComboColor,
   type ChampionPlayerState,
   type ChampionRoomState,
@@ -54,6 +56,8 @@ interface ExpeditionNodeOverlayProps {
   onMerchantBuy: (offerId: string, targetCardId?: string) => void;
   onRuneForgeApply: (runeId: ChampionRuneId, targetCardId: string) => void;
   onEventChoice: (choiceId: string) => void;
+  onToggleNodeReady: () => void;
+  onOpenInventory: () => void;
 }
 
 function renderNodeIcon(type: ExpeditionNodeType, className: string) {
@@ -134,6 +138,8 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
   onMerchantBuy,
   onRuneForgeApply,
   onEventChoice,
+  onToggleNodeReady,
+  onOpenInventory,
 }) => {
   const exp = state.expedition;
   const isHost = me?.seatId === state.hostSeatId;
@@ -278,35 +284,114 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
     </div>
   );
 
-  const renderHostProceedFooter = (label = 'Lanjut Pilih Jalur') => (
-    <div className="shrink-0 px-3.5 py-2 border-t border-[#C9A66B]/30 bg-[#120F0E] flex flex-wrap items-center justify-between gap-2">
-      <div className="flex items-center gap-3 text-[11px] font-mono text-[#EFE6D5]/80">
-        <span>
-          Tahap <strong className="text-[#F4D98B]">{exp.currentStage}/{exp.totalStages}</strong>
-        </span>
-        <span className="text-[#3C332B]">|</span>
-        <span className="text-[#FCA5A5]">
-          HP {me.hp.toLocaleString('id-ID')}/{me.maxHp.toLocaleString('id-ID')}
-        </span>
-        <span className="text-[#3C332B]">|</span>
-        <span className="text-[#FDE047]">{me.gold} Gold</span>
+  const renderHostProceedFooter = (label = 'Lanjut Pilih Jalur') => {
+    const connectedPlayers = players.filter((p) => p.connected);
+    const readySeats = exp.readyToProceedSeats ?? {};
+    const isMyReady = Boolean(readySeats[me.seatId]);
+    const waitingOthers = connectedPlayers.filter(
+      (p) => p.seatId !== me.seatId && !readySeats[p.seatId]
+    );
+    const readyCount = connectedPlayers.filter((p) => Boolean(readySeats[p.seatId])).length;
+    const isEventUnresolved =
+      state.phase === 'event' && !exp.activeEvent?.resolvedBySeats?.[me.seatId];
+    const isHostBlockedByEvent = isHost && isEventUnresolved;
+    const canHostProceed = waitingOthers.length === 0 && !isHostBlockedByEvent;
+    const readyBtnLabel =
+      state.phase === 'merchant'
+        ? isMyReady
+          ? 'Sudah Siap ✓ (Belanja Lagi)'
+          : 'Selesai Belanja (Siap)'
+        : isMyReady
+          ? 'Sudah Siap ✓ (Batal)'
+          : 'Siap Lanjut';
+
+    return (
+      <div className="shrink-0 px-3.5 py-2 border-t border-[#C9A66B]/30 bg-[#120F0E] flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[#EFE6D5]/80">
+          <span>
+            Tahap <strong className="text-[#F4D98B]">{exp.currentStage}/{exp.totalStages}</strong>
+          </span>
+          {connectedPlayers.length > 1 && (
+            <div className="flex flex-wrap items-center gap-1 pl-2 border-l border-[#C9A66B]/25">
+              {connectedPlayers.map((p) => {
+                const pReady = Boolean(readySeats[p.seatId]);
+                return (
+                  <span
+                    key={p.seatId}
+                    className={`px-1.5 py-0.5 rounded-sm border text-[9.5px] font-display uppercase tracking-wider ${
+                      pReady
+                        ? 'bg-[#13261B] border-[#4ADE80]/55 text-[#86EFAC]'
+                        : 'bg-[#261B12] border-[#F59E0B]/50 text-[#FCD34D]'
+                    }`}
+                  >
+                    {p.playerName} {pReady ? '✓' : '…'}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {!isHost && (
+            <button
+              type="button"
+              disabled={isEventUnresolved}
+              onClick={onToggleNodeReady}
+              className={`px-3 py-1.5 rounded-sm border font-display text-[10.5px] uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                isMyReady
+                  ? 'border-[#4ADE80]/70 bg-[#14261B] text-[#86EFAC] hover:bg-[#1A3324]'
+                  : 'wax-seal-btn text-[#FFFDF7]'
+              }`}
+            >
+              {isEventUnresolved ? 'Pilih Event Dulu' : readyBtnLabel}
+            </button>
+          )}
+
+          {isHost && connectedPlayers.length > 1 && !canHostProceed && (
+            <button
+              type="button"
+              disabled={isEventUnresolved}
+              onClick={onToggleNodeReady}
+              className={`px-2.5 py-1.5 rounded-sm border font-display text-[10px] uppercase tracking-wider cursor-pointer disabled:opacity-45 ${
+                isMyReady
+                  ? 'border-[#4ADE80]/70 bg-[#14261B] text-[#86EFAC]'
+                  : 'border-[#C9A66B]/55 bg-[#201815] text-[#F4D98B] hover:border-[#F4D98B]'
+              }`}
+            >
+              {isMyReady ? 'Sudah Siap ✓' : 'Tandai Siap'}
+            </button>
+          )}
+
+          {isHost && (
+            <button
+              type="button"
+              disabled={!canHostProceed}
+              onClick={onProceedToPaths}
+              className={`px-4 py-1.5 rounded-sm font-display font-bold text-[11px] uppercase tracking-[0.14em] flex items-center gap-1.5 transition-colors ${
+                !canHostProceed
+                  ? 'bg-[#1B1615] border border-[#3C332B] text-[#EFE6D5]/45 cursor-not-allowed'
+                  : isMyReady || state.phase === 'merchant'
+                    ? 'wax-seal-btn text-[#FFFDF7] cursor-pointer'
+                    : 'border border-[#C9A66B]/70 bg-[#261B14] hover:bg-[#332419] text-[#F4D98B] cursor-pointer'
+              }`}
+            >
+              <span>
+                {isHostBlockedByEvent
+                  ? 'Pilih Event Dulu'
+                  : waitingOthers.length > 0
+                    ? `Menunggu Pemain (${readyCount}/${connectedPlayers.length} Siap)`
+                    : isMyReady || state.phase === 'merchant'
+                      ? label
+                      : 'Lewati & Lanjut'}
+              </span>
+              {canHostProceed && <ArrowRight className="w-3.5 h-3.5 text-[#F4D98B]" />}
+            </button>
+          )}
+        </div>
       </div>
-      {isHost ? (
-        <button
-          type="button"
-          onClick={onProceedToPaths}
-          className="wax-seal-btn px-4 py-1.5 rounded-sm font-display font-bold text-[11px] uppercase tracking-[0.14em] text-[#FFFDF7] flex items-center gap-1.5 cursor-pointer"
-        >
-          <span>{label}</span>
-          <ArrowRight className="w-3.5 h-3.5 text-[#F4D98B]" />
-        </button>
-      ) : (
-        <span className="text-[11px] font-quill italic text-[#F4D98B]/85">
-          Menunggu Host melanjutkan perjalanan...
-        </span>
-      )}
-    </div>
-  );
+    );
+  };
 
   const renderBossCard = (
     tierLabel: string,
@@ -474,9 +559,28 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                 </h2>
               </div>
             </div>
-            <div className="flex items-center gap-1.5 rounded-sm bg-[#241A0F] border border-[#C9A66B]/65 px-2.5 py-1 text-xs font-mono text-[#FDE047]">
-              <Coins className="w-3.5 h-3.5" />
-              <span>+{reward.goldGained} Gold</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(reward.droppedItemIds ?? []).map((iid, idx) => {
+                const im = getExpeditionItemMeta(iid);
+                if (!im) return null;
+                return (
+                  <button
+                    key={`${iid}_${idx}`}
+                    type="button"
+                    onClick={onOpenInventory}
+                    style={{ borderColor: `${im.color}77`, color: im.color }}
+                    className="flex items-center gap-1 rounded-sm bg-[#1A1415] border px-2 py-1 text-[10.5px] font-mono cursor-pointer hover:brightness-110"
+                    title="Masuk ke Tas Ekspedisi — klik untuk membuka"
+                  >
+                    <Backpack className="w-3 h-3" />
+                    <span>+1 {im.name}</span>
+                  </button>
+                );
+              })}
+              <div className="flex items-center gap-1.5 rounded-sm bg-[#241A0F] border border-[#C9A66B]/65 px-2.5 py-1 text-xs font-mono text-[#FDE047]">
+                <Coins className="w-3.5 h-3.5" />
+                <span>+{reward.goldGained} Gold</span>
+              </div>
             </div>
           </div>
 
@@ -644,17 +748,14 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                       if (!rune) return null;
                       const isPicked = claimedRuneId === runeId;
                       return (
-                        <button
+                        <div
                           key={runeId}
-                          type="button"
-                          disabled={Boolean(claimedRuneId) || !resolvedTargetCardId}
-                          onClick={() => onClaimRewardRune(runeId, resolvedTargetCardId)}
                           className={`text-left rounded-sm border-2 p-3 transition-colors flex flex-col justify-between gap-2 ${
                             isPicked
                               ? 'bg-[#12262E] border-[#93C5FD]'
                               : claimedRuneId
                                 ? 'bg-[#141110] border-[#3C332B] opacity-45'
-                                : 'bg-[#181415] border-[#4A6B82]/70 hover:border-[#F4D98B] cursor-pointer'
+                                : 'bg-[#181415] border-[#4A6B82]/70'
                           }`}
                         >
                           <div className="space-y-1">
@@ -670,10 +771,34 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                               {rune.description}
                             </p>
                           </div>
-                          <div className="text-[10px] font-display uppercase tracking-wider text-[#93C5FD] border-t border-white/10 pt-1.5">
-                            {isPicked ? '✓ Terpasang' : claimedRuneId ? 'Terkunci' : 'Pasang ke Kartu →'}
-                          </div>
-                        </button>
+                          {isPicked ? (
+                            <div className="text-[10px] font-display uppercase tracking-wider text-[#86EFAC] border-t border-white/10 pt-1.5">
+                              ✓ Diklaim
+                            </div>
+                          ) : claimedRuneId ? (
+                            <div className="text-[10px] font-display uppercase tracking-wider text-[#EFE6D5]/40 border-t border-white/10 pt-1.5">
+                              Terkunci
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-1.5 border-t border-white/10 pt-1.5">
+                              <button
+                                type="button"
+                                disabled={!resolvedTargetCardId}
+                                onClick={() => onClaimRewardRune(runeId, resolvedTargetCardId)}
+                                className="flex-1 py-1 rounded-sm wax-seal-btn text-[9.5px] font-display uppercase tracking-wider text-[#FFFDF7] cursor-pointer disabled:opacity-45"
+                              >
+                                Pasang
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onClaimRewardRune(runeId, '__bag__')}
+                                className="px-2 py-1 rounded-sm border border-[#C9A66B]/55 bg-[#201815] hover:border-[#F4D98B] text-[9.5px] font-display uppercase tracking-wider text-[#F4D98B] cursor-pointer"
+                              >
+                                Simpan ke Tas
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       );
                     })}
                   </div>
@@ -803,20 +928,38 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                       const rune = CHAMPION_RUNES.find((r) => r.id === runeId);
                       if (!rune) return null;
                       return (
-                        <button
+                        <div
                           key={runeId}
-                          type="button"
-                          disabled={!resolvedTargetCardId}
-                          onClick={() => onCampfireAction('socket_rune', resolvedTargetCardId, runeId)}
-                          className="text-left rounded-sm border border-[#4A6B82]/70 bg-[#151314] hover:border-[#F4D98B] p-2.5 transition-colors cursor-pointer"
+                          className="text-left rounded-sm border border-[#4A6B82]/70 bg-[#151314] p-2.5 flex flex-col justify-between gap-1.5"
                         >
-                          <div className="font-gothic text-sm mb-0.5" style={{ color: rune.color }}>
-                            {rune.name}
+                          <div>
+                            <div className="font-gothic text-sm mb-0.5" style={{ color: rune.color }}>
+                              {rune.name}
+                            </div>
+                            <p className="font-quill italic text-[11px] text-[#EFE6D5]/75 line-clamp-2">
+                              {rune.description}
+                            </p>
                           </div>
-                          <p className="font-quill italic text-[11px] text-[#EFE6D5]/75 line-clamp-2">
-                            {rune.description}
-                          </p>
-                        </button>
+                          <div className="flex items-center gap-1 pt-1 border-t border-white/10">
+                            <button
+                              type="button"
+                              disabled={!resolvedTargetCardId}
+                              onClick={() =>
+                                onCampfireAction('socket_rune', resolvedTargetCardId, runeId)
+                              }
+                              className="flex-1 py-0.5 rounded-sm wax-seal-btn text-[9px] font-display uppercase text-[#FFFDF7] cursor-pointer disabled:opacity-45"
+                            >
+                              Pasang
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onCampfireAction('socket_rune', '__bag__', runeId)}
+                              className="px-1.5 py-0.5 rounded-sm border border-[#C9A66B]/55 bg-[#201815] text-[9px] font-display uppercase text-[#F4D98B] cursor-pointer"
+                            >
+                              Tas
+                            </button>
+                          </div>
+                        </div>
                       );
                     })}
                   </div>
@@ -913,22 +1056,35 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                       </p>
                     </div>
 
-                    <button
-                      type="button"
-                      disabled={sold || !canAfford || (needsTarget && !resolvedTargetCardId)}
-                      onClick={() =>
-                        onMerchantBuy(offer.id, needsTarget ? resolvedTargetCardId : undefined)
-                      }
-                      className={`w-full py-1 rounded-sm text-[10px] font-display uppercase tracking-wider transition-colors ${
-                        sold
-                          ? 'bg-[#152D1E] text-[#86EFAC] border border-[#4ADE80]/40'
-                          : canAfford
-                            ? 'wax-seal-btn text-[#FFFDF7] cursor-pointer'
-                            : 'bg-[#1D1817] text-[#EFE6D5]/40 border border-[#3C332B] cursor-not-allowed'
-                      }`}
-                    >
-                      {sold ? '✓ Dibeli' : canAfford ? `Beli · ${offer.price}G` : 'Gold Kurang'}
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={sold || !canAfford || (needsTarget && !resolvedTargetCardId)}
+                        onClick={() =>
+                          onMerchantBuy(offer.id, needsTarget ? resolvedTargetCardId : undefined)
+                        }
+                        className={`flex-1 py-1 rounded-sm text-[10px] font-display uppercase tracking-wider transition-colors ${
+                          sold
+                            ? 'bg-[#152D1E] text-[#86EFAC] border border-[#4ADE80]/40'
+                            : canAfford
+                              ? 'wax-seal-btn text-[#FFFDF7] cursor-pointer'
+                              : 'bg-[#1D1817] text-[#EFE6D5]/40 border border-[#3C332B] cursor-not-allowed'
+                        }`}
+                      >
+                        {sold ? '✓ Dibeli' : canAfford ? `Beli · ${offer.price}G` : 'Gold Kurang'}
+                      </button>
+                      {offer.kind === 'rune' && !sold && (
+                        <button
+                          type="button"
+                          disabled={!canAfford}
+                          onClick={() => onMerchantBuy(offer.id, '__bag__')}
+                          title="Simpan Rune langsung ke Tas Ekspedisi"
+                          className="px-2 py-1 rounded-sm border border-[#C9A66B]/55 bg-[#201815] hover:border-[#F4D98B] text-[9.5px] font-display uppercase text-[#F4D98B] cursor-pointer disabled:opacity-40"
+                        >
+                          Tas
+                        </button>
+                      )}
+                    </div>
                   </div>
                 );
               })}
@@ -981,23 +1137,39 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                     const rune = CHAMPION_RUNES.find((r) => r.id === runeId);
                     if (!rune) return null;
                     return (
-                      <button
+                      <div
                         key={runeId}
-                        type="button"
-                        disabled={!resolvedTargetCardId}
-                        onClick={() => onRuneForgeApply(runeId, resolvedTargetCardId)}
-                        className="text-left rounded-sm border-2 border-[#4A6B82]/70 bg-[#161314] hover:border-[#F4D98B] p-3 transition-colors cursor-pointer space-y-1.5"
+                        className="text-left rounded-sm border-2 border-[#4A6B82]/70 bg-[#161314] p-3 flex flex-col justify-between gap-2"
                       >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="font-gothic text-base" style={{ color: rune.color }}>
-                            {rune.name}
-                          </span>
-                          <span className="text-[9px] font-mono text-[#C9A66B]">{rune.shortTag}</span>
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-gothic text-base" style={{ color: rune.color }}>
+                              {rune.name}
+                            </span>
+                            <span className="text-[9px] font-mono text-[#C9A66B]">{rune.shortTag}</span>
+                          </div>
+                          <p className="font-quill italic text-xs text-[#EFE6D5]/80 leading-snug">
+                            {rune.description}
+                          </p>
                         </div>
-                        <p className="font-quill italic text-xs text-[#EFE6D5]/80 leading-snug">
-                          {rune.description}
-                        </p>
-                      </button>
+                        <div className="flex items-center gap-1.5 border-t border-white/10 pt-1.5">
+                          <button
+                            type="button"
+                            disabled={!resolvedTargetCardId}
+                            onClick={() => onRuneForgeApply(runeId, resolvedTargetCardId)}
+                            className="flex-1 py-1 rounded-sm wax-seal-btn text-[9.5px] font-display uppercase tracking-wider text-[#FFFDF7] cursor-pointer disabled:opacity-45"
+                          >
+                            Pasang
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onRuneForgeApply(runeId, '__bag__')}
+                            className="px-2 py-1 rounded-sm border border-[#C9A66B]/55 bg-[#201815] hover:border-[#F4D98B] text-[9.5px] font-display uppercase tracking-wider text-[#F4D98B] cursor-pointer"
+                          >
+                            Simpan ke Tas
+                          </button>
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
@@ -1065,13 +1237,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
             </div>
           </div>
 
-          {chosenId
-            ? renderHostProceedFooter('Lanjut Pilih Jalur')
-            : (
-              <div className="shrink-0 px-3.5 py-2 border-t border-[#C9A66B]/30 bg-[#120F0E] text-[10px] font-quill italic text-[#EFE6D5]/65">
-                Tentukan pilihanmu untuk membuka jalur berikutnya.
-              </div>
-            )}
+          {renderHostProceedFooter('Lanjut Pilih Jalur')}
         </>
       );
     }
@@ -1296,6 +1462,16 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                 <div className="font-bold text-[#93C5FD]">{deckSummary.runesTotal}</div>
               </div>
             </div>
+            <button
+              type="button"
+              onClick={onOpenInventory}
+              className="w-full py-1.5 px-2 rounded-sm border border-[#C9A66B]/60 bg-[#201815] hover:border-[#F4D98B] text-[10px] font-display uppercase tracking-wider text-[#F4D98B] flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Backpack className="w-3.5 h-3.5" />
+              <span>
+                Buka Tas ({(me.items ?? []).reduce((s, it) => s + (it.quantity || 0), 0)} Item · {me.runeInventory?.length ?? 0} Rune)
+              </span>
+            </button>
           </div>
 
           {lastStats && (

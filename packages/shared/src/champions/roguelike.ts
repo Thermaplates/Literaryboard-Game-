@@ -2,6 +2,7 @@ import type {
   ChampionComboColor,
   ChampionCostType,
   ChampionExpeditionConfig,
+  ChampionItemId,
   ChampionRuneId,
   ChampionSkillCard,
   ExpeditionNodeType,
@@ -267,6 +268,70 @@ export const CHAMPION_RUNES: ChampionRuneMeta[] = [
     price: 85,
     description: 'Otomatis menarik +1 kartu baru ke tangan saat kartu ini dimainkan.',
   },
+  {
+    id: 'frost_rune',
+    name: 'Glacier Frost Rune',
+    shortTag: 'FROZEN',
+    color: '#7DD3FC',
+    price: 90,
+    description: 'Menerapkan status Frozen (2 giliran) ke target serangan untuk memotong damage musuh.',
+  },
+  {
+    id: 'inferno_rune',
+    name: 'Inferno Ember Rune',
+    shortTag: 'BURN+3',
+    color: '#FB923C',
+    price: 85,
+    description: 'Menambah +20% damage kartu dan menerapkan 3 stack Burning ke target.',
+  },
+  {
+    id: 'venom_rune',
+    name: 'Viper Venom Rune',
+    shortTag: 'PSN+3',
+    color: '#A3E635',
+    price: 80,
+    description: 'Menerapkan 3 stack Poisoned ke target serta memberi +2 Poison stack pada diri.',
+  },
+  {
+    id: 'precision_rune',
+    name: 'Hawk Precision Rune',
+    shortTag: 'CRIT+35%',
+    color: '#FBBF24',
+    price: 95,
+    description: '+35% Crit Chance untuk serangan kartu ini dan menerapkan Marked (2 giliran).',
+  },
+  {
+    id: 'pierce_rune',
+    name: 'Sunder Pierce Rune',
+    shortTag: 'PIERCE',
+    color: '#E11D48',
+    price: 100,
+    description: 'Menembus barisan Garda Depan dan mengabaikan 40% Armor serta Block musuh.',
+  },
+  {
+    id: 'thorns_rune',
+    name: 'Bramble Thorns Rune',
+    shortTag: 'THORNS',
+    color: '#10B981',
+    price: 80,
+    description: 'Memberi status Thorns (2 giliran) yang memantulkan 30% serangan musuh kembali.',
+  },
+  {
+    id: 'overcharge_rune',
+    name: 'Overcharge Rune',
+    shortTag: 'OVR+50%',
+    color: '#A855F7',
+    price: 110,
+    description: '+50% damage kartu, namun kartu terbakar (Burn) kecuali memiliki Eternal Rune.',
+  },
+  {
+    id: 'sanctuary_rune',
+    name: 'Sanctuary Rune',
+    shortTag: 'HEAL+REG',
+    color: '#FDE68A',
+    price: 90,
+    description: 'Memulihkan +8% Max HP pemakai dan memberi status Regen (2 giliran).',
+  },
 ];
 
 export interface ChampionRunPassiveMeta {
@@ -324,6 +389,54 @@ export const CHAMPION_RUN_PASSIVES: ChampionRunPassiveMeta[] = [
     name: 'Kesepakatan Saudagar',
     color: '#FACC15',
     description: 'Perolehan Gold +35% setelah battle & diskon 20% di semua Merchant.',
+  },
+  {
+    id: 'thorned_bulwark',
+    name: 'Benteng Berduri',
+    color: '#10B981',
+    description: 'Mulai pertempuran dengan status Thorns (3 giliran) dan memantulkan serangan musuh.',
+  },
+  {
+    id: 'phoenix_ember',
+    name: 'Bara Phoenix',
+    color: '#FB923C',
+    description: 'Sekali per pertempuran, saat HP habis langsung bangkit dengan 35% HP & Enraged!',
+  },
+  {
+    id: 'assassin_mark',
+    name: 'Tanda Pembunuh',
+    color: '#E11D48',
+    description: 'Serangan pertama tiap pertempuran menerapkan Marked (3 giliran) & +25% Crit Chance.',
+  },
+  {
+    id: 'arcane_surge',
+    name: 'Gelombang Arkana',
+    color: '#38BDF8',
+    description: 'Setiap kartu ke-3 yang dimainkan dalam 1 ronde memulihkan +1 Mana instan.',
+  },
+  {
+    id: 'blood_pact',
+    name: 'Pakta Darah',
+    color: '#F43F5E',
+    description: '+25% Attack & +10% Lifesteal permanen untuk seluruh kartu serangan.',
+  },
+  {
+    id: 'frostbite_aura',
+    name: 'Aura Beku',
+    color: '#7DD3FC',
+    description: 'Setiap awal pertempuran, seluruh musuh langsung terkena Frozen (2 giliran).',
+  },
+  {
+    id: 'shadow_cloak',
+    name: 'Jubah Bayangan',
+    color: '#A78BFA',
+    description: 'Mulai pertempuran dengan status Stealth (1 giliran) untuk menghindari serangan pertama.',
+  },
+  {
+    id: 'alchemist_satchel',
+    name: 'Tas Alkemis',
+    color: '#FBBF24',
+    description: 'Efek seluruh Item +35% lebih kuat & peluang drop Item setelah battle meningkat ke 75%.',
   },
 ];
 
@@ -537,6 +650,153 @@ export const ARCHETYPE_REWARD_CARDS: ChampionSkillCard[] = [
     sourceChampionName: 'Sanctuary Cleric',
     description: 'Burn: Memulihkan >20% Max HP seluruh party dan memberi Blessed.',
   },
+  {
+    id: 'ag_thorn_barricade',
+    name: 'Thorn Barricade',
+    category: 'defend',
+    energyCost: 1,
+    costType: 'mana',
+    comboColor: 'green',
+    comboValue: 2,
+    target: 'self',
+    blockFormula: 'ARM * 3 + PWR * 2 + 1000',
+    applyStatus: 'thorns',
+    statusDuration: 3,
+    copiesInDeck: 1,
+    artUrl: '/uploads/art/1797411102466_shield.webp',
+    sourceChampionName: 'Warden of Thorns',
+    description: 'Membangun Block kokoh dan memasang Thorns (3 giliran) untuk memantulkan damage musuh.',
+  },
+  {
+    id: 'ag_shadow_step',
+    name: 'Shadow Step',
+    category: 'skill',
+    energyCost: 1,
+    costType: 'mana',
+    comboColor: 'green',
+    comboValue: 2,
+    target: 'self',
+    drawCards: 2,
+    applyStatus: 'stealth',
+    statusDuration: 1,
+    copiesInDeck: 1,
+    artUrl: '/uploads/art/1797411408615_Ascend.webp',
+    sourceChampionName: 'Nightblade Guild',
+    description: 'Masuk mode Stealth (menghindari 1 serangan musuh) dan menarik +2 kartu baru.',
+  },
+  {
+    id: 'ag_silence_seal',
+    name: 'Silence Seal',
+    category: 'spell',
+    energyCost: 1,
+    costType: 'mana',
+    comboColor: 'blue',
+    comboValue: 2,
+    target: 'single_enemy',
+    damageType: 'magic',
+    damageFormula: 'MAG * 2 + PWR * 2 + 1d10 * 55',
+    applyStatus: 'silenced',
+    statusDuration: 2,
+    pierceFrontRow: true,
+    copiesInDeck: 1,
+    artUrl: '/uploads/art/1797411408615_Ascend.webp',
+    sourceChampionName: 'Inquisitor Order',
+    description: 'Serangan sihir penembus Garda yang menerapkan Silenced (2 giliran) ke musuh.',
+  },
+  {
+    id: 'ag_berserk_frenzy',
+    name: 'Berserk Frenzy',
+    category: 'skill',
+    energyCost: 1,
+    costType: 'health',
+    comboColor: 'red',
+    comboValue: 2,
+    target: 'self',
+    gainEnergy: 1,
+    drawCards: 1,
+    applyStatus: 'enraged',
+    statusDuration: 3,
+    copiesInDeck: 1,
+    artUrl: '/uploads/art/1797410775024_slash.webp',
+    sourceChampionName: 'Crimson Warband',
+    description: 'Health Cost (5% HP): Masuk status Enraged (+35% ATK, +20% DMG diterima) & +1 Mana.',
+  },
+  {
+    id: 'ag_frost_shatter',
+    name: 'Frost Shatter',
+    category: 'spell',
+    energyCost: 2,
+    costType: 'mana',
+    comboColor: 'blue',
+    comboValue: 2,
+    target: 'all_enemies',
+    damageType: 'magic',
+    damageFormula: 'MAG * 3 + PWR * 2 + 2d8 * 65',
+    applyStatus: 'frozen',
+    statusDuration: 2,
+    pierceFrontRow: true,
+    copiesInDeck: 1,
+    artUrl: '/uploads/art/1797411408615_Ascend.webp',
+    sourceChampionName: 'Cryomancer Sanctum',
+    description: 'Menghantam seluruh musuh dengan badai es dan membekukan (Frozen 2 giliran).',
+  },
+  {
+    id: 'ag_venom_x_plague',
+    name: 'X-Plague Burst',
+    category: 'spell',
+    energyCost: 1,
+    costType: 'poison',
+    isXCost: true,
+    comboColor: 'green',
+    comboValue: 2,
+    target: 'all_enemies',
+    damageType: 'magic',
+    damageFormula: '(MAG * 2 + PWR * 3) * X + 500',
+    applyStatus: 'poisoned',
+    statusDuration: 3,
+    pierceFrontRow: true,
+    copiesInDeck: 1,
+    artUrl: '/uploads/art/1797411408615_Ascend.webp',
+    sourceChampionName: 'Plague Alchemist',
+    description: 'X-Cost (Poison 5x): Meledakkan seluruh tumpukan racun diri ke semua musuh!',
+  },
+  {
+    id: 'ag_holy_sanctuary',
+    name: 'Holy Sanctuary',
+    category: 'defend',
+    energyCost: 2,
+    costType: 'mana',
+    comboColor: 'purple',
+    comboValue: 2,
+    target: 'all_allies',
+    blockFormula: 'PWR * 2 + ARM * 2 + 900',
+    healFormula: 'MAX_HP / 8 + PWR',
+    applyStatus: 'regen',
+    statusDuration: 3,
+    copiesInDeck: 1,
+    artUrl: '/uploads/art/1797411102466_shield.webp',
+    sourceChampionName: 'Dawn Cathedral',
+    description: 'Memberi Block, Heal, dan Regen (3 giliran) kepada seluruh anggota party.',
+  },
+  {
+    id: 'ag_executioner_mark',
+    name: 'Executioner Mark',
+    category: 'attack',
+    energyCost: 1,
+    costType: 'mana',
+    comboColor: 'red',
+    comboValue: 2,
+    target: 'single_enemy',
+    damageType: 'physical',
+    damageFormula: 'ATK * 3 + 2d10 * 60',
+    applyStatus: 'marked',
+    statusDuration: 3,
+    pierceFrontRow: true,
+    copiesInDeck: 1,
+    artUrl: '/uploads/art/1797410775024_slash.webp',
+    sourceChampionName: 'Bounty Syndicate',
+    description: 'Tebasan presisi penembus Garda yang menandai musuh (Marked +35% damage diterima).',
+  },
 ];
 
 export interface ExpeditionEventDefinition {
@@ -547,7 +807,20 @@ export interface ExpeditionEventDefinition {
     id: string;
     label: string;
     hint: string;
-    kind: 'heal_gold' | 'free_card' | 'free_rune' | 'free_passive' | 'gamble_gold' | 'ambush_elite';
+    kind:
+      | 'heal_gold'
+      | 'free_card'
+      | 'free_rune'
+      | 'free_passive'
+      | 'gamble_gold'
+      | 'ambush_elite'
+      | 'sacrifice_hp_passive_rune'
+      | 'free_items'
+      | 'upgrade_random_card'
+      | 'boost_max_hp'
+      | 'full_heal'
+      | 'chest_risk'
+      | 'buy_passive_discount';
   }>;
 }
 
@@ -650,6 +923,208 @@ export const EXPEDITION_EVENTS: ExpeditionEventDefinition[] = [
       },
     ],
   },
+  {
+    id: 'evt_blood_altar',
+    title: 'Altar Darah Kuno',
+    description:
+      'Batu obsidian berukir rune haus akan pengorbanan. Tetesan darah segar menjanjikan kekuatan besar sekaligus bahaya.',
+    choices: [
+      {
+        id: 'blood_sacrifice',
+        label: 'Kurbankan 20% HP',
+        hint: 'Dapat 1 Run Passive + 1 Rune acak ke Tas!',
+        kind: 'sacrifice_hp_passive_rune',
+      },
+      {
+        id: 'claim_rune_safe',
+        label: 'Ambil Serpihan Rune',
+        hint: 'Dapat 1 Rune acak tanpa kehilangan HP',
+        kind: 'free_rune',
+      },
+      {
+        id: 'leave_altar',
+        label: 'Tinggalkan Altar',
+        hint: '+20% HP & +45 Gold',
+        kind: 'heal_gold',
+      },
+    ],
+  },
+  {
+    id: 'evt_wandering_alchemist',
+    title: 'Alkemis Pengembara',
+    description:
+      'Gerobak penuh ramuan warna-warni berderit di sisi tebing. Alkemis tua itu menawarkan botol-botol eksperimental.',
+    choices: [
+      {
+        id: 'take_free_potions',
+        label: 'Terima Bekal Ramuan',
+        hint: 'Mendapat 2 Item ekspedisi acak ke Tas',
+        kind: 'free_items',
+      },
+      {
+        id: 'trade_recipe',
+        label: 'Tukar Resep Kuno',
+        hint: 'Mendapat 1 kartu lintas faksi acak',
+        kind: 'free_card',
+      },
+      {
+        id: 'rest_wagon',
+        label: 'Menumpang & Istirahat',
+        hint: '+30% HP & +60 Gold',
+        kind: 'heal_gold',
+      },
+    ],
+  },
+  {
+    id: 'evt_cursed_chest',
+    title: 'Peti Terkutuk',
+    description:
+      'Sebuah peti emas berpendar ungu tergeletak tanpa penjaga. Kunci tuanya memancarkan aura keberuntungan sekaligus kutukan.',
+    choices: [
+      {
+        id: 'open_chest',
+        label: 'Buka Peti Berisiko',
+        hint: '60%: +180 Gold & 1 Rune | 40%: Kena Cursed & -15% HP',
+        kind: 'chest_risk',
+      },
+      {
+        id: 'break_guard',
+        label: 'Panggil Penjaga Peti (Elite)',
+        hint: 'Lawan Elite berhadiah ganda',
+        kind: 'ambush_elite',
+      },
+      {
+        id: 'ignore_chest',
+        label: 'Abaikan & Ambil Koin Jatuh',
+        hint: '+15% HP & +55 Gold',
+        kind: 'heal_gold',
+      },
+    ],
+  },
+  {
+    id: 'evt_forgotten_armory',
+    title: 'Gudang Senjata Terlupakan',
+    description:
+      'Rak-rak baja berdebu masih menyimpan batu asah sihir dan gulungan tempaan para ksatria zaman dulu.',
+    choices: [
+      {
+        id: 'sharpen_card',
+        label: 'Tempa & Upgrade Kartu',
+        hint: 'Upgrade 1 kartu acak di deck (+1 level)',
+        kind: 'upgrade_random_card',
+      },
+      {
+        id: 'salvage_rune',
+        label: 'Ambil Batu Rune Cadangan',
+        hint: 'Simpan 1 Rune acak ke Tas Rune',
+        kind: 'free_rune',
+      },
+      {
+        id: 'sell_scrap',
+        label: 'Kumpulkan Besi Berharga',
+        hint: '+20% HP & +85 Gold',
+        kind: 'heal_gold',
+      },
+    ],
+  },
+  {
+    id: 'evt_ancient_shrine',
+    title: 'Kuil Vitalitas Kuno',
+    description:
+      'Cahaya keemasan mengalir dari patung dewa yang retak, memperkuat raga dan jiwa siapa pun yang bersujud di hadapannya.',
+    choices: [
+      {
+        id: 'bless_vitality',
+        label: 'Perkuat Raga (+Max HP)',
+        hint: '+12% Max HP permanen & pulihkan selisihnya',
+        kind: 'boost_max_hp',
+      },
+      {
+        id: 'absorb_aura',
+        label: 'Serap Aura Dewa',
+        hint: 'Dapat 1 Run Passive acak',
+        kind: 'free_passive',
+      },
+    ],
+  },
+  {
+    id: 'evt_shadow_broker',
+    title: 'Makelar Bayangan',
+    description:
+      'Sosok berjubah kelam muncul dari celah bayangan. Ia menjual rahasia terlarang dan ramuan gelap dengan harga miring.',
+    choices: [
+      {
+        id: 'buy_secret_passive',
+        label: 'Beli Rahasia Murah (60 Gold)',
+        hint: 'Bayar 60 Gold untuk 1 Run Passive acak',
+        kind: 'buy_passive_discount',
+      },
+      {
+        id: 'take_supply',
+        label: 'Ambil Paket Item Gelap',
+        hint: 'Mendapat 2 Item ekspedisi acak ke Tas',
+        kind: 'free_items',
+      },
+      {
+        id: 'bet_coin',
+        label: 'Bertaruh dengan Makelar',
+        hint: 'Peluang dapat +140 Gold atau Rune!',
+        kind: 'gamble_gold',
+      },
+    ],
+  },
+  {
+    id: 'evt_colosseum_trial',
+    title: 'Ujian Koloseum Bayangan',
+    description:
+      'Gema sorak penonton gaib mengundangmu ke arena marmer kuno untuk membuktikan ketangguhan atau mengasah jurus.',
+    choices: [
+      {
+        id: 'accept_duel',
+        label: 'Terima Tantangan Elite',
+        hint: 'Hadapi musuh Elite berhadiah berlimpah',
+        kind: 'ambush_elite',
+      },
+      {
+        id: 'train_technique',
+        label: 'Asah Jurus di Arena',
+        hint: 'Upgrade 1 kartu acak di deck (+1 level)',
+        kind: 'upgrade_random_card',
+      },
+      {
+        id: 'take_prize',
+        label: 'Terima Hadiah Pengunjung',
+        hint: '+25% HP & +75 Gold',
+        kind: 'heal_gold',
+      },
+    ],
+  },
+  {
+    id: 'evt_crystal_fountain',
+    title: 'Air Mancur Kristal',
+    description:
+      'Mata air sebening kaca memancarkan energi penyembuh murni di tengah reruntuhan ekspedisi yang melelahkan.',
+    choices: [
+      {
+        id: 'drink_full',
+        label: 'Minum Air Kristal Suci',
+        hint: 'Pulihkan 100% HP & hapus semua debuff!',
+        kind: 'full_heal',
+      },
+      {
+        id: 'bottle_elixir',
+        label: 'Isi Botol Ramuan',
+        hint: 'Mendapat 2 Item ekspedisi acak ke Tas',
+        kind: 'free_items',
+      },
+      {
+        id: 'temper_body',
+        label: 'Rendam untuk Ketahanan',
+        hint: '+12% Max HP permanen',
+        kind: 'boost_max_hp',
+      },
+    ],
+  },
 ];
 
 export const NODE_DISPLAY_META: Record<
@@ -716,3 +1191,141 @@ export const NODE_DISPLAY_META: Record<
     rewardHint: 'Kemenangan Penuh Ekspedisi',
   },
 };
+
+export interface ChampionExpeditionItemMeta {
+  id: ChampionItemId;
+  name: string;
+  rarity: 'uncommon' | 'rare' | 'epic';
+  color: string;
+  price: number;
+  battleOnly: boolean;
+  shortTag: string;
+  description: string;
+}
+
+export const CHAMPION_EXPEDITION_ITEMS: ChampionExpeditionItemMeta[] = [
+  {
+    id: 'potion_crimson',
+    name: 'Eliksir Crimson',
+    rarity: 'rare',
+    color: '#FB7185',
+    price: 45,
+    battleOnly: false,
+    shortTag: '+35% HP',
+    description: 'Pulihkan +35% Max HP instan (dapat dipakai di pertempuran maupun di luar battle).',
+  },
+  {
+    id: 'elixir_mana',
+    name: 'Botol Aether',
+    rarity: 'rare',
+    color: '#38BDF8',
+    price: 50,
+    battleOnly: true,
+    shortTag: '+2 EN · +2 ES',
+    description: 'Tambah +2 Mana (EN) dan +2 Earth Essence pada giliran pertempuran ini.',
+  },
+  {
+    id: 'scroll_haste',
+    name: 'Gulungan Angin',
+    rarity: 'uncommon',
+    color: '#4ADE80',
+    price: 45,
+    battleOnly: true,
+    shortTag: 'DRAW +3',
+    description: 'Tarik +3 kartu ekstra langsung ke tangan pada pertempuran ini.',
+  },
+  {
+    id: 'talisman_aegis',
+    name: 'Jimat Aegis',
+    rarity: 'epic',
+    color: '#60A5FA',
+    price: 55,
+    battleOnly: true,
+    shortTag: '+2.5K BLK',
+    description: 'Memberikan +2.500 Block instan dan status Shielded (2 giliran).',
+  },
+  {
+    id: 'vial_venom',
+    name: 'Racun Alkemis',
+    rarity: 'rare',
+    color: '#A3E635',
+    price: 45,
+    battleOnly: true,
+    shortTag: 'POISON ALL',
+    description: '+10 tumpukan Poison diri dan menerapkan Poisoned (3 giliran) ke seluruh musuh.',
+  },
+  {
+    id: 'orb_cleanse',
+    name: 'Bola Pemurni',
+    rarity: 'epic',
+    color: '#C084FC',
+    price: 50,
+    battleOnly: true,
+    shortTag: 'CLEANSE',
+    description: 'Menghapus seluruh debuff pada diri dan memberikan status Blessed (2 giliran).',
+  },
+  {
+    id: 'bomb_inferno',
+    name: 'Bom Inferno',
+    rarity: 'rare',
+    color: '#FB923C',
+    price: 55,
+    battleOnly: true,
+    shortTag: 'AOE + BURN',
+    description: 'Meledakkan seluruh musuh dengan 3.500 True Damage & Burning (3 giliran).',
+  },
+  {
+    id: 'draught_fury',
+    name: 'Ramuan Murka',
+    rarity: 'rare',
+    color: '#F43F5E',
+    price: 50,
+    battleOnly: true,
+    shortTag: 'ENRAGED',
+    description: 'Memberi status Enraged (3 giliran: +35% ATK) & +1 Mana instan.',
+  },
+  {
+    id: 'scroll_frostnova',
+    name: 'Gulungan Badai Es',
+    rarity: 'rare',
+    color: '#7DD3FC',
+    price: 50,
+    battleOnly: true,
+    shortTag: 'FREEZE ALL',
+    description: 'Menerapkan Frozen (2 giliran) & Vulnerable (1 giliran) ke seluruh musuh.',
+  },
+  {
+    id: 'elixir_regen',
+    name: 'Eliksir Regenerasi',
+    rarity: 'uncommon',
+    color: '#34D399',
+    price: 45,
+    battleOnly: false,
+    shortTag: 'HP + REGEN',
+    description: 'Pulihkan +20% HP instan dan aktifkan status Regen (4 giliran).',
+  },
+  {
+    id: 'smoke_veil',
+    name: 'Bom Asap Bayangan',
+    rarity: 'epic',
+    color: '#A78BFA',
+    price: 55,
+    battleOnly: true,
+    shortTag: 'STEALTH',
+    description: 'Memberi status Stealth (1 giliran) untuk menghindari serangan & tarik +1 kartu.',
+  },
+  {
+    id: 'horn_rally',
+    name: 'Terompet Perang',
+    rarity: 'epic',
+    color: '#FBBF24',
+    price: 65,
+    battleOnly: true,
+    shortTag: 'PARTY BUFF',
+    description: 'Seluruh sekutu mendapat Blessed (2 giliran), +1 Mana, dan +1.200 Block.',
+  },
+];
+
+export function getExpeditionItemMeta(id: ChampionItemId): ChampionExpeditionItemMeta | undefined {
+  return CHAMPION_EXPEDITION_ITEMS.find((it) => it.id === id);
+}

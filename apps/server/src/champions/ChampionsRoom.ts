@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import colyseusPkg, { type Client } from 'colyseus';
 import {
   ARCHETYPE_REWARD_CARDS,
+  CHAMPION_EXPEDITION_ITEMS,
   CHAMPION_ROLE_META,
   CHAMPION_RUNES,
   CHAMPION_RUN_PASSIVES,
@@ -10,11 +11,14 @@ import {
   NODE_DISPLAY_META,
   buildChampionsRoster,
   buildEncountersFromFactions,
+  buildEnemyTemplateFromVaultCard,
   clampVaultPower,
   evaluateFormula,
   getCardUpgradeMultiplier,
   getEffectiveCardCost,
+  getExpeditionItemMeta,
   inferCardComboColor,
+  isBossOnlyVaultCard,
   sanitizeExpeditionConfig,
   type ChampionComboColor,
   type ChampionCombatLogEntry,
@@ -24,6 +28,7 @@ import {
   type ChampionEncounter,
   type ChampionEnemyInstance,
   type ChampionEnemyIntent,
+  type ChampionItemId,
   type ChampionPlayerState,
   type ChampionRoomState,
   type ChampionRow,
@@ -107,6 +112,164 @@ export class ChampionsRoom extends Room {
   private seatCounter = 0;
   private logCounter = 0;
   private vfxSeq = 0;
+  private recentEnemyCardIds: string[] = [];
+  private phoenixUsedSeats = new Set<string>();
+  private roundCardsPlayedBySeat: Record<string, number> = {};
+  private firstAttackDoneBySeat = new Set<string>();
+
+  private getPlayerBlockCap(player: ChampionPlayerState): number {
+    return Math.max(1500, Math.round(player.maxHp * 0.45));
+  }
+
+  private addPlayerBlock(player: ChampionPlayerState, rawAmt: number): number {
+    if (rawAmt <= 0) return 0;
+    const cap = this.getPlayerBlockCap(player);
+    const prev = player.block;
+    player.block = Math.min(cap, prev + Math.round(rawAmt));
+    return Math.max(0, player.block - prev);
+  }
+
+  private pickVariedFactionTemplates(
+    encounter: ChampionEncounter,
+    stage: number,
+    totalStages: number,
+    nodeType: ExpeditionNodeType,
+    midThreshold: number,
+    lateThreshold: number
+  ): { templates: ChampionEncounter['waves'][number]['enemies']; label: string } | null {
+    if (!encounter.factionId) return null;
+    const faction = factionStore.getFactions().find((f) => f.id === encounter.factionId);
+    if (!faction) return null;
+
+    const allUnits = faction.cards.filter(
+      (c) => c.type === 'unit' && !isBossOnlyVaultCard(c)
+    );
+    if (allUnits.length < 3) return null;
+
+    const finalBossCardId = encounter.finalBossTemplate?.cardId;
+    const recentSet = new Set(this.recentEnemyCardIds);
+
+    const pickFromPool = (
+      primaryPool: typeof allUnits,
+      count: number,
+      excludeIds: Set<string>
+    ) => {
+      const eligible = primaryPool.filter((c) => !excludeIds.has(c.id));
+      const fresh = eligible.filter((c) => !recentSet.has(c.id));
+      const src = fresh.length >= count ? fresh : eligible;
+      return this.pickRandomFrom(src, count);
+    };
+
+    if (nodeType === 'boss' || stage >= totalStages) {
+      const bossTpl = encounter.finalBossTemplate;
+      const escortPool = allUnits.filter((c) => c.id !== bossTpl?.cardId);
+      const escorts = pickFromPool(escortPool, 2, new Set(bossTpl?.cardId ? [bossTpl.cardId] : []));
+      const escortTpls = escorts.map((c) =>
+        buildEnemyTemplateFromVaultCard(c, 'escort', c.row === 'back' ? 'back' : 'front')
+      );
+      return {
+        templates: bossTpl ? [bossTpl, ...escortTpls] : escortTpls,
+        label: `Final Boss · ${bossTpl?.name ?? faction.authorName}`,
+      };
+    }
+
+    if (nodeType === 'late_boss') {
+      const bossTpl = encounter.lateBossTemplate;
+      const exclude = new Set<string>();
+      if (finalBossCardId) exclude.add(finalBossCardId);
+      if (bossTpl?.cardId) exclude.add(bossTpl.cardId);
+      const highEscorts = allUnits.filter(
+        (c) => c.rarity === 'epic' || c.rarity === 'legendary' || c.rarity === 'rare'
+      );
+      const escorts = pickFromPool(
+        highEscorts.length >= 2 ? highEscorts : allUnits,
+        2,
+        exclude
+      );
+      const escortTpls = escorts.map((c) =>
+        buildEnemyTemplateFromVaultCard(c, 'escort', c.row === 'back' ? 'back' : 'front')
+      );
+      return {
+        templates: bossTpl ? [bossTpl, ...escortTpls] : escortTpls,
+        label: `Late-Boss Wilayah · ${bossTpl?.name ?? 'Legendary'}`,
+      };
+    }
+
+    if (nodeType === 'mid_boss') {
+      const bossTpl = encounter.midBossTemplate;
+      const exclude = new Set<string>();
+      if (finalBossCardId) exclude.add(finalBossCardId);
+      if (bossTpl?.cardId) exclude.add(bossTpl.cardId);
+      const midEscorts = allUnits.filter(
+        (c) => c.rarity === 'common' || c.rarity === 'rare' || c.rarity === 'epic'
+      );
+      const escorts = pickFromPool(
+        midEscorts.length >= 2 ? midEscorts : allUnits,
+        2,
+        exclude
+      );
+      const escortTpls = escorts.map((c) =>
+        buildEnemyTemplateFromVaultCard(c, 'wave2', c.row === 'back' ? 'back' : 'front')
+      );
+      return {
+        templates: bossTpl ? [bossTpl, ...escortTpls] : escortTpls,
+        label: `Mid-Boss Wilayah · ${bossTpl?.name ?? 'Epic'}`,
+      };
+    }
+
+    if (nodeType === 'elite') {
+      const eliteLeads = allUnits.filter(
+        (c) => c.id !== finalBossCardId && (c.rarity === 'epic' || c.rarity === 'legendary')
+      );
+      const lead = pickFromPool(
+        eliteLeads.length > 0 ? eliteLeads : allUnits.filter((c) => c.id !== finalBossCardId),
+        1,
+        new Set()
+      )[0];
+      const exclude = new Set<string>();
+      if (finalBossCardId) exclude.add(finalBossCardId);
+      if (lead) exclude.add(lead.id);
+      const escorts = pickFromPool(allUnits, 2, exclude);
+      const templates = [
+        ...(lead ? [buildEnemyTemplateFromVaultCard(lead, 'wave2', 'front')] : []),
+        ...escorts.map((c) =>
+          buildEnemyTemplateFromVaultCard(c, 'wave2', c.row === 'back' ? 'back' : 'front')
+        ),
+      ];
+      return { templates, label: `Barisan Elite ${faction.authorName}` };
+    }
+
+    // Standard varied stage battles from the faction's full unit roster
+    const excludeFinal = new Set<string>(finalBossCardId ? [finalBossCardId] : []);
+    let tier: 'wave1' | 'wave2' | 'escort' = 'wave1';
+    let pool = allUnits.filter((c) => c.rarity === 'common' || c.rarity === 'rare' || c.rarity === 'epic');
+    let count = stage <= 2 ? 2 : 3;
+    let label = `Patroli ${faction.authorName}`;
+
+    if (stage > lateThreshold) {
+      tier = 'escort';
+      pool = allUnits.filter((c) => c.rarity === 'epic' || c.rarity === 'legendary' || c.rarity === 'mythic');
+      count = 3;
+      label = `Garda Puncak ${faction.authorName}`;
+    } else if (stage > midThreshold) {
+      tier = 'wave2';
+      pool = allUnits.filter((c) => c.rarity === 'rare' || c.rarity === 'epic' || c.rarity === 'legendary');
+      count = 3;
+      label = `Pasukan Inti ${faction.authorName}`;
+    }
+
+    const picked = pickFromPool(pool.length >= count ? pool : allUnits, count, excludeFinal);
+    if (picked.length === 0) return null;
+
+    const templates = picked.map((c, idx) =>
+      buildEnemyTemplateFromVaultCard(
+        c,
+        tier,
+        idx === 0 ? 'front' : c.row === 'back' ? 'back' : 'front'
+      )
+    );
+    return { templates, label };
+  }
   private currentStageStats: ExpeditionStageStats = {
     stage: 1,
     nodeType: 'battle',
@@ -146,6 +309,59 @@ export class ChampionsRoom extends Room {
   ): void {
     if (delta <= 0) return;
     map[seatId] = (map[seatId] ?? 0) + delta;
+  }
+
+  private isNodePhase(): boolean {
+    return (
+      this.roomState.phase === 'reward' ||
+      this.roomState.phase === 'campfire' ||
+      this.roomState.phase === 'merchant' ||
+      this.roomState.phase === 'rune_forge' ||
+      this.roomState.phase === 'event'
+    );
+  }
+
+  private markSeatNodeReady(seatId: string): void {
+    const exp = this.roomState.expedition;
+    if (!exp) return;
+    if (!exp.readyToProceedSeats) exp.readyToProceedSeats = {};
+    exp.readyToProceedSeats[seatId] = true;
+  }
+
+  private addItemToPlayer(
+    player: ChampionPlayerState,
+    itemId: ChampionItemId,
+    qty = 1
+  ): void {
+    if (!player.items) player.items = [];
+    const existing = player.items.find((it) => it.itemId === itemId);
+    if (existing) {
+      existing.quantity += qty;
+    } else {
+      player.items.push({ itemId, quantity: qty });
+    }
+  }
+
+  private addRuneToPlayerBag(
+    player: ChampionPlayerState,
+    runeId: ChampionRuneId
+  ): void {
+    if (!player.runeInventory) player.runeInventory = [];
+    player.runeInventory.push(runeId);
+  }
+
+  private syncRewardSeatReady(seatId: string): void {
+    const reward = this.roomState.expedition?.reward;
+    if (!reward) return;
+    const cardDone =
+      reward.cardChoices.length === 0 || Boolean(reward.claimedCardBySeats[seatId]);
+    const runeDone =
+      reward.runeChoices.length === 0 || Boolean(reward.claimedRuneBySeats[seatId]);
+    const passiveDone =
+      reward.passiveChoices.length === 0 || Boolean(reward.claimedPassiveBySeats[seatId]);
+    if (cardDone && runeDone && passiveDone) {
+      this.markSeatNodeReady(seatId);
+    }
   }
 
   private getRosterAndEncounters(): {
@@ -323,7 +539,19 @@ export class ChampionsRoom extends Room {
     let chosenTemplates: ChampionEncounter['waves'][number]['enemies'] = [];
     let waveLabel = 'Pertempuran';
 
-    if (nodeType === 'boss' || stage >= totalStages) {
+    const varied = this.pickVariedFactionTemplates(
+      encounter,
+      stage,
+      totalStages,
+      nodeType,
+      midThreshold,
+      lateThreshold
+    );
+
+    if (varied && varied.templates.length > 0) {
+      chosenTemplates = varied.templates;
+      waveLabel = varied.label;
+    } else if (nodeType === 'boss' || stage >= totalStages) {
       const finalWave = waves[Math.max(0, waves.length - 1)];
       if (encounter.finalBossTemplate) {
         const escorts = (finalWave?.enemies ?? [])
@@ -375,6 +603,9 @@ export class ChampionsRoom extends Room {
     this.roomState.totalWaves = totalStages;
     this.roomState.phase = 'battle';
     this.roomState.round = 1;
+    this.phoenixUsedSeats.clear();
+    this.roundCardsPlayedBySeat = {};
+    this.firstAttackDoneBySeat.clear();
     this.resetStageStats(stage, nodeType);
 
     const partyCount = Math.max(1, this.roomState.playerOrder.length);
@@ -437,6 +668,11 @@ export class ChampionsRoom extends Room {
             : nodeType === 'late_boss' && idx === 0
               ? `${tpl.name} [LATE-BOSS]`
               : tpl.name;
+      const initIdx = pattern.length > 1 ? idx % pattern.length : 0;
+      const pickedCardId = tpl.cardId;
+      if (pickedCardId) {
+        this.recentEnemyCardIds.push(pickedCardId);
+      }
       return {
         instanceId: `en_s${stage}_${idx}_${tpl.id}`,
         templateId: tpl.id,
@@ -454,12 +690,17 @@ export class ChampionsRoom extends Room {
         artUrl: tpl.artUrl,
         isBoss: isBossUnit && idx === 0 ? true : tpl.isBoss,
         defeated: false,
-        intentIndex: 0,
-        intent: pattern[0],
+        intentIndex: initIdx,
+        intent: pattern[initIdx],
         intentPattern: pattern,
         statuses: [],
+        damageBuffPct: 0,
       };
     });
+
+    if (this.recentEnemyCardIds.length > 6) {
+      this.recentEnemyCardIds = this.recentEnemyCardIds.slice(-6);
+    }
 
     const { defaultBattleBgUrl } = this.getRosterAndEncounters();
     this.roomState.battleBgUrl = encounter.battleBgUrl || defaultBattleBgUrl || '';
@@ -473,7 +714,10 @@ export class ChampionsRoom extends Room {
         continue;
       }
 
-      player.block = partyCount >= 2 ? (partyCount - 1) * 400 : 0;
+      player.block = 0;
+      if (partyCount >= 2) {
+        this.addPlayerBlock(player, (partyCount - 1) * 300);
+      }
       player.statuses = [];
       player.burnedPile = [];
       player.drawPile = shuffleIds(player.deckCardIds);
@@ -493,8 +737,25 @@ export class ChampionsRoom extends Room {
 
       const startMult = CHAMPION_ROLE_META[player.role]?.startRoundBlockMult ?? 0;
       if (startMult > 0) {
-        player.block += Math.round(player.armor * startMult);
+        this.addPlayerBlock(player, Math.round(player.armor * startMult));
       }
+      if (this.hasRunPassive(player, 'thorned_bulwark')) {
+        addOrExtendStatus(player.statuses, 'thorns', 3);
+      }
+      if (this.hasRunPassive(player, 'shadow_cloak')) {
+        addOrExtendStatus(player.statuses, 'stealth', 1);
+      }
+    }
+
+    const partyHasFrostAura = this.roomState.playerOrder.some((sid) => {
+      const p = this.roomState.players[sid];
+      return p && !p.downed && this.hasRunPassive(p, 'frostbite_aura');
+    });
+    if (partyHasFrostAura) {
+      for (const en of this.roomState.enemies) {
+        if (!en.defeated) addOrExtendStatus(en.statuses, 'frozen', 2);
+      }
+      this.pushLog('Aura Beku membekukan seluruh musuh di awal pertempuran!', 'status');
     }
 
     const nodeLabel = NODE_DISPLAY_META[nodeType]?.title ?? 'Pertempuran';
@@ -507,6 +768,7 @@ export class ChampionsRoom extends Room {
   private startExpeditionRun(encounter: ChampionEncounter): void {
     const cfg = sanitizeExpeditionConfig(encounter.expeditionConfig);
     const { roster } = this.getRosterAndEncounters();
+    this.recentEnemyCardIds = [];
 
     const timeline = Array.from({ length: cfg.totalStages }, (_, idx) => {
       const stageNum = idx + 1;
@@ -558,6 +820,8 @@ export class ChampionsRoom extends Room {
       merchantOffers: [],
       forgeRunes: [],
       forgeUsedBySeats: {},
+      readyToProceedSeats: {},
+      pendingAmbushElite: false,
       bossPreviews: {
         midBoss: toPreview(cfg.midBossStage, encounter.midBossTemplate),
         lateBoss: toPreview(cfg.lateBossStage, encounter.lateBossTemplate),
@@ -590,6 +854,8 @@ export class ChampionsRoom extends Room {
       player.downed = false;
       player.gold = cfg.startingGold;
       player.runPassiveIds = [];
+      player.runeInventory = [];
+      player.items = [{ itemId: 'potion_crimson', quantity: 1 }];
       player.campfireActionDone = false;
     }
 
@@ -752,7 +1018,8 @@ export class ChampionsRoom extends Room {
   private populateMerchantOffers(): ExpeditionMerchantOffer[] {
     const pool = this.getPoolOfCrossChampionCards(new Set());
     const chosenCards = this.pickRandomFrom(pool, 2);
-    const chosenRunes = this.pickRandomFrom(CHAMPION_RUNES, 2);
+    const chosenRune = this.pickRandomFrom(CHAMPION_RUNES, 1)[0];
+    const chosenItem = this.pickRandomFrom(CHAMPION_EXPEDITION_ITEMS, 1)[0];
     const chosenPassive = this.pickRandomFrom(CHAMPION_RUN_PASSIVES, 1)[0];
 
     const offers: ExpeditionMerchantOffer[] = [];
@@ -770,17 +1037,29 @@ export class ChampionsRoom extends Room {
       });
     });
 
-    chosenRunes.forEach((rn, idx) => {
+    if (chosenRune) {
       offers.push({
-        id: `m_rune_${idx}`,
+        id: 'm_rune_0',
         kind: 'rune',
-        title: `Rune: ${rn.name}`,
-        description: rn.description,
-        price: rn.price,
-        runeId: rn.id,
+        title: `Rune: ${chosenRune.name}`,
+        description: chosenRune.description,
+        price: chosenRune.price,
+        runeId: chosenRune.id,
         soldToSeats: [],
       });
-    });
+    }
+
+    if (chosenItem) {
+      offers.push({
+        id: 'm_item_0',
+        kind: 'item',
+        title: chosenItem.name,
+        description: chosenItem.description,
+        price: chosenItem.price,
+        itemId: chosenItem.id,
+        soldToSeats: [],
+      });
+    }
 
     if (chosenPassive) {
       offers.push({
@@ -793,16 +1072,6 @@ export class ChampionsRoom extends Room {
         soldToSeats: [],
       });
     }
-
-    offers.push({
-      id: 'm_heal_0',
-      kind: 'heal',
-      title: 'Ramuan Pemulihan (+45% HP)',
-      description: 'Memulihkan 45% Max HP Hero saat ini.',
-      price: 55,
-      healPct: 45,
-      soldToSeats: [],
-    });
 
     offers.push({
       id: 'm_purge_0',
@@ -852,24 +1121,37 @@ export class ChampionsRoom extends Room {
     enemy: ChampionEnemyInstance,
     rawDamage: number,
     isCrit = false,
-    damageType: ChampionDamageType = 'physical'
+    damageType: ChampionDamageType = 'physical',
+    ignoreArmorBlockPct = 0
   ): number {
     if (enemy.defeated) return 0;
     let dmg = Math.max(0, Math.round(rawDamage));
     if (hasStatus(enemy.statuses, 'vulnerable')) {
       dmg = Math.round(dmg * 1.25);
     }
+    if (hasStatus(enemy.statuses, 'marked')) {
+      dmg = Math.round(dmg * 1.35);
+    }
+    if (hasStatus(enemy.statuses, 'enraged')) {
+      dmg = Math.round(dmg * 1.2);
+    }
 
-    const blockAbsorbed = Math.min(enemy.block, dmg);
+    const ignoreClamped = Math.max(0, Math.min(1, ignoreArmorBlockPct));
+    const pierceBlockPart = ignoreClamped > 0 ? Math.round(dmg * ignoreClamped) : 0;
+    const blockablePart = Math.max(0, dmg - pierceBlockPart);
+
+    const blockAbsorbed = Math.min(enemy.block, blockablePart);
     enemy.block -= blockAbsorbed;
-    dmg -= blockAbsorbed;
+    dmg = Math.max(0, blockablePart - blockAbsorbed) + pierceBlockPart;
 
     if (dmg > 0) {
       if (damageType === 'physical') {
-        dmg = Math.max(1, dmg - Math.floor(enemy.armor * 0.45));
+        const effArmor = Math.floor(enemy.armor * (1 - ignoreClamped));
+        dmg = Math.max(1, dmg - Math.floor(effArmor * 0.45));
       } else if (damageType === 'magic') {
-        const mres = enemy.magicResist ?? Math.round(enemy.armor * 0.7);
-        dmg = Math.max(1, dmg - Math.floor(mres * 0.45));
+        const rawMres = enemy.magicResist ?? Math.round(enemy.armor * 0.7);
+        const effMres = Math.floor(rawMres * (1 - ignoreClamped));
+        dmg = Math.max(1, dmg - Math.floor(effMres * 0.45));
       }
       enemy.hp = Math.max(0, enemy.hp - dmg);
     }
@@ -886,30 +1168,88 @@ export class ChampionsRoom extends Room {
     return dmg;
   }
 
-  private applyDamageToPlayer(player: ChampionPlayerState, rawDamage: number): number {
+  private tryTriggerPhoenixEmber(player: ChampionPlayerState): boolean {
+    if (
+      player.hp <= 0 &&
+      this.hasRunPassive(player, 'phoenix_ember') &&
+      !this.phoenixUsedSeats.has(player.seatId)
+    ) {
+      this.phoenixUsedSeats.add(player.seatId);
+      const reviveHp = Math.max(1, Math.round(player.maxHp * 0.35));
+      player.hp = reviveHp;
+      player.downed = false;
+      player.endTurnReady = false;
+      addOrExtendStatus(player.statuses, 'enraged', 2);
+      player.lastActionText = 'BANGKIT (PHOENIX)!';
+      this.pushVfx({
+        actorSide: 'hero',
+        actorId: player.seatId,
+        targetSide: 'hero',
+        targetIds: [player.seatId],
+        kind: 'heal',
+        label: 'Bara Phoenix',
+        element: player.element,
+        value: reviveHp,
+        statusApplied: 'enraged',
+      });
+      this.pushLog(
+        `BARA PHOENIX! ${player.championName} bangkit kembali dengan ${reviveHp.toLocaleString('id-ID')} HP & Enraged!`,
+        'action'
+      );
+      return true;
+    }
+    return false;
+  }
+
+  private applyDamageToPlayer(
+    player: ChampionPlayerState,
+    rawDamage: number,
+    pierceShieldPct = 0
+  ): number {
     if (player.downed) return 0;
+    if (rawDamage > 0 && hasStatus(player.statuses, 'stealth')) {
+      player.statuses = player.statuses.filter((s) => s.kind !== 'stealth');
+      player.lastActionText = 'MENGHINDAR (STEALTH)!';
+      this.pushLog(`${player.championName} menghindar dari serangan berkat Stealth!`, 'status');
+      return 0;
+    }
     let dmg = Math.max(0, Math.round(rawDamage));
     if (hasStatus(player.statuses, 'vulnerable')) {
       dmg = Math.round(dmg * 1.25);
     }
+    if (hasStatus(player.statuses, 'marked')) {
+      dmg = Math.round(dmg * 1.35);
+    }
+    if (hasStatus(player.statuses, 'enraged')) {
+      dmg = Math.round(dmg * 1.2);
+    }
 
-    const blockAbsorbed = Math.min(player.block, dmg);
+    const clampedPierce = Math.max(0, Math.min(1, pierceShieldPct));
+    const piercePart = clampedPierce > 0 ? Math.round(dmg * clampedPierce) : 0;
+    const normalPart = Math.max(0, dmg - piercePart);
+
+    const blockAbsorbed = Math.min(player.block, normalPart);
     player.block -= blockAbsorbed;
-    dmg -= blockAbsorbed;
+    const hpPool = Math.max(0, normalPart - blockAbsorbed) + piercePart;
 
-    if (dmg > 0) {
-      dmg = Math.max(1, dmg - Math.floor(player.armor * 0.45));
-      player.hp = Math.max(0, player.hp - dmg);
+    let hpDamage = 0;
+    if (hpPool > 0) {
+      hpDamage = Math.max(1, hpPool - Math.floor(player.armor * 0.45));
+      player.hp = Math.max(0, player.hp - hpDamage);
     }
 
     if (player.hp <= 0) {
-      player.downed = true;
-      player.endTurnReady = true;
-      player.lastActionText = 'TUMBANG!';
+      if (!this.tryTriggerPhoenixEmber(player)) {
+        player.downed = true;
+        player.endTurnReady = true;
+        player.lastActionText = 'TUMBANG!';
+      }
+    } else if (piercePart > 0 && blockAbsorbed > 0) {
+      player.lastActionText = `-${hpDamage.toLocaleString('id-ID')} (TEMBUS!)`;
     } else {
-      player.lastActionText = dmg > 0 ? `-${dmg.toLocaleString('id-ID')}` : `BLOCKED!`;
+      player.lastActionText = hpDamage > 0 ? `-${hpDamage.toLocaleString('id-ID')}` : `BLOCKED!`;
     }
-    return dmg;
+    return hpDamage;
   }
 
   private checkWaveOrVictory(encounter: ChampionEncounter): void {
@@ -981,16 +1321,37 @@ export class ChampionsRoom extends Room {
         ? this.pickRandomFrom(CHAMPION_RUN_PASSIVES, 3).map((p) => p.id)
         : [];
 
+    const hasAlchemist = this.roomState.playerOrder.some((sid) => {
+      const p = this.roomState.players[sid];
+      return p && this.hasRunPassive(p, 'alchemist_satchel');
+    });
+    const dropChance = hasAlchemist ? 75 : 40;
+    const droppedItemIds: ChampionItemId[] = [];
+    if (isHighTier || crypto.randomInt(0, 100) < dropChance) {
+      const dropped = this.pickRandomFrom(CHAMPION_EXPEDITION_ITEMS, 1)[0];
+      if (dropped) {
+        droppedItemIds.push(dropped.id);
+        for (const seatId of this.roomState.playerOrder) {
+          const p = this.roomState.players[seatId];
+          if (p) this.addItemToPlayer(p, dropped.id, 1);
+        }
+        this.pushLog(`Party menemukan item [${dropped.name}] (+1 ke Tas)!`, 'action');
+      }
+    }
+
     exp.reward = {
       goldGained: baseGold,
       cardChoices: rewardCards,
       runeChoices,
       passiveChoices,
+      droppedItemIds,
       claimedCardBySeats: {},
       claimedRuneBySeats: {},
       claimedPassiveBySeats: {},
       stageStats: finalizedStats,
     };
+    exp.readyToProceedSeats = {};
+    exp.pendingAmbushElite = false;
     this.roomState.phase = 'reward';
     this.pushLog(
       `Stage ${exp.currentStage}/${exp.totalStages} Selesai! Meraih +${baseGold} Gold & pilihan kartu hadiah.`,
@@ -1001,16 +1362,29 @@ export class ChampionsRoom extends Room {
   private tickStatuses<T extends { hp: number; maxHp: number; armor: number; block: number; statuses: ChampionStatusInstance[]; lastActionText?: string }>(
     unit: T,
     unitName: string,
-    onDamage: (amt: number) => void
+    onDamage: (amt: number) => void,
+    onHeal?: (amt: number) => void
   ): void {
     let dotDamage = 0;
+    let regenHeal = 0;
     for (const st of unit.statuses) {
       if (st.kind === 'burning') dotDamage += Math.max(150, Math.round(unit.maxHp * 0.05));
       else if (st.kind === 'poisoned') dotDamage += Math.max(120, Math.round(unit.maxHp * 0.04));
       else if (st.kind === 'bleeding') dotDamage += Math.max(120, Math.round(unit.maxHp * 0.04));
+      else if (st.kind === 'regen') regenHeal += Math.max(150, Math.round(unit.maxHp * 0.06));
       st.duration -= 1;
     }
     unit.statuses = unit.statuses.filter((s) => s.duration > 0);
+
+    if (regenHeal > 0 && unit.hp > 0 && unit.hp < unit.maxHp) {
+      const actualHeal = Math.min(unit.maxHp - unit.hp, regenHeal);
+      unit.hp += actualHeal;
+      if (onHeal) onHeal(actualHeal);
+      this.pushLog(
+        `${unitName} memulihkan +${actualHeal.toLocaleString('id-ID')} HP dari status Regen.`,
+        'status'
+      );
+    }
 
     if (dotDamage > 0 && unit.hp > 0) {
       onDamage(dotDamage);
@@ -1066,6 +1440,20 @@ export class ChampionsRoom extends Room {
       }
 
       const intent: ChampionEnemyIntent = enemy.intent;
+      if (
+        hasStatus(enemy.statuses, 'silenced') &&
+        (intent.kind === 'buff' || intent.kind === 'debuff')
+      ) {
+        enemy.lastActionText = 'SILENCED!';
+        this.pushLog(`${enemy.name} terkena Silenced dan gagal memakai "${intent.label}"!`, 'enemy');
+        const pat = enemy.intentPattern;
+        if (pat.length > 0) {
+          enemy.intentIndex = (enemy.intentIndex + 1) % pat.length;
+          enemy.intent = pat[enemy.intentIndex];
+        }
+        continue;
+      }
+
       let powerValue = intent.value;
       if (intent.formula) {
         try {
@@ -1080,19 +1468,60 @@ export class ChampionsRoom extends Room {
       if (hasStatus(enemy.statuses, 'weakened') || hasStatus(enemy.statuses, 'frozen')) {
         powerValue = Math.max(1, Math.round(powerValue * 0.75));
       }
+      if (hasStatus(enemy.statuses, 'blessed')) {
+        powerValue = Math.round(powerValue * 1.35);
+      }
+      if (hasStatus(enemy.statuses, 'enraged')) {
+        powerValue = Math.round(powerValue * 1.35);
+      }
+      if ((enemy.damageBuffPct ?? 0) > 0) {
+        powerValue = Math.round(powerValue * (1 + (enemy.damageBuffPct ?? 0) / 100));
+      }
+
+      // Boss automatic mid-fight enrage when dropping <= 50% HP
+      if (
+        enemy.isBoss &&
+        enemy.hp <= enemy.maxHp * 0.5 &&
+        (enemy.damageBuffPct ?? 0) < 40
+      ) {
+        enemy.damageBuffPct = 40;
+        addOrExtendStatus(enemy.statuses, 'blessed', 2);
+        this.pushLog(
+          `MURKA BOSS! ${enemy.name} memasuki fase amarah (+40% ATK & Blessed)!`,
+          'enemy'
+        );
+      }
 
       const livingHeroes = getLivingHeroes();
       if (livingHeroes.length === 0) break;
+
+      const piercePct = intent.pierceShieldPct ?? 0;
+      const applyThornsReflect = (target: ChampionPlayerState, incomingDmg: number) => {
+        if (!enemy.defeated && incomingDmg > 0 && hasStatus(target.statuses, 'thorns')) {
+          const reflectAmt = Math.max(1, Math.round(incomingDmg * 0.3));
+          const reflDealt = this.applyDamageToEnemy(enemy, reflectAmt, false, 'true');
+          this.currentStageStats.totalDamageDealt += reflDealt;
+          if (reflDealt > this.currentStageStats.highestHit) {
+            this.currentStageStats.highestHit = reflDealt;
+          }
+          this.recordSeatStat(this.currentStageStats.damageBySeats, target.seatId, reflDealt);
+          this.pushLog(
+            `Thorns ${target.championName} memantulkan ${reflDealt.toLocaleString('id-ID')} True Damage ke ${enemy.name}!`,
+            'status'
+          );
+        }
+      };
 
       if (intent.kind === 'attack' || intent.kind === 'debuff') {
         const frontHeroes = livingHeroes.filter((h) => h.row === 'front');
         const pool =
           !intent.pierceFrontRow && frontHeroes.length > 0 ? frontHeroes : livingHeroes;
         const target = pool[crypto.randomInt(0, pool.length)];
-        const dealt = this.applyDamageToPlayer(target, powerValue);
+        const dealt = this.applyDamageToPlayer(target, powerValue, piercePct);
         if (intent.kind === 'debuff' && intent.statusKind && !target.downed) {
           addOrExtendStatus(target.statuses, intent.statusKind, intent.statusDuration ?? 2);
         }
+        applyThornsReflect(target, powerValue);
         this.pushVfx({
           actorSide: 'enemy',
           actorId: enemy.instanceId,
@@ -1103,14 +1532,16 @@ export class ChampionsRoom extends Room {
           value: dealt,
           statusApplied: intent.kind === 'debuff' ? intent.statusKind : undefined,
         });
+        const pierceNote = piercePct > 0 ? ` [Tembus ${Math.round(piercePct * 100)}% Perisai]` : '';
         this.pushLog(
-          `${enemy.name} memakai "${intent.label}" ke ${target.championName} (${target.row === 'front' ? 'Depan' : 'Belakang'}) -> -${dealt.toLocaleString('id-ID')} HP!`,
+          `${enemy.name} memakai "${intent.label}"${pierceNote} ke ${target.championName} (${target.row === 'front' ? 'Depan' : 'Belakang'}) -> -${dealt.toLocaleString('id-ID')} HP!`,
           'enemy'
         );
       } else if (intent.kind === 'aoe_attack') {
         let totalDealt = 0;
         for (const h of livingHeroes) {
-          totalDealt += this.applyDamageToPlayer(h, powerValue);
+          totalDealt += this.applyDamageToPlayer(h, powerValue, piercePct);
+          applyThornsReflect(h, powerValue);
         }
         this.pushVfx({
           actorSide: 'enemy',
@@ -1121,8 +1552,9 @@ export class ChampionsRoom extends Room {
           label: intent.label,
           value: totalDealt,
         });
+        const pierceNote = piercePct > 0 ? ` [Tembus ${Math.round(piercePct * 100)}% Perisai]` : '';
         this.pushLog(
-          `${enemy.name} melepaskan serangan area "${intent.label}" (total ${totalDealt.toLocaleString('id-ID')} HP)!`,
+          `${enemy.name} melepaskan serangan area "${intent.label}"${pierceNote} (total ${totalDealt.toLocaleString('id-ID')} HP)!`,
           'enemy'
         );
       } else if (intent.kind === 'defend') {
@@ -1140,14 +1572,16 @@ export class ChampionsRoom extends Room {
         });
         this.pushLog(`${enemy.name} bersiaga "${intent.label}" (+${blkText} Block).`, 'enemy');
       } else if (intent.kind === 'buff') {
+        const buffPct = Math.max(15, Math.min(60, Math.round(intent.buffDamagePct ?? 35)));
         const buffTargets: string[] = [];
         for (const ally of this.roomState.enemies) {
           if (ally.defeated) continue;
           addOrExtendStatus(ally.statuses, 'blessed', 2);
-          ally.block += Math.max(150, Math.floor(powerValue / 2));
+          ally.damageBuffPct = Math.min(180, (ally.damageBuffPct ?? 0) + buffPct);
+          ally.block += Math.max(200, Math.floor(powerValue / 2));
           buffTargets.push(ally.instanceId);
         }
-        enemy.lastActionText = 'BUFF TIM';
+        enemy.lastActionText = `+${buffPct}% ATK!`;
         this.pushVfx({
           actorSide: 'enemy',
           actorId: enemy.instanceId,
@@ -1158,7 +1592,10 @@ export class ChampionsRoom extends Room {
           value: powerValue,
           statusApplied: 'blessed',
         });
-        this.pushLog(`${enemy.name} memakai "${intent.label}" (+Blessed & Block ke musuh).`, 'enemy');
+        this.pushLog(
+          `${enemy.name} memakai "${intent.label}" (+${buffPct}% ATK, Blessed & Block ke seluruh musuh)!`,
+          'enemy'
+        );
       }
 
       // Advance enemy intent pattern
@@ -1167,6 +1604,12 @@ export class ChampionsRoom extends Room {
         enemy.intentIndex = (enemy.intentIndex + 1) % pat.length;
         enemy.intent = pat[enemy.intentIndex];
       }
+    }
+
+    // Check victory (e.g. enemy died from Thorns reflection)
+    if (encounter) {
+      this.checkWaveOrVictory(encounter);
+      if (this.roomState.phase !== 'battle') return;
     }
 
     // Check defeat
@@ -1178,25 +1621,35 @@ export class ChampionsRoom extends Room {
 
     // 3. Start next round for players
     this.roomState.round += 1;
+    this.roundCardsPlayedBySeat = {};
     for (const seatId of this.roomState.playerOrder) {
       const p = this.roomState.players[seatId];
       if (!p || p.downed) continue;
 
-      this.tickStatuses(p, p.championName, (amt) => {
-        p.hp = Math.max(0, p.hp - amt);
-        if (p.hp <= 0) {
-          p.downed = true;
-          p.endTurnReady = true;
-          p.lastActionText = 'TUMBANG (DOT)!';
+      this.tickStatuses(
+        p,
+        p.championName,
+        (amt) => {
+          p.hp = Math.max(0, p.hp - amt);
+          if (p.hp <= 0 && !this.tryTriggerPhoenixEmber(p)) {
+            p.downed = true;
+            p.endTurnReady = true;
+            p.lastActionText = 'TUMBANG (DOT)!';
+          }
+        },
+        (healAmt) => {
+          this.currentStageStats.totalHealingDone += healAmt;
+          this.recordSeatStat(this.currentStageStats.healBySeats, p.seatId, healAmt);
+          p.lastActionText = `+${healAmt.toLocaleString('id-ID')} HP (REGEN)`;
         }
-      });
+      );
 
       if (p.downed) continue;
 
-      p.block = hasStatus(p.statuses, 'shielded') ? Math.floor(p.block / 2) : 0;
+      p.block = hasStatus(p.statuses, 'shielded') ? Math.floor(p.block * 0.25) : 0;
       const startMult = CHAMPION_ROLE_META[p.role]?.startRoundBlockMult ?? 0;
       if (startMult > 0) {
-        p.block += Math.round(p.armor * startMult);
+        this.addPlayerBlock(p, Math.round(p.armor * startMult));
       }
       // Ancient Gods style: KEEP remaining hand cards across turns & draw +drawPerTurn!
       const drawCfg = this.roomState.expedition?.config ?? DEFAULT_EXPEDITION_CONFIG;
@@ -1341,6 +1794,8 @@ export class ChampionsRoom extends Room {
       comboColor: null,
       comboPoints: 0,
       runPassiveIds: [],
+      runeInventory: [],
+      items: [],
       campfireActionDone: false,
     };
     this.applyChampionToPlayer(playerState, defaultChamp);
@@ -1532,6 +1987,18 @@ export class ChampionsRoom extends Room {
           return;
         }
 
+        if (
+          hasStatus(player.statuses, 'silenced') &&
+          (card.category === 'spell' || card.isPowerCard)
+        ) {
+          this.sendError(
+            client,
+            'Terkena Silenced! Tidak dapat memainkan kartu Spell/Ultimate.'
+          );
+          return;
+        }
+
+        const runes = new Set<ChampionRuneId>(card.runes ?? []);
         const costType: ChampionCostType = card.costType ?? 'mana';
         const effectiveCost = getEffectiveCardCost(card);
         let xAmount = 1;
@@ -1595,7 +2062,9 @@ export class ChampionsRoom extends Room {
         let targetAlly: ChampionPlayerState | undefined;
 
         const roleMeta = CHAMPION_ROLE_META[player.role];
-        const canPierce = Boolean(card.pierceFrontRow || roleMeta?.pierceAllAttacks);
+        const canPierce = Boolean(
+          card.pierceFrontRow || roleMeta?.pierceAllAttacks || runes.has('pierce_rune')
+        );
 
         if (card.target === 'single_enemy' || card.target === 'front_enemy') {
           const requested = livingEnemies.find((e) => e.instanceId === payload?.targetId);
@@ -1657,7 +2126,6 @@ export class ChampionsRoom extends Room {
         }
 
         // Pay Resource Cost
-        const runes = new Set<ChampionRuneId>(card.runes ?? []);
         const hasEternal = runes.has('eternal_rune');
         if (card.isXCost) {
           if (costType === 'mana') player.energy = 0;
@@ -1677,7 +2145,10 @@ export class ChampionsRoom extends Room {
 
         // Remove from hand -> Burn or Discard
         player.hand.splice(handIdx, 1);
-        if (card.burnAfterPlay && !hasEternal) {
+        const shouldBurn = Boolean(
+          (card.burnAfterPlay || runes.has('overcharge_rune')) && !hasEternal
+        );
+        if (shouldBurn) {
           if (!player.burnedPile) player.burnedPile = [];
           player.burnedPile.push(cardId);
         } else {
@@ -1736,8 +2207,12 @@ export class ChampionsRoom extends Room {
         const isWeak = hasStatus(player.statuses, 'weakened');
         const isBlessed = hasStatus(player.statuses, 'blessed');
         const isCursed = hasStatus(player.statuses, 'cursed');
+        const isEnraged = hasStatus(player.statuses, 'enraged');
         const upgMult = getCardUpgradeMultiplier(card);
-        const runeDmgMult = runes.has('crimson_rune') ? 1.35 : 1.0;
+        const runeDmgMult =
+          (runes.has('crimson_rune') ? 1.35 : 1.0) *
+          (runes.has('inferno_rune') ? 1.2 : 1.0) *
+          (runes.has('overcharge_rune') ? 1.5 : 1.0);
         const runeBlkMult = runes.has('aegis_rune') ? 1.35 : 1.0;
         const echoMult = runes.has('echo_rune') ? 1.5 : 1.0;
 
@@ -1778,7 +2253,12 @@ export class ChampionsRoom extends Room {
 
         const berserkActive =
           this.hasRunPassive(player, 'berserker_rage') && player.hp < player.maxHp * 0.6;
-        const redPassiveBonus = this.hasRunPassive(player, 'red_flame_blessing') ? 20 : 0;
+        const redPassiveBonus =
+          (this.hasRunPassive(player, 'red_flame_blessing') ? 20 : 0) +
+          (this.hasRunPassive(player, 'blood_pact') ? 25 : 0);
+        const isFirstAttackBonus =
+          this.hasRunPassive(player, 'assassin_mark') &&
+          !this.firstAttackDoneBySeat.has(player.seatId);
 
         const scaleDmg = (val: number): number => {
           if (val <= 0) return 0;
@@ -1792,6 +2272,7 @@ export class ChampionsRoom extends Room {
           );
           if (isWeak) scaled = Math.max(1, Math.round(scaled * 0.75));
           if (isBlessed) scaled = Math.round(scaled * 1.25);
+          if (isEnraged) scaled = Math.round(scaled * 1.35);
           return scaled;
         };
 
@@ -1799,7 +2280,11 @@ export class ChampionsRoom extends Room {
         magPart = scaleDmg(magPart);
 
         let isCrit = false;
-        const effCritChance = (player.critChancePct || 0) + (berserkActive ? 15 : 0);
+        const effCritChance =
+          (player.critChancePct || 0) +
+          (berserkActive ? 15 : 0) +
+          (runes.has('precision_rune') ? 35 : 0) +
+          (isFirstAttackBonus && physPart + magPart > 0 ? 25 : 0);
         const effCritMult = (player.critMultiplier || 1.5) + (berserkActive ? 0.3 : 0);
         if (
           physPart + magPart > 0 &&
@@ -1818,6 +2303,7 @@ export class ChampionsRoom extends Room {
         if (blkAmt > 0) {
           blkAmt = Math.round(
             blkAmt *
+              0.72 *
               (1 + (player.defenseBonusPct || 0) / 100) *
               upgMult *
               runeBlkMult *
@@ -1835,19 +2321,47 @@ export class ChampionsRoom extends Room {
           );
         }
 
+        const ignoreArmorBlockPct = runes.has('pierce_rune') ? 0.4 : 0;
         const hitEnemy = (en: ChampionEnemyInstance): number => {
           let dealt = 0;
           if (physPart > 0) {
-            dealt += this.applyDamageToEnemy(en, physPart, isCrit, primaryType);
+            dealt += this.applyDamageToEnemy(
+              en,
+              physPart,
+              isCrit,
+              primaryType,
+              ignoreArmorBlockPct
+            );
           }
           if (magPart > 0) {
-            dealt += this.applyDamageToEnemy(en, magPart, isCrit, 'magic');
+            dealt += this.applyDamageToEnemy(
+              en,
+              magPart,
+              isCrit,
+              'magic',
+              ignoreArmorBlockPct
+            );
           }
           if (card.applyStatus && !en.defeated) {
             addOrExtendStatus(en.statuses, card.applyStatus, card.statusDuration ?? 2);
           }
           if (runes.has('crimson_rune') && !en.defeated) {
             addOrExtendStatus(en.statuses, 'bleeding', 2);
+          }
+          if (runes.has('frost_rune') && !en.defeated) {
+            addOrExtendStatus(en.statuses, 'frozen', 2);
+          }
+          if (runes.has('inferno_rune') && !en.defeated) {
+            addOrExtendStatus(en.statuses, 'burning', 3);
+          }
+          if (runes.has('venom_rune') && !en.defeated) {
+            addOrExtendStatus(en.statuses, 'poisoned', 3);
+          }
+          if (runes.has('precision_rune') && !en.defeated) {
+            addOrExtendStatus(en.statuses, 'marked', 2);
+          }
+          if (isFirstAttackBonus && !en.defeated) {
+            addOrExtendStatus(en.statuses, 'marked', 3);
           }
           if (this.hasRunPassive(player, 'venom_blood') && !en.defeated) {
             addOrExtendStatus(en.statuses, 'poisoned', 2);
@@ -1859,6 +2373,9 @@ export class ChampionsRoom extends Room {
         let totalDealtDamage = 0;
         const convTag = card.convertMagicToPhysical ? ' [Magic→Phys]' : '';
         if (physPart + magPart > 0) {
+          if (isFirstAttackBonus) {
+            this.firstAttackDoneBySeat.add(player.seatId);
+          }
           if (targetRowEnemies.length > 0) {
             for (const en of targetRowEnemies) {
               totalDealtDamage += hitEnemy(en);
@@ -1877,7 +2394,8 @@ export class ChampionsRoom extends Room {
           const totalLifestealPct =
             (player.lifestealPct || 0) +
             (runes.has('vampiric_rune') ? 20 : 0) +
-            (berserkActive ? 15 : 0);
+            (berserkActive ? 15 : 0) +
+            (this.hasRunPassive(player, 'blood_pact') ? 10 : 0);
           if (totalDealtDamage > 0) {
             this.currentStageStats.totalDamageDealt += totalDealtDamage;
             if (totalDealtDamage > this.currentStageStats.highestHit) {
@@ -1922,33 +2440,39 @@ export class ChampionsRoom extends Room {
           }
         }
 
-        // Apply Block
+        // Apply Block (capped at 45% Max HP so turtle-shielding cannot break balance)
         if (blkAmt > 0) {
-          const blkText = blkAmt.toLocaleString('id-ID');
           if (card.target === 'all_allies') {
+            let totalAdded = 0;
             for (const h of livingHeroes) {
-              h.block += blkAmt;
-              h.lastActionText = `+${blkText} BLOCK`;
+              const added = this.addPlayerBlock(h, blkAmt);
+              totalAdded += added;
+              h.lastActionText =
+                added > 0 ? `+${added.toLocaleString('id-ID')} BLOCK` : 'CAP BLOCK';
             }
-            this.currentStageStats.totalBlockGained += blkAmt * livingHeroes.length;
+            this.currentStageStats.totalBlockGained += totalAdded;
             this.recordSeatStat(
               this.currentStageStats.blockBySeats,
               player.seatId,
-              blkAmt * livingHeroes.length
+              totalAdded
             );
-            effectsSummary.push(`+${blkText} Block tim`);
+            effectsSummary.push(`+${blkAmt.toLocaleString('id-ID')} Block tim (maks 45% HP)`);
           } else if (targetAlly) {
-            targetAlly.block += blkAmt;
-            targetAlly.lastActionText = `+${blkText} BLOCK`;
-            this.currentStageStats.totalBlockGained += blkAmt;
-            this.recordSeatStat(this.currentStageStats.blockBySeats, player.seatId, blkAmt);
-            effectsSummary.push(`+${blkText} Block ke ${targetAlly.championName}`);
+            const added = this.addPlayerBlock(targetAlly, blkAmt);
+            targetAlly.lastActionText =
+              added > 0 ? `+${added.toLocaleString('id-ID')} BLOCK` : 'CAP BLOCK';
+            this.currentStageStats.totalBlockGained += added;
+            this.recordSeatStat(this.currentStageStats.blockBySeats, player.seatId, added);
+            effectsSummary.push(
+              `+${added.toLocaleString('id-ID')} Block ke ${targetAlly.championName}`
+            );
           } else {
-            player.block += blkAmt;
-            player.lastActionText = `+${blkText} BLOCK`;
-            this.currentStageStats.totalBlockGained += blkAmt;
-            this.recordSeatStat(this.currentStageStats.blockBySeats, player.seatId, blkAmt);
-            effectsSummary.push(`+${blkText} Block`);
+            const added = this.addPlayerBlock(player, blkAmt);
+            player.lastActionText =
+              added > 0 ? `+${added.toLocaleString('id-ID')} BLOCK` : 'CAP BLOCK';
+            this.currentStageStats.totalBlockGained += added;
+            this.recordSeatStat(this.currentStageStats.blockBySeats, player.seatId, added);
+            effectsSummary.push(`+${added.toLocaleString('id-ID')} Block`);
           }
         }
 
@@ -2004,6 +2528,33 @@ export class ChampionsRoom extends Room {
         if (card.gainSelfPoison && card.gainSelfPoison > 0) {
           player.poisonStacks = Math.min(30, (player.poisonStacks ?? 0) + card.gainSelfPoison);
           effectsSummary.push(`+${card.gainSelfPoison} Poison Diri`);
+        }
+
+        if (runes.has('venom_rune')) {
+          player.poisonStacks = Math.min(30, (player.poisonStacks ?? 0) + 2);
+          effectsSummary.push('+2 Poison Diri (Rune)');
+        }
+        if (runes.has('thorns_rune')) {
+          addOrExtendStatus(player.statuses, 'thorns', 2);
+          effectsSummary.push('Thorns 2t (Rune)');
+        }
+        if (runes.has('sanctuary_rune')) {
+          const sancHeal = Math.max(200, Math.round(player.maxHp * 0.08));
+          player.hp = Math.min(player.maxHp, player.hp + sancHeal);
+          addOrExtendStatus(player.statuses, 'regen', 2);
+          this.currentStageStats.totalHealingDone += sancHeal;
+          this.recordSeatStat(this.currentStageStats.healBySeats, player.seatId, sancHeal);
+          effectsSummary.push(`+${sancHeal.toLocaleString('id-ID')} HP & Regen (Rune)`);
+        }
+
+        this.roundCardsPlayedBySeat[player.seatId] =
+          (this.roundCardsPlayedBySeat[player.seatId] ?? 0) + 1;
+        if (
+          this.hasRunPassive(player, 'arcane_surge') &&
+          this.roundCardsPlayedBySeat[player.seatId] % 3 === 0
+        ) {
+          player.energy = Math.min(12, player.energy + 1);
+          effectsSummary.push('Arcane Surge +1 EN');
         }
 
         const hitEnemyIds =
@@ -2143,7 +2694,8 @@ export class ChampionsRoom extends Room {
 
       const runId = this.cloneCardIntoRunCatalog(seatId!, baseCard);
       player.deckCardIds.push(runId);
-      reward.claimedCardBySeats[seatId!] = runId;
+      reward.claimedCardBySeats[seatId!] = chosenId;
+      this.syncRewardSeatReady(seatId!);
       this.pushLog(`${player.championName} mengambil kartu [${baseCard.name}] ke dalam deck.`, 'action');
       this.broadcastState();
     });
@@ -2157,14 +2709,26 @@ export class ChampionsRoom extends Room {
         const reward = this.roomState.expedition.reward;
         if (!player || reward.claimedRuneBySeats[seatId!]) return;
         if (!payload?.runeId || !reward.runeChoices.includes(payload.runeId)) return;
+        const rn = CHAMPION_RUNES.find((r) => r.id === payload.runeId);
         const targetId = payload?.targetCardId;
+        if (targetId === '__bag__') {
+          this.addRuneToPlayerBag(player, payload.runeId);
+          reward.claimedRuneBySeats[seatId!] = payload.runeId;
+          this.syncRewardSeatReady(seatId!);
+          this.pushLog(
+            `${player.championName} menyimpan [${rn?.name ?? payload.runeId}] ke Tas Ekspedisi.`,
+            'action'
+          );
+          this.broadcastState();
+          return;
+        }
         if (!targetId || !player.deckCardIds.includes(targetId)) return;
         const targetCard = this.roomState.cardCatalog[targetId];
         if (!targetCard) return;
 
         targetCard.runes = [...(targetCard.runes ?? []).slice(0, 1), payload.runeId];
         reward.claimedRuneBySeats[seatId!] = payload.runeId;
-        const rn = CHAMPION_RUNES.find((r) => r.id === payload.runeId);
+        this.syncRewardSeatReady(seatId!);
         this.pushLog(
           `${player.championName} memasang [${rn?.name ?? payload.runeId}] pada [${targetCard.name}].`,
           'action'
@@ -2183,6 +2747,31 @@ export class ChampionsRoom extends Room {
 
       this.grantPassiveToPlayer(player, payload.passiveId);
       reward.claimedPassiveBySeats[seatId!] = payload.passiveId;
+      this.syncRewardSeatReady(seatId!);
+      this.broadcastState();
+    });
+
+    this.onMessage('NODE_READY', (client) => {
+      const exp = this.roomState.expedition;
+      if (!exp || !this.isNodePhase()) return;
+      const seatId = this.sessionToSeat.get(client.sessionId);
+      const player = seatId ? this.roomState.players[seatId] : undefined;
+      if (!player) return;
+
+      if (
+        this.roomState.phase === 'event' &&
+        !exp.activeEvent?.resolvedBySeats?.[seatId!]
+      ) {
+        this.sendError(client, 'Pilih opsi Event terlebih dahulu.');
+        return;
+      }
+
+      if (!exp.readyToProceedSeats) exp.readyToProceedSeats = {};
+      if (exp.readyToProceedSeats[seatId!]) {
+        delete exp.readyToProceedSeats[seatId!];
+      } else {
+        exp.readyToProceedSeats[seatId!] = true;
+      }
       this.broadcastState();
     });
 
@@ -2190,18 +2779,53 @@ export class ChampionsRoom extends Room {
       const seatId = this.sessionToSeat.get(client.sessionId);
       const exp = this.roomState.expedition;
       if (!seatId || seatId !== this.roomState.hostSeatId || !exp) return;
-      if (
-        this.roomState.phase !== 'reward' &&
-        this.roomState.phase !== 'campfire' &&
-        this.roomState.phase !== 'merchant' &&
-        this.roomState.phase !== 'rune_forge' &&
-        this.roomState.phase !== 'event'
-      ) {
+      if (!this.isNodePhase()) return;
+
+      const connectedPlayers = this.roomState.playerOrder
+        .map((id) => this.roomState.players[id])
+        .filter((p): p is ChampionPlayerState => Boolean(p && p.connected));
+
+      if (this.roomState.phase === 'event') {
+        const unresolved = connectedPlayers.filter(
+          (p) => !exp.activeEvent?.resolvedBySeats?.[p.seatId]
+        );
+        if (unresolved.length > 0) {
+          this.sendError(
+            client,
+            `Menunggu pemain memilih Event: ${unresolved.map((p) => p.playerName).join(', ')}`
+          );
+          return;
+        }
+      }
+
+      const waiting = connectedPlayers.filter(
+        (p) => p.seatId !== seatId && !exp.readyToProceedSeats?.[p.seatId]
+      );
+      if (waiting.length > 0) {
+        this.sendError(
+          client,
+          `Menunggu pemain lain selesai: ${waiting.map((p) => p.playerName).join(', ')}`
+        );
+        return;
+      }
+
+      if (exp.pendingAmbushElite) {
+        const { encounters } = this.getRosterAndEncounters();
+        const enc = encounters.find((e) => e.id === this.roomState.encounterId) ?? encounters[0];
+        exp.pendingAmbushElite = false;
+        exp.readyToProceedSeats = {};
+        exp.activeEvent = undefined;
+        exp.currentNodeType = 'elite';
+        if (enc) {
+          this.setupStageBattle(enc, exp.currentStage, 'elite');
+        }
+        this.broadcastState();
         return;
       }
 
       const nextStage = exp.currentStage + 1;
       if (nextStage > exp.totalStages) {
+        exp.readyToProceedSeats = {};
         this.roomState.phase = 'victory';
         this.broadcastState();
         return;
@@ -2211,6 +2835,8 @@ export class ChampionsRoom extends Room {
       exp.merchantOffers = [];
       exp.forgeRunes = [];
       exp.activeEvent = undefined;
+      exp.readyToProceedSeats = {};
+      exp.pendingAmbushElite = false;
       exp.pathChoices = this.buildThreeRandomPaths(nextStage, exp.currentNodeType);
       this.roomState.phase = 'path_select';
       this.broadcastState();
@@ -2268,17 +2894,23 @@ export class ChampionsRoom extends Room {
         }
       } else if (chosen.nodeType === 'campfire') {
         exp.forgeRunes = this.pickRandomFrom(CHAMPION_RUNES, 3).map((r) => r.id);
+        exp.readyToProceedSeats = {};
+        exp.pendingAmbushElite = false;
         this.roomState.enemies = [];
         this.roomState.phase = 'campfire';
         this.pushLog(`Stage ${nextStage}/${exp.totalStages}: Tiba di Safe Zone Api Unggun.`, 'wave');
       } else if (chosen.nodeType === 'merchant') {
         exp.merchantOffers = this.populateMerchantOffers();
+        exp.readyToProceedSeats = {};
+        exp.pendingAmbushElite = false;
         this.roomState.enemies = [];
         this.roomState.phase = 'merchant';
         this.pushLog(`Stage ${nextStage}/${exp.totalStages}: Bertemu Pasar Pengembara!`, 'wave');
       } else if (chosen.nodeType === 'rune_forge') {
         exp.forgeRunes = this.pickRandomFrom(CHAMPION_RUNES, 3).map((r) => r.id);
         exp.forgeUsedBySeats = {};
+        exp.readyToProceedSeats = {};
+        exp.pendingAmbushElite = false;
         this.roomState.enemies = [];
         this.roomState.phase = 'rune_forge';
         this.pushLog(`Stage ${nextStage}/${exp.totalStages}: Menemukan Altar Rune Kuno.`, 'wave');
@@ -2291,6 +2923,8 @@ export class ChampionsRoom extends Room {
           choices: evt.choices.map((c) => ({ id: c.id, label: c.label, hint: c.hint })),
           resolvedBySeats: {},
         };
+        exp.readyToProceedSeats = {};
+        exp.pendingAmbushElite = false;
         this.roomState.enemies = [];
         this.roomState.phase = 'event';
         this.pushLog(`Stage ${nextStage}/${exp.totalStages}: Event "${evt.title}".`, 'wave');
@@ -2346,18 +2980,34 @@ export class ChampionsRoom extends Room {
         } else if (payload?.action === 'socket_rune') {
           const cid = payload?.targetCardId;
           const rid = payload?.runeId;
-          const card = cid && player.deckCardIds.includes(cid) ? this.roomState.cardCatalog[cid] : undefined;
-          if (!card || !rid || !this.roomState.expedition.forgeRunes.includes(rid)) {
-            this.sendError(client, 'Pilih kartu dan Rune yang valid.');
+          if (!rid || !this.roomState.expedition.forgeRunes.includes(rid)) {
+            this.sendError(client, 'Pilih Rune yang valid.');
             return;
           }
-          card.runes = [...(card.runes ?? []).slice(0, 1), rid];
-          player.campfireActionDone = true;
           const rn = CHAMPION_RUNES.find((r) => r.id === rid);
-          this.pushLog(
-            `${player.championName} menempa [${rn?.name ?? rid}] pada [${card.name}].`,
-            'action'
-          );
+          if (cid === '__bag__') {
+            this.addRuneToPlayerBag(player, rid);
+            player.campfireActionDone = true;
+            this.pushLog(
+              `${player.championName} menyimpan [${rn?.name ?? rid}] ke Tas dari Api Unggun.`,
+              'action'
+            );
+          } else {
+            const card = cid && player.deckCardIds.includes(cid) ? this.roomState.cardCatalog[cid] : undefined;
+            if (!card) {
+              this.sendError(client, 'Pilih kartu target di deck atau simpan ke Tas.');
+              return;
+            }
+            card.runes = [...(card.runes ?? []).slice(0, 1), rid];
+            player.campfireActionDone = true;
+            this.pushLog(
+              `${player.championName} menempa [${rn?.name ?? rid}] pada [${card.name}].`,
+              'action'
+            );
+          }
+        }
+        if (player.campfireActionDone) {
+          this.markSeatNodeReady(seatId!);
         }
         this.broadcastState();
       }
@@ -2396,12 +3046,20 @@ export class ChampionsRoom extends Room {
           player.gold -= price;
         } else if (offer.kind === 'rune' && offer.runeId) {
           const cid = payload?.targetCardId;
-          const card = cid && player.deckCardIds.includes(cid) ? this.roomState.cardCatalog[cid] : undefined;
-          if (!card) {
-            this.sendError(client, 'Pilih kartu di dek untuk memasang Rune.');
-            return;
+          if (!cid || cid === '__bag__') {
+            this.addRuneToPlayerBag(player, offer.runeId);
+            player.gold -= price;
+          } else {
+            const card = player.deckCardIds.includes(cid) ? this.roomState.cardCatalog[cid] : undefined;
+            if (!card) {
+              this.sendError(client, 'Pilih kartu di dek untuk memasang Rune atau simpan ke Tas.');
+              return;
+            }
+            card.runes = [...(card.runes ?? []).slice(0, 1), offer.runeId];
+            player.gold -= price;
           }
-          card.runes = [...(card.runes ?? []).slice(0, 1), offer.runeId];
+        } else if (offer.kind === 'item' && offer.itemId) {
+          this.addItemToPlayer(player, offer.itemId, 1);
           player.gold -= price;
         } else if (offer.kind === 'passive' && offer.passiveId) {
           player.gold -= price;
@@ -2429,6 +3087,9 @@ export class ChampionsRoom extends Room {
 
         if (!offer.soldToSeats) offer.soldToSeats = [];
         offer.soldToSeats.push(seatId!);
+        if (this.roomState.expedition.readyToProceedSeats?.[seatId!]) {
+          delete this.roomState.expedition.readyToProceedSeats[seatId!];
+        }
         this.pushLog(`${player.championName} membeli [${offer.title}] (${price} Gold).`, 'action');
         this.broadcastState();
       }
@@ -2443,7 +3104,20 @@ export class ChampionsRoom extends Room {
         const exp = this.roomState.expedition;
         if (!player || exp.forgeUsedBySeats?.[seatId!]) return;
         if (!payload?.runeId || !exp.forgeRunes.includes(payload.runeId)) return;
+        const rn = CHAMPION_RUNES.find((r) => r.id === payload.runeId);
         const cid = payload?.targetCardId;
+        if (cid === '__bag__') {
+          this.addRuneToPlayerBag(player, payload.runeId);
+          if (!exp.forgeUsedBySeats) exp.forgeUsedBySeats = {};
+          exp.forgeUsedBySeats[seatId!] = true;
+          this.markSeatNodeReady(seatId!);
+          this.pushLog(
+            `${player.championName} menyimpan [${rn?.name ?? payload.runeId}] ke Tas dari Altar Rune!`,
+            'action'
+          );
+          this.broadcastState();
+          return;
+        }
         const card = cid && player.deckCardIds.includes(cid) ? this.roomState.cardCatalog[cid] : undefined;
         if (!card) {
           this.sendError(client, 'Pilih kartu target di deck terlebih dahulu.');
@@ -2453,9 +3127,338 @@ export class ChampionsRoom extends Room {
         card.runes = [...(card.runes ?? []).slice(0, 1), payload.runeId];
         if (!exp.forgeUsedBySeats) exp.forgeUsedBySeats = {};
         exp.forgeUsedBySeats[seatId!] = true;
-        const rn = CHAMPION_RUNES.find((r) => r.id === payload.runeId);
+        this.markSeatNodeReady(seatId!);
         this.pushLog(
           `${player.championName} menempa [${rn?.name ?? payload.runeId}] pada [${card.name}] di Altar Rune!`,
+          'action'
+        );
+        this.broadcastState();
+      }
+    );
+
+    this.onMessage(
+      'USE_INVENTORY_ITEM',
+      (client, payload: { itemId?: ChampionItemId }) => {
+        const seatId = this.sessionToSeat.get(client.sessionId);
+        const player = seatId ? this.roomState.players[seatId] : undefined;
+        if (!player || !payload?.itemId) return;
+        const meta = getExpeditionItemMeta(payload.itemId);
+        if (!meta) return;
+
+        if (!player.items) player.items = [];
+        const entry = player.items.find((it) => it.itemId === payload.itemId);
+        if (!entry || entry.quantity <= 0) {
+          this.sendError(client, 'Item tidak tersedia di Tas Ekspedisi.');
+          return;
+        }
+
+        const inBattle = this.roomState.phase === 'battle';
+        if (meta.battleOnly && !inBattle) {
+          this.sendError(client, 'Item ini hanya dapat digunakan saat pertempuran.');
+          return;
+        }
+        if (inBattle && (player.downed || player.endTurnReady)) {
+          this.sendError(client, 'Tidak dapat memakai item saat tumbang atau giliran sudah diakhiri.');
+          return;
+        }
+
+        entry.quantity -= 1;
+        player.items = player.items.filter((it) => it.quantity > 0);
+        const itemMult = this.hasRunPassive(player, 'alchemist_satchel') ? 1.35 : 1.0;
+
+        if (meta.id === 'potion_crimson') {
+          const healAmt = Math.max(500, Math.round(player.maxHp * 0.35 * itemMult));
+          if (player.downed && !inBattle) {
+            player.downed = false;
+            player.hp = Math.min(player.maxHp, healAmt);
+          } else {
+            player.hp = Math.min(player.maxHp, player.hp + healAmt);
+          }
+          player.lastActionText = `+${healAmt.toLocaleString('id-ID')} HP`;
+          if (inBattle) {
+            this.pushVfx({
+              actorSide: 'hero',
+              actorId: player.seatId,
+              targetSide: 'hero',
+              targetIds: [player.seatId],
+              kind: 'heal',
+              label: meta.name,
+              element: player.element,
+              value: healAmt,
+            });
+          }
+        } else if (meta.id === 'elixir_mana') {
+          player.energy = Math.min(12, player.energy + 2);
+          player.essence = Math.min(10, (player.essence ?? 0) + 2);
+          player.lastActionText = '+2 EN · +2 ES';
+          this.pushVfx({
+            actorSide: 'hero',
+            actorId: player.seatId,
+            targetSide: 'hero',
+            targetIds: [player.seatId],
+            kind: 'buff',
+            label: meta.name,
+            element: player.element,
+          });
+        } else if (meta.id === 'scroll_haste') {
+          this.drawPlayerCards(player, 3);
+          player.lastActionText = '+3 KARTU';
+          this.pushVfx({
+            actorSide: 'hero',
+            actorId: player.seatId,
+            targetSide: 'hero',
+            targetIds: [player.seatId],
+            kind: 'buff',
+            label: meta.name,
+            element: player.element,
+          });
+        } else if (meta.id === 'talisman_aegis') {
+          const added = this.addPlayerBlock(player, Math.round(2500 * itemMult));
+          addOrExtendStatus(player.statuses, 'shielded', 2);
+          player.lastActionText =
+            added > 0 ? `+${added.toLocaleString('id-ID')} BLK` : 'CAP BLOCK';
+          this.pushVfx({
+            actorSide: 'hero',
+            actorId: player.seatId,
+            targetSide: 'hero',
+            targetIds: [player.seatId],
+            kind: 'shield',
+            label: meta.name,
+            element: player.element,
+            value: added,
+            statusApplied: 'shielded',
+          });
+        } else if (meta.id === 'vial_venom') {
+          player.poisonStacks = Math.min(30, (player.poisonStacks ?? 0) + 10);
+          const livingEnemies = this.roomState.enemies.filter((e) => !e.defeated);
+          for (const en of livingEnemies) {
+            addOrExtendStatus(en.statuses, 'poisoned', 3);
+          }
+          player.lastActionText = '+10 POISON';
+          if (livingEnemies.length > 0) {
+            this.pushVfx({
+              actorSide: 'hero',
+              actorId: player.seatId,
+              targetSide: 'enemy',
+              targetIds: livingEnemies.map((e) => e.instanceId),
+              kind: 'spell',
+              label: meta.name,
+              element: player.element,
+              statusApplied: 'poisoned',
+            });
+          }
+        } else if (meta.id === 'orb_cleanse') {
+          const debuffs = new Set<ChampionStatusKind>([
+            'burning',
+            'poisoned',
+            'bleeding',
+            'weakened',
+            'cursed',
+            'vulnerable',
+            'frozen',
+            'stunned',
+            'silenced',
+            'marked',
+          ]);
+          player.statuses = player.statuses.filter((s) => !debuffs.has(s.kind));
+          addOrExtendStatus(player.statuses, 'blessed', 2);
+          player.lastActionText = 'CLEANSED!';
+          this.pushVfx({
+            actorSide: 'hero',
+            actorId: player.seatId,
+            targetSide: 'hero',
+            targetIds: [player.seatId],
+            kind: 'buff',
+            label: meta.name,
+            element: player.element,
+            statusApplied: 'blessed',
+          });
+        } else if (meta.id === 'bomb_inferno') {
+          const bombDmg = Math.round(3500 * itemMult);
+          const livingEnemies = this.roomState.enemies.filter((e) => !e.defeated);
+          let totalBombDealt = 0;
+          for (const en of livingEnemies) {
+            totalBombDealt += this.applyDamageToEnemy(en, bombDmg, false, 'true');
+            if (!en.defeated) {
+              addOrExtendStatus(en.statuses, 'burning', 3);
+            }
+          }
+          if (totalBombDealt > 0) {
+            this.currentStageStats.totalDamageDealt += totalBombDealt;
+            if (totalBombDealt > this.currentStageStats.highestHit) {
+              this.currentStageStats.highestHit = totalBombDealt;
+            }
+            this.recordSeatStat(
+              this.currentStageStats.damageBySeats,
+              player.seatId,
+              totalBombDealt
+            );
+          }
+          player.lastActionText = `BOMB ${totalBombDealt.toLocaleString('id-ID')}`;
+          if (livingEnemies.length > 0) {
+            this.pushVfx({
+              actorSide: 'hero',
+              actorId: player.seatId,
+              targetSide: 'enemy',
+              targetIds: livingEnemies.map((e) => e.instanceId),
+              kind: 'spell',
+              label: meta.name,
+              damageType: 'true',
+              element: player.element,
+              value: totalBombDealt,
+              statusApplied: 'burning',
+            });
+          }
+          this.pushLog(
+            `${player.championName} melempar [${meta.name}] (total ${totalBombDealt.toLocaleString('id-ID')} True Damage + Burning)!`,
+            'action'
+          );
+          const { encounters } = this.getRosterAndEncounters();
+          const encounter =
+            encounters.find((e) => e.id === this.roomState.encounterId) ?? encounters[0];
+          if (encounter) {
+            this.checkWaveOrVictory(encounter);
+          }
+          this.broadcastState();
+          return;
+        } else if (meta.id === 'draught_fury') {
+          addOrExtendStatus(player.statuses, 'enraged', 3);
+          player.energy = Math.min(12, player.energy + 1);
+          player.lastActionText = 'ENRAGED +1 EN';
+          this.pushVfx({
+            actorSide: 'hero',
+            actorId: player.seatId,
+            targetSide: 'hero',
+            targetIds: [player.seatId],
+            kind: 'buff',
+            label: meta.name,
+            element: player.element,
+            statusApplied: 'enraged',
+          });
+        } else if (meta.id === 'scroll_frostnova') {
+          const livingEnemies = this.roomState.enemies.filter((e) => !e.defeated);
+          for (const en of livingEnemies) {
+            addOrExtendStatus(en.statuses, 'frozen', 2);
+            addOrExtendStatus(en.statuses, 'vulnerable', 1);
+          }
+          player.lastActionText = 'FROST NOVA!';
+          if (livingEnemies.length > 0) {
+            this.pushVfx({
+              actorSide: 'hero',
+              actorId: player.seatId,
+              targetSide: 'enemy',
+              targetIds: livingEnemies.map((e) => e.instanceId),
+              kind: 'spell',
+              label: meta.name,
+              element: player.element,
+              statusApplied: 'frozen',
+            });
+          }
+        } else if (meta.id === 'elixir_regen') {
+          const healAmt = Math.max(400, Math.round(player.maxHp * 0.2 * itemMult));
+          if (player.downed && !inBattle) {
+            player.downed = false;
+            player.hp = Math.min(player.maxHp, healAmt);
+          } else {
+            player.hp = Math.min(player.maxHp, player.hp + healAmt);
+          }
+          addOrExtendStatus(player.statuses, 'regen', 4);
+          player.lastActionText = `+${healAmt.toLocaleString('id-ID')} HP + REGEN`;
+          if (inBattle) {
+            this.pushVfx({
+              actorSide: 'hero',
+              actorId: player.seatId,
+              targetSide: 'hero',
+              targetIds: [player.seatId],
+              kind: 'heal',
+              label: meta.name,
+              element: player.element,
+              value: healAmt,
+              statusApplied: 'regen',
+            });
+          }
+        } else if (meta.id === 'smoke_veil') {
+          addOrExtendStatus(player.statuses, 'stealth', 1);
+          this.drawPlayerCards(player, 1);
+          player.lastActionText = 'STEALTH +1 KARTU';
+          this.pushVfx({
+            actorSide: 'hero',
+            actorId: player.seatId,
+            targetSide: 'hero',
+            targetIds: [player.seatId],
+            kind: 'buff',
+            label: meta.name,
+            element: player.element,
+            statusApplied: 'stealth',
+          });
+        } else if (meta.id === 'horn_rally') {
+          const livingHeroes = this.roomState.playerOrder
+            .map((id) => this.roomState.players[id])
+            .filter((p): p is ChampionPlayerState => Boolean(p && !p.downed));
+          const rallyBlk = Math.round(1200 * itemMult);
+          for (const h of livingHeroes) {
+            addOrExtendStatus(h.statuses, 'blessed', 2);
+            h.energy = Math.min(12, h.energy + 1);
+            this.addPlayerBlock(h, rallyBlk);
+            h.lastActionText = `RALLY +${rallyBlk.toLocaleString('id-ID')} BLK`;
+          }
+          this.pushVfx({
+            actorSide: 'hero',
+            actorId: player.seatId,
+            targetSide: 'hero',
+            targetIds: livingHeroes.map((h) => h.seatId),
+            kind: 'buff',
+            label: meta.name,
+            element: player.element,
+            value: rallyBlk,
+            statusApplied: 'blessed',
+          });
+        }
+
+        this.pushLog(`${player.championName} menggunakan item [${meta.name}]!`, 'action');
+        this.broadcastState();
+      }
+    );
+
+    this.onMessage(
+      'SOCKET_INVENTORY_RUNE',
+      (
+        client,
+        payload: { runeIndex?: number; runeId?: ChampionRuneId; targetCardId?: string }
+      ) => {
+        const seatId = this.sessionToSeat.get(client.sessionId);
+        const player = seatId ? this.roomState.players[seatId] : undefined;
+        if (!player || !payload?.runeId || !payload?.targetCardId) return;
+        if (this.roomState.phase === 'lobby') return;
+
+        if (!player.runeInventory) player.runeInventory = [];
+        let removeIdx = -1;
+        if (
+          typeof payload.runeIndex === 'number' &&
+          player.runeInventory[payload.runeIndex] === payload.runeId
+        ) {
+          removeIdx = payload.runeIndex;
+        } else {
+          removeIdx = player.runeInventory.indexOf(payload.runeId);
+        }
+        if (removeIdx < 0) {
+          this.sendError(client, 'Rune tersebut tidak ada di Tas Ekspedisi.');
+          return;
+        }
+
+        const card = player.deckCardIds.includes(payload.targetCardId)
+          ? this.roomState.cardCatalog[payload.targetCardId]
+          : undefined;
+        if (!card) {
+          this.sendError(client, 'Kartu target tidak ditemukan di dek.');
+          return;
+        }
+
+        player.runeInventory.splice(removeIdx, 1);
+        card.runes = [...(card.runes ?? []).slice(0, 1), payload.runeId];
+        const rn = CHAMPION_RUNES.find((r) => r.id === payload.runeId);
+        this.pushLog(
+          `${player.championName} memasang [${rn?.name ?? payload.runeId}] dari Tas ke [${card.name}]!`,
           'action'
         );
         this.broadcastState();
@@ -2490,11 +3493,9 @@ export class ChampionsRoom extends Room {
         }
       } else if (choiceDef.kind === 'free_rune') {
         const rn = this.pickRandomFrom(CHAMPION_RUNES, 1)[0];
-        const targetId = player.deckCardIds[0];
-        const card = targetId ? this.roomState.cardCatalog[targetId] : undefined;
-        if (rn && card) {
-          card.runes = [...(card.runes ?? []).slice(0, 1), rn.id];
-          outcomeText = `Rune [${rn.name}] terpasang di [${card.name}]!`;
+        if (rn) {
+          this.addRuneToPlayerBag(player, rn.id);
+          outcomeText = `Rune [${rn.name}] disimpan ke Tas Ekspedisi!`;
         }
       } else if (choiceDef.kind === 'free_passive') {
         const available = CHAMPION_RUN_PASSIVES.filter((rp) => !player.runPassiveIds.includes(rp.id));
@@ -2510,15 +3511,119 @@ export class ChampionsRoom extends Room {
           outcomeText = 'Jackpot! Meraih +140 Gold!';
         } else {
           const rn = this.pickRandomFrom(CHAMPION_RUNES, 1)[0];
-          const card = this.roomState.cardCatalog[player.deckCardIds[0]];
-          if (rn && card) {
-            card.runes = [...(card.runes ?? []).slice(0, 1), rn.id];
-            outcomeText = `Hadiah Rahasia: Rune [${rn.name}] terpasang di [${card.name}]!`;
+          if (rn) {
+            this.addRuneToPlayerBag(player, rn.id);
+            outcomeText = `Hadiah Rahasia: Rune [${rn.name}] disimpan ke Tas Ekspedisi!`;
           }
         }
+      } else if (choiceDef.kind === 'sacrifice_hp_passive_rune') {
+        const hpCost = Math.round(player.maxHp * 0.2);
+        player.hp = Math.max(1, player.hp - hpCost);
+        const available = CHAMPION_RUN_PASSIVES.filter((rp) => !player.runPassiveIds.includes(rp.id));
+        const passive = this.pickRandomFrom(
+          available.length > 0 ? available : CHAMPION_RUN_PASSIVES,
+          1
+        )[0];
+        if (passive) this.grantPassiveToPlayer(player, passive.id);
+        const rn = this.pickRandomFrom(CHAMPION_RUNES, 1)[0];
+        if (rn) this.addRuneToPlayerBag(player, rn.id);
+        outcomeText = `Mengorbankan ${hpCost.toLocaleString('id-ID')} HP -> Passive [${passive?.name ?? '-'}] & Rune [${rn?.name ?? '-'}] ke Tas!`;
+      } else if (choiceDef.kind === 'free_items') {
+        const pickedItems = this.pickRandomFrom(CHAMPION_EXPEDITION_ITEMS, 2);
+        const names: string[] = [];
+        for (const it of pickedItems) {
+          this.addItemToPlayer(player, it.id, 1);
+          names.push(it.name);
+        }
+        outcomeText = `Menerima 2 Item ke Tas: ${names.join(', ')}!`;
+      } else if (choiceDef.kind === 'upgrade_random_card') {
+        const upgradable = player.deckCardIds
+          .map((cid) => this.roomState.cardCatalog[cid])
+          .filter((c): c is ChampionSkillCard => Boolean(c && (c.upgradeLevel ?? 0) < 3));
+        if (upgradable.length > 0) {
+          const picked = upgradable[crypto.randomInt(0, upgradable.length)];
+          picked.upgradeLevel = (picked.upgradeLevel ?? 0) + 1;
+          outcomeText = `Kartu [${picked.name}] berhasil ditempa ke +${picked.upgradeLevel}!`;
+        } else {
+          player.gold += 90;
+          outcomeText = 'Seluruh kartu sudah +3! Mendapat kompensasi +90 Gold.';
+        }
+      } else if (choiceDef.kind === 'boost_max_hp') {
+        const bonus = Math.max(500, Math.round(player.maxHp * 0.12));
+        player.maxHp += bonus;
+        player.hp = Math.min(player.maxHp, player.hp + bonus);
+        outcomeText = `Raga diperkuat! +${bonus.toLocaleString('id-ID')} Max HP permanen.`;
+      } else if (choiceDef.kind === 'full_heal') {
+        const debuffs = new Set<ChampionStatusKind>([
+          'burning',
+          'poisoned',
+          'bleeding',
+          'weakened',
+          'cursed',
+          'vulnerable',
+          'frozen',
+          'stunned',
+          'silenced',
+          'marked',
+        ]);
+        player.downed = false;
+        player.hp = player.maxHp;
+        player.statuses = player.statuses.filter((s) => !debuffs.has(s.kind));
+        outcomeText = 'HP pulih 100% penuh & seluruh debuff dibersihkan!';
+      } else if (choiceDef.kind === 'chest_risk') {
+        const roll = crypto.randomInt(0, 100);
+        if (roll < 60) {
+          player.gold += 180;
+          const rn = this.pickRandomFrom(CHAMPION_RUNES, 1)[0];
+          if (rn) this.addRuneToPlayerBag(player, rn.id);
+          outcomeText = `Harta Terbuka! +180 Gold & Rune [${rn?.name ?? '-'}] ke Tas!`;
+        } else {
+          const hpLoss = Math.round(player.maxHp * 0.15);
+          player.hp = Math.max(1, player.hp - hpLoss);
+          addOrExtendStatus(player.statuses, 'cursed', 3);
+          outcomeText = `Jebakan Kutukan! -${hpLoss.toLocaleString('id-ID')} HP & terkena Cursed (3 giliran).`;
+        }
+      } else if (choiceDef.kind === 'buy_passive_discount') {
+        if (player.gold < 60) {
+          this.sendError(client, 'Gold tidak cukup (butuh 60 Gold).');
+          return;
+        }
+        player.gold -= 60;
+        const available = CHAMPION_RUN_PASSIVES.filter((rp) => !player.runPassiveIds.includes(rp.id));
+        const picked = this.pickRandomFrom(
+          available.length > 0 ? available : CHAMPION_RUN_PASSIVES,
+          1
+        )[0];
+        if (picked) {
+          this.grantPassiveToPlayer(player, picked.id);
+          outcomeText = `Membeli Passive [${picked.name}] seharga 60 Gold!`;
+        }
       } else if (choiceDef.kind === 'ambush_elite') {
+        const connectedOthersUnresolved = this.roomState.playerOrder
+          .map((id) => this.roomState.players[id])
+          .some(
+            (p) =>
+              p &&
+              p.connected &&
+              p.seatId !== seatId &&
+              !activeEvt.resolvedBySeats?.[p.seatId]
+          );
+        if (connectedOthersUnresolved) {
+          exp.pendingAmbushElite = true;
+          activeEvt.resolvedBySeats[seatId!] =
+            'Menantang Pengawal Elite (menunggu party selesai memilih)...';
+          this.markSeatNodeReady(seatId!);
+          this.pushLog(
+            `${player.championName} memilih menantang Pengawal Elite — menunggu pemain lain selesai memilih.`,
+            'action'
+          );
+          this.broadcastState();
+          return;
+        }
         const { encounters } = this.getRosterAndEncounters();
         const enc = encounters.find((e) => e.id === this.roomState.encounterId) ?? encounters[0];
+        exp.pendingAmbushElite = false;
+        exp.readyToProceedSeats = {};
         exp.currentNodeType = 'elite';
         exp.activeEvent = undefined;
         if (enc) {
@@ -2529,6 +3634,7 @@ export class ChampionsRoom extends Room {
       }
 
       activeEvt.resolvedBySeats[seatId!] = outcomeText || 'Selesai.';
+      this.markSeatNodeReady(seatId!);
       this.pushLog(`${player.championName} (${activeEvt.title}): ${activeEvt.resolvedBySeats[seatId!]}`, 'action');
       this.broadcastState();
     });

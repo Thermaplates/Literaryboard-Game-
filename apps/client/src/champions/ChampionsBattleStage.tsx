@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Backpack,
   CheckCircle2,
   Crosshair,
   Flame,
@@ -30,6 +31,7 @@ import {
   type ChampionCardCategory,
   type ChampionCombatVfxEvent,
   type ChampionEnemyInstance,
+  type ChampionItemId,
   type ChampionPlayerState,
   type ChampionRoomState,
   type ChampionRow,
@@ -45,6 +47,7 @@ import {
   ChampionsDragArrowOverlay,
   type ActiveChampionVfx,
 } from './ChampionsBattleVfxOverlay';
+import { ExpeditionInventoryModal } from './ExpeditionInventoryModal';
 import { ExpeditionNodeOverlay } from './ExpeditionNodeOverlay';
 import { ExpeditionTimelineBar } from './ExpeditionTimelineBar';
 import { getSkillArtImgStyle } from './skillArtStyle';
@@ -70,12 +73,23 @@ interface ChampionsBattleStageProps {
   onMerchantBuy: (offerId: string, targetCardId?: string) => void;
   onRuneForgeApply: (runeId: ChampionRuneId, targetCardId: string) => void;
   onEventChoice: (choiceId: string) => void;
+  onToggleNodeReady: () => void;
+  onUseInventoryItem: (itemId: ChampionItemId) => void;
+  onSocketInventoryRune: (
+    runeId: ChampionRuneId,
+    targetCardId: string,
+    runeIndex: number
+  ) => void;
 }
 
 function canAffordCard(
   player: ChampionPlayerState,
   card: ChampionSkillCard
 ): boolean {
+  const isSilenced = player.statuses.some((s) => s.kind === 'silenced' && s.duration > 0);
+  if (isSilenced && (card.category === 'spell' || card.isPowerCard)) {
+    return false;
+  }
   const costType = card.costType ?? 'mana';
   const effCost = getEffectiveCardCost(card);
   if (card.isXCost) {
@@ -166,6 +180,30 @@ const STATUS_VISUAL: Record<ChampionStatusKind, { label: string; cls: string }> 
     label: 'Curse',
     cls: 'bg-[#261236] border-[#A855F7]/75 text-[#E9D5FF]',
   },
+  thorns: {
+    label: 'Thorns',
+    cls: 'bg-[#0F2E22] border-[#10B981]/80 text-[#A7F3D0]',
+  },
+  regen: {
+    label: 'Regen',
+    cls: 'bg-[#102E24] border-[#34D399]/80 text-[#6EE7B7]',
+  },
+  enraged: {
+    label: 'Enrage',
+    cls: 'bg-[#451119] border-[#F43F5E]/85 text-[#FECDD3]',
+  },
+  silenced: {
+    label: 'Silence',
+    cls: 'bg-[#1E1B2E] border-[#94A3B8]/80 text-[#CBD5E1]',
+  },
+  marked: {
+    label: 'Mark',
+    cls: 'bg-[#3D0E1E] border-[#E11D48]/85 text-[#FDA4AF]',
+  },
+  stealth: {
+    label: 'Stealth',
+    cls: 'bg-[#201836] border-[#A78BFA]/80 text-[#DDD6FE]',
+  },
 };
 
 interface DragCastState {
@@ -196,6 +234,9 @@ export function ChampionsBattleStage({
   onMerchantBuy,
   onRuneForgeApply,
   onEventChoice,
+  onToggleNodeReady,
+  onUseInventoryItem,
+  onSocketInventoryRune,
 }: ChampionsBattleStageProps) {
   const { settings, updateSettings } = useGameSettings();
   const vfxLibrary = useVfxLibrary();
@@ -206,6 +247,7 @@ export function ChampionsBattleStage({
   const [activeVfx, setActiveVfx] = useState<ActiveChampionVfx[]>([]);
   const [vfxClearKey, setVfxClearKey] = useState(0);
   const [logOpen, setLogOpen] = useState(false);
+  const [inventoryOpen, setInventoryOpen] = useState(false);
   const [pileModal, setPileModal] = useState<'draw' | 'discard' | null>(null);
   const [dismissedPopupKeys, setDismissedPopupKeys] = useState<Record<string, true>>({});
   const [dissolveSnapshot, setDissolveSnapshot] = useState<{
@@ -1248,31 +1290,70 @@ export function ChampionsBattleStage({
 
         {/* Enemy Intent Badge */}
         {!en.defeated ? (
-          <div
-            className={`mb-1 rounded-sm border border-[#C9A66B]/70 bg-[#1B1413]/95 flex items-center gap-1 shadow-lg ${
-              compactUnit
-                ? 'px-1.5 py-0.5 max-w-[106px]'
-                : 'px-2 py-0.5 max-w-[124px]'
-            }`}
-          >
-            {en.intent.kind === 'defend' || en.intent.kind === 'buff' ? (
-              <Shield className="w-2.5 h-2.5 text-[#8BB4CE] shrink-0" />
-            ) : en.intent.kind === 'aoe_attack' ? (
-              <Flame className="w-2.5 h-2.5 text-[#E06D6B] shrink-0" />
-            ) : (
-              <Swords className="w-2.5 h-2.5 text-[#E06D6B] shrink-0" />
-            )}
-            <span
-              className={`font-display ${compactUnit ? 'text-[8px]' : 'text-[9px]'} uppercase tracking-wider text-[#FFFDF7] truncate`}
-            >
-              {en.intent.label}
-            </span>
-            <span
-              className={`font-mono ${compactUnit ? 'text-[9px]' : 'text-[10px]'} font-bold text-[#C9A66B] shrink-0`}
-            >
-              {en.intent.value.toLocaleString('id-ID')}
-            </span>
-          </div>
+          (() => {
+            const isAtkIntent =
+              en.intent.kind === 'attack' ||
+              en.intent.kind === 'aoe_attack' ||
+              en.intent.kind === 'debuff';
+            const isBlessedEnemy = en.statuses.some((s) => s.kind === 'blessed');
+            const isWeakEnemy = en.statuses.some(
+              (s) => s.kind === 'weakened' || s.kind === 'frozen'
+            );
+            const effIntentVal = isAtkIntent
+              ? Math.round(
+                  en.intent.value *
+                    (isWeakEnemy ? 0.75 : 1) *
+                    (isBlessedEnemy ? 1.35 : 1) *
+                    (1 + (en.damageBuffPct ?? 0) / 100)
+                )
+              : en.intent.value;
+            const isPierce =
+              isAtkIntent &&
+              ((en.intent.pierceShieldPct ?? 0) > 0 || Boolean(en.intent.pierceFrontRow));
+            return (
+              <div
+                className={`mb-1 rounded-sm border bg-[#1B1413]/95 flex flex-col items-center gap-0.5 shadow-lg ${
+                  isPierce ? 'border-[#F43F5E]/85' : 'border-[#C9A66B]/70'
+                } ${compactUnit ? 'px-1.5 py-0.5 max-w-[112px]' : 'px-2 py-0.5 max-w-[132px]'}`}
+                title={
+                  isPierce
+                    ? `Menembus ${Math.round((en.intent.pierceShieldPct ?? 0) * 100)}% Perisai${en.intent.pierceFrontRow ? ' & Baris Belakang' : ''}`
+                    : en.intent.label
+                }
+              >
+                <div className="flex items-center gap-1 w-full min-w-0">
+                  {en.intent.kind === 'defend' ? (
+                    <Shield className="w-2.5 h-2.5 text-[#8BB4CE] shrink-0" />
+                  ) : en.intent.kind === 'buff' ? (
+                    <Sparkles className="w-2.5 h-2.5 text-[#FCD34D] shrink-0" />
+                  ) : en.intent.kind === 'aoe_attack' ? (
+                    <Flame className="w-2.5 h-2.5 text-[#E06D6B] shrink-0" />
+                  ) : (
+                    <Swords className="w-2.5 h-2.5 text-[#E06D6B] shrink-0" />
+                  )}
+                  <span
+                    className={`font-display ${compactUnit ? 'text-[7.5px]' : 'text-[8.5px]'} uppercase tracking-wider text-[#FFFDF7] truncate`}
+                  >
+                    {en.intent.label}
+                  </span>
+                  {en.intent.kind !== 'buff' && (
+                    <span
+                      className={`font-mono ${compactUnit ? 'text-[8.5px]' : 'text-[9.5px]'} font-bold shrink-0 ${
+                        isPierce ? 'text-[#FDA4AF]' : 'text-[#C9A66B]'
+                      }`}
+                    >
+                      {effIntentVal.toLocaleString('id-ID')}
+                    </span>
+                  )}
+                </div>
+                {isPierce && (
+                  <span className="text-[7px] font-mono font-bold uppercase tracking-wider px-1 rounded-sm bg-[#3B1018] text-[#FDA4AF] leading-tight">
+                    TEMBUS{(en.intent.pierceShieldPct ?? 0) > 0 ? ` ${Math.round((en.intent.pierceShieldPct ?? 0) * 100)}%` : ''}
+                  </span>
+                )}
+              </div>
+            );
+          })()
         ) : (
           <div className="h-4" />
         )}
@@ -1316,6 +1397,12 @@ export function ChampionsBattleStage({
           {canTarget && (
             <span className="absolute top-1.5 right-1.5 p-0.5 rounded-full bg-[#7E2422] border border-[#FFFDF7]">
               <Crosshair className="w-3 h-3 text-[#FFFDF7]" />
+            </span>
+          )}
+
+          {(en.damageBuffPct ?? 0) > 0 && (
+            <span className="absolute top-1 left-1 px-1 py-0.5 rounded-sm bg-[#3B1018]/95 border border-[#F59E0B] text-[#FCD34D] text-[7.5px] font-mono font-bold leading-none">
+              +{en.damageBuffPct}% ATK
             </span>
           )}
 
@@ -1466,6 +1553,14 @@ export function ChampionsBattleStage({
           </button>
           <button
             type="button"
+            onClick={() => setInventoryOpen(true)}
+            className="px-2.5 py-1.5 rounded-sm border border-[#C9A66B]/60 bg-[#1F1714] hover:border-[#F4D98B] text-[10px] font-display uppercase tracking-wider text-[#F4D98B] flex items-center gap-1 cursor-pointer"
+          >
+            <Backpack className="w-3.5 h-3.5 text-[#F4D98B]" />
+            Tas ({(me?.items ?? []).reduce((s, it) => s + (it.quantity || 0), 0) + (me?.runeInventory?.length ?? 0)})
+          </button>
+          <button
+            type="button"
             onClick={() => setLogOpen((o) => !o)}
             className="px-2.5 py-1.5 rounded-sm border border-[#A6834B]/50 bg-[#1B1615] hover:border-[#C9A66B] text-[10px] font-display uppercase tracking-wider text-[#EFE6D5] flex items-center gap-1 cursor-pointer"
           >
@@ -1519,6 +1614,8 @@ export function ChampionsBattleStage({
           onMerchantBuy={onMerchantBuy}
           onRuneForgeApply={onRuneForgeApply}
           onEventChoice={onEventChoice}
+          onToggleNodeReady={onToggleNodeReady}
+          onOpenInventory={() => setInventoryOpen(true)}
         />
       ) : (
         <>
@@ -1912,6 +2009,16 @@ export function ChampionsBattleStage({
       )}
 
       {/* COMBAT LOG DRAWER */}
+      {inventoryOpen && me && (
+        <ExpeditionInventoryModal
+          state={state}
+          me={me}
+          onClose={() => setInventoryOpen(false)}
+          onUseItem={onUseInventoryItem}
+          onSocketInventoryRune={onSocketInventoryRune}
+        />
+      )}
+
       {logOpen && (
         <div className="fixed right-3 top-14 z-40 w-80 max-w-[92vw] max-h-[60vh] grimoire-dialog flex flex-col">
           <div className="grimoire-dialog-header px-3 py-2 flex items-center justify-between">

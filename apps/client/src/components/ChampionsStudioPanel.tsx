@@ -88,7 +88,13 @@ const STATUSES: Array<{ value: '' | ChampionStatusKind; label: string }> = [
   { value: 'vulnerable', label: 'Vulnerable (+25% dmg masuk)' },
   { value: 'blessed', label: 'Blessed (+25% dmg/block)' },
   { value: 'cursed', label: 'Cursed (-25% block)' },
-  { value: 'shielded', label: 'Shielded (Block bertahan 50%)' },
+  { value: 'shielded', label: 'Shielded (Block bertahan 25%)' },
+  { value: 'thorns', label: 'Thorns (Pantulkan 30% serangan)' },
+  { value: 'regen', label: 'Regen (+6% MaxHP/ronde)' },
+  { value: 'enraged', label: 'Enraged (+35% ATK, +20% DMG masuk)' },
+  { value: 'silenced', label: 'Silenced (Blokir Spell/Ultimate/Buff)' },
+  { value: 'marked', label: 'Marked (+35% DMG masuk)' },
+  { value: 'stealth', label: 'Stealth (Hindari 1 serangan)' },
 ];
 
 export function ChampionsStudioPanel({

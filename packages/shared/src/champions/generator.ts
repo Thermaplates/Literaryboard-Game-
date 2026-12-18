@@ -2000,7 +2000,7 @@ export function buildChampionsRoster(
 // DYNAMIC FACTION EXPEDITIONS & SPECIAL BOSS RAIDS
 // ======================================================
 
-function toEnemyTemplateFromCard(
+export function toEnemyTemplateFromCard(
   card: CardDefinition,
   tier: 'wave1' | 'wave2' | 'escort' | 'mid_boss' | 'late_boss' | 'boss',
   forceRow?: ChampionRow
@@ -2062,59 +2062,149 @@ function toEnemyTemplateFromCard(
   );
   const debVal = Math.round(pwr * (isAnyBoss ? 5.8 : 4.8));
 
+  const seed =
+    card.id.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) + Math.round(pwr);
+  const archetype = seed % 4;
+  const bossBuffPct = tier === 'boss' ? 45 : tier === 'late_boss' ? 38 : 30;
+  const bossPiercePct = tier === 'boss' ? 0.65 : tier === 'late_boss' ? 0.55 : 0.45;
+
   const intentPattern = isAnyBoss
     ? [
         {
           kind: 'attack' as const,
-          label: `Hantaman ${card.name.split(' ')[0]}`,
+          label: `Penghancur ${card.name.split(' ')[0]}`,
           value: atkVal,
-          formula: `${Math.round(atkVal * 0.7)} + 2d8 * ${Math.max(40, Math.round(atkVal * 0.04))}`,
+          formula: `${Math.round(atkVal * 0.75)} + 2d8 * ${Math.max(40, Math.round(atkVal * 0.04))}`,
           pierceFrontRow: row === 'back',
+          pierceShieldPct: bossPiercePct,
+        },
+        {
+          kind: 'buff' as const,
+          label: `Murka (+${bossBuffPct}% ATK)`,
+          value: Math.round(defVal * 0.7),
+          buffDamagePct: bossBuffPct,
         },
         {
           kind: 'aoe_attack' as const,
           label: `${el.title} Area`,
           value: aoeVal,
-          formula: `${Math.round(aoeVal * 0.7)} + 1d10 * ${Math.max(30, Math.round(aoeVal * 0.05))}`,
+          formula: `${Math.round(aoeVal * 0.75)} + 1d10 * ${Math.max(30, Math.round(aoeVal * 0.05))}`,
+          pierceShieldPct: 0.35,
         },
         {
-          kind: 'defend' as const,
-          label: 'Benteng Boss',
-          value: defVal,
+          kind: 'debuff' as const,
+          label: `Kutukan ${card.name.split(' ')[0]}`,
+          value: debVal,
+          formula: `${Math.round(debVal * 0.75)} + 1d6 * ${Math.max(25, Math.round(debVal * 0.05))}`,
+          pierceFrontRow: true,
+          pierceShieldPct: 0.4,
+          statusKind: archetype % 2 === 0 ? ('vulnerable' as const) : el.status,
+          statusDuration: 2,
         },
       ]
     : row === 'back'
+      ? archetype % 2 === 0
         ? [
+            {
+              kind: 'attack' as const,
+              label: 'Tembakan Tembus',
+              value: atkVal,
+              formula: `${Math.round(atkVal * 0.75)} + 1d8 * ${Math.max(25, Math.round(atkVal * 0.05))}`,
+              pierceFrontRow: true,
+              pierceShieldPct: 0.5,
+            },
             {
               kind: 'debuff' as const,
               label: `${el.title}`,
               value: debVal,
               formula: `${Math.round(debVal * 0.7)} + 1d6 * ${Math.max(25, Math.round(debVal * 0.06))}`,
               pierceFrontRow: true,
-              statusKind: el.status,
+              pierceShieldPct: 0.35,
+              statusKind: archetype === 0 ? ('vulnerable' as const) : el.status,
               statusDuration: 2,
-            },
-            {
-              kind: 'attack' as const,
-              label: 'Serangan Jarak Jauh',
-              value: atkVal,
-              formula: `${Math.round(atkVal * 0.75)} + 1d8 * ${Math.max(25, Math.round(atkVal * 0.05))}`,
-              pierceFrontRow: true,
             },
           ]
         : [
             {
-              kind: 'attack' as const,
-              label: 'Serangan Barisan',
-              value: atkVal,
-              formula: `${Math.round(atkVal * 0.75)} + 1d8 * ${Math.max(25, Math.round(atkVal * 0.05))}`,
+              kind: 'buff' as const,
+              label: 'Genderang Perang (+35%)',
+              value: Math.round(defVal * 0.6),
+              buffDamagePct: 35,
             },
             {
-              kind: 'defend' as const,
-              label: 'Siaga Bertahan',
-              value: defVal,
+              kind: 'aoe_attack' as const,
+              label: `${el.title} Hujan`,
+              value: aoeVal,
+              formula: `${Math.round(aoeVal * 0.72)} + 1d8 * ${Math.max(25, Math.round(aoeVal * 0.05))}`,
+              pierceShieldPct: 0.3,
             },
-          ];
+          ]
+      : archetype === 0
+        ? [
+            {
+              kind: 'attack' as const,
+              label: 'Penghancur Perisai',
+              value: atkVal,
+              formula: `${Math.round(atkVal * 0.78)} + 1d8 * ${Math.max(25, Math.round(atkVal * 0.05))}`,
+              pierceShieldPct: 0.55,
+            },
+            {
+              kind: 'buff' as const,
+              label: 'Amukan (+35% ATK)',
+              value: Math.round(defVal * 0.5),
+              buffDamagePct: 35,
+            },
+          ]
+        : archetype === 1
+          ? [
+              {
+                kind: 'buff' as const,
+                label: 'Seruan Perang (+35%)',
+                value: Math.round(defVal * 0.65),
+                buffDamagePct: 35,
+              },
+              {
+                kind: 'aoe_attack' as const,
+                label: 'Tebasan Barisan',
+                value: aoeVal,
+                formula: `${Math.round(aoeVal * 0.72)} + 1d8 * ${Math.max(25, Math.round(aoeVal * 0.05))}`,
+                pierceShieldPct: 0.3,
+              },
+            ]
+          : archetype === 2
+            ? [
+                {
+                  kind: 'attack' as const,
+                  label: 'Serangan Barisan',
+                  value: atkVal,
+                  formula: `${Math.round(atkVal * 0.75)} + 1d8 * ${Math.max(25, Math.round(atkVal * 0.05))}`,
+                  pierceShieldPct: 0.4,
+                },
+                {
+                  kind: 'defend' as const,
+                  label: 'Siaga Bertahan',
+                  value: defVal,
+                },
+              ]
+            : [
+                {
+                  kind: 'debuff' as const,
+                  label: 'Pecah Pertahanan',
+                  value: debVal,
+                  formula: `${Math.round(debVal * 0.75)} + 1d6 * ${Math.max(25, Math.round(debVal * 0.05))}`,
+                  pierceFrontRow: true,
+                  pierceShieldPct: 0.45,
+                  statusKind: 'vulnerable' as const,
+                  statusDuration: 2,
+                },
+                {
+                  kind: 'attack' as const,
+                  label: 'Tusukan Brutal',
+                  value: Math.round(atkVal * 1.12),
+                  formula: `${Math.round(atkVal * 0.85)} + 1d8 * ${Math.max(25, Math.round(atkVal * 0.05))}`,
+                  pierceShieldPct: 0.45,
+                },
+              ];
 
   return {
     id: `en_${card.id}_${tier}`,
@@ -2594,6 +2684,8 @@ export function validateChampionsConfig(config: ChampionsConfig): {
 
   return { valid: errors.length === 0, errors };
 }
+
+export const buildEnemyTemplateFromVaultCard = toEnemyTemplateFromCard;
 
 export const DEFAULT_CHAMPIONS_CONFIG: ChampionsConfig = {
   version: '2.0.0',

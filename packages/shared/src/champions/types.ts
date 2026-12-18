@@ -39,7 +39,15 @@ export type ChampionRuneId =
   | 'echo_rune'
   | 'vampiric_rune'
   | 'pure_rune'
-  | 'swift_rune';
+  | 'swift_rune'
+  | 'frost_rune'
+  | 'inferno_rune'
+  | 'venom_rune'
+  | 'precision_rune'
+  | 'pierce_rune'
+  | 'thorns_rune'
+  | 'overcharge_rune'
+  | 'sanctuary_rune';
 
 export type ExpeditionNodeType =
   | 'battle'
@@ -83,14 +91,34 @@ export interface ExpeditionPathChoice {
   rewardHint: string;
 }
 
+export type ChampionItemId =
+  | 'potion_crimson'
+  | 'elixir_mana'
+  | 'scroll_haste'
+  | 'talisman_aegis'
+  | 'vial_venom'
+  | 'orb_cleanse'
+  | 'bomb_inferno'
+  | 'draught_fury'
+  | 'scroll_frostnova'
+  | 'elixir_regen'
+  | 'smoke_veil'
+  | 'horn_rally';
+
+export interface ChampionInventoryItem {
+  itemId: ChampionItemId;
+  quantity: number;
+}
+
 export interface ExpeditionMerchantOffer {
   id: string;
-  kind: 'card' | 'rune' | 'passive' | 'heal' | 'remove_card';
+  kind: 'card' | 'rune' | 'item' | 'passive' | 'heal' | 'remove_card';
   title: string;
   description: string;
   price: number;
   cardId?: string;
   runeId?: ChampionRuneId;
+  itemId?: ChampionItemId;
   passiveId?: string;
   healPct?: number;
   soldToSeats?: string[];
@@ -139,6 +167,7 @@ export interface ExpeditionRewardState {
   cardChoices: string[];
   runeChoices: ChampionRuneId[];
   passiveChoices: string[];
+  droppedItemIds?: ChampionItemId[];
   claimedCardBySeats: Record<string, string>;
   claimedRuneBySeats: Record<string, ChampionRuneId>;
   claimedPassiveBySeats: Record<string, string>;
@@ -157,6 +186,8 @@ export interface ChampionExpeditionRunState {
   forgeRunes: ChampionRuneId[];
   forgeUsedBySeats?: Record<string, true>;
   activeEvent?: ExpeditionActiveEvent;
+  readyToProceedSeats?: Record<string, true>;
+  pendingAmbushElite?: boolean;
   lastStageStats?: ExpeditionStageStats;
   bossPreviews?: {
     midBoss?: ExpeditionBossPreview;
@@ -185,7 +216,13 @@ export type ChampionStatusKind =
   | 'blessed'
   | 'cursed'
   | 'vulnerable'
-  | 'shielded';
+  | 'shielded'
+  | 'thorns'
+  | 'regen'
+  | 'enraged'
+  | 'silenced'
+  | 'marked'
+  | 'stealth';
 
 export interface ChampionSkillCard {
   id: string;
@@ -297,6 +334,8 @@ export interface ChampionEnemyIntent {
   value: number;
   formula?: string;
   pierceFrontRow?: boolean;
+  pierceShieldPct?: number;
+  buffDamagePct?: number;
   statusKind?: ChampionStatusKind;
   statusDuration?: number;
 }
@@ -399,6 +438,8 @@ export interface ChampionPlayerState {
   comboColor: ChampionComboColor | null;
   comboPoints: number;
   runPassiveIds: string[];
+  runeInventory?: ChampionRuneId[];
+  items?: ChampionInventoryItem[];
   campfireActionDone?: boolean;
   lastActionText?: string;
 }
@@ -422,6 +463,7 @@ export interface ChampionEnemyInstance {
   intent: ChampionEnemyIntent;
   intentPattern: ChampionEnemyIntent[];
   statuses: ChampionStatusInstance[];
+  damageBuffPct?: number;
   lastActionText?: string;
 }
 
