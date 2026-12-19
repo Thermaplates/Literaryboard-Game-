@@ -38,6 +38,7 @@ import {
   type ResolvedChampion,
 } from '@aetherboard/shared';
 import { CrimsonStar, FiligreeDivider } from '../components/GothicOrnaments';
+import { ScreenOrientationControl } from '../components/ScreenOrientationControl';
 import { ChampionsVaultModal } from './ChampionsVaultModal';
 import { ChampionsHistoryModal } from './ChampionsHistoryModal';
 import type { ChampionsProfile } from './championsProfile';
@@ -139,6 +140,7 @@ export function ChampionsLobby({
   const [vaultOpen, setVaultOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [mobileLobbyTab, setMobileLobbyTab] = useState<'champions' | 'party'>('champions');
 
   const factions = useMemo(() => {
     const map = new Map<string, string>();
@@ -189,45 +191,49 @@ export function ChampionsLobby({
   // ==========================================
   if (!roomState) {
     return (
-      <div className="min-h-screen bg-obsidian-grain text-[#EFE6D5] flex flex-col">
-        <header className="border-b border-[#C9A66B]/35 bg-[#121010]/95 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+      <div className="min-h-[100dvh] bg-obsidian-grain text-[#EFE6D5] flex flex-col">
+        <header className="border-b border-[#C9A66B]/35 bg-[#121010]/95 safe-x-pad px-3 sm:px-6 py-2 sm:py-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={onBackToHome}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-[#A6834B]/50 bg-[#1B1615] hover:border-[#C9A66B] text-xs font-display uppercase tracking-wider text-[#EFE6D5] cursor-pointer"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-sm border border-[#A6834B]/50 bg-[#1B1615] hover:border-[#C9A66B] text-[11px] sm:text-xs font-display uppercase tracking-wider text-[#EFE6D5] cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5 text-[#C9A66B]" />
-              Beranda
+              <span className="hidden sm:inline">Beranda</span>
             </button>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-[10px] font-display uppercase tracking-[0.2em] text-[#C9A66B]">
+              <div className="hidden sm:flex items-center gap-1.5 text-[10px] font-display uppercase tracking-[0.2em] text-[#C9A66B]">
                 <CrimsonStar className="w-3 h-3" />
                 <span>Vault Deckbuilder Co-op · 1–6 Pemain</span>
               </div>
-              <h1 className="font-gothic text-2xl sm:text-3xl text-[#FFFDF7] leading-none truncate">
+              <h1 className="font-gothic text-lg sm:text-3xl text-[#FFFDF7] leading-none truncate">
                 Champions Raid Vilia
               </h1>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <ScreenOrientationControl />
             {profile && (
               <button
                 type="button"
                 onClick={() => setHistoryOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-[#A6834B]/55 bg-[#1B1615] hover:border-[#F4D98B] text-xs font-display uppercase tracking-wider text-[#FDE047] cursor-pointer"
+                className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-sm border border-[#A6834B]/55 bg-[#1B1615] hover:border-[#F4D98B] text-[10px] sm:text-xs font-display uppercase tracking-wider text-[#FDE047] cursor-pointer"
+                title="Hall of Fame"
               >
                 <Trophy className="w-3.5 h-3.5" />
-                Hall of Fame
+                <span className="hidden sm:inline">Hall of Fame</span>
               </button>
             )}
             <button
               type="button"
               onClick={() => setVaultOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-[#C9A66B]/70 bg-[#261A18] hover:bg-[#3A2320] text-xs font-display uppercase tracking-wider text-[#F4D98B] cursor-pointer"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-sm border border-[#C9A66B]/70 bg-[#261A18] hover:bg-[#3A2320] text-[10px] sm:text-xs font-display uppercase tracking-wider text-[#F4D98B] cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              Vault Champions ({roster.length})
+              <span className="hidden sm:inline">Vault Champions</span>
+              <span className="sm:hidden">Vault</span>
+              <span>({roster.length})</span>
             </button>
           </div>
         </header>
@@ -644,30 +650,30 @@ export function ChampionsLobby({
   };
 
   return (
-    <div className="h-screen bg-obsidian-grain text-[#EFE6D5] flex flex-col overflow-hidden">
+    <div className="h-[100dvh] bg-obsidian-grain text-[#EFE6D5] flex flex-col overflow-hidden">
       {/* Top Bar */}
-      <header className="shrink-0 border-b border-[#C9A66B]/35 bg-[#121010]/95 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+      <header className="shrink-0 border-b border-[#C9A66B]/35 bg-[#121010]/95 safe-x-pad champ-ls-hud px-2.5 sm:px-4 py-1.5 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={onLeaveRoom}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-[#551414] bg-[#221213] hover:bg-[#3A1718] text-xs font-display uppercase tracking-wider text-[#FCA5A5] cursor-pointer"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-sm border border-[#551414] bg-[#221213] hover:bg-[#3A1718] text-[10px] sm:text-xs font-display uppercase tracking-wider text-[#FCA5A5] cursor-pointer shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            Keluar
+            <span className="hidden sm:inline">Keluar</span>
           </button>
-          <div>
-            <div className="text-[10px] font-display uppercase tracking-[0.2em] text-[#C9A66B]">
+          <div className="min-w-0">
+            <div className="hidden sm:block text-[10px] font-display uppercase tracking-[0.2em] text-[#C9A66B]">
               Champions Raid · Lobi Formasi ({allPlayers.length}/6)
             </div>
-            <div className="flex items-center gap-2">
-              <span className="font-gothic text-xl text-[#FFFDF7]">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <span className="font-gothic text-base sm:text-xl text-[#FFFDF7] truncate">
                 {roomState.encounterName}
               </span>
               <button
                 type="button"
                 onClick={handleCopyCode}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm border border-[#C9A66B]/55 bg-[#1D1615] text-[11px] font-mono text-[#F4D98B] cursor-pointer"
+                className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-sm border border-[#C9A66B]/55 bg-[#1D1615] text-[10px] sm:text-[11px] font-mono text-[#F4D98B] cursor-pointer shrink-0"
                 title="Salin kode room"
               >
                 {roomState.roomCode}
@@ -676,7 +682,7 @@ export function ChampionsLobby({
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm border border-[#A6834B]/45 bg-[#171312] hover:border-[#C9A66B] text-[10px] font-display uppercase tracking-wider text-[#EFE6D5] cursor-pointer"
+                className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-sm border border-[#A6834B]/45 bg-[#171312] hover:border-[#C9A66B] text-[10px] font-display uppercase tracking-wider text-[#EFE6D5] cursor-pointer shrink-0"
                 title="Salin link undangan langsung ke room"
               >
                 {linkCopied ? (
@@ -684,32 +690,35 @@ export function ChampionsLobby({
                 ) : (
                   <Link2 className="w-3 h-3 text-[#C9A66B]" />
                 )}
-                {linkCopied ? 'Tersalin' : 'Salin Link'}
+                <span className="hidden sm:inline">
+                  {linkCopied ? 'Tersalin' : 'Salin Link'}
+                </span>
               </button>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <ScreenOrientationControl />
           <button
             type="button"
             onClick={() => setVaultOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm border border-[#C9A66B]/70 bg-[#261A18] hover:bg-[#3A2320] text-xs font-display uppercase tracking-wider text-[#F4D98B] cursor-pointer"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-sm border border-[#C9A66B]/70 bg-[#261A18] hover:bg-[#3A2320] text-[10px] sm:text-xs font-display uppercase tracking-wider text-[#F4D98B] cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            Vault
+            <span className="hidden sm:inline">Vault</span>
           </button>
           {!isHost && me && (
             <button
               type="button"
               onClick={onToggleReady}
-              className={`px-4 py-2 rounded-sm border font-display text-xs uppercase tracking-wider cursor-pointer ${
+              className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-sm border font-display text-[10px] sm:text-xs uppercase tracking-wider cursor-pointer ${
                 me.ready
                   ? 'border-[#86EFAC] bg-[#163022] text-[#86EFAC]'
                   : 'border-[#C9A66B] bg-[#261918] text-[#FFFDF7]'
               }`}
             >
-              {me.ready ? 'Siap ✓' : 'Tandai Siap'}
+              {me.ready ? 'Siap ✓' : 'Siap'}
             </button>
           )}
           {isHost && (
@@ -717,25 +726,58 @@ export function ChampionsLobby({
               type="button"
               disabled={!allReady || allPlayers.length === 0}
               onClick={onStartBattle}
-              className="wax-seal-btn px-5 py-2 rounded-sm font-display text-xs uppercase tracking-[0.16em] text-[#FFFDF7] flex items-center gap-2 cursor-pointer disabled:opacity-45"
+              className="wax-seal-btn px-3 sm:px-5 py-1.5 sm:py-2 rounded-sm font-display text-[10px] sm:text-xs uppercase tracking-[0.12em] sm:tracking-[0.16em] text-[#FFFDF7] flex items-center gap-1.5 sm:gap-2 cursor-pointer disabled:opacity-45"
             >
-              <Play className="w-4 h-4 fill-current text-[#F4D98B]" />
-              {allPlayers.length === 1 ? 'Mulai Solo Raid' : `Mulai Raid (${allPlayers.length}P)`}
+              <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current text-[#F4D98B]" />
+              <span className="sm:hidden">Mulai</span>
+              <span className="hidden sm:inline">
+                {allPlayers.length === 1 ? 'Mulai Solo Raid' : `Mulai Raid (${allPlayers.length}P)`}
+              </span>
             </button>
           )}
         </div>
       </header>
 
+      {/* Mobile-only Tab Switcher (< lg) */}
+      <div className="lg:hidden shrink-0 border-b border-[#C9A66B]/30 bg-[#141110] safe-x-pad px-2.5 py-1.5 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setMobileLobbyTab('champions')}
+          className={`flex-1 py-1.5 rounded-sm border text-[10.5px] font-display uppercase tracking-wider cursor-pointer ${
+            mobileLobbyTab === 'champions'
+              ? 'border-[#F4D98B] bg-[#2E1F14] text-[#FFFDF7]'
+              : 'border-[#3C332B] bg-[#181413] text-[#EFE6D5]/70'
+          }`}
+        >
+          Pilih Champion ({filteredRoster.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileLobbyTab('party')}
+          className={`flex-1 py-1.5 rounded-sm border text-[10.5px] font-display uppercase tracking-wider cursor-pointer ${
+            mobileLobbyTab === 'party'
+              ? 'border-[#F4D98B] bg-[#2E1F14] text-[#FFFDF7]'
+              : 'border-[#3C332B] bg-[#181413] text-[#EFE6D5]/70'
+          }`}
+        >
+          Formasi &amp; Ekspedisi ({allPlayers.length}/6)
+        </button>
+      </div>
+
       {error && (
-        <div className="shrink-0 mx-4 mt-2 rounded-sm border border-[#F43F5E]/70 bg-[#2A1315] px-3 py-1.5 text-xs text-[#FECACA]">
+        <div className="shrink-0 mx-3 sm:mx-4 mt-2 rounded-sm border border-[#F43F5E]/70 bg-[#2A1315] px-3 py-1.5 text-xs text-[#FECACA]">
           {error}
         </div>
       )}
 
       {/* Main Grid */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 sm:p-4 overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 gap-2.5 sm:gap-3 safe-x-pad p-2.5 sm:p-4 overflow-hidden">
         {/* LEFT (8 cols): Vault Champion Picker + Selected Deck Preview */}
-        <div className="lg:col-span-8 min-h-0 flex flex-col gap-3">
+        <div
+          className={`${
+            mobileLobbyTab === 'champions' ? 'flex' : 'hidden lg:flex'
+          } flex-1 lg:col-span-8 min-h-0 flex-col gap-2.5 sm:gap-3`}
+        >
           {/* Filters */}
           <div className="shrink-0 grimoire-dialog p-3 flex flex-wrap items-center gap-2">
             <div className="relative flex-1 min-w-[160px]">
@@ -921,7 +963,7 @@ export function ChampionsLobby({
 
           {/* Selected Champion Skill Deck Preview */}
           {selectedChampion && (
-            <div className="shrink-0 grimoire-dialog p-3 space-y-2">
+            <div className="champ-ls-hide shrink-0 grimoire-dialog p-2 sm:p-3 space-y-1.5 sm:space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="font-gothic text-lg text-[#FFFDF7]">
@@ -992,7 +1034,11 @@ export function ChampionsLobby({
         </div>
 
         {/* RIGHT (4 cols): Party Formation (Front & Back Row) + Encounter Selector */}
-        <div className="lg:col-span-4 min-h-0 flex flex-col gap-3 overflow-y-auto slim-scroll">
+        <div
+          className={`${
+            mobileLobbyTab === 'party' ? 'flex' : 'hidden lg:flex'
+          } flex-1 lg:col-span-4 min-h-0 flex-col gap-3 overflow-y-auto slim-scroll`}
+        >
           {/* Encounter Switcher */}
           <div className="grimoire-dialog p-3.5 space-y-2 shrink-0">
             <div className="text-[10px] font-display uppercase tracking-[0.18em] text-[#C9A66B]">

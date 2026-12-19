@@ -19,6 +19,9 @@ import {
   Sword,
   Swords,
   Trash2,
+  X,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import {
   CHAMPION_COMBO_META,
@@ -36,6 +39,7 @@ import {
   type ChampionRuneId,
   type ChampionSkillCard,
   type ExpeditionBossPreview,
+  type ExpeditionMerchantOffer,
   type ExpeditionNodeType,
 } from '@aetherboard/shared';
 import { CrimsonStar, FiligreeDivider } from '../components/GothicOrnaments';
@@ -195,11 +199,20 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
       : uniqueDeckCards[0]?.card.id ?? '';
 
   const [rewardTab, setRewardTab] = useState<'card' | 'rune' | 'passive'>('card');
+  const [pendingMerchantOffer, setPendingMerchantOffer] =
+    useState<ExpeditionMerchantOffer | null>(null);
+  const [mobileInfoOpen, setMobileInfoOpen] = useState(false);
 
   const reward = exp?.reward;
   const claimedCardId = me && reward ? reward.claimedCardBySeats[me.seatId] : undefined;
   const claimedRuneId = me && reward ? reward.claimedRuneBySeats[me.seatId] : undefined;
   const claimedPassiveId = me && reward ? reward.claimedPassiveBySeats[me.seatId] : undefined;
+
+  useEffect(() => {
+    if (state.phase !== 'merchant') {
+      setPendingMerchantOffer(null);
+    }
+  }, [state.phase]);
 
   // Auto-advance reward step tab cleanly so the center panel stays zero-scroll
   useEffect(() => {
@@ -256,7 +269,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
           {uniqueDeckCards.length} jenis kartu
         </span>
       </div>
-      <div className="flex items-center gap-1.5 overflow-x-auto slim-scroll pb-0.5">
+      <div className="flex flex-wrap items-center gap-1.5 max-h-[96px] sm:max-h-[112px] overflow-y-auto slim-scroll pr-0.5">
         {uniqueDeckCards.map(({ card, count }) => {
           const active = resolvedTargetCardId === card.id;
           return (
@@ -482,7 +495,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
             </span>
           </div>
 
-          <div className="flex-1 min-h-0 p-3 flex flex-col justify-center">
+          <div className="flex-1 min-h-0 p-3 flex flex-col justify-start sm:justify-center overflow-y-auto slim-scroll">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {exp.pathChoices.map((choice) => {
                 const danger = DANGER_BADGE[choice.dangerLevel];
@@ -889,7 +902,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
             )}
           </div>
 
-          <div className="flex-1 min-h-0 p-3 flex flex-col justify-center gap-2.5 overflow-hidden">
+          <div className="flex-1 min-h-0 p-3 flex flex-col justify-start sm:justify-center gap-2.5 overflow-y-auto slim-scroll">
             {me.campfireActionDone ? (
               <div className="text-center space-y-2 py-6">
                 <Flame className="w-10 h-10 text-[#F4D98B] mx-auto" />
@@ -997,11 +1010,9 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
       );
     }
 
-    // 4. MERCHANT SHOP (WITH CARD ARTWORK)
+    // 4. MERCHANT SHOP (WITH CARD ARTWORK & CARD-PICKER MODAL)
     if (state.phase === 'merchant') {
-      const needsCardSelector = exp.merchantOffers.some(
-        (o) => o.kind === 'rune' || o.kind === 'remove_card'
-      );
+      const hasMerchantDiscount = me.runPassiveIds.includes('merchant_greed');
       return (
         <>
           <div className="grimoire-dialog-header px-3.5 py-2 flex items-center justify-between shrink-0">
@@ -1019,23 +1030,30 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
             <div className="flex items-center gap-1.5 rounded-sm bg-[#241A0F] border border-[#C9A66B]/65 px-2.5 py-1 text-xs font-mono text-[#FDE047]">
               <Coins className="w-3.5 h-3.5" />
               <span>{me.gold} Gold</span>
+              {hasMerchantDiscount && (
+                <span className="ml-0.5 px-1 rounded-sm bg-[#12261B] border border-[#4ADE80]/45 text-[9px] text-[#86EFAC]">
+                  -20%
+                </span>
+              )}
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 p-2.5 flex flex-col gap-2 overflow-hidden">
-            {needsCardSelector &&
-              renderDeckTargetSelector('Kartu Target (Untuk Membeli Rune atau Hapus Kartu)')}
-
-            <div className="flex-1 min-h-0 grid grid-cols-2 lg:grid-cols-3 gap-2 overflow-hidden">
+          <div className="flex-1 min-h-0 p-2.5 flex flex-col gap-2 overflow-y-auto slim-scroll">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 content-start">
               {exp.merchantOffers.map((offer) => {
                 const sold = offer.soldToSeats?.includes(me.seatId) ?? false;
-                const canAfford = me.gold >= offer.price;
+                const finalPrice = hasMerchantDiscount
+                  ? Math.round(offer.price * 0.8)
+                  : offer.price;
+                const isDiscounted = hasMerchantDiscount && finalPrice < offer.price;
+                const canAfford = me.gold >= finalPrice;
                 const offerCard = offer.cardId ? state.cardCatalog[offer.cardId] : undefined;
                 const needsTarget = offer.kind === 'rune' || offer.kind === 'remove_card';
+                const targetBlocked = needsTarget && uniqueDeckCards.length === 0;
                 return (
                   <div
                     key={offer.id}
-                    className={`rounded-sm border bg-[#161312] p-2 flex flex-col justify-between gap-1.5 ${
+                    className={`rounded-sm border bg-[#161312] p-2.5 flex flex-col justify-between gap-2 ${
                       sold ? 'border-[#3C332B] opacity-45' : 'border-[#6E5229]/75'
                     }`}
                   >
@@ -1044,8 +1062,14 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                         <span className="px-1 py-0.5 rounded-sm bg-[#211A16] border border-[#C9A66B]/30 text-[#C9A66B]">
                           {offer.kind === 'remove_card' ? 'Hapus' : offer.kind}
                         </span>
-                        <span className="text-[#FDE047] font-bold flex items-center gap-0.5">
-                          <Coins className="w-2.5 h-2.5" /> {offer.price}
+                        <span className="text-[#FDE047] font-bold flex items-center gap-1">
+                          <Coins className="w-2.5 h-2.5" />
+                          {isDiscounted && (
+                            <span className="line-through text-[#EFE6D5]/45 font-normal">
+                              {offer.price}
+                            </span>
+                          )}
+                          <span>{finalPrice}</span>
                         </span>
                       </div>
 
@@ -1083,27 +1107,37 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
-                        disabled={sold || !canAfford || (needsTarget && !resolvedTargetCardId)}
-                        onClick={() =>
-                          onMerchantBuy(offer.id, needsTarget ? resolvedTargetCardId : undefined)
-                        }
-                        className={`flex-1 py-1 rounded-sm text-[10px] font-display uppercase tracking-wider transition-colors ${
+                        disabled={sold || !canAfford || isSpectator || targetBlocked}
+                        onClick={() => {
+                          if (needsTarget) {
+                            setPendingMerchantOffer(offer);
+                          } else {
+                            onMerchantBuy(offer.id);
+                          }
+                        }}
+                        className={`flex-1 py-1.5 rounded-sm text-[10px] font-display uppercase tracking-wider transition-colors ${
                           sold
                             ? 'bg-[#152D1E] text-[#86EFAC] border border-[#4ADE80]/40'
-                            : canAfford
+                            : canAfford && !isSpectator && !targetBlocked
                               ? 'wax-seal-btn text-[#FFFDF7] cursor-pointer'
                               : 'bg-[#1D1817] text-[#EFE6D5]/40 border border-[#3C332B] cursor-not-allowed'
                         }`}
                       >
-                        {sold ? '✓ Dibeli' : canAfford ? `Beli · ${offer.price}G` : 'Gold Kurang'}
+                        {sold
+                          ? '✓ Dibeli'
+                          : !canAfford
+                            ? 'Gold Kurang'
+                            : needsTarget
+                              ? `Pilih Kartu · ${finalPrice}G`
+                              : `Beli · ${finalPrice}G`}
                       </button>
                       {offer.kind === 'rune' && !sold && (
                         <button
                           type="button"
-                          disabled={!canAfford}
+                          disabled={!canAfford || isSpectator}
                           onClick={() => onMerchantBuy(offer.id, '__bag__')}
                           title="Simpan Rune langsung ke Tas Ekspedisi"
-                          className="px-2 py-1 rounded-sm border border-[#C9A66B]/55 bg-[#201815] hover:border-[#F4D98B] text-[9.5px] font-display uppercase text-[#F4D98B] cursor-pointer disabled:opacity-40"
+                          className="px-2.5 py-1.5 rounded-sm border border-[#C9A66B]/55 bg-[#201815] hover:border-[#F4D98B] text-[9.5px] font-display uppercase text-[#F4D98B] cursor-pointer disabled:opacity-40"
                         >
                           Tas
                         </button>
@@ -1144,7 +1178,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
             )}
           </div>
 
-          <div className="flex-1 min-h-0 p-3 flex flex-col justify-center gap-3 overflow-hidden">
+          <div className="flex-1 min-h-0 p-3 flex flex-col justify-start sm:justify-center gap-3 overflow-y-auto slim-scroll">
             {used ? (
               <div className="text-center space-y-2 py-6">
                 <Sparkles className="w-10 h-10 text-[#93C5FD] mx-auto" />
@@ -1223,7 +1257,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 p-3.5 flex flex-col justify-center gap-3 overflow-hidden">
+          <div className="flex-1 min-h-0 p-3.5 flex flex-col justify-start sm:justify-center gap-3 overflow-y-auto slim-scroll">
             <p className="font-quill italic text-sm text-[#EFE6D5]/90 leading-relaxed bg-[#141010] border border-[#C9A66B]/30 rounded-sm p-3">
               &ldquo;{evt.description}&rdquo;
             </p>
@@ -1274,7 +1308,167 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
   const lastStats = exp.lastStageStats;
 
   return (
-    <div className="relative z-20 flex-1 min-h-0 overflow-hidden px-2.5 sm:px-3.5 py-2 flex items-stretch gap-2.5 max-w-[1600px] w-full mx-auto">
+    <div className="relative z-20 flex-1 min-h-0 overflow-hidden safe-x-pad px-2 sm:px-3.5 py-1.5 sm:py-2 flex flex-col lg:flex-row items-stretch gap-2 lg:gap-2.5 max-w-[1600px] w-full mx-auto">
+      {/* MOBILE-ONLY COMPACT STATUS STRIP & COLLAPSIBLE PARTY/BOSS INFO */}
+      <div className="lg:hidden shrink-0 grimoire-dialog flex flex-col overflow-hidden">
+        <div className="px-2 py-1.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            {me.artUrl ? (
+              <img
+                src={me.artUrl}
+                alt={me.championName}
+                style={{ borderColor: myRarityColor }}
+                className="w-8 h-8 rounded-sm border object-cover object-top shrink-0"
+              />
+            ) : (
+              <div className="w-8 h-8 rounded-sm border border-[#C9A66B]/60 bg-[#141110] flex items-center justify-center shrink-0">
+                <Swords className="w-4 h-4 text-[#C9A66B]" />
+              </div>
+            )}
+            <div className="min-w-0 flex-1 max-w-[140px]">
+              <div className="flex items-center justify-between gap-1 text-[10px] leading-none mb-1">
+                <span className="font-gothic text-[#FFFDF7] truncate">{me.championName}</span>
+                <span className="font-mono text-[8.5px] text-[#FCA5A5] shrink-0">
+                  {Math.round(myHpPct)}%
+                </span>
+              </div>
+              <div className="h-1.5 rounded-sm bg-[#141313] border border-[#C9A66B]/50 overflow-hidden">
+                <div
+                  style={{ width: `${myHpPct}%` }}
+                  className="h-full bg-gradient-to-r from-[#551414] to-[#B91C1C]"
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 text-[10px] font-mono shrink-0">
+              <span className="px-1.5 py-0.5 rounded-sm bg-[#21180E] border border-[#C9A66B]/45 text-[#FDE047] inline-flex items-center gap-0.5">
+                <Coins className="w-2.5 h-2.5" />
+                {me.gold}
+              </span>
+              <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded-sm bg-[#112119] border border-[#4ADE80]/35 text-[#86EFAC] items-center gap-0.5">
+                <Leaf className="w-2.5 h-2.5" />
+                {me.essence}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenInventory}
+              className="px-2 py-1 rounded-sm border border-[#C9A66B]/60 bg-[#201815] text-[9.5px] font-display uppercase text-[#F4D98B] flex items-center gap-1 cursor-pointer"
+            >
+              <Backpack className="w-3 h-3" />
+              <span>
+                {(me.items ?? []).reduce((s, it) => s + (it.quantity || 0), 0) +
+                  (me.runeInventory?.length ?? 0)}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileInfoOpen((v) => !v)}
+              className="px-2 py-1 rounded-sm border border-[#3C332B] bg-[#171312] text-[9.5px] font-display uppercase text-[#EFE6D5] flex items-center gap-0.5 cursor-pointer"
+            >
+              <span>Info</span>
+              {mobileInfoOpen ? (
+                <ChevronUp className="w-3 h-3" />
+              ) : (
+                <ChevronDown className="w-3 h-3" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {mobileInfoOpen && (
+          <div className="px-2.5 pb-2.5 pt-1.5 border-t border-[#C9A66B]/25 space-y-2 max-h-[42dvh] overflow-y-auto slim-scroll">
+            {players.length > 1 && (
+              <div className="space-y-1">
+                <div className="text-[9px] font-display uppercase tracking-wider text-[#C9A66B]">
+                  Sekutu Party ({players.length - 1})
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  {players
+                    .filter((p) => p.seatId !== me.seatId)
+                    .map((ally) => {
+                      const pct = Math.max(
+                        0,
+                        Math.min(100, (ally.hp / Math.max(1, ally.maxHp)) * 100)
+                      );
+                      return (
+                        <div
+                          key={ally.seatId}
+                          className="rounded-sm border border-[#3C332B] bg-[#161312] p-1.5 flex items-center gap-2"
+                        >
+                          {ally.artUrl && (
+                            <img
+                              src={ally.artUrl}
+                              alt={ally.championName}
+                              className="w-7 h-7 rounded-sm object-cover object-top border border-[#C9A66B]/40 shrink-0"
+                            />
+                          )}
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="flex items-center justify-between text-[10px] gap-1">
+                              <span className="font-gothic text-[#FFFDF7] truncate">
+                                {ally.championName}
+                              </span>
+                              <span className="font-mono text-[9px] text-[#FDE047] shrink-0">
+                                {ally.gold}G
+                              </span>
+                            </div>
+                            <div className="h-1.5 rounded-sm bg-[#0D0B0B] overflow-hidden border border-[#C9A66B]/30">
+                              <div
+                                style={{ width: `${pct}%` }}
+                                className="h-full bg-[#B91C1C]"
+                              />
+                            </div>
+                          </div>
+                          {!isSpectator &&
+                            onShareGold &&
+                            (state.phase === 'campfire' || state.phase === 'merchant') &&
+                            me.gold >= 50 && (
+                              <button
+                                type="button"
+                                onClick={() => onShareGold(ally.seatId, 50)}
+                                className="px-2 py-1 rounded-sm border border-[#C9A66B]/45 bg-[#221A10] text-[8.5px] font-display uppercase text-[#FDE047] cursor-pointer shrink-0"
+                              >
+                                +50G
+                              </button>
+                            )}
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-1">
+              <div className="text-[9px] font-display uppercase tracking-wider text-[#C9A66B] flex items-center gap-1">
+                <Crown className="w-3 h-3 text-[#F4D98B]" /> Target Boss Ekspedisi
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                {renderBossCard(
+                  'Mid-Boss',
+                  '#E9D5FF',
+                  '#C084FC88',
+                  exp.bossPreviews?.midBoss
+                )}
+                {renderBossCard(
+                  'Late-Boss',
+                  '#FCD34D',
+                  '#F59E0B88',
+                  exp.bossPreviews?.lateBoss
+                )}
+                {renderBossCard(
+                  'Final Boss',
+                  '#FDA4AF',
+                  '#F43F5E99',
+                  exp.bossPreviews?.finalBoss
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
       {/* LEFT WING: Party Champion Card, HP, Gold & Resources */}
       <aside className="hidden lg:flex w-[228px] xl:w-[252px] shrink-0 grimoire-dialog flex-col overflow-hidden">
         <div className="grimoire-dialog-header px-3 py-1.5 flex items-center justify-between shrink-0">
@@ -1544,6 +1738,123 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
           )}
         </div>
       </aside>
+
+      {/* MERCHANT CARD PICKER MODAL (remove_card / rune) */}
+      {pendingMerchantOffer && (
+        <div
+          className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-2.5 sm:p-4"
+          onClick={() => setPendingMerchantOffer(null)}
+        >
+          <div
+            className="grimoire-dialog w-full max-w-3xl max-h-[88dvh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="grimoire-dialog-header px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                {pendingMerchantOffer.kind === 'remove_card' ? (
+                  <Trash2 className="w-4 h-4 text-[#FCA5A5] shrink-0" />
+                ) : (
+                  <Sparkles className="w-4 h-4 text-[#93C5FD] shrink-0" />
+                )}
+                <div className="min-w-0">
+                  <div className="text-[9px] font-display uppercase tracking-[0.2em] text-[#C9A66B]">
+                    Pasar Pengembara · Konfirmasi Kartu
+                  </div>
+                  <h3 className="font-gothic text-lg text-[#FFFDF7] leading-none truncate">
+                    {pendingMerchantOffer.kind === 'remove_card'
+                      ? 'Pilih Kartu untuk Dibuang dari Dek'
+                      : `Pilih Kartu Target untuk ${pendingMerchantOffer.title}`}
+                  </h3>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingMerchantOffer(null)}
+                aria-label="Tutup pilihan kartu"
+                className="p-1.5 rounded-sm border border-[#551414] bg-[#241213] hover:bg-[#3A1718] text-[#FCA5A5] cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 min-h-0 p-3 overflow-y-auto slim-scroll max-h-[62dvh]">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                {uniqueDeckCards.map(({ card, count }) => {
+                  const runeCount = card.runes?.length ?? 0;
+                  const isRuneFull =
+                    pendingMerchantOffer.kind === 'rune' && runeCount >= 2;
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      disabled={isRuneFull}
+                      onClick={() => {
+                        onMerchantBuy(pendingMerchantOffer.id, card.id);
+                        setPendingMerchantOffer(null);
+                      }}
+                      className={`text-left rounded-sm border-2 bg-[#161312] p-2 flex flex-col gap-1.5 transition-all ${
+                        isRuneFull
+                          ? 'border-[#3C332B] opacity-45 cursor-not-allowed'
+                          : pendingMerchantOffer.kind === 'remove_card'
+                            ? 'border-[#6E5229]/75 hover:border-[#F43F5E] hover:-translate-y-0.5 cursor-pointer'
+                            : 'border-[#4A6B82]/75 hover:border-[#F4D98B] hover:-translate-y-0.5 cursor-pointer'
+                      }`}
+                    >
+                      {renderCardBadges(card)}
+                      <div className="flex items-center gap-2">
+                        <img
+                          src={getCardFallbackArt(card)}
+                          alt={card.name}
+                          style={getSkillArtImgStyle(card)}
+                          className="w-11 h-12 rounded-sm object-cover border border-[#C9A66B]/45 shrink-0"
+                        />
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="font-gothic text-[13px] text-[#FFFDF7] leading-tight truncate">
+                            {card.name}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1 text-[8.5px] font-mono">
+                            <span className="text-[#C9A66B]">x{count}</span>
+                            {(card.upgradeLevel ?? 0) > 0 && (
+                              <span className="text-[#FDE047]">+{card.upgradeLevel}</span>
+                            )}
+                            {runeCount > 0 && (
+                              <span
+                                className={
+                                  runeCount >= 2 ? 'text-[#FCD34D]' : 'text-[#93C5FD]'
+                                }
+                              >
+                                [{runeCount}/2R]
+                              </span>
+                            )}
+                          </div>
+                          {isRuneFull && (
+                            <span className="inline-block px-1 py-px rounded-sm bg-[#3B1018] border border-[#F43F5E]/50 text-[8px] font-display uppercase text-[#FDA4AF]">
+                              Penuh (2/2)
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="shrink-0 px-3.5 py-2 border-t border-[#C9A66B]/30 bg-[#120F0E] flex items-center justify-between gap-2">
+              <span className="text-[10px] font-quill italic text-[#EFE6D5]/70">
+                {uniqueDeckCards.length} jenis kartu di dek
+              </span>
+              <button
+                type="button"
+                onClick={() => setPendingMerchantOffer(null)}
+                className="px-3.5 py-1.5 rounded-sm border border-[#A6834B]/55 bg-[#1B1615] hover:border-[#C9A66B] text-[10px] font-display uppercase tracking-wider text-[#EFE6D5] cursor-pointer"
+              >
+                Batal
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

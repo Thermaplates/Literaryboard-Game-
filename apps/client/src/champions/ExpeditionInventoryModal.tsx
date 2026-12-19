@@ -136,7 +136,7 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
 
   return (
     <div
-      className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-3"
+      className="fixed inset-0 z-50 grimoire-backdrop flex items-center justify-center p-2 sm:p-3"
       onClick={onClose}
     >
       <div
@@ -311,7 +311,7 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                       <div className="text-[9.5px] font-display uppercase tracking-wider text-[#C9A66B] mb-1.5">
                         1. Pilih Kartu Target di Dek:
                       </div>
-                      <div className="flex items-center gap-1.5 overflow-x-auto slim-scroll pb-0.5">
+                      <div className="flex flex-wrap items-center gap-1.5 max-h-[110px] overflow-y-auto slim-scroll pr-0.5">
                         {uniqueDeckCards.map(({ card, count }) => {
                           const active = resolvedTargetCardId === card.id;
                           return (

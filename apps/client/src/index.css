@@ -1130,9 +1130,10 @@ button,
   padding-right: max(0.75rem, env(safe-area-inset-right));
 }
 
-/* Compact adaptations for short Android landscape viewports (~340px-500px height) */
-@media (orientation: landscape) and (max-height: 500px) {
-  .short-ls-hide {
+/* Compact adaptations for short Android landscape viewports (~340px-520px height) */
+@media (orientation: landscape) and (max-height: 520px) {
+  .short-ls-hide,
+  .champ-ls-hide {
     display: none !important;
   }
 
@@ -1143,6 +1144,30 @@ button,
 
   .short-ls-compact-card {
     padding: 0.5rem 0.65rem !important;
+  }
+
+  .champ-ls-unit-card {
+    width: 64px !important;
+    height: 78px !important;
+  }
+
+  .champ-ls-hand-card {
+    width: 100px !important;
+    height: 118px !important;
+  }
+
+  .champ-ls-hand-art {
+    height: 40px !important;
+  }
+
+  .champ-ls-dock {
+    padding-top: 0.2rem !important;
+    padding-bottom: 0.25rem !important;
+  }
+
+  .champ-ls-hud {
+    padding-top: 0.2rem !important;
+    padding-bottom: 0.2rem !important;
   }
 }
 
