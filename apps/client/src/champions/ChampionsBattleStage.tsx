@@ -1111,16 +1111,16 @@ export function ChampionsBattleStage({
   const getHeroCardSizeClass = (laneCount: number) => {
     const effective = players.length >= 4 ? Math.max(laneCount, 3) : laneCount;
     if (effective >= 3) {
-      return 'champ-ls-unit-card w-[62px] h-[76px] sm:w-[86px] sm:h-[106px] xl:w-[108px] xl:h-[132px]';
+      return 'champ-ls-unit-card w-[54px] h-[66px] sm:w-[86px] sm:h-[106px] xl:w-[108px] xl:h-[132px]';
     }
-    return 'champ-ls-unit-card w-[68px] h-[84px] sm:w-[92px] sm:h-[114px] xl:w-[116px] xl:h-[142px]';
+    return 'champ-ls-unit-card w-[60px] h-[74px] sm:w-[92px] sm:h-[114px] xl:w-[116px] xl:h-[142px]';
   };
 
   const getEnemyCardSizeClass = (laneCount: number) => {
     if (laneCount >= 3) {
-      return 'champ-ls-unit-card w-[62px] h-[76px] sm:w-[86px] sm:h-[106px] xl:w-[108px] xl:h-[132px]';
+      return 'champ-ls-unit-card w-[54px] h-[66px] sm:w-[86px] sm:h-[106px] xl:w-[108px] xl:h-[132px]';
     }
-    return 'champ-ls-unit-card w-[68px] h-[84px] sm:w-[92px] sm:h-[114px] xl:w-[116px] xl:h-[142px]';
+    return 'champ-ls-unit-card w-[60px] h-[74px] sm:w-[92px] sm:h-[114px] xl:w-[116px] xl:h-[142px]';
   };
 
   const livingConnected = players.filter((p) => !p.downed && p.connected);
@@ -1851,7 +1851,7 @@ export function ChampionsBattleStage({
       ) : (
         <>
           {/* CENTER FORMATION STAGE (Hero Back | Hero Front || Enemy Front | Enemy Back) */}
-          <div className="relative z-10 flex-1 min-h-0 overflow-y-auto overflow-x-hidden slim-scroll safe-x-pad px-1.5 sm:px-4 py-1 sm:py-2 flex flex-col">
+          <div className="relative z-10 flex-1 min-h-0 overflow-hidden safe-x-pad px-1.5 sm:px-4 py-1 sm:py-2 flex flex-col">
             {selectedCard && (
               <button
                 type="button"
@@ -1889,7 +1889,7 @@ export function ChampionsBattleStage({
         <div className="max-w-[1440px] w-full mx-auto my-auto grid grid-cols-2 gap-1.5 sm:gap-2.5 md:flex md:items-stretch md:gap-2.5 xl:gap-4">
           {/* Col 1: Hero Back Row */}
           <div
-            className={`${laneFlexClass(heroBack.length)} flex flex-col items-center gap-1 sm:gap-1.5 rounded-sm border border-[#60A5FA]/20 bg-[#0F131A]/55 p-1.5 sm:p-2 min-h-[108px] sm:min-h-[140px] md:min-h-[165px]`}
+            className={`${laneFlexClass(heroBack.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border border-[#60A5FA]/20 bg-[#0F131A]/55 p-1 sm:p-2 min-h-[94px] sm:min-h-[140px] md:min-h-[165px]`}
           >
             <div className="text-[8px] sm:text-[9px] font-display uppercase tracking-[0.14em] sm:tracking-[0.18em] text-[#93C5FD]/85 text-center">
               Sekutu · Belakang
@@ -1905,7 +1905,7 @@ export function ChampionsBattleStage({
 
           {/* Col 2: Hero Front Row */}
           <div
-            className={`${laneFlexClass(heroFront.length)} flex flex-col items-center gap-1 sm:gap-1.5 rounded-sm border border-[#C9A66B]/25 bg-[#181211]/55 p-1.5 sm:p-2 min-h-[108px] sm:min-h-[140px] md:min-h-[165px]`}
+            className={`${laneFlexClass(heroFront.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border border-[#C9A66B]/25 bg-[#181211]/55 p-1 sm:p-2 min-h-[94px] sm:min-h-[140px] md:min-h-[165px]`}
           >
             <div className="text-[8px] sm:text-[9px] font-display uppercase tracking-[0.14em] sm:tracking-[0.18em] text-[#F4D98B]/90 text-center">
               Sekutu · Garda Depan
@@ -1924,7 +1924,7 @@ export function ChampionsBattleStage({
             ref={(el) => {
               rowRefs.current.front = el;
             }}
-            className={`${laneFlexClass(enemyFront.length)} flex flex-col items-center gap-1 sm:gap-1.5 rounded-sm border p-1.5 sm:p-2 min-h-[108px] sm:min-h-[140px] md:min-h-[165px] transition-all ${
+            className={`${laneFlexClass(enemyFront.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border p-1 sm:p-2 min-h-[94px] sm:min-h-[140px] md:min-h-[165px] transition-all ${
               dragResolution?.highlightedEnemyRow === 'front'
                 ? 'border-[#FACC15] bg-[#2D1415]/80 ring-2 ring-[#FACC15]/70 shadow-[0_0_28px_rgba(250,204,21,0.3)]'
                 : 'border-[#E06D6B]/30 bg-[#1B1011]/55'
@@ -1949,7 +1949,7 @@ export function ChampionsBattleStage({
             ref={(el) => {
               rowRefs.current.back = el;
             }}
-            className={`${laneFlexClass(enemyBack.length)} flex flex-col items-center gap-1 sm:gap-1.5 rounded-sm border p-1.5 sm:p-2 min-h-[108px] sm:min-h-[140px] md:min-h-[165px] transition-all ${
+            className={`${laneFlexClass(enemyBack.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border p-1 sm:p-2 min-h-[94px] sm:min-h-[140px] md:min-h-[165px] transition-all ${
               dragResolution?.highlightedEnemyRow === 'back'
                 ? 'border-[#FACC15] bg-[#261433]/80 ring-2 ring-[#FACC15]/70 shadow-[0_0_28px_rgba(250,204,21,0.3)]'
                 : 'border-[#C084FC]/25 bg-[#15101B]/55'
@@ -2150,7 +2150,7 @@ export function ChampionsBattleStage({
                       draggable={false}
                       onPointerDown={(e) => handleCardPointerDown(e, idx, def)}
                       onClick={() => handleCardClick(idx, def)}
-                      className={`group relative champ-ls-hand-card snap-start w-[108px] h-[146px] sm:w-[132px] sm:h-[182px] shrink-0 rounded-sm border-2 bg-[#161413] flex flex-col overflow-hidden text-left transition-all ${
+                      className={`group relative champ-ls-hand-card snap-start w-[96px] h-[128px] sm:w-[132px] sm:h-[182px] shrink-0 rounded-sm border-2 bg-[#161413] flex flex-col overflow-hidden text-left transition-all ${
                         isBeingDragged
                           ? 'opacity-30 scale-95 border-[#F4D98B] cursor-grabbing'
                           : isSelected

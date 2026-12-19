@@ -141,6 +141,7 @@ export function ChampionsLobby({
   const [historyOpen, setHistoryOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [mobileLobbyTab, setMobileLobbyTab] = useState<'champions' | 'party'>('champions');
+  const [mobileHubTab, setMobileHubTab] = useState<'create' | 'join'>('create');
 
   const factions = useMemo(() => {
     const map = new Map<string, string>();
@@ -191,7 +192,7 @@ export function ChampionsLobby({
   // ==========================================
   if (!roomState) {
     return (
-      <div className="min-h-[100dvh] bg-obsidian-grain text-[#EFE6D5] flex flex-col">
+      <div className="h-[100dvh] lg:min-h-[100dvh] lg:h-auto bg-obsidian-grain text-[#EFE6D5] flex flex-col overflow-hidden lg:overflow-visible">
         <header className="border-b border-[#C9A66B]/35 bg-[#121010]/95 safe-x-pad px-3 sm:px-6 py-2 sm:py-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
@@ -253,7 +254,7 @@ export function ChampionsLobby({
           />
         )}
 
-        <main className="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-5">
+        <main className="flex-1 min-h-0 max-w-6xl w-full mx-auto p-2.5 sm:p-6 flex flex-col gap-2.5 sm:gap-5 overflow-hidden lg:overflow-visible">
           {error && (
             <div className="rounded-sm border border-[#F43F5E]/70 bg-[#2A1315] px-4 py-2.5 text-xs text-[#FECACA]">
               {error}
@@ -352,9 +353,39 @@ export function ChampionsLobby({
             />
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Mobile Hub Tab Switcher (< lg) */}
+          <div className="lg:hidden shrink-0 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMobileHubTab('create')}
+              className={`flex-1 py-1.5 rounded-sm border text-[10.5px] font-display uppercase tracking-wider cursor-pointer ${
+                mobileHubTab === 'create'
+                  ? 'border-[#F4D98B] bg-[#2E1F14] text-[#FFFDF7]'
+                  : 'border-[#3C332B] bg-[#181413] text-[#EFE6D5]/70'
+              }`}
+            >
+              Create Expedition
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileHubTab('join')}
+              className={`flex-1 py-1.5 rounded-sm border text-[10.5px] font-display uppercase tracking-wider cursor-pointer ${
+                mobileHubTab === 'join'
+                  ? 'border-[#F4D98B] bg-[#2E1F14] text-[#FFFDF7]'
+                  : 'border-[#3C332B] bg-[#181413] text-[#EFE6D5]/70'
+              }`}
+            >
+              Join Raid ({openRooms.length})
+            </button>
+          </div>
+
+          <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 gap-3 sm:gap-5">
             {/* Create Expedition Room */}
-            <section className="lg:col-span-7 grimoire-dialog p-5 space-y-4">
+            <section
+              className={`${
+                mobileHubTab === 'create' ? 'flex' : 'hidden lg:flex'
+              } flex-1 min-h-0 flex-col lg:col-span-7 grimoire-dialog p-3 sm:p-5 gap-2.5 sm:gap-4 overflow-hidden`}
+            >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <PlusCircle className="w-5 h-5 text-[#C9A66B]" />
@@ -484,7 +515,11 @@ export function ChampionsLobby({
             </section>
 
             {/* Join Room */}
-            <section className="lg:col-span-5 grimoire-dialog p-5 flex flex-col gap-4">
+            <section
+              className={`${
+                mobileHubTab === 'join' ? 'flex' : 'hidden lg:flex'
+              } flex-1 min-h-0 lg:col-span-5 grimoire-dialog p-3 sm:p-5 flex-col gap-2.5 sm:gap-4 overflow-hidden`}
+            >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <LogIn className="w-5 h-5 text-[#C9A66B]" />
