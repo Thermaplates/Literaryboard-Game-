@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updatedAt": 1797606222364,
+  "updatedAt": 1797708225802,
   "defaultBattleBgUrl": "",
   "defaultCategoryArtUrls": {},
   "championOverrides": {
@@ -20,7 +20,8 @@
           "description": "Serangan langsung ke garis depan musuh berskala Power asli kartu Vault.",
           "artPositionX": 50,
           "artPositionY": 56,
-          "artScale": 1
+          "artScale": 1,
+          "vfxPresetId": "vfx_custom_mxud2vyw"
         },
         {
           "id": "card_1795805958708_def",
@@ -36,7 +37,8 @@
           "description": "Memperkuat Block baris depan memakai nilai Power & Armor Champion.",
           "artPositionX": 50,
           "artPositionY": 52,
-          "artScale": 1
+          "artScale": 1,
+          "vfxPresetId": "vfx_custom_mxubh2dx"
         },
         {
           "id": "card_1795805958708_sig",
@@ -53,7 +55,8 @@
           "description": "Adaptasi Cosmic Ascend (Wilayah): Memperoleh Block besar, Blessed 3 giliran & menarik +1 kartu.",
           "artPositionX": 50,
           "artPositionY": 49,
-          "artScale": 1
+          "artScale": 1,
+          "vfxPresetId": "vfx_custom_mxucbjbr"
         },
         {
           "id": "card_1795805958708_extra",
@@ -70,7 +73,8 @@
           "description": "Adaptasi Buff Baris (Wilayah): Memberi status Blessed (+25% damage/block), Block & +1 kartu.",
           "artPositionX": 50,
           "artPositionY": 0,
-          "artScale": 1
+          "artScale": 1,
+          "vfxPresetId": "vfx_custom_mxucnx8z"
         },
         {
           "id": "card_1795805958708_order",
@@ -86,7 +90,8 @@
           "description": "Adaptasi Order (Wilayah): Menambah Block tim & berkah Blessed.",
           "artPositionX": 59,
           "artPositionY": 0,
-          "artScale": 1
+          "artScale": 1,
+          "vfxPresetId": "vfx_custom_mxucxmfq"
         },
         {
           "id": "card_1795805958708_excalibur_slash",
@@ -246,11 +251,6 @@
         "pir_ruebeu_extra": "/uploads/art/1797487965011_plunber.webp"
       },
       "skillCardArtFrames": {
-        "pir_ruebeu_sig": {
-          "x": 50,
-          "y": 31,
-          "scale": 1
-        },
         "pir_ruebeu_extra": {
           "x": 50,
           "y": 32,
@@ -268,7 +268,9 @@
           "pierceFrontRow": true,
           "copiesInDeck": 3,
           "artUrl": "/uploads/art/1797486926581_Shot.webp",
-          "description": "Serangan jarak jauh berskala Power asli, menembus baris depan musuh."
+          "description": "Serangan jarak jauh berskala Power asli, menembus baris depan musuh.",
+          "convertMagicToPhysical": true,
+          "vfxPresetId": "vfx_custom_mxsmqoxx"
         },
         {
           "id": "pir_ruebeu_def",
@@ -282,7 +284,8 @@
           "statusDuration": 2,
           "copiesInDeck": 2,
           "artUrl": "/uploads/art/1797411102466_shield.webp",
-          "description": "Menaikkan ribuan Block pertahanan diri dan menarik +1 kartu."
+          "description": "Menaikkan ribuan Block pertahanan diri dan menarik +1 kartu.",
+          "vfxPresetId": "vfx_custom_mxubh2dx"
         },
         {
           "id": "pir_ruebeu_sig",
@@ -299,7 +302,8 @@
           "description": "Adaptasi Kraken (Wilayah): Memanggil tentakel Kraken memberi Block besar ke seluruh party & Status Shielded.",
           "artPositionX": 50,
           "artPositionY": 31,
-          "artScale": 1
+          "artScale": 1,
+          "vfxPresetId": "vfx_custom_mxuai8qf"
         },
         {
           "id": "pir_ruebeu_extra",
@@ -317,7 +321,8 @@
           "description": "Adaptasi Plunder (Wilayah): Menjarah pertahanan musuh, melemahkan serangan mereka & menarik +2 kartu.",
           "artPositionX": 50,
           "artPositionY": 32,
-          "artScale": 1
+          "artScale": 1,
+          "vfxPresetId": "vfx_custom_mxu9n7yk"
         },
         {
           "id": "pir_ruebeu_order",
@@ -333,7 +338,10 @@
           "artPositionX": 50,
           "artPositionY": 73,
           "artScale": 1,
-          "damageType": "true"
+          "damageType": "true",
+          "vfxPresetId": "vfx_custom_mxu87miq",
+          "applyStatus": "stunned",
+          "statusDuration": 3
         },
         {
           "category": "spell",
@@ -350,27 +358,23 @@
           "applyStatus": "weakened",
           "statusDuration": 2,
           "pierceFrontRow": true,
-          "description": "Ultimate Captain Ruebeu: Badai Kraken menghantam semua musuh (Weakened) & memperkuat Block."
+          "description": "Ultimate Captain Ruebeu: Badai Kraken menghantam semua musuh (Weakened) & memperkuat Block.",
+          "vfxPresetId": "vfx_custom_mxu8zf15",
+          "convertMagicToPhysical": true
         }
-      ]
+      ],
+      "role": "marksman",
+      "maxHp": 25000,
+      "attackBonusPct": 30,
+      "critChancePct": 30,
+      "lifestealPct": 5,
+      "maxEnergy": 5,
+      "armor": 455,
+      "physicalAttack": 631,
+      "magicPower": 380
     },
     "ron_helena": {
       "skillCards": [
-        {
-          "id": "ron_helena_atk",
-          "name": "Slash",
-          "category": "attack",
-          "energyCost": 1,
-          "target": "single_enemy",
-          "damageFormula": "PWR * 2 + 1d10 * 55",
-          "pierceFrontRow": false,
-          "copiesInDeck": 3,
-          "artUrl": "/uploads/art/1797410775024_slash.webp",
-          "description": "Serangan langsung ke garis depan musuh berskala Power asli kartu Vault.",
-          "artPositionX": 50,
-          "artPositionY": 20,
-          "artScale": 0.8
-        },
         {
           "id": "ron_helena_def",
           "name": "Shield",
@@ -382,7 +386,8 @@
           "statusDuration": 2,
           "copiesInDeck": 2,
           "artUrl": "/uploads/art/1797411102466_shield.webp",
-          "description": "Memperkuat Block baris depan memakai nilai Power & Armor Champion."
+          "description": "Memperkuat Block baris depan memakai nilai Power & Armor Champion.",
+          "vfxPresetId": "vfx_custom_mxubh2dx"
         },
         {
           "id": "ron_helena_sig",
@@ -395,8 +400,12 @@
           "statusDuration": 2,
           "pierceFrontRow": true,
           "copiesInDeck": 2,
-          "artUrl": "/uploads/art/1796996858808_helena2.webp",
-          "description": "Adaptasi Execute/Banish (Wilayah): Damage mematikan berdaya tembus barisan untuk menumbangkan target kuat."
+          "artUrl": "/uploads/art/1797708041467_JAB1.webp",
+          "description": "Adaptasi Execute/Banish (Wilayah): Damage mematikan berdaya tembus barisan untuk menumbangkan target kuat.",
+          "artPositionX": 50,
+          "artPositionY": 66,
+          "artScale": 1,
+          "vfxPresetId": "vfx_custom_mxue6kjb"
         },
         {
           "id": "ron_helena_extra",
@@ -409,29 +418,31 @@
           "statusDuration": 2,
           "copiesInDeck": 1,
           "artUrl": "/uploads/art/1797411102466_shield.webp",
-          "description": "Adaptasi Shield/Purify/TP (Wilayah): Memberi perisai & pemulihan pertahanan untuk seluruh anggota party."
+          "description": "Adaptasi Shield/Purify/TP (Wilayah): Memberi perisai & pemulihan pertahanan untuk seluruh anggota party.",
+          "vfxPresetId": "vfx_custom_mxubh2dx"
         },
         {
           "id": "ron_helena_order",
           "name": "Fortify Order",
           "category": "attack",
           "energyCost": 1,
-          "target": "enemy_chosen_row",
+          "target": "self",
           "blockFormula": "",
           "applyStatus": "stunned",
           "statusDuration": 2,
           "copiesInDeck": 1,
-          "artUrl": "/uploads/art/1796996858808_helena2.webp",
+          "artUrl": "/uploads/art/1797708066432_Arthur-Order.webp",
           "description": "Adaptasi Order (Wilayah): Pukulan kuat Keatas.",
-          "damageType": "true",
-          "damageFormula": "PWR * 3 + 2d8 * 55"
+          "damageType": "physical",
+          "damageFormula": "PWR * 3 + 2d8 * 55",
+          "vfxPresetId": "vfx_custom_mxucxmfq"
         },
         {
           "category": "spell",
           "energyCost": 2,
           "isPowerCard": true,
           "copiesInDeck": 1,
-          "artUrl": "/uploads/art/1796996858808_helena2.webp",
+          "artUrl": "/uploads/art/1797708077890_Chaos.webp",
           "id": "ron_helena_ult",
           "name": "Chaos Cataclysm",
           "target": "all_enemies",
@@ -440,7 +451,8 @@
           "applyStatus": "cursed",
           "statusDuration": 3,
           "pierceFrontRow": true,
-          "description": "Ultimate Helena Finch: Ledakan kekuatan Chaos sejati (True Damage) menembus seluruh pertahanan musuh."
+          "description": "Ultimate Helena Finch: Ledakan kekuatan Chaos sejati (True Damage) menembus seluruh pertahanan musuh.",
+          "vfxPresetId": "vfx_custom_mxuelksh"
         }
       ]
     }
