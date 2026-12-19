@@ -509,7 +509,7 @@ test('Built-in Slash, Shield, and Ascend Cosmic cards use uploaded default artwo
   };
   const resolvedArthur = buildChampionFromVaultCard(arthurCard, faction);
   const excalibur = resolvedArthur.skillCards.find((s) => s.name === 'Excalibur Slash')!;
-  assert.equal(excalibur.artUrl, '/uploads/art/1795806582757_arthur.webp');
+  assert.equal(excalibur.artUrl, '/uploads/art/1797414702117_Excalibur.webp');
 
   // Admin per-card & category overrides still take precedence
   const resolvedOverridden = buildChampionFromVaultCard(

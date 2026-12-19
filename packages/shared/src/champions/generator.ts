@@ -359,22 +359,126 @@ export const BUILTIN_SKILL_CARD_ART = {
   slash: '/uploads/art/1797410775024_slash.webp',
   shield: '/uploads/art/1797411102466_shield.webp',
   ascend: '/uploads/art/1797411408615_Ascend.webp',
+  command: '/uploads/art/1797411629478_Command.webp',
+  fortifyOrder: '/uploads/art/1797412542671_Arthur-Order.webp',
+  excalibur: '/uploads/art/1797414702117_Excalibur.webp',
+  shot: '/uploads/art/1797418518058_Shot.webp',
+  sunclair: '/uploads/art/1797419023509_sunclair.webp',
+  stabilize: '/uploads/art/1797419359926_Stabilize.webp',
+  sunburst: '/uploads/art/1797419697659_Sunstrike.webp',
+  eternal: '/uploads/art/1797420007502_Eternal.webp',
+  kraken: '/uploads/art/1797487311118_Abysall_kraken.webp',
+  plunder: '/uploads/art/1797487965011_plunber.webp',
+  cannonball: '/uploads/art/1797489980543_Cannonball.webp',
+  maelstrom: '/uploads/art/1797490637043_Kraken_maelstorm.webp',
+  jab: '/uploads/art/1797694943391_JAB1.webp',
+  chaos: '/uploads/art/1797694171403_Chaos.webp',
 } as const;
 
+export const BUILTIN_SKILL_VFX_PRESETS = {
+  excaliburSlash: 'vfx_custom_mxspi5tk',
+  kraken: 'vfx_custom_mxu8zf15',
+  krakenBuff: 'vfx_custom_mxuai8qf',
+  cannonball: 'vfx_custom_mxu87miq',
+  plunder: 'vfx_custom_mxu9n7yk',
+  chaos: 'vfx_custom_mxuelksh',
+  jab: 'vfx_custom_mxue6kjb',
+  eternal: 'vfx_custom_mxsno29d',
+  sunburst: 'vfx_custom_mxsmzygn',
+  sunclair: 'vfx_custom_mxsmqjb1',
+  shot: 'vfx_custom_mxsmqoxx',
+  ascend: 'vfx_custom_mxucbjbr',
+  fortify: 'vfx_custom_mxucxmfq',
+  command: 'vfx_custom_mxucnx8z',
+  aegis: 'vfx_custom_mxubh2dx',
+  slash: 'vfx_custom_mxud2vyw',
+} as const;
+
+export function getDefaultSkillVfxPresetId(
+  sc: Pick<ChampionSkillCard, 'id' | 'name' | 'category'>
+): string {
+  const n = (sc.name || '').toLowerCase();
+  if (/excalibur/.test(n)) return BUILTIN_SKILL_VFX_PRESETS.excaliburSlash;
+  if (/maelstrom/.test(n)) return BUILTIN_SKILL_VFX_PRESETS.kraken;
+  if (/kraken/.test(n)) return BUILTIN_SKILL_VFX_PRESETS.krakenBuff;
+  if (/cannonball/.test(n)) return BUILTIN_SKILL_VFX_PRESETS.cannonball;
+  if (/plunder|plumber/.test(n)) return BUILTIN_SKILL_VFX_PRESETS.plunder;
+  if (/chaos/.test(n)) return BUILTIN_SKILL_VFX_PRESETS.chaos;
+  if (/\bjab\b/.test(n)) return BUILTIN_SKILL_VFX_PRESETS.jab;
+  if (/eternal/.test(n)) return BUILTIN_SKILL_VFX_PRESETS.eternal;
+  if (/sunburst|\bnova\b/.test(n)) return BUILTIN_SKILL_VFX_PRESETS.sunburst;
+  if (/sunstrike|sunclair/.test(n)) return BUILTIN_SKILL_VFX_PRESETS.sunclair;
+  if (/\b(shot|barrage|snipe|arrow|bolt|pierc)/.test(n)) return BUILTIN_SKILL_VFX_PRESETS.shot;
+  if (/ascend|ascension/.test(n)) return BUILTIN_SKILL_VFX_PRESETS.ascend;
+  if (/\b(fortify|stabilize|bastion|bulwark|ironwall|guard)/.test(n)) return BUILTIN_SKILL_VFX_PRESETS.fortify;
+  if (/\b(command|rally|order|inspire|banner)/.test(n)) return BUILTIN_SKILL_VFX_PRESETS.command;
+  if (/\b(aegis|shield|barrier|defend|protect|ward|block|perisai)/.test(n)) return BUILTIN_SKILL_VFX_PRESETS.aegis;
+  if (/\b(slash|cleave|strike|cut|rend|blade|tebas)/.test(n)) return BUILTIN_SKILL_VFX_PRESETS.slash;
+  if (sc.category === 'defend') return BUILTIN_SKILL_VFX_PRESETS.aegis;
+  if (sc.category === 'spell') return BUILTIN_SKILL_VFX_PRESETS.shot;
+  if (sc.category === 'skill') return BUILTIN_SKILL_VFX_PRESETS.command;
+  return BUILTIN_SKILL_VFX_PRESETS.slash;
+}
+
 export function getBuiltInSkillCardArtUrl(
-  sc: Pick<ChampionSkillCard, 'id' | 'name'>
+  sc: Pick<ChampionSkillCard, 'id' | 'name' | 'category'>
 ): string | undefined {
   const name = sc.name || '';
-  if (/ascend\s+(cosmic|kosmik)/i.test(name)) {
+  if (/ascend\s+(cosmic|kosmik)/i.test(name) || /\b(ascend|ascension)\b/i.test(name)) {
     return BUILTIN_SKILL_CARD_ART.ascend;
   }
-  if (sc.id.endsWith('_def') || /\b(shield|perisai)\b/i.test(name)) {
+  if (/excalibur/i.test(name)) {
+    return BUILTIN_SKILL_CARD_ART.excalibur;
+  }
+  if (/eternal\s+sunburst/i.test(name) || /\beternal\b/i.test(name)) {
+    return BUILTIN_SKILL_CARD_ART.eternal;
+  }
+  if (/sunburst|\bnova\b/i.test(name)) {
+    return BUILTIN_SKILL_CARD_ART.sunburst;
+  }
+  if (/sunstrike|sunclair/i.test(name)) {
+    return BUILTIN_SKILL_CARD_ART.sunclair;
+  }
+  if (/maelstrom/i.test(name)) {
+    return BUILTIN_SKILL_CARD_ART.maelstrom;
+  }
+  if (/kraken/i.test(name)) {
+    return BUILTIN_SKILL_CARD_ART.kraken;
+  }
+  if (/cannonball/i.test(name)) {
+    return BUILTIN_SKILL_CARD_ART.cannonball;
+  }
+  if (/plunder/i.test(name)) {
+    return BUILTIN_SKILL_CARD_ART.plunder;
+  }
+  if (/chaos/i.test(name)) {
+    return BUILTIN_SKILL_CARD_ART.chaos;
+  }
+  if (/\bjab\b/i.test(name)) {
+    return BUILTIN_SKILL_CARD_ART.jab;
+  }
+  if (/stabilize|\bseal\b/i.test(name)) {
+    return BUILTIN_SKILL_CARD_ART.stabilize;
+  }
+  if (/fortify\s+order|\bfortify\b/i.test(name)) {
+    return BUILTIN_SKILL_CARD_ART.fortifyOrder;
+  }
+  if (/command\s+rally|\bcommand\b|\brally\b|\border\b/i.test(name)) {
+    return BUILTIN_SKILL_CARD_ART.command;
+  }
+  if (/\bshot\b|\bbarrage\b/i.test(name)) {
+    return BUILTIN_SKILL_CARD_ART.shot;
+  }
+  if (sc.id.endsWith('_def') || /\b(shield|perisai|aegis)\b/i.test(name)) {
     return BUILTIN_SKILL_CARD_ART.shield;
   }
-  if (/^slash$/i.test(name.trim()) || /\b(void\s+slash|tebasan)\b/i.test(name)) {
+  if (/^slash$/i.test(name.trim()) || /\b(void\s+slash|tebasan|strike|slash)\b/i.test(name)) {
     return BUILTIN_SKILL_CARD_ART.slash;
   }
-  return undefined;
+  if (sc.category === 'defend') return BUILTIN_SKILL_CARD_ART.shield;
+  if (sc.category === 'spell') return BUILTIN_SKILL_CARD_ART.ascend;
+  if (sc.category === 'skill') return BUILTIN_SKILL_CARD_ART.command;
+  return BUILTIN_SKILL_CARD_ART.slash;
 }
 
 function translateVaultEffectToSkillCard(
@@ -1883,7 +1987,7 @@ export function buildChampionFromVaultCard(
     const resolvedVfxPresetId =
       override?.skillCardVfxOverrides?.[sc.id]?.trim() ||
       sc.vfxPresetId?.trim() ||
-      undefined;
+      getDefaultSkillVfxPresetId(sc);
 
     const hasFrame =
       rawX !== undefined || rawY !== undefined || rawScale !== undefined;
