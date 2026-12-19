@@ -1393,7 +1393,10 @@ export class ChampionsRoom extends Room {
     const pool = this.getPoolOfCrossChampionCards(new Set());
     const chosenCards = this.pickRandomFrom(pool, 2);
     const chosenRune = this.pickRandomFrom(CHAMPION_RUNES, 1)[0];
-    const chosenItem = this.pickRandomFrom(CHAMPION_EXPEDITION_ITEMS, 1)[0];
+    const nonPhoenixItems = CHAMPION_EXPEDITION_ITEMS.filter(
+      (it) => it.id !== 'phoenix_feather'
+    );
+    const chosenItem = this.pickRandomFrom(nonPhoenixItems, 1)[0];
     const chosenPassive = this.pickRandomFrom(CHAMPION_RUN_PASSIVES, 1)[0];
     const priceScale = 1 + this.getAscensionLevel() * 0.05;
     const scalePrice = (base: number) => Math.round(base * priceScale);
@@ -1455,6 +1458,20 @@ export class ChampionsRoom extends Room {
       title: 'Remove 1 Card from Deck',
       description: 'Rampingkan dek agar kombo kartu andalan makin cepat muncul.',
       price: scalePrice(60),
+      soldToSeats: [],
+    });
+
+    const phoenixMeta = getExpeditionItemMeta('phoenix_feather');
+    offers.push({
+      id: 'm_phoenix_feather',
+      kind: 'item',
+      title: phoenixMeta?.name ?? 'Phoenix Feather',
+      description:
+        phoenixMeta?.description ??
+        'Bangkitkan 1 Champion yang tumbang (50% HP + Blessed & Shielded).',
+      price: 1500,
+      itemId: 'phoenix_feather',
+      unlimited: true,
       soldToSeats: [],
     });
 
@@ -4361,7 +4378,7 @@ export class ChampionsRoom extends Room {
           (o) => o.id === payload?.offerId
         );
         if (!offer) return;
-        if (offer.soldToSeats?.includes(seatId!)) {
+        if (!offer.unlimited && offer.soldToSeats?.includes(seatId!)) {
           this.sendError(client, 'Anda sudah membeli penawaran ini.');
           return;
         }
@@ -4427,8 +4444,10 @@ export class ChampionsRoom extends Room {
           return;
         }
 
-        if (!offer.soldToSeats) offer.soldToSeats = [];
-        offer.soldToSeats.push(seatId!);
+        if (!offer.unlimited) {
+          if (!offer.soldToSeats) offer.soldToSeats = [];
+          offer.soldToSeats.push(seatId!);
+        }
         if (this.roomState.expedition.readyToProceedSeats?.[seatId!]) {
           delete this.roomState.expedition.readyToProceedSeats[seatId!];
         }

@@ -1366,7 +1366,7 @@ export const CHAMPION_EXPEDITION_ITEMS: ChampionExpeditionItemMeta[] = [
     name: 'Phoenix Feather',
     rarity: 'epic',
     color: '#FB923C',
-    price: 75,
+    price: 1500,
     battleOnly: false,
     shortTag: 'REVIVE',
     description: 'Bangkitkan 1 Champion yang tumbang (50% HP + Blessed & Shielded) atau pulihkan diri +30% HP & +1 Mana.',

@@ -1211,7 +1211,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
             <div className="flex-1 min-h-0 p-2.5 flex flex-col gap-2 overflow-y-auto slim-scroll">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 content-start">
               {exp.merchantOffers.map((offer) => {
-                const sold = offer.soldToSeats?.includes(me.seatId) ?? false;
+                const sold = !offer.unlimited && (offer.soldToSeats?.includes(me.seatId) ?? false);
                 const finalPrice = hasMerchantDiscount
                   ? Math.round(offer.price * 0.8)
                   : offer.price;
@@ -1220,18 +1220,38 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                 const offerCard = offer.cardId ? state.cardCatalog[offer.cardId] : undefined;
                 const needsTarget = offer.kind === 'rune' || offer.kind === 'remove_card';
                 const targetBlocked = needsTarget && uniqueDeckCards.length === 0;
+                const ownedQty = offer.itemId
+                  ? me.items?.find((it) => it.itemId === offer.itemId)?.quantity ?? 0
+                  : 0;
+                const isPhoenixOffer = offer.itemId === 'phoenix_feather';
                 return (
                   <div
                     key={offer.id}
                     className={`rounded-sm border bg-[#161312] p-2.5 flex flex-col justify-between gap-2 ${
-                      sold ? 'border-[#3C332B] opacity-45' : 'border-[#6E5229]/75'
+                      sold
+                        ? 'border-[#3C332B] opacity-45'
+                        : isPhoenixOffer
+                          ? 'border-[#FB923C]/75'
+                          : 'border-[#6E5229]/75'
                     }`}
                   >
                     <div className="space-y-1 min-h-0">
                       <div className="flex items-center justify-between gap-1 text-[9px] font-mono uppercase">
-                        <span className="px-1 py-0.5 rounded-sm bg-[#211A16] border border-[#C9A66B]/30 text-[#C9A66B]">
-                          {offer.kind === 'remove_card' ? 'Hapus' : offer.kind}
-                        </span>
+                        <div className="flex items-center gap-1 flex-wrap">
+                          <span className="px-1 py-0.5 rounded-sm bg-[#211A16] border border-[#C9A66B]/30 text-[#C9A66B]">
+                            {offer.kind === 'remove_card' ? 'Hapus' : offer.kind}
+                          </span>
+                          {offer.unlimited && (
+                            <span className="px-1 py-0.5 rounded-sm bg-[#2E1A0E] border border-[#FB923C]/55 text-[#FDBA74] font-bold">
+                              ∞ Unlimited
+                            </span>
+                          )}
+                          {offer.itemId && ownedQty > 0 && (
+                            <span className="px-1 py-0.5 rounded-sm bg-[#1A2024] border border-[#60A5FA]/40 text-[#BAE6FD]">
+                              Bag: x{ownedQty}
+                            </span>
+                          )}
+                        </div>
                         <span className="text-[#FDE047] font-bold flex items-center gap-1">
                           <Coins className="w-2.5 h-2.5" />
                           {isDiscounted && (

@@ -122,6 +122,7 @@ export interface ExpeditionMerchantOffer {
   itemId?: ChampionItemId;
   passiveId?: string;
   healPct?: number;
+  unlimited?: boolean;
   soldToSeats?: string[];
 }
 
