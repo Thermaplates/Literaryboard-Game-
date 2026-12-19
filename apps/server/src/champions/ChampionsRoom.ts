@@ -2,24 +2,30 @@ import crypto from 'node:crypto';
 import colyseusPkg, { type Client, type Delayed } from 'colyseus';
 import {
   ARCHETYPE_REWARD_CARDS,
+  CHAMPION_EQUIPMENT_CATALOG,
   CHAMPION_EXPEDITION_ITEMS,
   CHAMPION_ROLE_META,
   CHAMPION_RUNES,
   CHAMPION_RUN_PASSIVES,
   DEFAULT_EXPEDITION_CONFIG,
   EXPEDITION_EVENTS,
+  MAX_EQUIPPED_GEAR_SLOTS,
   NODE_DISPLAY_META,
   buildChampionsRoster,
   buildEncountersFromFactions,
   buildEnemyTemplateFromVaultCard,
   clampVaultPower,
+  computePlayerGearTotals,
   evaluateFormula,
   getCardUpgradeMultiplier,
   getEffectiveCardCost,
+  getEquipmentItem,
+  getEquipmentSellPrice,
   getExpeditionItemMeta,
   inferCardComboColor,
   isBossOnlyVaultCard,
   sanitizeExpeditionConfig,
+  type AppliedGearStatsSnapshot,
   type ChampionComboColor,
   type ChampionCombatLogEntry,
   type ChampionCombatVfxEvent,
@@ -29,6 +35,8 @@ import {
   type ChampionEncounter,
   type ChampionEnemyInstance,
   type ChampionEnemyIntent,
+  type ChampionEquipmentCategory,
+  type ChampionEquipmentTier,
   type ChampionItemId,
   type ChampionPlayerState,
   type ChampionRoomState,
@@ -134,7 +142,10 @@ export class ChampionsRoom extends Room {
   private lastEmoteAt = new Map<string, number>();
   private lastActionAt = new Map<string, number>();
   private roundAttacksBySeat: Record<string, number> = {};
+  private roundSpellsBySeat: Record<string, number> = {};
   private totalAttacksBySeat: Record<string, number> = {};
+  private lifelineUsedSeats = new Set<string>();
+  private guardianUsedSeats = new Set<string>();
   private roundFlameMilestones: Record<ChampionComboColor, Set<string>> = {
     green: new Set(),
     blue: new Set(),
@@ -243,6 +254,7 @@ export class ChampionsRoom extends Room {
 
   private resetRoundFlameTracking(): void {
     this.roundAttacksBySeat = {};
+    this.roundSpellsBySeat = {};
     this.roundResonanceFired.clear();
     this.roundFlameMilestones = {
       green: new Set(),
@@ -250,6 +262,109 @@ export class ChampionsRoom extends Room {
       red: new Set(),
       purple: new Set(),
     };
+  }
+
+  private emptyAppliedGearSnapshot(): AppliedGearStatsSnapshot {
+    return {
+      maxHpFlat: 0,
+      armorFlat: 0,
+      magicResistFlat: 0,
+      critChancePct: 0,
+      critDamagePct: 0,
+      lifestealPct: 0,
+      bonusEnergy: 0,
+    };
+  }
+
+  private syncPlayerGearStats(player: ChampionPlayerState): void {
+    const { stats } = computePlayerGearTotals(player.equippedGearIds);
+    const prev = player.appliedGearStats ?? this.emptyAppliedGearSnapshot();
+
+    const dHp = stats.maxHpFlat - prev.maxHpFlat;
+    player.maxHp = Math.max(500, player.maxHp + dHp);
+    if (!player.downed) {
+      if (dHp > 0) {
+        player.hp = Math.min(player.maxHp, player.hp + dHp);
+      } else {
+        player.hp = Math.max(1, Math.min(player.hp, player.maxHp));
+      }
+    }
+
+    player.armor = Math.max(0, player.armor + (stats.armorFlat - prev.armorFlat));
+    player.magicResist = Math.max(
+      0,
+      (player.magicResist ?? 0) + (stats.magicResistFlat - prev.magicResistFlat)
+    );
+    player.critChancePct = Math.max(
+      0,
+      (player.critChancePct ?? 0) + (stats.critChancePct - prev.critChancePct)
+    );
+    player.critMultiplier = Math.max(
+      1.2,
+      Number(
+        ((player.critMultiplier ?? 1.5) + (stats.critDamagePct - prev.critDamagePct) / 100).toFixed(
+          2
+        )
+      )
+    );
+    player.lifestealPct = Math.max(
+      0,
+      (player.lifestealPct ?? 0) + (stats.lifestealPct - prev.lifestealPct)
+    );
+    const dEn = stats.bonusEnergy - prev.bonusEnergy;
+    player.maxEnergy = Math.max(2, Math.min(10, player.maxEnergy + dEn));
+    player.energy = Math.min(player.maxEnergy + 4, Math.max(0, player.energy));
+
+    player.appliedGearStats = {
+      maxHpFlat: stats.maxHpFlat,
+      armorFlat: stats.armorFlat,
+      magicResistFlat: stats.magicResistFlat,
+      critChancePct: stats.critChancePct,
+      critDamagePct: stats.critDamagePct,
+      lifestealPct: stats.lifestealPct,
+      bonusEnergy: stats.bonusEnergy,
+    };
+  }
+
+  private getPartyAuraBonus(): { pct: number; startBlock: number } {
+    let bestPct = 0;
+    for (const sid of this.roomState.playerOrder) {
+      const p = this.roomState.players[sid];
+      if (!p || p.downed) continue;
+      const val = computePlayerGearTotals(p.equippedGearIds).passives.party_aura?.value ?? 0;
+      if (val > bestPct) bestPct = val;
+    }
+    return { pct: bestPct, startBlock: bestPct * 40 };
+  }
+
+  private pickEquipmentIdsForStage(
+    stage: number,
+    totalStages: number,
+    count: number,
+    categories?: ChampionEquipmentCategory[]
+  ): string[] {
+    const progress = stage / Math.max(1, totalStages);
+    const allowedTiers: ChampionEquipmentTier[] =
+      progress < 0.34
+        ? ['common', 'rare']
+        : progress < 0.68
+          ? ['rare', 'epic']
+          : ['epic', 'legendary'];
+    const pool = categories
+      ? categories.map((cat) => {
+          const matches = CHAMPION_EQUIPMENT_CATALOG.filter(
+            (it) => it.category === cat && allowedTiers.includes(it.tier)
+          );
+          return matches[crypto.randomInt(0, matches.length)]?.id;
+        })
+      : [];
+    if (categories) {
+      return pool.filter((id): id is string => Boolean(id));
+    }
+    const candidates = CHAMPION_EQUIPMENT_CATALOG.filter((it) =>
+      allowedTiers.includes(it.tier)
+    );
+    return this.pickRandomFrom(candidates, count).map((it) => it.id);
   }
 
   private getAscensionLevel(): number {
@@ -813,45 +928,56 @@ export class ChampionsRoom extends Room {
     this.roomState.phase = 'battle';
     this.roomState.round = 1;
     this.phoenixUsedSeats.clear();
+    this.lifelineUsedSeats.clear();
+    this.guardianUsedSeats.clear();
     this.roundCardsPlayedBySeat = {};
+    this.roundSpellsBySeat = {};
     this.firstAttackDoneBySeat.clear();
     this.resetStageStats(stage, nodeType);
 
     const ascLvl = this.getAscensionLevel();
     const partyCount = Math.max(1, this.roomState.playerOrder.length);
-    const partyScale = 1 + (partyCount - 1) * 0.65;
-    const depthScale = 1.05 + (stage / Math.max(1, totalStages)) * 1.15;
+    const totalGearEquipped = this.roomState.playerOrder.reduce((sum, sid) => {
+      return sum + (this.roomState.players[sid]?.equippedGearIds?.length ?? 0);
+    }, 0);
+    const avgEquipped = totalGearEquipped / partyCount;
+    const progress = stage / Math.max(1, totalStages);
+
+    const partyScale = 1 + (partyCount - 1) * 0.68;
+    const depthScale = 1.25 + progress * 2.15 + Math.pow(progress, 2) * 1.15;
+    const gearHpAdapt = 1 + avgEquipped * 0.06;
     const ascHpMult = 1 + ascLvl * 0.1;
     const ascAtkMult = 1 + ascLvl * 0.08;
     const nodeHpMult =
       (nodeType === 'boss'
-        ? 1.35
+        ? 1.4
         : nodeType === 'late_boss'
-          ? 1.28
+          ? 1.32
           : nodeType === 'mid_boss'
-            ? 1.22
+            ? 1.24
             : nodeType === 'elite'
-              ? 1.45
+              ? 1.48
               : 1.0) * ascHpMult;
 
     const atkScale =
-      (0.95 + (stage / Math.max(1, totalStages)) * 0.65) *
-      (1 + (partyCount - 1) * 0.22) *
+      (1.08 + progress * 1.1 + Math.pow(progress, 2) * 0.42) *
+      (1 + (partyCount - 1) * 0.24) *
       (nodeType === 'boss'
-        ? 1.3
+        ? 1.32
         : nodeType === 'late_boss'
-          ? 1.22
+          ? 1.24
           : nodeType === 'mid_boss'
-            ? 1.15
+            ? 1.18
             : nodeType === 'elite'
-              ? 1.2
+              ? 1.22
               : 1.0) *
-      ascAtkMult;
+      ascAtkMult *
+      (1 + avgEquipped * 0.04);
 
     this.roomState.enemies = chosenTemplates.map((tpl, idx) => {
       const scaledHp = Math.max(
-        1800,
-        Math.round(tpl.maxHp * partyScale * depthScale * nodeHpMult)
+        2200,
+        Math.round(tpl.maxHp * partyScale * depthScale * nodeHpMult * gearHpAdapt)
       );
       const rawPattern =
         tpl.intentPattern && tpl.intentPattern.length > 0
@@ -895,9 +1021,13 @@ export class ChampionsRoom extends Room {
         row: tpl.row,
         hp: scaledHp,
         maxHp: scaledHp,
-        armor: Math.round(tpl.armor * (nodeType === 'elite' || isBossUnit ? 1.2 : 1.05)),
+        armor: Math.round(
+          tpl.armor * (nodeType === 'elite' || isBossUnit ? 1.22 : 1.08) * (1 + progress * 0.95)
+        ),
         magicResist: Math.round(
-          (tpl.magicResist ?? tpl.armor * 0.7) * (nodeType === 'elite' || isBossUnit ? 1.2 : 1.05)
+          (tpl.magicResist ?? tpl.armor * 0.7) *
+            (nodeType === 'elite' || isBossUnit ? 1.22 : 1.08) *
+            (1 + progress * 0.95)
         ),
         block: 0,
         artUrl: tpl.artUrl,
@@ -927,9 +1057,14 @@ export class ChampionsRoom extends Room {
         continue;
       }
 
+      const gearTotals = computePlayerGearTotals(player.equippedGearIds);
+      const auraBonus = this.getPartyAuraBonus();
       player.block = 0;
       if (partyCount >= 2) {
         this.addPlayerBlock(player, (partyCount - 1) * 300);
+      }
+      if (gearTotals.stats.startBlockFlat + auraBonus.startBlock > 0) {
+        this.addPlayerBlock(player, gearTotals.stats.startBlockFlat + auraBonus.startBlock);
       }
       player.statuses = [];
       player.burnedPile = [];
@@ -940,13 +1075,18 @@ export class ChampionsRoom extends Room {
       player.essence =
         1 +
         (partyCount >= 2 ? 1 : 0) +
-        (this.hasRunPassive(player, 'terramancer_core') ? 2 : 0);
+        (this.hasRunPassive(player, 'terramancer_core') ? 2 : 0) +
+        gearTotals.stats.bonusEssencePerTurn;
       player.poisonStacks = this.hasRunPassive(player, 'venom_blood') ? 5 : 0;
       player.comboColor = null;
       player.comboPoints = 0;
       player.endTurnReady = false;
       player.lastActionText = undefined;
-      this.drawPlayerCards(player, cfg.initialHandSize, cfg.maxHandSize);
+      this.drawPlayerCards(
+        player,
+        cfg.initialHandSize + gearTotals.stats.bonusDrawFirstTurn,
+        cfg.maxHandSize
+      );
 
       const startMult = CHAMPION_ROLE_META[player.role]?.startRoundBlockMult ?? 0;
       if (startMult > 0) {
@@ -1087,6 +1227,9 @@ export class ChampionsRoom extends Room {
       player.runPassiveIds = [];
       player.runeInventory = [];
       player.items = [{ itemId: 'potion_crimson', quantity: 1 }];
+      player.equippedGearIds = [];
+      player.gearInventoryIds = [];
+      player.appliedGearStats = this.emptyAppliedGearSnapshot();
       player.campfireActionDone = false;
     }
 
@@ -1309,7 +1452,7 @@ export class ChampionsRoom extends Room {
     offers.push({
       id: 'm_purge_0',
       kind: 'remove_card',
-      title: 'Buang 1 Kartu dari Dek',
+      title: 'Remove 1 Card from Deck',
       description: 'Rampingkan dek agar kombo kartu andalan makin cepat muncul.',
       price: scalePrice(60),
       soldToSeats: [],
@@ -1421,20 +1564,46 @@ export class ChampionsRoom extends Room {
       player.downed = false;
       player.endTurnReady = false;
       addOrExtendStatus(player.statuses, 'enraged', 2);
-      player.lastActionText = 'BANGKIT (PHOENIX)!';
+      player.lastActionText = 'REVIVED (PHOENIX)!';
       this.pushVfx({
         actorSide: 'hero',
         actorId: player.seatId,
         targetSide: 'hero',
         targetIds: [player.seatId],
         kind: 'heal',
-        label: 'Bara Phoenix',
+        label: 'Phoenix Ember',
         element: player.element,
         value: reviveHp,
         statusApplied: 'enraged',
       });
       this.pushLog(
         `BARA PHOENIX! ${player.championName} bangkit kembali dengan ${reviveHp.toLocaleString('id-ID')} HP & Enraged!`,
+        'action'
+      );
+      return true;
+    }
+    const guardian = computePlayerGearTotals(player.equippedGearIds).passives.guardian_revive;
+    if (player.hp <= 0 && guardian && !this.guardianUsedSeats.has(player.seatId)) {
+      this.guardianUsedSeats.add(player.seatId);
+      const reviveHp = Math.max(1, Math.round((player.maxHp * guardian.value) / 100));
+      player.hp = reviveHp;
+      player.downed = false;
+      player.endTurnReady = false;
+      addOrExtendStatus(player.statuses, 'shielded', 2);
+      player.lastActionText = 'GUARDIAN REVIVE!';
+      this.pushVfx({
+        actorSide: 'hero',
+        actorId: player.seatId,
+        targetSide: 'hero',
+        targetIds: [player.seatId],
+        kind: 'heal',
+        label: guardian.name,
+        element: player.element,
+        value: reviveHp,
+        statusApplied: 'shielded',
+      });
+      this.pushLog(
+        `${guardian.name}! ${player.championName} revived at ${reviveHp.toLocaleString('id-ID')} HP & Shielded!`,
         'action'
       );
       return true;
@@ -1450,10 +1619,11 @@ export class ChampionsRoom extends Room {
     if (player.downed) return 0;
     if (rawDamage > 0 && hasStatus(player.statuses, 'stealth')) {
       player.statuses = player.statuses.filter((s) => s.kind !== 'stealth');
-      player.lastActionText = 'MENGHINDAR (STEALTH)!';
-      this.pushLog(`${player.championName} menghindar dari serangan berkat Stealth!`, 'status');
+      player.lastActionText = 'DODGED (STEALTH)!';
+      this.pushLog(`${player.championName} dodged the attack with Stealth!`, 'status');
       return 0;
     }
+    const gear = computePlayerGearTotals(player.equippedGearIds);
     let dmg = Math.max(0, Math.round(rawDamage));
     if (hasStatus(player.statuses, 'vulnerable')) {
       dmg = Math.round(dmg * 1.25);
@@ -1475,8 +1645,11 @@ export class ChampionsRoom extends Room {
 
     let hpDamage = 0;
     if (hpPool > 0) {
+      const reducedPool = Math.round(
+        hpPool * (1 - gear.stats.damageReductionPct / 100)
+      );
       const armorMitMult = player.role === 'tank' ? 0.52 : 0.45;
-      hpDamage = Math.max(1, hpPool - Math.floor(player.armor * armorMitMult));
+      hpDamage = Math.max(1, reducedPool - Math.floor(player.armor * armorMitMult));
       player.hp = Math.max(0, player.hp - hpDamage);
     }
 
@@ -1484,12 +1657,29 @@ export class ChampionsRoom extends Room {
       if (!this.tryTriggerPhoenixEmber(player)) {
         player.downed = true;
         player.endTurnReady = true;
-        player.lastActionText = 'TUMBANG!';
+        player.lastActionText = 'DOWNED!';
       }
-    } else if (piercePart > 0 && blockAbsorbed > 0) {
-      player.lastActionText = `-${hpDamage.toLocaleString('id-ID')} (TEMBUS!)`;
     } else {
-      player.lastActionText = hpDamage > 0 ? `-${hpDamage.toLocaleString('id-ID')}` : `BLOCKED!`;
+      const lifeline = gear.passives.lifeline_shield;
+      if (
+        lifeline &&
+        player.hp <= player.maxHp * 0.35 &&
+        !this.lifelineUsedSeats.has(player.seatId)
+      ) {
+        this.lifelineUsedSeats.add(player.seatId);
+        const shieldAmt = Math.max(1000, Math.round((player.maxHp * lifeline.value) / 100));
+        this.addPlayerBlock(player, shieldAmt);
+        addOrExtendStatus(player.statuses, 'shielded', 2);
+        this.pushLog(
+          `LIFELINE SHIELD! ${player.championName}'s ${lifeline.name} granted +${shieldAmt.toLocaleString('id-ID')} Block!`,
+          'status'
+        );
+      }
+      if (piercePart > 0 && blockAbsorbed > 0) {
+        player.lastActionText = `-${hpDamage.toLocaleString('id-ID')} (PIERCE!)`;
+      } else {
+        player.lastActionText = hpDamage > 0 ? `-${hpDamage.toLocaleString('id-ID')}` : 'BLOCKED!';
+      }
     }
     return hpDamage;
   }
@@ -1528,18 +1718,20 @@ export class ChampionsRoom extends Room {
     const ascGoldMult = 1 + this.getAscensionLevel() * 0.1;
     const baseGold = Math.round(
       (exp.currentNodeType === 'late_boss'
-        ? 185
+        ? 265
         : exp.currentNodeType === 'mid_boss'
-          ? 145
+          ? 210
           : exp.currentNodeType === 'elite'
-            ? 115
-            : 65 + Math.min(40, exp.currentStage * 2)) * ascGoldMult
+            ? 155
+            : 85 + Math.min(60, exp.currentStage * 4)) * ascGoldMult
     );
 
     for (const seatId of this.roomState.playerOrder) {
       const p = this.roomState.players[seatId];
       if (!p) continue;
-      const bonus = this.hasRunPassive(p, 'merchant_greed') ? 1.35 : 1.0;
+      const goldGearPct =
+        computePlayerGearTotals(p.equippedGearIds).passives.gold_hunter?.value ?? 0;
+      const bonus = (this.hasRunPassive(p, 'merchant_greed') ? 1.35 : 1.0) + goldGearPct / 100;
       p.gold += Math.round(baseGold * bonus);
       p.endTurnReady = false;
     }
@@ -1584,15 +1776,42 @@ export class ChampionsRoom extends Room {
       }
     }
 
+    const gearChoices = isHighTier
+      ? this.pickEquipmentIdsForStage(exp.currentStage, exp.totalStages, 3, [
+          'attack',
+          'magic',
+          'defense',
+        ])
+      : [];
+    const droppedGearIds: string[] = [];
+    if (!isHighTier && crypto.randomInt(0, 100) < 45) {
+      const gDrop = this.pickEquipmentIdsForStage(exp.currentStage, exp.totalStages, 1)[0];
+      if (gDrop) {
+        droppedGearIds.push(gDrop);
+        for (const seatId of this.roomState.playerOrder) {
+          const p = this.roomState.players[seatId];
+          if (p) {
+            if (!p.gearInventoryIds) p.gearInventoryIds = [];
+            p.gearInventoryIds.push(gDrop);
+          }
+        }
+        const meta = getEquipmentItem(gDrop);
+        this.pushLog(`Party looted gear [${meta?.name ?? gDrop}] (+1 to Gear Bag)!`, 'action');
+      }
+    }
+
     exp.reward = {
       goldGained: baseGold,
       cardChoices: rewardCards,
       runeChoices,
       passiveChoices,
       droppedItemIds,
+      gearChoices,
+      droppedGearIds,
       claimedCardBySeats: {},
       claimedRuneBySeats: {},
       claimedPassiveBySeats: {},
+      claimedGearBySeats: {},
       stageStats: finalizedStats,
     };
     exp.readyToProceedSeats = {};
@@ -1682,6 +1901,34 @@ export class ChampionsRoom extends Room {
       this.roomState.playerOrder
         .map((id) => this.roomState.players[id])
         .filter((p): p is ChampionPlayerState => Boolean(p && !p.downed));
+
+    // Continuous In-Battle Enemy Escalation (from Round 2 onward)
+    if (this.roomState.round >= 2) {
+      const isRoundAdapt = this.roomState.round % 3 === 0;
+      const livingEnemiesEsc = this.roomState.enemies.filter((e) => !e.defeated);
+      if (livingEnemiesEsc.length > 0) {
+        for (const en of livingEnemiesEsc) {
+          const isEliteUnit = en.name.includes('[ELITE]');
+          const atkStep = en.isBoss ? 10 : isEliteUnit ? 8 : 6;
+          en.damageBuffPct = Math.min(160, (en.damageBuffPct ?? 0) + atkStep);
+          if (isRoundAdapt) {
+            en.armor = Math.round(en.armor * 1.12);
+            en.magicResist = Math.round((en.magicResist ?? en.armor * 0.7) * 1.12);
+            const bonusBlk = Math.round(en.maxHp * (en.isBoss ? 0.08 : 0.05));
+            en.block += bonusBlk;
+            if (en.isBoss && this.roomState.round >= 6) {
+              addOrExtendStatus(en.statuses, 'blessed', 2);
+            }
+          }
+        }
+        this.pushLog(
+          isRoundAdapt
+            ? `Enemy Escalation (Round ${this.roomState.round}): Enemies grow stronger (+ATK%, +12% ARM/MR & bonus Block)!`
+            : `Enemy Escalation (Round ${this.roomState.round}): Enemies steadily gain +ATK% power!`,
+          'enemy'
+        );
+      }
+    }
 
     // 2. Execute each living enemy's visible Intent
     for (const enemy of this.roomState.enemies) {
@@ -1830,7 +2077,7 @@ export class ChampionsRoom extends Room {
         const chargeShield = Math.max(2500, Math.round(enemy.maxHp * 0.14));
         enemy.block += chargeShield;
         enemy.chargingSkill = {
-          name: 'Bencana Puncak',
+          name: 'Cataclysmic Surge',
           damage: Math.round(powerValue * 1.45),
           pierceShieldPct: 0.5,
         };
@@ -1853,8 +2100,13 @@ export class ChampionsRoom extends Room {
 
       const piercePct = intent.pierceShieldPct ?? 0;
       const applyThornsReflect = (target: ChampionPlayerState, incomingDmg: number) => {
-        if (!enemy.defeated && incomingDmg > 0 && hasStatus(target.statuses, 'thorns')) {
-          const reflectAmt = Math.max(1, Math.round(incomingDmg * 0.3));
+        const gearThornsPct = computePlayerGearTotals(target.equippedGearIds).stats.thornsPct;
+        const totalReflectPct = Math.min(
+          60,
+          (hasStatus(target.statuses, 'thorns') ? 30 : 0) + gearThornsPct
+        );
+        if (!enemy.defeated && incomingDmg > 0 && totalReflectPct > 0) {
+          const reflectAmt = Math.max(1, Math.round((incomingDmg * totalReflectPct) / 100));
           const reflDealt = this.applyDamageToEnemy(enemy, reflectAmt, false, 'true');
           this.currentStageStats.totalDamageDealt += reflDealt;
           if (reflDealt > this.currentStageStats.highestHit) {
@@ -1862,7 +2114,7 @@ export class ChampionsRoom extends Room {
           }
           this.recordSeatStat(this.currentStageStats.damageBySeats, target.seatId, reflDealt);
           this.pushLog(
-            `Thorns ${target.championName} memantulkan ${reflDealt.toLocaleString('id-ID')} True Damage ke ${enemy.name}!`,
+            `Thorns ${target.championName} reflected ${reflDealt.toLocaleString('id-ID')} True Damage to ${enemy.name}!`,
             'status'
           );
         }
@@ -2009,10 +2261,24 @@ export class ChampionsRoom extends Room {
 
       if (p.downed) continue;
 
+      const pGear = computePlayerGearTotals(p.equippedGearIds);
+      const pAura = this.getPartyAuraBonus();
       p.block = hasStatus(p.statuses, 'shielded') ? Math.floor(p.block * 0.25) : 0;
       const startMult = CHAMPION_ROLE_META[p.role]?.startRoundBlockMult ?? 0;
       if (startMult > 0) {
         this.addPlayerBlock(p, Math.round(p.armor * startMult));
+      }
+      if (pGear.stats.startBlockFlat + pAura.startBlock > 0) {
+        this.addPlayerBlock(p, pGear.stats.startBlockFlat + pAura.startBlock);
+      }
+      if (pGear.stats.hpRegenPctPerTurn > 0 && !p.downed && p.hp < p.maxHp) {
+        const regAmt = Math.min(
+          p.maxHp - p.hp,
+          Math.max(150, Math.round((p.maxHp * pGear.stats.hpRegenPctPerTurn) / 100))
+        );
+        p.hp += regAmt;
+        this.currentStageStats.totalHealingDone += regAmt;
+        this.recordSeatStat(this.currentStageStats.healBySeats, p.seatId, regAmt);
       }
       // Ancient Gods style: KEEP remaining hand cards across turns & draw +drawPerTurn!
       const drawCfg = this.roomState.expedition?.config ?? DEFAULT_EXPEDITION_CONFIG;
@@ -2021,7 +2287,9 @@ export class ChampionsRoom extends Room {
       p.energy = p.maxEnergy;
       p.essence = Math.min(
         10,
-        (p.essence ?? 0) + (this.hasRunPassive(p, 'terramancer_core') ? 2 : 1)
+        (p.essence ?? 0) +
+          (this.hasRunPassive(p, 'terramancer_core') ? 2 : 1) +
+          pGear.stats.bonusEssencePerTurn
       );
       if (this.hasRunPassive(p, 'venom_blood')) {
         p.poisonStacks = Math.min(30, (p.poisonStacks ?? 0) + 5);
@@ -2411,6 +2679,9 @@ export class ChampionsRoom extends Room {
       runPassiveIds: [],
       runeInventory: [],
       items: [],
+      equippedGearIds: [],
+      gearInventoryIds: [],
+      appliedGearStats: this.emptyAppliedGearSnapshot(),
       campfireActionDone: false,
     };
     this.applyChampionToPlayer(playerState, defaultChamp);
@@ -2813,8 +3084,13 @@ export class ChampionsRoom extends Room {
         let targetAlly: ChampionPlayerState | undefined;
 
         const roleMeta = CHAMPION_ROLE_META[player.role];
+        const playerGear = computePlayerGearTotals(player.equippedGearIds);
+        const partyAura = this.getPartyAuraBonus();
         const canPierce = Boolean(
-          card.pierceFrontRow || roleMeta?.pierceAllAttacks || runes.has('pierce_rune')
+          card.pierceFrontRow ||
+            roleMeta?.pierceAllAttacks ||
+            runes.has('pierce_rune') ||
+            playerGear.passives.pierce_frontline
         );
 
         if (card.target === 'single_enemy' || card.target === 'front_enemy') {
@@ -3063,21 +3339,52 @@ export class ChampionsRoom extends Room {
           this.hasRunPassive(player, 'assassin_mark') &&
           !this.firstAttackDoneBySeat.has(player.seatId);
         const isAttackCard = rawBaseDmg + rawMagicDmg + autoConvertMag > 0;
-        const isFighterFirstHit =
-          isAttackCard &&
-          player.role === 'fighter' &&
-          (this.roundAttacksBySeat[player.seatId] ?? 0) === 0;
+        const isFirstAttackOfRound =
+          isAttackCard && (this.roundAttacksBySeat[player.seatId] ?? 0) === 0;
+        const isFighterFirstHit = isFirstAttackOfRound && player.role === 'fighter';
+        const isFirstHitGearBurst =
+          isFirstAttackOfRound && Boolean(playerGear.passives.first_hit_burst);
+        const berserkGearPct =
+          player.hp < player.maxHp * 0.55
+            ? playerGear.passives.berserk_low_hp?.value ?? 0
+            : 0;
         const nextTotalAttack = isAttackCard
           ? (this.totalAttacksBySeat[player.seatId] ?? 0) + 1
           : this.totalAttacksBySeat[player.seatId] ?? 0;
         const isMarksmanEverySecond =
           isAttackCard && player.role === 'marksman' && nextTotalAttack % 2 === 0;
 
-        const scaleDmg = (val: number): number => {
+        const isSpellCast = card.category === 'spell' || primaryType === 'magic';
+        const spellEchoVal = playerGear.passives.spell_echo?.value ?? 0;
+        const triggeredSpellEcho =
+          isSpellCast &&
+          spellEchoVal > 0 &&
+          crypto.randomInt(0, 100) < spellEchoVal;
+        const isFirstSpellOfRound =
+          isSpellCast && (this.roundSpellsBySeat[player.seatId] ?? 0) === 0;
+        if (isSpellCast) {
+          this.roundSpellsBySeat[player.seatId] =
+            (this.roundSpellsBySeat[player.seatId] ?? 0) + 1;
+        }
+
+        const scaleDmg = (val: number, isMagicPart = false): number => {
           if (val <= 0) return 0;
+          const catGearPct = isMagicPart
+            ? playerGear.stats.magicPct
+            : playerGear.stats.attackPct;
+          const burstPct = isFirstHitGearBurst
+            ? playerGear.passives.first_hit_burst?.value ?? 0
+            : 0;
           let scaled = Math.round(
             val *
-              (1 + ((player.attackBonusPct || 0) + redPassiveBonus) / 100) *
+              (1 +
+                ((player.attackBonusPct || 0) +
+                  redPassiveBonus +
+                  catGearPct +
+                  partyAura.pct +
+                  berserkGearPct +
+                  burstPct) /
+                  100) *
               upgMult *
               runeDmgMult *
               redComboMult *
@@ -3087,11 +3394,12 @@ export class ChampionsRoom extends Room {
           if (isBlessed) scaled = Math.round(scaled * 1.25);
           if (isEnraged) scaled = Math.round(scaled * 1.35);
           if (isFighterFirstHit) scaled = Math.round(scaled * 1.15);
+          if (isMagicPart && triggeredSpellEcho) scaled = Math.round(scaled * 1.4);
           return scaled;
         };
 
-        physPart = scaleDmg(physPart);
-        magPart = scaleDmg(magPart);
+        physPart = scaleDmg(physPart, false);
+        magPart = scaleDmg(magPart, true);
 
         let isCrit = false;
         const effCritChance =
@@ -3119,7 +3427,11 @@ export class ChampionsRoom extends Room {
           blkAmt = Math.round(
             blkAmt *
               0.72 *
-              (1 + (player.defenseBonusPct || 0) / 100) *
+              (1 +
+                ((player.defenseBonusPct || 0) +
+                  playerGear.stats.defensePct +
+                  partyAura.pct) /
+                  100) *
               upgMult *
               runeBlkMult *
               (activeColor === 'red' ? redComboMult : 1) *
@@ -3132,20 +3444,43 @@ export class ChampionsRoom extends Room {
         let healAmt = evalVal(card.healFormula);
         if (healAmt > 0) {
           healAmt = Math.round(
-            healAmt * (1 + (player.defenseBonusPct || 0) / 100) * upgMult * echoMult
+            healAmt *
+              (1 +
+                ((player.defenseBonusPct || 0) +
+                  playerGear.stats.defensePct +
+                  partyAura.pct) /
+                  100) *
+              upgMult *
+              echoMult
           );
         }
 
-        const ignoreArmorBlockPct = Math.min(
+        const basePenPct =
+          (runes.has('pierce_rune') ? 0.4 : 0) + (isMarksmanEverySecond ? 0.25 : 0);
+        const piercePassivePct = (playerGear.passives.pierce_frontline?.value ?? 0) / 100;
+        const physPenPct = Math.min(
           0.9,
-          (runes.has('pierce_rune') ? 0.4 : 0) + (isMarksmanEverySecond ? 0.25 : 0)
+          basePenPct + playerGear.stats.armorPenPct / 100 + piercePassivePct
         );
+        const magPenPct = Math.min(
+          0.9,
+          basePenPct + playerGear.stats.magicPenPct / 100 + piercePassivePct
+        );
+        let totalMagicDealt = 0;
         const hitEnemy = (en: ChampionEnemyInstance): number => {
+          const wasAlive = !en.defeated;
           const assassinBonus =
             player.role === 'assassin' &&
             (en.hp >= en.maxHp * 0.8 || hasStatus(en.statuses, 'marked'));
-          const hitPhys = assassinBonus ? Math.round(physPart * 1.25) : physPart;
-          const hitMag = assassinBonus ? Math.round(magPart * 1.25) : magPart;
+          const giantMult =
+            playerGear.passives.giant_slayer && en.maxHp > player.maxHp
+              ? 1 + playerGear.passives.giant_slayer.value / 100
+              : 1;
+          const execVal = playerGear.passives.execute_low_hp?.value ?? 0;
+          const execMult = execVal > 0 && en.hp < en.maxHp * 0.35 ? 1 + execVal / 100 : 1;
+          const hitMult = (assassinBonus ? 1.25 : 1) * giantMult * execMult;
+          const hitPhys = Math.round(physPart * hitMult);
+          const hitMag = Math.round(magPart * hitMult);
           let dealt = 0;
           if (hitPhys > 0) {
             dealt += this.applyDamageToEnemy(
@@ -3153,17 +3488,38 @@ export class ChampionsRoom extends Room {
               hitPhys,
               isCrit,
               primaryType,
-              ignoreArmorBlockPct
+              primaryType === 'magic' ? magPenPct : physPenPct
             );
           }
           if (hitMag > 0) {
-            dealt += this.applyDamageToEnemy(
-              en,
-              hitMag,
-              isCrit,
-              'magic',
-              ignoreArmorBlockPct
+            const mDealt = this.applyDamageToEnemy(en, hitMag, isCrit, 'magic', magPenPct);
+            dealt += mDealt;
+            totalMagicDealt += mDealt;
+          }
+          if (playerGear.passives.true_damage_proc && !en.defeated && hitPhys + hitMag > 0) {
+            const tdRaw = Math.round(
+              Math.max(player.physicalAttack, player.magicPower) *
+                (playerGear.passives.true_damage_proc.value / 100)
             );
+            if (tdRaw > 0) {
+              dealt += this.applyDamageToEnemy(en, tdRaw, false, 'true', 1);
+            }
+          }
+          if (execVal > 0 && !en.defeated && !en.isBoss && en.hp <= en.maxHp * Math.min(0.18, execVal / 200)) {
+            dealt += en.hp;
+            en.hp = 0;
+            en.defeated = true;
+            en.lastActionText = 'EXECUTED!';
+          }
+          if (isCrit && playerGear.passives.crit_cleave && dealt > 0) {
+            const splash = Math.max(
+              1,
+              Math.round((dealt * playerGear.passives.crit_cleave.value) / 100)
+            );
+            for (const other of this.roomState.enemies) {
+              if (other.defeated || other.instanceId === en.instanceId) continue;
+              this.applyDamageToEnemy(other, splash, false, 'physical', physPenPct * 0.5);
+            }
           }
           if (assassinBonus && !en.defeated) {
             addOrExtendStatus(en.statuses, 'bleeding', 1);
@@ -3192,11 +3548,51 @@ export class ChampionsRoom extends Room {
           if (runes.has('precision_rune') && !en.defeated) {
             addOrExtendStatus(en.statuses, 'marked', 2);
           }
+          if (playerGear.passives.burn_on_hit && !en.defeated) {
+            addOrExtendStatus(en.statuses, 'burning', playerGear.passives.burn_on_hit.value);
+          }
+          if (playerGear.passives.frost_on_spell && isSpellCast && !en.defeated) {
+            addOrExtendStatus(en.statuses, 'frozen', playerGear.passives.frost_on_spell.value);
+          }
+          if (playerGear.passives.poison_on_hit && !en.defeated) {
+            addOrExtendStatus(en.statuses, 'poisoned', playerGear.passives.poison_on_hit.value);
+          }
+          if (playerGear.passives.bleed_on_crit && isCrit && !en.defeated) {
+            addOrExtendStatus(en.statuses, 'bleeding', playerGear.passives.bleed_on_crit.value);
+          }
+          if (playerGear.passives.vulnerable_on_hit && !en.defeated) {
+            addOrExtendStatus(
+              en.statuses,
+              'vulnerable',
+              playerGear.passives.vulnerable_on_hit.value
+            );
+          }
+          if (playerGear.passives.mark_on_hit && isFirstAttackOfRound && !en.defeated) {
+            addOrExtendStatus(en.statuses, 'marked', playerGear.passives.mark_on_hit.value);
+          }
+          if (playerGear.passives.silence_on_spell && isFirstSpellOfRound && !en.defeated) {
+            addOrExtendStatus(en.statuses, 'silenced', playerGear.passives.silence_on_spell.value);
+            if (en.chargingSkill) {
+              this.tryInterruptBossCharge(en, player.seatId, 'Silenced');
+            }
+          }
           if (isFirstAttackBonus && !en.defeated) {
             addOrExtendStatus(en.statuses, 'marked', 3);
           }
           if (this.hasRunPassive(player, 'venom_blood') && !en.defeated) {
             addOrExtendStatus(en.statuses, 'poisoned', 2);
+          }
+          if (wasAlive && en.defeated) {
+            if (playerGear.passives.mana_on_kill) {
+              player.energy = Math.min(12, player.energy + playerGear.passives.mana_on_kill.value);
+              this.drawPlayerCards(player, 1);
+            }
+            if (playerGear.passives.heal_on_kill && !player.downed) {
+              const killHeal = Math.round(
+                (player.maxHp * playerGear.passives.heal_on_kill.value) / 100
+              );
+              player.hp = Math.min(player.maxHp, player.hp + killHeal);
+            }
           }
           return dealt;
         };
@@ -3264,6 +3660,19 @@ export class ChampionsRoom extends Room {
             player.lastActionText = `+${stealAmt.toLocaleString('id-ID')} HP`;
             effectsSummary.push(`Lifesteal +${stealAmt.toLocaleString('id-ID')} HP`);
           }
+          if (totalMagicDealt > 0 && playerGear.stats.spellVampPct > 0 && !player.downed) {
+            const svAmt = Math.max(
+              1,
+              Math.round((totalMagicDealt * playerGear.stats.spellVampPct) / 100)
+            );
+            player.hp = Math.min(player.maxHp, player.hp + svAmt);
+            this.currentStageStats.totalHealingDone += svAmt;
+            this.recordSeatStat(this.currentStageStats.healBySeats, player.seatId, svAmt);
+            effectsSummary.push(`Spell Vamp +${svAmt.toLocaleString('id-ID')} HP`);
+          }
+          if (triggeredSpellEcho) {
+            effectsSummary.push('Spell Echo!');
+          }
         } else if (card.applyStatus) {
           if (targetRowEnemies.length > 0) {
             for (const en of targetRowEnemies) {
@@ -3301,7 +3710,7 @@ export class ChampionsRoom extends Room {
             reviveTarget.endTurnReady = false;
             reviveTarget.hp = Math.max(1, Math.round(reviveTarget.maxHp * 0.45));
             addOrExtendStatus(reviveTarget.statuses, 'blessed', 2);
-            reviveTarget.lastActionText = 'BANGKIT!';
+            reviveTarget.lastActionText = 'REVIVED!';
             effectsSummary.push(`Membangkitkan ${reviveTarget.championName}!`);
           }
         }
@@ -3327,7 +3736,7 @@ export class ChampionsRoom extends Room {
             const badIdx = h.statuses.findIndex((s) => debuffSet.has(s.kind));
             if (badIdx >= 0) h.statuses.splice(badIdx, 1);
           }
-          effectsSummary.push('Lentera Harapan (+350 BLK & Cleanse)');
+          effectsSummary.push('Beacon of Hope (+350 BLK & Cleanse)');
         }
 
         // Apply Block (capped at 45% Max HP so turtle-shielding cannot break balance)
@@ -3445,6 +3854,16 @@ export class ChampionsRoom extends Room {
         ) {
           player.energy = Math.min(12, player.energy + 1);
           effectsSummary.push('Arcane Surge +1 EN');
+        }
+
+        if (
+          playerGear.passives.shield_on_spell &&
+          (card.category === 'spell' || card.category === 'skill')
+        ) {
+          const spBlk = this.addPlayerBlock(player, playerGear.passives.shield_on_spell.value);
+          if (spBlk > 0) {
+            effectsSummary.push(`Arcane Ward +${spBlk.toLocaleString('id-ID')} BLK`);
+          }
         }
 
         const hitEnemyIds =
@@ -3861,12 +4280,14 @@ export class ChampionsRoom extends Room {
         const cfg = this.roomState.expedition.config;
         if (payload?.action === 'rest') {
           if (player.downed) {
-            player.downed = false;
-            player.hp = Math.round(player.maxHp * 0.5);
-          } else {
-            const healAmt = Math.max(500, Math.round((player.maxHp * cfg.campfireHealPct) / 100));
-            player.hp = Math.min(player.maxHp, player.hp + healAmt);
+            this.sendError(
+              client,
+              'Champion sedang tumbang! Gunakan Phoenix Feather terlebih dahulu untuk bangkit.'
+            );
+            return;
           }
+          const healAmt = Math.max(500, Math.round((player.maxHp * cfg.campfireHealPct) / 100));
+          player.hp = Math.min(player.maxHp, player.hp + healAmt);
           player.campfireActionDone = true;
           this.pushLog(`${player.championName} beristirahat di Api Unggun (+${cfg.campfireHealPct}% HP).`, 'action');
         } else if (payload?.action === 'upgrade') {
@@ -3984,13 +4405,15 @@ export class ChampionsRoom extends Room {
           player.gold -= price;
           this.grantPassiveToPlayer(player, offer.passiveId);
         } else if (offer.kind === 'heal') {
-          const pct = offer.healPct ?? 45;
           if (player.downed) {
-            player.downed = false;
-            player.hp = Math.round(player.maxHp * 0.5);
-          } else {
-            player.hp = Math.min(player.maxHp, player.hp + Math.round((player.maxHp * pct) / 100));
+            this.sendError(
+              client,
+              'Champion sedang tumbang! Gunakan Phoenix Feather untuk bangkit kembali.'
+            );
+            return;
           }
+          const pct = offer.healPct ?? 45;
+          player.hp = Math.min(player.maxHp, player.hp + Math.round((player.maxHp * pct) / 100));
           player.gold -= price;
         } else if (offer.kind === 'remove_card') {
           const cid = payload?.targetCardId;
@@ -4081,8 +4504,15 @@ export class ChampionsRoom extends Room {
           this.sendError(client, 'Item ini hanya dapat digunakan saat pertempuran.');
           return;
         }
-        if (inBattle && (player.downed || player.endTurnReady)) {
-          this.sendError(client, 'Tidak dapat memakai item saat tumbang atau giliran sudah diakhiri.');
+        if (player.downed && meta.id !== 'phoenix_feather') {
+          this.sendError(
+            client,
+            'Champion sedang tumbang! Hanya Phoenix Feather yang dapat membangkitkan kembali.'
+          );
+          return;
+        }
+        if (inBattle && player.endTurnReady && !(player.downed && meta.id === 'phoenix_feather')) {
+          this.sendError(client, 'Tidak dapat memakai item setelah mengakhiri giliran.');
           return;
         }
 
@@ -4092,12 +4522,7 @@ export class ChampionsRoom extends Room {
 
         if (meta.id === 'potion_crimson') {
           const healAmt = Math.max(500, Math.round(player.maxHp * 0.35 * itemMult));
-          if (player.downed && !inBattle) {
-            player.downed = false;
-            player.hp = Math.min(player.maxHp, healAmt);
-          } else {
-            player.hp = Math.min(player.maxHp, player.hp + healAmt);
-          }
+          player.hp = Math.min(player.maxHp, player.hp + healAmt);
           player.lastActionText = `+${healAmt.toLocaleString('id-ID')} HP`;
           if (inBattle) {
             this.pushVfx({
@@ -4280,12 +4705,7 @@ export class ChampionsRoom extends Room {
           }
         } else if (meta.id === 'elixir_regen') {
           const healAmt = Math.max(400, Math.round(player.maxHp * 0.2 * itemMult));
-          if (player.downed && !inBattle) {
-            player.downed = false;
-            player.hp = Math.min(player.maxHp, healAmt);
-          } else {
-            player.hp = Math.min(player.maxHp, player.hp + healAmt);
-          }
+          player.hp = Math.min(player.maxHp, player.hp + healAmt);
           addOrExtendStatus(player.statuses, 'regen', 4);
           player.lastActionText = `+${healAmt.toLocaleString('id-ID')} HP + REGEN`;
           if (inBattle) {
@@ -4341,14 +4761,14 @@ export class ChampionsRoom extends Room {
           const downedAllies = this.roomState.playerOrder
             .map((id) => this.roomState.players[id])
             .filter((p): p is ChampionPlayerState => Boolean(p && p.downed));
-          if (downedAllies.length > 0) {
-            const revived = downedAllies[0];
+          const revived = player.downed ? player : downedAllies[0];
+          if (revived) {
             revived.downed = false;
             revived.endTurnReady = false;
             revived.hp = Math.max(1, Math.round(revived.maxHp * 0.5));
             addOrExtendStatus(revived.statuses, 'blessed', 2);
             addOrExtendStatus(revived.statuses, 'shielded', 2);
-            revived.lastActionText = 'BANGKIT!';
+            revived.lastActionText = 'REVIVED!';
             this.pushVfx({
               actorSide: 'hero',
               actorId: player.seatId,
@@ -4437,10 +4857,14 @@ export class ChampionsRoom extends Room {
       let outcomeText = '';
 
       if (choiceDef.kind === 'heal_gold') {
-        const healAmt = Math.round(player.maxHp * 0.28);
-        player.hp = Math.min(player.maxHp, player.hp + healAmt);
         player.gold += 80;
-        outcomeText = `Pulih +${healAmt.toLocaleString('id-ID')} HP & +80 Gold!`;
+        if (player.downed) {
+          outcomeText = '+80 Gold (tumbang: butuh Phoenix Feather untuk pulih).';
+        } else {
+          const healAmt = Math.round(player.maxHp * 0.28);
+          player.hp = Math.min(player.maxHp, player.hp + healAmt);
+          outcomeText = `Pulih +${healAmt.toLocaleString('id-ID')} HP & +80 Gold!`;
+        }
       } else if (choiceDef.kind === 'free_card') {
         const picked = this.pickRandomFrom(this.getPoolOfCrossChampionCards(new Set()), 1)[0];
         if (picked) {
@@ -4508,9 +4932,18 @@ export class ChampionsRoom extends Room {
       } else if (choiceDef.kind === 'boost_max_hp') {
         const bonus = Math.max(500, Math.round(player.maxHp * 0.12));
         player.maxHp += bonus;
-        player.hp = Math.min(player.maxHp, player.hp + bonus);
+        if (!player.downed) {
+          player.hp = Math.min(player.maxHp, player.hp + bonus);
+        }
         outcomeText = `Raga diperkuat! +${bonus.toLocaleString('id-ID')} Max HP permanen.`;
       } else if (choiceDef.kind === 'full_heal') {
+        if (player.downed) {
+          this.sendError(
+            client,
+            'Champion sedang tumbang! Hanya Phoenix Feather yang dapat membangkitkan kembali.'
+          );
+          return;
+        }
         const debuffs = new Set<ChampionStatusKind>([
           'burning',
           'poisoned',
@@ -4523,7 +4956,6 @@ export class ChampionsRoom extends Room {
           'silenced',
           'marked',
         ]);
-        player.downed = false;
         player.hp = player.maxHp;
         player.statuses = player.statuses.filter((s) => !debuffs.has(s.kind));
         outcomeText = 'HP pulih 100% penuh & seluruh debuff dibersihkan!';
@@ -4644,6 +5076,9 @@ export class ChampionsRoom extends Room {
         if (champ) this.applyChampionToPlayer(p, champ);
         p.downed = false;
         p.endTurnReady = false;
+        p.equippedGearIds = [];
+        p.gearInventoryIds = [];
+        p.appliedGearStats = this.emptyAppliedGearSnapshot();
         p.ready = p.isHost;
         p.hand = [];
         p.drawPile = [];
@@ -4745,6 +5180,183 @@ export class ChampionsRoom extends Room {
         this.broadcastState();
       }
     );
+
+    this.onMessage(
+      'BUY_EQUIPMENT',
+      (client, payload: { equipmentId?: string; autoEquip?: boolean }) => {
+        if (this.roomState.phase !== 'merchant' || !this.roomState.expedition) return;
+        const seatId = this.sessionToSeat.get(client.sessionId);
+        const player = seatId ? this.roomState.players[seatId] : undefined;
+        if (!player || !payload?.equipmentId) return;
+        if (!this.checkActionRateLimit(seatId!)) return;
+
+        const item = getEquipmentItem(payload.equipmentId);
+        if (!item) {
+          this.sendError(client, 'Equipment item not found.');
+          return;
+        }
+        const price = this.hasRunPassive(player, 'merchant_greed')
+          ? Math.round(item.price * 0.8)
+          : item.price;
+        if (player.gold < price) {
+          this.sendError(client, `Not enough Gold (need ${price}G).`);
+          return;
+        }
+
+        player.gold -= price;
+        if (!player.equippedGearIds) player.equippedGearIds = [];
+        if (!player.gearInventoryIds) player.gearInventoryIds = [];
+
+        const shouldEquip =
+          payload.autoEquip !== false &&
+          player.equippedGearIds.length < MAX_EQUIPPED_GEAR_SLOTS;
+        if (shouldEquip) {
+          player.equippedGearIds.push(item.id);
+          this.syncPlayerGearStats(player);
+          this.pushLog(
+            `${player.championName} bought & equipped [${item.name}] (${price}G)!`,
+            'action'
+          );
+        } else {
+          player.gearInventoryIds.push(item.id);
+          this.pushLog(
+            `${player.championName} bought [${item.name}] to Gear Bag (${price}G)!`,
+            'action'
+          );
+        }
+        if (this.roomState.expedition.readyToProceedSeats?.[seatId!]) {
+          delete this.roomState.expedition.readyToProceedSeats[seatId!];
+        }
+        this.broadcastState();
+      }
+    );
+
+    this.onMessage(
+      'EQUIP_GEAR',
+      (client, payload: { equipmentId?: string; bagIndex?: number }) => {
+        if (this.roomState.phase === 'battle') {
+          this.sendError(client, 'Cannot change equipment during battle.');
+          return;
+        }
+        const seatId = this.sessionToSeat.get(client.sessionId);
+        const player = seatId ? this.roomState.players[seatId] : undefined;
+        if (!player) return;
+        if (!player.equippedGearIds) player.equippedGearIds = [];
+        if (!player.gearInventoryIds) player.gearInventoryIds = [];
+        if (player.equippedGearIds.length >= MAX_EQUIPPED_GEAR_SLOTS) {
+          this.sendError(client, `All ${MAX_EQUIPPED_GEAR_SLOTS} equipment slots are full.`);
+          return;
+        }
+
+        let idx = -1;
+        if (
+          typeof payload?.bagIndex === 'number' &&
+          payload.bagIndex >= 0 &&
+          payload.bagIndex < player.gearInventoryIds.length &&
+          (!payload.equipmentId || player.gearInventoryIds[payload.bagIndex] === payload.equipmentId)
+        ) {
+          idx = payload.bagIndex;
+        } else if (payload?.equipmentId) {
+          idx = player.gearInventoryIds.indexOf(payload.equipmentId);
+        }
+        if (idx < 0) return;
+
+        const [id] = player.gearInventoryIds.splice(idx, 1);
+        player.equippedGearIds.push(id);
+        this.syncPlayerGearStats(player);
+        const meta = getEquipmentItem(id);
+        this.pushLog(`${player.championName} equipped [${meta?.name ?? id}].`, 'action');
+        this.broadcastState();
+      }
+    );
+
+    this.onMessage('UNEQUIP_GEAR', (client, payload: { slotIndex?: number }) => {
+      if (this.roomState.phase === 'battle') {
+        this.sendError(client, 'Cannot change equipment during battle.');
+        return;
+      }
+      const seatId = this.sessionToSeat.get(client.sessionId);
+      const player = seatId ? this.roomState.players[seatId] : undefined;
+      if (!player || !player.equippedGearIds) return;
+      const idx = typeof payload?.slotIndex === 'number' ? payload.slotIndex : -1;
+      if (idx < 0 || idx >= player.equippedGearIds.length) return;
+      if (!player.gearInventoryIds) player.gearInventoryIds = [];
+
+      const [id] = player.equippedGearIds.splice(idx, 1);
+      player.gearInventoryIds.push(id);
+      this.syncPlayerGearStats(player);
+      const meta = getEquipmentItem(id);
+      this.pushLog(`${player.championName} unequipped [${meta?.name ?? id}].`, 'action');
+      this.broadcastState();
+    });
+
+    this.onMessage(
+      'SELL_GEAR',
+      (client, payload: { source?: 'equipped' | 'bag'; index?: number }) => {
+        if (
+          this.roomState.phase !== 'merchant' &&
+          this.roomState.phase !== 'campfire' &&
+          this.roomState.phase !== 'reward' &&
+          this.roomState.phase !== 'path_select'
+        ) {
+          this.sendError(client, 'Cannot sell equipment during battle.');
+          return;
+        }
+        const seatId = this.sessionToSeat.get(client.sessionId);
+        const player = seatId ? this.roomState.players[seatId] : undefined;
+        if (!player) return;
+        const idx = typeof payload?.index === 'number' ? payload.index : -1;
+        const list =
+          payload?.source === 'equipped' ? player.equippedGearIds : player.gearInventoryIds;
+        if (!list || idx < 0 || idx >= list.length) return;
+
+        const [id] = list.splice(idx, 1);
+        const meta = getEquipmentItem(id);
+        const refund = meta ? getEquipmentSellPrice(meta) : 30;
+        player.gold += refund;
+        if (payload?.source === 'equipped') {
+          this.syncPlayerGearStats(player);
+        }
+        this.pushLog(
+          `${player.championName} sold [${meta?.name ?? id}] for +${refund}G.`,
+          'action'
+        );
+        this.broadcastState();
+      }
+    );
+
+    this.onMessage('CLAIM_REWARD_GEAR', (client, payload: { equipmentId?: string }) => {
+      if (this.roomState.phase !== 'reward' || !this.roomState.expedition?.reward) return;
+      const seatId = this.sessionToSeat.get(client.sessionId);
+      const player = seatId ? this.roomState.players[seatId] : undefined;
+      const reward = this.roomState.expedition.reward;
+      if (!player || !payload?.equipmentId) return;
+      if (!reward.claimedGearBySeats) reward.claimedGearBySeats = {};
+      if (reward.claimedGearBySeats[seatId!]) return;
+      if (!reward.gearChoices?.includes(payload.equipmentId)) return;
+
+      const meta = getEquipmentItem(payload.equipmentId);
+      if (!meta) return;
+      if (!player.equippedGearIds) player.equippedGearIds = [];
+      if (!player.gearInventoryIds) player.gearInventoryIds = [];
+      reward.claimedGearBySeats[seatId!] = meta.id;
+
+      if (player.equippedGearIds.length < MAX_EQUIPPED_GEAR_SLOTS) {
+        player.equippedGearIds.push(meta.id);
+        this.syncPlayerGearStats(player);
+        this.pushLog(
+          `${player.championName} claimed & equipped [${meta.name}]!`,
+          'action'
+        );
+      } else {
+        player.gearInventoryIds.push(meta.id);
+        this.pushLog(
+          `${player.championName} claimed [${meta.name}] into Gear Bag!`,
+          'action'
+        );
+      }
+      this.broadcastState();
+    });
 
     this.onMessage(
       'SEND_EMOTE',

@@ -483,6 +483,21 @@ export function ChampionsApp({
           onClaimRewardPassive={(passiveId) =>
             championsClient.send('CLAIM_REWARD_PASSIVE', { passiveId })
           }
+          onClaimRewardGear={(equipmentId) =>
+            championsClient.send('CLAIM_REWARD_GEAR', { equipmentId })
+          }
+          onBuyEquipment={(equipmentId, autoEquip) =>
+            championsClient.send('BUY_EQUIPMENT', { equipmentId, autoEquip })
+          }
+          onEquipGear={(equipmentId, bagIndex) =>
+            championsClient.send('EQUIP_GEAR', { equipmentId, bagIndex })
+          }
+          onUnequipGear={(slotIndex) =>
+            championsClient.send('UNEQUIP_GEAR', { slotIndex })
+          }
+          onSellGear={(source, index) =>
+            championsClient.send('SELL_GEAR', { source, index })
+          }
           onProceedToPaths={() => championsClient.send('PROCEED_TO_PATHS')}
           onChoosePath={(choiceId) =>
             championsClient.send('CHOOSE_PATH', { choiceId })

@@ -14,7 +14,7 @@ export const DEFAULT_EXPEDITION_CONFIG: ChampionExpeditionConfig = {
   totalStages: 22,
   midBossStage: 11,
   lateBossStage: 17,
-  startingGold: 120,
+  startingGold: 180,
   drawPerTurn: 2,
   initialHandSize: 5,
   maxHandSize: 10,
@@ -138,7 +138,7 @@ export const CHAMPION_COMBO_META: Record<
 > = {
   green: {
     id: 'green',
-    label: 'Api Hijau · AGI',
+    label: 'Green Flame · AGI',
     attrTag: 'AGI',
     color: '#4ADE80',
     badgeCls: 'bg-[#0F2D1C] border-[#4ADE80] text-[#86EFAC]',
@@ -146,7 +146,7 @@ export const CHAMPION_COMBO_META: Record<
   },
   blue: {
     id: 'blue',
-    label: 'Api Biru · INT',
+    label: 'Blue Flame · INT',
     attrTag: 'INT',
     color: '#38BDF8',
     badgeCls: 'bg-[#0F2438] border-[#38BDF8] text-[#BAE6FD]',
@@ -154,7 +154,7 @@ export const CHAMPION_COMBO_META: Record<
   },
   red: {
     id: 'red',
-    label: 'Api Merah · STR',
+    label: 'Red Flame · STR',
     attrTag: 'STR',
     color: '#F87171',
     badgeCls: 'bg-[#3B1114] border-[#F87171] text-[#FECACA]',
@@ -162,7 +162,7 @@ export const CHAMPION_COMBO_META: Record<
   },
   purple: {
     id: 'purple',
-    label: 'Api Ungu · PURE',
+    label: 'Purple Flame · PURE',
     attrTag: 'PURE',
     color: '#C084FC',
     badgeCls: 'bg-[#28133B] border-[#C084FC] text-[#E9D5FF]',
@@ -241,7 +241,7 @@ export const CHAMPION_RUNES: ChampionRuneMeta[] = [
   {
     id: 'echo_rune',
     name: 'Echo Rune',
-    shortTag: 'GEMA',
+    shortTag: 'ECHO',
     color: '#C084FC',
     price: 110,
     description: 'Memicu gema kedua bernilai 50% damage/block/heal secara otomatis.',
@@ -346,97 +346,97 @@ export interface ChampionRunPassiveMeta {
 export const CHAMPION_RUN_PASSIVES: ChampionRunPassiveMeta[] = [
   {
     id: 'red_flame_blessing',
-    name: 'Berkah Api Merah',
+    name: 'Red Flame Blessing',
     color: '#F87171',
     description: 'Semua serangan mendapat +20% Attack dan bonus kombo STR makin mematikan.',
   },
   {
     id: 'blue_mana_fountain',
-    name: 'Sumber Mana Arkana',
+    name: 'Arcane Mana Fountain',
     color: '#38BDF8',
     description: '+1 Max Mana permanen selama ekspedisi berlangsung.',
   },
   {
     id: 'infinite_hand',
-    name: 'Genggaman Tak Terbatas',
+    name: 'Infinite Grasp',
     color: '#4ADE80',
     description: '+1 Card Draw ekstra setiap giliran baru & batas tangan +2.',
   },
   {
     id: 'berserker_rage',
-    name: 'Murka Berserker',
+    name: 'Berserker Rage',
     color: '#FB7185',
     description: '+15% Crit Chance, +30% Critical Damage & +15% Lifesteal saat HP < 60%.',
   },
   {
     id: 'terramancer_core',
-    name: 'Inti Terramancer',
+    name: 'Terramancer Core',
     color: '#34D399',
     description: 'Mulai pertempuran dengan 3 Earth Essence & +2 Essence tiap giliran.',
   },
   {
     id: 'venom_blood',
-    name: 'Darah Venomancer',
+    name: 'Venomancer Blood',
     color: '#A3E635',
     description: 'Dapatkan +5 Poison stack diri tiap giliran & serangan menerapkan Poison.',
   },
   {
     id: 'combo_master',
-    name: 'Master Rantai Api',
+    name: 'Flame Chain Master',
     color: '#C084FC',
     description: 'Setiap kartu memberi +1 poin Kombo Api ekstra di rantai mana pun.',
   },
   {
     id: 'merchant_greed',
-    name: 'Kesepakatan Saudagar',
+    name: 'Merchant Pact',
     color: '#FACC15',
     description: 'Perolehan Gold +35% setelah battle & diskon 20% di semua Merchant.',
   },
   {
     id: 'thorned_bulwark',
-    name: 'Benteng Berduri',
+    name: 'Thorned Bulwark',
     color: '#10B981',
     description: 'Mulai pertempuran dengan status Thorns (3 giliran) dan memantulkan serangan musuh.',
   },
   {
     id: 'phoenix_ember',
-    name: 'Bara Phoenix',
+    name: 'Phoenix Ember',
     color: '#FB923C',
     description: 'Sekali per pertempuran, saat HP habis langsung bangkit dengan 35% HP & Enraged!',
   },
   {
     id: 'assassin_mark',
-    name: 'Tanda Pembunuh',
+    name: 'Assassin Mark',
     color: '#E11D48',
     description: 'Serangan pertama tiap pertempuran menerapkan Marked (3 giliran) & +25% Crit Chance.',
   },
   {
     id: 'arcane_surge',
-    name: 'Gelombang Arkana',
+    name: 'Arcane Surge',
     color: '#38BDF8',
     description: 'Setiap kartu ke-3 yang dimainkan dalam 1 ronde memulihkan +1 Mana instan.',
   },
   {
     id: 'blood_pact',
-    name: 'Pakta Darah',
+    name: 'Blood Pact',
     color: '#F43F5E',
     description: '+25% Attack & +10% Lifesteal permanen untuk seluruh kartu serangan.',
   },
   {
     id: 'frostbite_aura',
-    name: 'Aura Beku',
+    name: 'Frostbite Aura',
     color: '#7DD3FC',
     description: 'Setiap awal pertempuran, seluruh musuh langsung terkena Frozen (2 giliran).',
   },
   {
     id: 'shadow_cloak',
-    name: 'Jubah Bayangan',
+    name: 'Shadow Cloak',
     color: '#A78BFA',
     description: 'Mulai pertempuran dengan status Stealth (1 giliran) untuk menghindari serangan pertama.',
   },
   {
     id: 'alchemist_satchel',
-    name: 'Tas Alkemis',
+    name: 'Alchemist Satchel',
     color: '#FBBF24',
     description: 'Efek seluruh Item +35% lebih kuat & peluang drop Item setelah battle meningkat ke 75%.',
   },
@@ -864,7 +864,7 @@ export interface ExpeditionEventDefinition {
 export const EXPEDITION_EVENTS: ExpeditionEventDefinition[] = [
   {
     id: 'evt_celestial_crossroads',
-    title: 'Celestial Crossroads (Persimpangan Dewa)',
+    title: 'Celestial Crossroads',
     description:
       'Tiga altar bercahaya berdiri di tengah kabut kuno. Bisikan para dewa menawarkan kekuatan melampaui batas faksi.',
     choices: [
@@ -890,7 +890,7 @@ export const EXPEDITION_EVENTS: ExpeditionEventDefinition[] = [
   },
   {
     id: 'evt_wandering_smith',
-    title: 'Pandai Besi Dunia Bawah',
+    title: 'Underworld Blacksmith',
     description:
       'Seorang pandai besi bertopeng menawarkan jasa penempaan rune atau gulungan jurus langka dari benua lain.',
     choices: [
@@ -916,7 +916,7 @@ export const EXPEDITION_EVENTS: ExpeditionEventDefinition[] = [
   },
   {
     id: 'evt_cursed_gambler',
-    title: 'Meja Dadu Sang Penjudi',
+    title: 'Cursed Gambler Table',
     description:
       'Sosok misterius menantangmu mempertaruhkan keberuntungan di antara pertempuran panjang.',
     choices: [
@@ -942,7 +942,7 @@ export const EXPEDITION_EVENTS: ExpeditionEventDefinition[] = [
   },
   {
     id: 'evt_tree_of_souls',
-    title: 'Tree of Souls (Pohon Jiwa)',
+    title: 'Tree of Souls',
     description:
       'Akar cahaya menyimpan ingatan ratusan Champion yang pernah gugur. Kau dapat menyerap salah satu warisan mereka.',
     choices: [
@@ -962,7 +962,7 @@ export const EXPEDITION_EVENTS: ExpeditionEventDefinition[] = [
   },
   {
     id: 'evt_blood_altar',
-    title: 'Altar Darah Kuno',
+    title: 'Ancient Blood Altar',
     description:
       'Batu obsidian berukir rune haus akan pengorbanan. Tetesan darah segar menjanjikan kekuatan besar sekaligus bahaya.',
     choices: [
@@ -988,7 +988,7 @@ export const EXPEDITION_EVENTS: ExpeditionEventDefinition[] = [
   },
   {
     id: 'evt_wandering_alchemist',
-    title: 'Alkemis Pengembara',
+    title: 'Wandering Alchemist',
     description:
       'Gerobak penuh ramuan warna-warni berderit di sisi tebing. Alkemis tua itu menawarkan botol-botol eksperimental.',
     choices: [
@@ -1014,7 +1014,7 @@ export const EXPEDITION_EVENTS: ExpeditionEventDefinition[] = [
   },
   {
     id: 'evt_cursed_chest',
-    title: 'Peti Terkutuk',
+    title: 'Cursed Treasure Chest',
     description:
       'Sebuah peti emas berpendar ungu tergeletak tanpa penjaga. Kunci tuanya memancarkan aura keberuntungan sekaligus kutukan.',
     choices: [
@@ -1040,7 +1040,7 @@ export const EXPEDITION_EVENTS: ExpeditionEventDefinition[] = [
   },
   {
     id: 'evt_forgotten_armory',
-    title: 'Gudang Senjata Terlupakan',
+    title: 'Forgotten Armory',
     description:
       'Rak-rak baja berdebu masih menyimpan batu asah sihir dan gulungan tempaan para ksatria zaman dulu.',
     choices: [
@@ -1066,7 +1066,7 @@ export const EXPEDITION_EVENTS: ExpeditionEventDefinition[] = [
   },
   {
     id: 'evt_ancient_shrine',
-    title: 'Kuil Vitalitas Kuno',
+    title: 'Shrine of Vitality',
     description:
       'Cahaya keemasan mengalir dari patung dewa yang retak, memperkuat raga dan jiwa siapa pun yang bersujud di hadapannya.',
     choices: [
@@ -1086,7 +1086,7 @@ export const EXPEDITION_EVENTS: ExpeditionEventDefinition[] = [
   },
   {
     id: 'evt_shadow_broker',
-    title: 'Makelar Bayangan',
+    title: 'Shadow Broker',
     description:
       'Sosok berjubah kelam muncul dari celah bayangan. Ia menjual rahasia terlarang dan ramuan gelap dengan harga miring.',
     choices: [
@@ -1112,7 +1112,7 @@ export const EXPEDITION_EVENTS: ExpeditionEventDefinition[] = [
   },
   {
     id: 'evt_colosseum_trial',
-    title: 'Ujian Koloseum Bayangan',
+    title: 'Shadow Colosseum Trial',
     description:
       'Gema sorak penonton gaib mengundangmu ke arena marmer kuno untuk membuktikan ketangguhan atau mengasah jurus.',
     choices: [
@@ -1138,7 +1138,7 @@ export const EXPEDITION_EVENTS: ExpeditionEventDefinition[] = [
   },
   {
     id: 'evt_crystal_fountain',
-    title: 'Air Mancur Kristal',
+    title: 'Crystal Fountain',
     description:
       'Mata air sebening kaca memancarkan energi penyembuh murni di tengah reruntuhan ekspedisi yang melelahkan.',
     choices: [
@@ -1174,55 +1174,55 @@ export const NODE_DISPLAY_META: Record<
   }
 > = {
   battle: {
-    title: 'Pertempuran',
+    title: 'Battle',
     subtitle: 'Hadapi pasukan penjaga wilayah di jalur ini.',
     dangerLevel: 'normal',
     rewardHint: '+Gold & Pilih 1 dari 3 Kartu Baru',
   },
   elite: {
-    title: 'Pertempuran Elite',
+    title: 'Elite Battle',
     subtitle: 'Lawan komandan tangguh dengan kekuatan jauh lebih besar.',
     dangerLevel: 'high',
     rewardHint: '++Gold, Kartu, Rune & Passive',
   },
   campfire: {
-    title: 'Safe Zone · Api Unggun',
+    title: 'Safe Zone · Campfire',
     subtitle: 'Zona aman untuk memulihkan HP, meng-upgrade kartu, atau menempakan Rune.',
     dangerLevel: 'safe',
     rewardHint: 'Heal +40% HP / Upgrade / Tempa Rune',
   },
   merchant: {
-    title: 'Pasar Pengembara',
+    title: 'Wandering Merchant',
     subtitle: 'Belanjakan Gold untuk kartu lintas Champion, Rune, Passive, atau hapus kartu.',
     dangerLevel: 'safe',
     rewardHint: 'Beli Kartu, Rune, Passive & Hapus Kartu',
   },
   rune_forge: {
-    title: 'Altar Rune Kuno',
+    title: 'Ancient Rune Forge',
     subtitle: 'Pasang 1 Rune/Gem gratis (Eternal, Surge, Echo, dll) ke kartu pilihan.',
     dangerLevel: 'safe',
     rewardHint: 'Pasang 1 Rune Gratis ke Kartu',
   },
   event: {
-    title: 'Event Misteri',
+    title: 'Mystery Event',
     subtitle: 'Pertemuan acak dengan pilihan berisiko dan hadiah tak terduga.',
     dangerLevel: 'normal',
     rewardHint: 'Passive / Rune / Gold / Tantangan',
   },
   mid_boss: {
-    title: 'Mid-Boss Wilayah (Epic)',
+    title: 'Mid-Boss Encounter (Epic)',
     subtitle: 'Ujian besar dari juara Epic faksi di pertengahan perjalanan!',
     dangerLevel: 'boss',
     rewardHint: 'Hadiah Besar + Rune & Passive',
   },
   late_boss: {
-    title: 'Late-Boss Wilayah (Legendary)',
+    title: 'Late-Boss Encounter (Legendary)',
     subtitle: 'Penguasa Legendary faksi menghadang menjelang puncak ekspedisi!',
     dangerLevel: 'boss',
     rewardHint: '++Gold, Kartu, Rune & Passive',
   },
   boss: {
-    title: 'Boss Final Ekspedisi (Mythic)',
+    title: 'Final Expedition Boss (Mythic)',
     subtitle: 'Penguasa tertinggi wilayah menantimu di stage terakhir.',
     dangerLevel: 'boss',
     rewardHint: 'Kemenangan Penuh Ekspedisi',
@@ -1243,17 +1243,17 @@ export interface ChampionExpeditionItemMeta {
 export const CHAMPION_EXPEDITION_ITEMS: ChampionExpeditionItemMeta[] = [
   {
     id: 'potion_crimson',
-    name: 'Eliksir Crimson',
+    name: 'Crimson Elixir',
     rarity: 'rare',
     color: '#FB7185',
     price: 45,
     battleOnly: false,
     shortTag: '+35% HP',
-    description: 'Pulihkan +35% Max HP instan (dapat dipakai di pertempuran maupun di luar battle).',
+    description: 'Pulihkan +35% Max HP instan (hanya untuk Champion hidup; tidak membangkitkan yang tumbang).',
   },
   {
     id: 'elixir_mana',
-    name: 'Botol Aether',
+    name: 'Aether Flask',
     rarity: 'rare',
     color: '#38BDF8',
     price: 50,
@@ -1263,7 +1263,7 @@ export const CHAMPION_EXPEDITION_ITEMS: ChampionExpeditionItemMeta[] = [
   },
   {
     id: 'scroll_haste',
-    name: 'Gulungan Angin',
+    name: 'Gale Scroll',
     rarity: 'uncommon',
     color: '#4ADE80',
     price: 45,
@@ -1273,7 +1273,7 @@ export const CHAMPION_EXPEDITION_ITEMS: ChampionExpeditionItemMeta[] = [
   },
   {
     id: 'talisman_aegis',
-    name: 'Jimat Aegis',
+    name: 'Aegis Talisman',
     rarity: 'epic',
     color: '#60A5FA',
     price: 55,
@@ -1283,7 +1283,7 @@ export const CHAMPION_EXPEDITION_ITEMS: ChampionExpeditionItemMeta[] = [
   },
   {
     id: 'vial_venom',
-    name: 'Racun Alkemis',
+    name: 'Alchemist Venom',
     rarity: 'rare',
     color: '#A3E635',
     price: 45,
@@ -1293,7 +1293,7 @@ export const CHAMPION_EXPEDITION_ITEMS: ChampionExpeditionItemMeta[] = [
   },
   {
     id: 'orb_cleanse',
-    name: 'Bola Pemurni',
+    name: 'Purifying Orb',
     rarity: 'epic',
     color: '#C084FC',
     price: 50,
@@ -1303,7 +1303,7 @@ export const CHAMPION_EXPEDITION_ITEMS: ChampionExpeditionItemMeta[] = [
   },
   {
     id: 'bomb_inferno',
-    name: 'Bom Inferno',
+    name: 'Inferno Bomb',
     rarity: 'rare',
     color: '#FB923C',
     price: 55,
@@ -1313,7 +1313,7 @@ export const CHAMPION_EXPEDITION_ITEMS: ChampionExpeditionItemMeta[] = [
   },
   {
     id: 'draught_fury',
-    name: 'Ramuan Murka',
+    name: 'Fury Draught',
     rarity: 'rare',
     color: '#F43F5E',
     price: 50,
@@ -1323,7 +1323,7 @@ export const CHAMPION_EXPEDITION_ITEMS: ChampionExpeditionItemMeta[] = [
   },
   {
     id: 'scroll_frostnova',
-    name: 'Gulungan Badai Es',
+    name: 'Frostnova Scroll',
     rarity: 'rare',
     color: '#7DD3FC',
     price: 50,
@@ -1333,17 +1333,17 @@ export const CHAMPION_EXPEDITION_ITEMS: ChampionExpeditionItemMeta[] = [
   },
   {
     id: 'elixir_regen',
-    name: 'Eliksir Regenerasi',
+    name: 'Regeneration Elixir',
     rarity: 'uncommon',
     color: '#34D399',
     price: 45,
     battleOnly: false,
     shortTag: 'HP + REGEN',
-    description: 'Pulihkan +20% HP instan dan aktifkan status Regen (4 giliran).',
+    description: 'Pulihkan +20% HP instan dan aktifkan Regen (4 giliran). Tidak membangkitkan Champion tumbang.',
   },
   {
     id: 'smoke_veil',
-    name: 'Bom Asap Bayangan',
+    name: 'Shadow Smoke Bomb',
     rarity: 'epic',
     color: '#A78BFA',
     price: 55,
@@ -1353,7 +1353,7 @@ export const CHAMPION_EXPEDITION_ITEMS: ChampionExpeditionItemMeta[] = [
   },
   {
     id: 'horn_rally',
-    name: 'Terompet Perang',
+    name: 'War Horn',
     rarity: 'epic',
     color: '#FBBF24',
     price: 65,
@@ -1363,13 +1363,13 @@ export const CHAMPION_EXPEDITION_ITEMS: ChampionExpeditionItemMeta[] = [
   },
   {
     id: 'phoenix_feather',
-    name: 'Bulu Phoenix',
+    name: 'Phoenix Feather',
     rarity: 'epic',
     color: '#FB923C',
     price: 75,
     battleOnly: false,
     shortTag: 'REVIVE',
-    description: 'Bangkitkan 1 sekutu yang tumbang (50% HP + Blessed & Shielded) atau pulihkan diri +30% HP & +1 Mana.',
+    description: 'Bangkitkan 1 Champion yang tumbang (50% HP + Blessed & Shielded) atau pulihkan diri +30% HP & +1 Mana.',
   },
 ];
 
@@ -1505,27 +1505,27 @@ export const CHAMPION_ROLE_INNATE_PASSIVE: Record<
   { title: string; summary: string }
 > = {
   tank: {
-    title: 'Benteng Garda',
+    title: 'Vanguard Bastion',
     summary: 'Mulai battle dengan Taunt (2t), kartu Defend memberi Taunt (1t), dan mitigasi Armor +15%.',
   },
   fighter: {
-    title: 'Semangat Pendekar',
+    title: 'Warrior Spirit',
     summary: 'Serangan pertama tiap ronde memberi +15% damage bonus & +250 Block.',
   },
   marksman: {
-    title: 'Bidik Presisi',
+    title: 'Precision Aim',
     summary: 'Setiap serangan ke-2 menembus 25% Armor/Block musuh & +15% Crit Chance.',
   },
   assassin: {
-    title: 'Eksekutor Bayangan',
+    title: 'Shadow Executioner',
     summary: 'Serangan ke musuh HP ≥80% atau Marked memberi +25% damage & Bleeding (1t).',
   },
   mage: {
-    title: 'Resonansi Arkana',
+    title: 'Arcane Resonance',
     summary: 'Setiap kartu Spell menambah +1 Earth Essence & +1 poin Kombo Api ekstra.',
   },
   support: {
-    title: 'Lentera Harapan',
+    title: 'Beacon of Hope',
     summary: 'Kartu Heal / All Allies memberi seluruh sekutu +350 Block & membersihkan 1 debuff.',
   },
 };

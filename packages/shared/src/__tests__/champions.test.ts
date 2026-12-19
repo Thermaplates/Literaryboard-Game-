@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ARCHETYPE_REWARD_CARDS,
+  CHAMPION_EQUIPMENT_CATALOG,
   CHAMPION_EXPEDITION_ITEMS,
   CHAMPION_ROLES,
   CHAMPION_ROLE_INNATE_PASSIVE,
@@ -10,10 +11,13 @@ import {
   CHAMPION_STATUS_DESCRIPTIONS,
   DEFAULT_CHAMPIONS_CONFIG,
   EXPEDITION_EVENTS,
+  MAX_EQUIPPED_GEAR_SLOTS,
+  NODE_DISPLAY_META,
   buildChampionFromVaultCard,
   buildChampionsRoster,
   buildEncountersFromFactions,
   buildEnemyTemplateFromVaultCard,
+  computePlayerGearTotals,
   estimateFormulaRange,
   estimateSkillCardOutputs,
   evaluateFormula,
@@ -787,4 +791,65 @@ test('Enemy templates include shield-piercing attacks, large damage buffs, and v
   ];
   const uniqueFirstLabels = new Set(frontTemplates.map((t) => t.intentPattern[0]?.label));
   assert.ok(uniqueFirstLabels.size >= 3, 'Expected varied enemy intent archetypes across faction units');
+});
+
+test('Champions titles use English across items, passives, events, and node metadata', () => {
+  assert.equal(resolveExpeditionItemMeta('phoenix_feather').name, 'Phoenix Feather');
+  assert.equal(resolveExpeditionItemMeta('potion_crimson').name, 'Crimson Elixir');
+  assert.equal(resolveExpeditionItemMeta('elixir_regen').name, 'Regeneration Elixir');
+
+  const indonesianMarkers = /\b(Ekspedisi|Eliksir|Bulu|Api Unggun|Pasar|Berkah|Garda|Pertempuran|Gulungan|Jimat|Racun|Bola|Ramuan|Terompet)\b/i;
+  for (const p of CHAMPION_RUN_PASSIVES) {
+    assert.ok(!indonesianMarkers.test(p.name), `Expected English passive title: ${p.name}`);
+  }
+  for (const evt of EXPEDITION_EVENTS) {
+    assert.ok(!indonesianMarkers.test(evt.title), `Expected English event title: ${evt.title}`);
+  }
+  for (const [key, meta] of Object.entries(NODE_DISPLAY_META)) {
+    assert.ok(!indonesianMarkers.test(meta.title), `Expected English node title for ${key}: ${meta.title}`);
+  }
+});
+
+test('MOBA Equipment catalog has exactly 70 attack, 70 magic, and 70 defense unique items', () => {
+  assert.equal(CHAMPION_EQUIPMENT_CATALOG.length, 210);
+  const atk = CHAMPION_EQUIPMENT_CATALOG.filter((i) => i.category === 'attack');
+  const mag = CHAMPION_EQUIPMENT_CATALOG.filter((i) => i.category === 'magic');
+  const def = CHAMPION_EQUIPMENT_CATALOG.filter((i) => i.category === 'defense');
+  assert.equal(atk.length, 70);
+  assert.equal(mag.length, 70);
+  assert.equal(def.length, 70);
+
+  const ids = new Set<string>();
+  const names = new Set<string>();
+  for (const item of CHAMPION_EQUIPMENT_CATALOG) {
+    assert.ok(!ids.has(item.id), `Duplicate equipment id: ${item.id}`);
+    assert.ok(!names.has(item.name.toLowerCase()), `Duplicate equipment name: ${item.name}`);
+    ids.add(item.id);
+    names.add(item.name.toLowerCase());
+    assert.ok(item.price > 0, `Invalid price on ${item.id}`);
+    const hasStat = Object.values(item.stats).some((v) => typeof v === 'number' && v > 0);
+    assert.ok(hasStat || Boolean(item.uniquePassive), `Item ${item.id} has no stats or passive`);
+  }
+
+  // Test aggregation, unique passive deduplication, and caps (max 6 slots enforced)
+  const totals = computePlayerGearTotals([
+    'eq_atk_20', // execute_low_hp 15
+    'eq_atk_39', // execute_low_hp 24 (should win over 15)
+    'eq_def_59', // thornsPct 36
+    'eq_def_36', // thornsPct 24
+    'eq_def_51', // thornsPct 18 -> raw 78, capped at 60
+    'eq_mag_62', // bonusEnergy 2
+    'eq_atk_54', // 7th item ignored because MAX_EQUIPPED_GEAR_SLOTS === 6
+  ]);
+  assert.equal(totals.passives.execute_low_hp?.value, 24);
+  assert.equal(totals.stats.thornsPct, 60);
+  assert.equal(totals.stats.bonusEnergy, 2);
+  assert.equal(MAX_EQUIPPED_GEAR_SLOTS, 6);
+
+  const energyCapTotals = computePlayerGearTotals([
+    'eq_mag_62', // +2 EN
+    'eq_atk_54', // +1 EN
+    'eq_mag_70', // +1 EN -> raw 4, capped at 3
+  ]);
+  assert.equal(energyCapTotals.stats.bonusEnergy, 3);
 });

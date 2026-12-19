@@ -19,8 +19,13 @@ import {
 import {
   CHAMPION_COMBO_META,
   CHAMPION_COST_META,
+  MAX_EQUIPPED_GEAR_SLOTS,
+  computePlayerGearTotals,
+  formatEquipmentStatsSummary,
   getEffectiveCardCost,
+  getEquipmentSellPrice,
   inferCardComboColor,
+  resolveEquipmentItem,
   resolveExpeditionItemMeta,
   resolveRunPassiveMeta,
   resolveRuneMeta,
@@ -43,6 +48,9 @@ interface ExpeditionInventoryModalProps {
     targetCardId: string,
     runeIndex: number
   ) => void;
+  onEquipGear?: (equipmentId: string, bagIndex?: number) => void;
+  onUnequipGear?: (slotIndex: number) => void;
+  onSellGear?: (source: 'equipped' | 'bag', index: number) => void;
 }
 
 function getCardArt(card: ChampionSkillCard): string {
@@ -91,8 +99,24 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
   onClose,
   onUseItem,
   onSocketInventoryRune,
+  onEquipGear,
+  onUnequipGear,
+  onSellGear,
 }) => {
-  const [tab, setTab] = useState<'items' | 'runes' | 'deck'>('items');
+  const [tab, setTab] = useState<'gear' | 'items' | 'runes' | 'deck'>('gear');
+
+  const equippedIds = me.equippedGearIds ?? [];
+  const gearBagIds = me.gearInventoryIds ?? [];
+  const gearTotals = useMemo(() => computePlayerGearTotals(equippedIds), [equippedIds]);
+  const gearStatBadges = useMemo(
+    () => formatEquipmentStatsSummary(gearTotals.stats),
+    [gearTotals.stats]
+  );
+  const canManageGear =
+    state.phase === 'merchant' ||
+    state.phase === 'campfire' ||
+    state.phase === 'reward' ||
+    state.phase === 'path_select';
 
   const items = me.items ?? [];
   const bagRunes = me.runeInventory ?? [];
@@ -132,7 +156,7 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
       : uniqueDeckCards[0]?.card.id ?? '';
 
   const inBattle = state.phase === 'battle';
-  const cantActInBattle = inBattle && (me.downed || me.endTurnReady);
+  const downedAllyExists = state.playerOrder.some((id) => state.players[id]?.downed);
 
   return (
     <div
@@ -148,12 +172,12 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
           <div className="flex items-center gap-2">
             <CrimsonStar className="w-4 h-4 shrink-0" />
             <Backpack className="w-4 h-4 text-[#F4D98B] shrink-0" />
-            <div>
+            <div className="min-w-0">
               <div className="text-[9px] font-display uppercase tracking-[0.2em] text-[#C9A66B]">
-                Tas Ekspedisi · {me.championName}
+                Expedition Bag · {me.championName}
               </div>
               <h2 className="font-gothic text-lg sm:text-xl text-[#FFFDF7] leading-none">
-                Inventory Item, Rune &amp; Dek
+                Items, Runes &amp; Deck Inventory
               </h2>
             </div>
           </div>
@@ -168,6 +192,21 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
 
         {/* Tabs */}
         <div className="shrink-0 px-3.5 py-2 border-b border-[#C9A66B]/25 bg-[#13100F] flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setTab('gear')}
+            className={`px-3 py-1 rounded-sm border text-[10.5px] font-display uppercase tracking-wider flex items-center gap-1.5 cursor-pointer ${
+              tab === 'gear'
+                ? 'border-[#FACC15] bg-[#2D2212] text-[#FEF08A]'
+                : 'border-[#3C332B] bg-[#181413] text-[#EFE6D5]/70 hover:border-[#C9A66B]/55'
+            }`}
+          >
+            <Swords className="w-3.5 h-3.5 text-[#FACC15]" />
+            <span>
+              Equipment ({equippedIds.length}/{MAX_EQUIPPED_GEAR_SLOTS})
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={() => setTab('items')}
@@ -214,12 +253,210 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
 
         {/* Body */}
         <div className="flex-1 min-h-0 overflow-y-auto slim-scroll p-3.5 space-y-3">
+          {/* TAB 0: MOBA EQUIPMENT BUILD (6 SLOTS + BAG) */}
+          {tab === 'gear' && (
+            <div className="space-y-3">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-display text-xs uppercase tracking-wider text-[#FACC15]">
+                    Active Build Slots ({equippedIds.length}/{MAX_EQUIPPED_GEAR_SLOTS})
+                  </span>
+                  {!canManageGear && (
+                    <span className="text-[10px] font-mono text-[#FCA5A5]">
+                      Locked during battle / event
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                  {Array.from({ length: MAX_EQUIPPED_GEAR_SLOTS }, (_, slotIdx) => {
+                    const gid = equippedIds[slotIdx];
+                    if (!gid) {
+                      return (
+                        <div
+                          key={`empty_${slotIdx}`}
+                          className="rounded-sm border border-dashed border-[#3C332B] bg-[#131010] p-2 min-h-[104px] flex flex-col items-center justify-center text-center text-[10px] font-mono text-[#EFE6D5]/35"
+                        >
+                          <span>Slot {slotIdx + 1}</span>
+                          <span className="text-[9px]">Empty</span>
+                        </div>
+                      );
+                    }
+                    const item = resolveEquipmentItem(gid);
+                    const statsList = formatEquipmentStatsSummary(item.stats);
+                    const sellPrice = getEquipmentSellPrice(item);
+                    return (
+                      <div
+                        key={`${gid}_${slotIdx}`}
+                        style={{ borderColor: `${item.color}88` }}
+                        className="rounded-sm border-2 bg-[#161312] p-2 flex flex-col justify-between gap-1.5 min-h-[104px]"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between gap-1 text-[8px] font-display uppercase">
+                            <span style={{ color: item.color }}>{item.category}</span>
+                            <span className="text-[#EFE6D5]/55">{item.tier}</span>
+                          </div>
+                          <div className="font-gothic text-xs text-[#FFFDF7] leading-tight line-clamp-2">
+                            {item.name}
+                          </div>
+                          <div className="flex flex-wrap gap-0.5 text-[8px] font-mono text-[#F4D98B]">
+                            {statsList.slice(0, 3).map((s) => (
+                              <span
+                                key={s}
+                                className="px-1 rounded-sm bg-[#211A15] border border-white/10"
+                              >
+                                {s}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                        {canManageGear && (
+                          <div className="flex gap-1 pt-1 border-t border-white/10">
+                            {onUnequipGear && (
+                              <button
+                                type="button"
+                                onClick={() => onUnequipGear(slotIdx)}
+                                className="flex-1 py-0.5 rounded-sm border border-[#60A5FA]/50 bg-[#14202C] text-[8.5px] font-display uppercase text-[#BAE6FD] cursor-pointer"
+                              >
+                                Bag
+                              </button>
+                            )}
+                            {onSellGear && (
+                              <button
+                                type="button"
+                                onClick={() => onSellGear('equipped', slotIdx)}
+                                className="px-1.5 py-0.5 rounded-sm border border-[#C9A66B]/55 bg-[#231910] text-[8.5px] font-mono text-[#FDE047] cursor-pointer"
+                              >
+                                +{sellPrice}G
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Aggregated Stats & Unique Passives */}
+              <div className="rounded-sm border border-[#C9A66B]/35 bg-[#141110] p-2.5 space-y-2">
+                <div className="text-[10px] font-display uppercase tracking-wider text-[#C9A66B]">
+                  Total Build Stats
+                </div>
+                {gearStatBadges.length === 0 ? (
+                  <div className="text-xs font-quill italic text-[#EFE6D5]/60">
+                    No equipment equipped yet. Visit the Wandering Merchant Armory or defeat Elite/Boss enemies to build your 6-item loadout.
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {gearStatBadges.map((b) => (
+                      <span
+                        key={b}
+                        className="px-2 py-0.5 rounded-sm border border-[#C9A66B]/45 bg-[#211812] text-[10px] font-mono font-bold text-[#F4D98B]"
+                      >
+                        {b}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {Object.keys(gearTotals.passives).length > 0 && (
+                  <div className="pt-1.5 border-t border-white/10 flex flex-wrap gap-1.5">
+                    {Object.entries(gearTotals.passives).map(([type, info]) => (
+                      <span
+                        key={type}
+                        className="px-2 py-0.5 rounded-sm border border-[#C084FC]/50 bg-[#22152E] text-[9.5px] font-mono text-[#E9D5FF]"
+                      >
+                        Unique: {info?.name} ({info?.value})
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Gear Bag */}
+              <div className="space-y-2 pt-1 border-t border-[#C9A66B]/25">
+                <span className="font-display text-xs uppercase tracking-wider text-[#93C5FD] block">
+                  Gear Bag ({gearBagIds.length})
+                </span>
+                {gearBagIds.length === 0 ? (
+                  <div className="text-xs font-quill italic text-[#EFE6D5]/60">
+                    Gear bag is empty.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                    {gearBagIds.map((gid, bagIdx) => {
+                      const item = resolveEquipmentItem(gid);
+                      const statsList = formatEquipmentStatsSummary(item.stats);
+                      const sellPrice = getEquipmentSellPrice(item);
+                      const full = equippedIds.length >= MAX_EQUIPPED_GEAR_SLOTS;
+                      return (
+                        <div
+                          key={`${gid}_${bagIdx}`}
+                          style={{ borderColor: `${item.color}66` }}
+                          className="rounded-sm border bg-[#161312] p-2.5 flex flex-col justify-between gap-2"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-1 text-[8.5px] font-display uppercase">
+                              <span style={{ color: item.color }}>
+                                {item.category} · {item.tier}
+                              </span>
+                              <span className="text-[#FDE047] font-mono">{item.shortTag}</span>
+                            </div>
+                            <div className="font-gothic text-sm text-[#FFFDF7]">{item.name}</div>
+                            <div className="flex flex-wrap gap-1 text-[9px] font-mono text-[#F4D98B]">
+                              {statsList.map((s) => (
+                                <span
+                                  key={s}
+                                  className="px-1 rounded-sm bg-[#211A15] border border-white/10"
+                                >
+                                  {s}
+                                </span>
+                              ))}
+                            </div>
+                            {item.uniquePassive && (
+                              <p className="font-quill italic text-[10.5px] text-[#E9D5FF]/85 leading-snug">
+                                Unique — {item.uniquePassive.name}: {item.uniquePassive.description}
+                              </p>
+                            )}
+                          </div>
+                          {canManageGear && (
+                            <div className="flex gap-1.5 pt-1 border-t border-white/10">
+                              {onEquipGear && (
+                                <button
+                                  type="button"
+                                  disabled={full}
+                                  onClick={() => onEquipGear(item.id, bagIdx)}
+                                  className="flex-1 py-1 rounded-sm wax-seal-btn text-[9.5px] font-display uppercase text-[#FFFDF7] cursor-pointer disabled:opacity-40"
+                                >
+                                  {full ? 'Slots Full' : 'Equip'}
+                                </button>
+                              )}
+                              {onSellGear && (
+                                <button
+                                  type="button"
+                                  onClick={() => onSellGear('bag', bagIdx)}
+                                  className="px-2.5 py-1 rounded-sm border border-[#C9A66B]/55 bg-[#231910] text-[9.5px] font-mono text-[#FDE047] cursor-pointer"
+                                >
+                                  Sell +{sellPrice}G
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* TAB 1: ITEMS */}
           {tab === 'items' && (
             items.length === 0 ? (
               <div className="py-12 text-center space-y-2">
                 <Backpack className="w-10 h-10 text-[#C9A66B]/45 mx-auto" />
-                <div className="font-gothic text-xl text-[#EFE6D5]/80">Tas Item Kosong</div>
+                <div className="font-gothic text-xl text-[#EFE6D5]/80">Item Bag Empty</div>
                 <p className="font-quill italic text-xs text-[#EFE6D5]/60">
                   Dapatkan item konsumsi dari kemenangan stage, Elite/Boss, atau Pasar Pengembara.
                 </p>
@@ -229,7 +466,14 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                 {items.map((entry) => {
                   const meta = resolveExpeditionItemMeta(entry.itemId);
                   const blockedOutOfBattle = meta.battleOnly && !inBattle;
-                  const disabled = blockedOutOfBattle || cantActInBattle;
+                  const blockedWhileDowned = me.downed && meta.id !== 'phoenix_feather';
+                  const cantActInBattle =
+                    inBattle &&
+                    ((me.downed && meta.id !== 'phoenix_feather') ||
+                      (!me.downed && me.endTurnReady));
+                  const disabled = blockedOutOfBattle || blockedWhileDowned || cantActInBattle;
+                  const canReviveWithFeather =
+                    meta.id === 'phoenix_feather' && (me.downed || downedAllyExists);
                   return (
                     <div
                       key={entry.itemId}
@@ -275,14 +519,20 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                         className={`w-full py-1.5 rounded-sm text-[10.5px] font-display uppercase tracking-wider transition-colors ${
                           disabled
                             ? 'bg-[#1D1817] border border-[#3C332B] text-[#EFE6D5]/40 cursor-not-allowed'
-                            : 'wax-seal-btn text-[#FFFDF7] cursor-pointer'
+                            : canReviveWithFeather
+                              ? 'border border-[#FB923C] bg-[#3B190B] hover:bg-[#522310] text-[#FED7AA] cursor-pointer'
+                              : 'wax-seal-btn text-[#FFFDF7] cursor-pointer'
                         }`}
                       >
                         {blockedOutOfBattle
-                          ? 'Hanya Saat Battle'
-                          : cantActInBattle
-                            ? 'Tidak Dapat Dipakai'
-                            : 'Gunakan Item'}
+                          ? 'Battle Only'
+                          : blockedWhileDowned
+                            ? 'Requires Phoenix Feather'
+                            : cantActInBattle
+                              ? 'Unavailable'
+                              : canReviveWithFeather
+                                ? 'Revive with Phoenix Feather'
+                                : 'Use Item'}
                       </button>
                     </div>
                   );

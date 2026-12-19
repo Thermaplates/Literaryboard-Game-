@@ -37,7 +37,7 @@ export function ChampionsHistoryModal({
                 <span>Hall of Fame · Champions Raid</span>
               </div>
               <h2 className="font-gothic text-xl text-[#FFFDF7] leading-none">
-                Riwayat Ekspedisi &amp; Rekor
+                Expedition History &amp; Records
               </h2>
             </div>
           </div>
@@ -94,7 +94,7 @@ export function ChampionsHistoryModal({
           {clearEntries.length > 0 && (
             <div className="space-y-1.5">
               <div className="text-[10px] font-display uppercase tracking-wider text-[#C9A66B]">
-                Medali Penaklukan Wilayah
+                Realm Conquest Medals
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {clearEntries.map(([name, count]) => (
@@ -111,7 +111,7 @@ export function ChampionsHistoryModal({
 
           <div className="space-y-1.5">
             <div className="text-[10px] font-display uppercase tracking-wider text-[#C9A66B]">
-              Riwayat Ekspedisi Terbaru ({profile.recentRuns.length})
+              Recent Runs ({profile.recentRuns.length})
             </div>
             {profile.recentRuns.length === 0 ? (
               <div className="py-8 text-center font-quill italic text-sm text-[#EFE6D5]/55 border border-dashed border-[#3C332B] rounded-sm">

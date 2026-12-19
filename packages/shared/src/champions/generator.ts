@@ -37,7 +37,7 @@ export const CHAMPION_ROLE_META: Record<ChampionRole, ChampionRoleMeta> = {
   tank: {
     id: 'tank',
     label: 'Tank',
-    title: 'Garda Pelindung',
+    title: 'Vanguard Guardian',
     color: '#60A5FA',
     hpMult: 1.35,
     armorMult: 1.45,
@@ -53,7 +53,7 @@ export const CHAMPION_ROLE_META: Record<ChampionRole, ChampionRoleMeta> = {
   fighter: {
     id: 'fighter',
     label: 'Fighter',
-    title: 'Petarung Garis Depan',
+    title: 'Frontline Brawler',
     color: '#FB923C',
     hpMult: 1.18,
     armorMult: 1.2,
@@ -69,7 +69,7 @@ export const CHAMPION_ROLE_META: Record<ChampionRole, ChampionRoleMeta> = {
   marksman: {
     id: 'marksman',
     label: 'Marksman',
-    title: 'Penembak Jitu',
+    title: 'Sharpshooter',
     color: '#FACC15',
     hpMult: 0.9,
     armorMult: 0.85,
@@ -85,7 +85,7 @@ export const CHAMPION_ROLE_META: Record<ChampionRole, ChampionRoleMeta> = {
   assassin: {
     id: 'assassin',
     label: 'Assassin',
-    title: 'Eksekutor Bayangan',
+    title: 'Shadow Executioner',
     color: '#F43F5E',
     hpMult: 0.88,
     armorMult: 0.8,
@@ -101,7 +101,7 @@ export const CHAMPION_ROLE_META: Record<ChampionRole, ChampionRoleMeta> = {
   mage: {
     id: 'mage',
     label: 'Mage',
-    title: 'Penyihir Arkana',
+    title: 'Arcane Sorcerer',
     color: '#C084FC',
     hpMult: 0.92,
     armorMult: 0.9,
@@ -117,7 +117,7 @@ export const CHAMPION_ROLE_META: Record<ChampionRole, ChampionRoleMeta> = {
   support: {
     id: 'support',
     label: 'Support',
-    title: 'Penyokong Tim',
+    title: 'Team Tactician',
     color: '#34D399',
     hpMult: 1.12,
     armorMult: 1.15,
@@ -2072,7 +2072,7 @@ export function toEnemyTemplateFromCard(
     ? [
         {
           kind: 'attack' as const,
-          label: `Penghancur ${card.name.split(' ')[0]}`,
+          label: `Crusher ${card.name.split(' ')[0]}`,
           value: atkVal,
           formula: `${Math.round(atkVal * 0.75)} + 2d8 * ${Math.max(40, Math.round(atkVal * 0.04))}`,
           pierceFrontRow: row === 'back',
@@ -2080,20 +2080,20 @@ export function toEnemyTemplateFromCard(
         },
         {
           kind: 'buff' as const,
-          label: `Murka (+${bossBuffPct}% ATK)`,
+          label: `Enrage (+${bossBuffPct}% ATK)`,
           value: Math.round(defVal * 0.7),
           buffDamagePct: bossBuffPct,
         },
         {
           kind: 'aoe_attack' as const,
-          label: `${el.title} Area`,
+          label: `${el.title} AoE`,
           value: aoeVal,
           formula: `${Math.round(aoeVal * 0.75)} + 1d10 * ${Math.max(30, Math.round(aoeVal * 0.05))}`,
           pierceShieldPct: 0.35,
         },
         {
           kind: 'debuff' as const,
-          label: `Kutukan ${card.name.split(' ')[0]}`,
+          label: `Curse of ${card.name.split(' ')[0]}`,
           value: debVal,
           formula: `${Math.round(debVal * 0.75)} + 1d6 * ${Math.max(25, Math.round(debVal * 0.05))}`,
           pierceFrontRow: true,
@@ -2107,7 +2107,7 @@ export function toEnemyTemplateFromCard(
         ? [
             {
               kind: 'attack' as const,
-              label: 'Tembakan Tembus',
+              label: 'Piercing Shot',
               value: atkVal,
               formula: `${Math.round(atkVal * 0.75)} + 1d8 * ${Math.max(25, Math.round(atkVal * 0.05))}`,
               pierceFrontRow: true,
@@ -2127,13 +2127,13 @@ export function toEnemyTemplateFromCard(
         : [
             {
               kind: 'buff' as const,
-              label: 'Genderang Perang (+35%)',
+              label: 'War Drums (+35%)',
               value: Math.round(defVal * 0.6),
               buffDamagePct: 35,
             },
             {
               kind: 'aoe_attack' as const,
-              label: `${el.title} Hujan`,
+              label: `${el.title} Rain`,
               value: aoeVal,
               formula: `${Math.round(aoeVal * 0.72)} + 1d8 * ${Math.max(25, Math.round(aoeVal * 0.05))}`,
               pierceShieldPct: 0.3,
@@ -2143,14 +2143,14 @@ export function toEnemyTemplateFromCard(
         ? [
             {
               kind: 'attack' as const,
-              label: 'Penghancur Perisai',
+              label: 'Shield Breaker',
               value: atkVal,
               formula: `${Math.round(atkVal * 0.78)} + 1d8 * ${Math.max(25, Math.round(atkVal * 0.05))}`,
               pierceShieldPct: 0.55,
             },
             {
               kind: 'buff' as const,
-              label: 'Amukan (+35% ATK)',
+              label: 'Frenzy (+35% ATK)',
               value: Math.round(defVal * 0.5),
               buffDamagePct: 35,
             },
@@ -2159,13 +2159,13 @@ export function toEnemyTemplateFromCard(
           ? [
               {
                 kind: 'buff' as const,
-                label: 'Seruan Perang (+35%)',
+                label: 'Battle Cry (+35%)',
                 value: Math.round(defVal * 0.65),
                 buffDamagePct: 35,
               },
               {
                 kind: 'aoe_attack' as const,
-                label: 'Tebasan Barisan',
+                label: 'Line Cleave',
                 value: aoeVal,
                 formula: `${Math.round(aoeVal * 0.72)} + 1d8 * ${Math.max(25, Math.round(aoeVal * 0.05))}`,
                 pierceShieldPct: 0.3,
@@ -2175,21 +2175,21 @@ export function toEnemyTemplateFromCard(
             ? [
                 {
                   kind: 'attack' as const,
-                  label: 'Serangan Barisan',
+                  label: 'Frontline Strike',
                   value: atkVal,
                   formula: `${Math.round(atkVal * 0.75)} + 1d8 * ${Math.max(25, Math.round(atkVal * 0.05))}`,
                   pierceShieldPct: 0.4,
                 },
                 {
                   kind: 'defend' as const,
-                  label: 'Siaga Bertahan',
+                  label: 'Defensive Stance',
                   value: defVal,
                 },
               ]
             : [
                 {
                   kind: 'debuff' as const,
-                  label: 'Pecah Pertahanan',
+                  label: 'Armor Shatter',
                   value: debVal,
                   formula: `${Math.round(debVal * 0.75)} + 1d6 * ${Math.max(25, Math.round(debVal * 0.05))}`,
                   pierceFrontRow: true,
@@ -2199,7 +2199,7 @@ export function toEnemyTemplateFromCard(
                 },
                 {
                   kind: 'attack' as const,
-                  label: 'Tusukan Brutal',
+                  label: 'Brutal Thrust',
                   value: Math.round(atkVal * 1.12),
                   formula: `${Math.round(atkVal * 0.85)} + 1d8 * ${Math.max(25, Math.round(atkVal * 0.05))}`,
                   pierceShieldPct: 0.45,
@@ -2303,7 +2303,7 @@ function buildFactionExpedition(faction: FactionDefinition): ChampionEncounter |
   if (wave1Cards.length > 0) {
     waves.push({
       waveNumber: waves.length + 1,
-      name: 'Gelombang I · Garda Awal (Common & Rare)',
+      name: 'Wave I · Vanguard (Common & Rare)',
       enemies: wave1Cards.map((c, idx) =>
         toEnemyTemplateFromCard(
           c,
@@ -2316,7 +2316,7 @@ function buildFactionExpedition(faction: FactionDefinition): ChampionEncounter |
   if (wave2Cards.length > 0) {
     waves.push({
       waveNumber: waves.length + 1,
-      name: 'Gelombang II · Barisan Elit (Epic & Legendary)',
+      name: 'Wave II · Elite Line (Epic & Legendary)',
       enemies: wave2Cards.map((c, idx) =>
         toEnemyTemplateFromCard(
           c,
@@ -2335,7 +2335,7 @@ function buildFactionExpedition(faction: FactionDefinition): ChampionEncounter |
   ];
   waves.push({
     waveNumber: waves.length + 1,
-    name: `Gelombang Final · ${bossCard.name}`,
+    name: `Final Wave · ${bossCard.name}`,
     enemies: wave3Enemies,
   });
 
@@ -2345,7 +2345,7 @@ function buildFactionExpedition(faction: FactionDefinition): ChampionEncounter |
 
   return {
     id: `enc_faction_${faction.id}`,
-    name: `Ekspedisi ${faction.authorName}`,
+    name: `${faction.authorName} Expedition`,
     difficulty,
     description: `Hadapi pasukan ${faction.authorName}: Mid-Boss ${midBossCard.name} (Epic) → Late-Boss ${lateBossCard.name} (Legendary) → Final Boss ${bossCard.name} (Mythic).`,
     factionId: faction.id,
@@ -2393,8 +2393,8 @@ function buildSpecialBossRaids(factions: FactionDefinition[]): ChampionEncounter
       const wave1: ChampionEncounterWave = {
         waveNumber: 1,
         name: isNull
-          ? 'Gelombang I · Penjaga Kehampaan Kosmik'
-          : 'Gelombang I · Pengawal Kesatuan Abadi',
+          ? 'Wave I · Cosmic Void Guardians'
+          : 'Wave I · Eternal Unity Wardens',
         enemies:
           guardians.length > 0
             ? guardians.map((g, i) =>
@@ -2403,12 +2403,12 @@ function buildSpecialBossRaids(factions: FactionDefinition[]): ChampionEncounter
             : [
                 {
                   id: `guard_${card.id}`,
-                  name: 'Herald Ketiadaan',
+                  name: 'Herald of the Void',
                   row: 'front',
                   maxHp: 24_000,
                   armor: 450,
                   intentPattern: [
-                    { kind: 'attack', label: 'Hantaman Void', value: 2400, formula: '1800 + 2d10 * 60' },
+                    { kind: 'attack', label: 'Void Smash', value: 2400, formula: '1800 + 2d10 * 60' },
                   ],
                 },
               ],
@@ -2419,7 +2419,7 @@ function buildSpecialBossRaids(factions: FactionDefinition[]): ChampionEncounter
             id: `boss_${card.id}`,
             cardId: card.id,
             name: card.name,
-            title: 'RAID BOSS · ANOMALI ∞',
+            title: 'RAID BOSS · ANOMALY ∞',
             rarity: 'mythic',
             element: card.element,
             row: 'front',
@@ -2431,7 +2431,7 @@ function buildSpecialBossRaids(factions: FactionDefinition[]): ChampionEncounter
             intentPattern: [
               {
                 kind: 'aoe_attack',
-                label: 'Kehampaan Mutlak',
+                label: 'Absolute Void',
                 value: 3200,
                 formula: '2000 + 2d10 * 120',
               },
@@ -2446,12 +2446,12 @@ function buildSpecialBossRaids(factions: FactionDefinition[]): ChampionEncounter
               },
               {
                 kind: 'defend',
-                label: 'Selubung Ketiadaan',
+                label: 'Veil of Nothingness',
                 value: 8500,
               },
               {
                 kind: 'attack',
-                label: 'Penghapusan Eksistensi',
+                label: 'Existence Erasure',
                 value: 5600,
                 formula: '4200 + 2d10 * 140',
                 pierceFrontRow: true,
@@ -2462,7 +2462,7 @@ function buildSpecialBossRaids(factions: FactionDefinition[]): ChampionEncounter
             id: `boss_${card.id}`,
             cardId: card.id,
             name: card.name,
-            title: 'RAID BOSS · PENGHAKIMAN ABSOLUT',
+            title: 'RAID BOSS · ABSOLUTE JUDGEMENT',
             rarity: 'mythic',
             element: card.element,
             row: 'front',
@@ -2474,25 +2474,25 @@ function buildSpecialBossRaids(factions: FactionDefinition[]): ChampionEncounter
             intentPattern: [
               {
                 kind: 'aoe_attack',
-                label: 'Penghapusan Barisan',
+                label: 'Line Erasure',
                 value: 3600,
                 formula: '2400 + 2d10 * 120',
               },
               {
                 kind: 'attack',
-                label: 'Dekrit Ketiadaan',
+                label: 'Decree of Oblivion',
                 value: 6000,
                 formula: '4600 + 2d10 * 140',
                 pierceFrontRow: true,
               },
               {
                 kind: 'defend',
-                label: 'Perisai Unity',
+                label: 'Unity Shield',
                 value: 9500,
               },
               {
                 kind: 'debuff',
-                label: 'Kehancuran Iman',
+                label: 'Faith Shatter',
                 value: 3800,
                 formula: '2600 + 2d8 * 120',
                 pierceFrontRow: true,
@@ -2528,7 +2528,7 @@ function buildSpecialBossRaids(factions: FactionDefinition[]): ChampionEncounter
           wave1,
           {
             waveNumber: 2,
-            name: `Gelombang Final · ${card.name}`,
+            name: `Final Wave · ${card.name}`,
             enemies: [bossEnemy],
           },
         ],

@@ -34,6 +34,7 @@ import {
   computePresetTotalDurationMs,
   getEffectiveCardCost,
   inferCardComboColor,
+  resolveEquipmentItem,
   resolveRuneMeta,
   resolveVfxPresetFromLibrary,
   type ChampionCardCategory,
@@ -82,6 +83,11 @@ interface ChampionsBattleStageProps {
   onClaimRewardCard: (cardId: string) => void;
   onClaimRewardRune: (runeId: ChampionRuneId, targetCardId: string) => void;
   onClaimRewardPassive: (passiveId: string) => void;
+  onClaimRewardGear?: (equipmentId: string) => void;
+  onBuyEquipment?: (equipmentId: string, autoEquip?: boolean) => void;
+  onEquipGear?: (equipmentId: string, bagIndex?: number) => void;
+  onUnequipGear?: (slotIndex: number) => void;
+  onSellGear?: (source: 'equipped' | 'bag', index: number) => void;
   onProceedToPaths: () => void;
   onChoosePath: (choiceId: string) => void;
   onCampfireAction: (
@@ -258,6 +264,11 @@ export function ChampionsBattleStage({
   onClaimRewardCard,
   onClaimRewardRune,
   onClaimRewardPassive,
+  onClaimRewardGear,
+  onBuyEquipment,
+  onEquipGear,
+  onUnequipGear,
+  onSellGear,
   onProceedToPaths,
   onChoosePath,
   onCampfireAction,
@@ -1821,6 +1832,10 @@ export function ChampionsBattleStage({
           onClaimRewardCard={onClaimRewardCard}
           onClaimRewardRune={onClaimRewardRune}
           onClaimRewardPassive={onClaimRewardPassive}
+          onClaimRewardGear={onClaimRewardGear}
+          onBuyEquipment={onBuyEquipment}
+          onUnequipGear={onUnequipGear}
+          onSellGear={onSellGear}
           onProceedToPaths={onProceedToPaths}
           onChoosePath={onChoosePath}
           onCampfireAction={onCampfireAction}
@@ -2306,6 +2321,9 @@ export function ChampionsBattleStage({
           onClose={() => setInventoryOpen(false)}
           onUseItem={onUseInventoryItem}
           onSocketInventoryRune={onSocketInventoryRune}
+          onEquipGear={onEquipGear}
+          onUnequipGear={onUnequipGear}
+          onSellGear={onSellGear}
         />
       )}
 
@@ -2712,6 +2730,31 @@ export function ChampionsBattleStage({
                 </div>
               </div>
             )}
+
+            {inspectTarget.side === 'hero' &&
+              (inspectTarget.unit.equippedGearIds?.length ?? 0) > 0 && (
+                <div className="space-y-1">
+                  <div className="text-[10px] font-display uppercase tracking-wider text-[#FACC15]">
+                    Equipped Build ({inspectTarget.unit.equippedGearIds!.length}/6)
+                  </div>
+                  <div className="grid grid-cols-2 gap-1">
+                    {inspectTarget.unit.equippedGearIds!.map((gid, i) => {
+                      const eq = resolveEquipmentItem(gid);
+                      return (
+                        <div
+                          key={`${gid}_${i}`}
+                          style={{ borderColor: `${eq.color}66` }}
+                          className="rounded-sm border bg-[#161312] px-2 py-1 text-[10px] truncate"
+                        >
+                          <span style={{ color: eq.color }} className="font-bold">
+                            {eq.name}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
             {inspectTarget.unit.statuses.length > 0 && (
               <div className="space-y-1">

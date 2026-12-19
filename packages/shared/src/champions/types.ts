@@ -163,15 +163,98 @@ export interface ExpeditionBossPreview {
   maxHp?: number;
 }
 
+export type ChampionEquipmentCategory = 'attack' | 'magic' | 'defense';
+
+export type ChampionEquipmentTier = 'common' | 'rare' | 'epic' | 'legendary';
+
+export type ChampionEquipmentPassiveType =
+  | 'execute_low_hp'
+  | 'giant_slayer'
+  | 'first_hit_burst'
+  | 'crit_cleave'
+  | 'true_damage_proc'
+  | 'pierce_frontline'
+  | 'burn_on_hit'
+  | 'frost_on_spell'
+  | 'poison_on_hit'
+  | 'bleed_on_crit'
+  | 'mark_on_hit'
+  | 'vulnerable_on_hit'
+  | 'silence_on_spell'
+  | 'spell_echo'
+  | 'shield_on_spell'
+  | 'mana_on_kill'
+  | 'heal_on_kill'
+  | 'lifeline_shield'
+  | 'guardian_revive'
+  | 'party_aura'
+  | 'gold_hunter'
+  | 'berserk_low_hp';
+
+export interface ChampionEquipmentStats {
+  attackPct?: number;
+  magicPct?: number;
+  defensePct?: number;
+  maxHpFlat?: number;
+  armorFlat?: number;
+  magicResistFlat?: number;
+  critChancePct?: number;
+  critDamagePct?: number;
+  lifestealPct?: number;
+  spellVampPct?: number;
+  armorPenPct?: number;
+  magicPenPct?: number;
+  damageReductionPct?: number;
+  startBlockFlat?: number;
+  thornsPct?: number;
+  bonusEnergy?: number;
+  bonusEssencePerTurn?: number;
+  bonusDrawFirstTurn?: number;
+  hpRegenPctPerTurn?: number;
+}
+
+export interface ChampionEquipmentPassive {
+  id: string;
+  type: ChampionEquipmentPassiveType;
+  name: string;
+  value: number;
+  description: string;
+}
+
+export interface ChampionEquipmentItem {
+  id: string;
+  name: string;
+  category: ChampionEquipmentCategory;
+  tier: ChampionEquipmentTier;
+  price: number;
+  color: string;
+  shortTag: string;
+  stats: ChampionEquipmentStats;
+  uniquePassive?: ChampionEquipmentPassive;
+}
+
+export interface AppliedGearStatsSnapshot {
+  maxHpFlat: number;
+  armorFlat: number;
+  magicResistFlat: number;
+  critChancePct: number;
+  critDamagePct: number;
+  lifestealPct: number;
+  bonusEnergy: number;
+}
+
 export interface ExpeditionRewardState {
   goldGained: number;
   cardChoices: string[];
   runeChoices: ChampionRuneId[];
   passiveChoices: string[];
   droppedItemIds?: ChampionItemId[];
+  gearChoices?: string[];
+  droppedGearIds?: string[];
   claimedCardBySeats: Record<string, string>;
   claimedRuneBySeats: Record<string, ChampionRuneId>;
   claimedPassiveBySeats: Record<string, string>;
+  claimedGearBySeats?: Record<string, string>;
   stageStats?: ExpeditionStageStats;
 }
 
@@ -444,6 +527,9 @@ export interface ChampionPlayerState {
   passiveDesc?: string;
   runeInventory?: ChampionRuneId[];
   items?: ChampionInventoryItem[];
+  equippedGearIds?: string[];
+  gearInventoryIds?: string[];
+  appliedGearStats?: AppliedGearStatsSnapshot;
   campfireActionDone?: boolean;
   lastActionText?: string;
 }

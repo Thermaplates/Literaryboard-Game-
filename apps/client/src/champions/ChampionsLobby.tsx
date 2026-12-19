@@ -205,7 +205,7 @@ export function ChampionsLobby({
             <div className="min-w-0">
               <div className="hidden sm:flex items-center gap-1.5 text-[10px] font-display uppercase tracking-[0.2em] text-[#C9A66B]">
                 <CrimsonStar className="w-3 h-3" />
-                <span>Vault Deckbuilder Co-op · 1–6 Pemain</span>
+                <span>Vault Deckbuilder Co-op · 1–6 Players</span>
               </div>
               <h1 className="font-gothic text-lg sm:text-3xl text-[#FFFDF7] leading-none truncate">
                 Champions Raid Vilia
@@ -264,7 +264,7 @@ export function ChampionsLobby({
             <div className="grimoire-frame rounded-sm px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border border-[#4ADE80]/60 bg-[#121F18]/95">
               <div className="space-y-0.5 min-w-0">
                 <div className="text-[10px] font-display uppercase tracking-[0.2em] text-[#86EFAC]">
-                  Solo Run Tersimpan
+                  Saved Solo Run
                 </div>
                 <p className="text-xs text-[#EFE6D5]/90 truncate">
                   {soloSave.encounterName} ·{' '}
@@ -359,7 +359,7 @@ export function ChampionsLobby({
                 <div className="flex items-center gap-2">
                   <PlusCircle className="w-5 h-5 text-[#C9A66B]" />
                   <h2 className="font-display text-base uppercase tracking-[0.15em] text-[#FFFDF7]">
-                    Buka Ekspedisi Baru (1–6P)
+                    Create New Expedition (1–6P)
                   </h2>
                 </div>
                 <span className="text-[10px] font-display uppercase tracking-wider text-[#C9A66B]">
@@ -489,7 +489,7 @@ export function ChampionsLobby({
                 <div className="flex items-center gap-2">
                   <LogIn className="w-5 h-5 text-[#C9A66B]" />
                   <h2 className="font-display text-base uppercase tracking-[0.15em] text-[#FFFDF7]">
-                    Gabung Raid
+                    Join Raid
                   </h2>
                 </div>
                 <button
@@ -546,7 +546,7 @@ export function ChampionsLobby({
 
               <div className="flex-1 space-y-2 max-h-72 overflow-y-auto slim-scroll">
                 <div className="text-[10px] font-display uppercase tracking-[0.18em] text-[#C9A66B]/85">
-                  Ruang Raid Aktif ({openRooms.length})
+                  Active Raid Rooms ({openRooms.length})
                 </div>
                 {openRooms.length === 0 ? (
                   <div className="py-8 text-center font-quill italic text-sm text-[#EFE6D5]/55 border border-dashed border-[#3C332B] rounded-sm">
@@ -664,7 +664,7 @@ export function ChampionsLobby({
           </button>
           <div className="min-w-0">
             <div className="hidden sm:block text-[10px] font-display uppercase tracking-[0.2em] text-[#C9A66B]">
-              Champions Raid · Lobi Formasi ({allPlayers.length}/6)
+              Champions Raid · Formation Lobby ({allPlayers.length}/6)
             </div>
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
               <span className="font-gothic text-base sm:text-xl text-[#FFFDF7] truncate">
@@ -1042,7 +1042,7 @@ export function ChampionsLobby({
           {/* Encounter Switcher */}
           <div className="grimoire-dialog p-3.5 space-y-2 shrink-0">
             <div className="text-[10px] font-display uppercase tracking-[0.18em] text-[#C9A66B]">
-              Panggung Ekspedisi
+              Expedition Stage
             </div>
             {isHost ? (
               <select
