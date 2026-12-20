@@ -8,6 +8,7 @@ import type {
 } from '../types.js';
 import type {
   ChampionCardCategory,
+  ChampionDamageType,
   ChampionEncounter,
   ChampionEncounterWave,
   ChampionEnemyTemplate,
@@ -1637,6 +1638,115 @@ export function buildUltimateSkillCardForChampion(
   }
 }
 
+const MAGIC_SKILL_NAME_RE =
+  /\b(cosmic|nova|arcane|sunstrike|sunclair|sunburst|maelstrom|tempest|lightning|thunder|inferno|flame|fire|frost|ice|shadow|soul|siphon|chaos|void|holy|radiant|star|eclipse|meteor|beam|blast|pulse|curse|drain|barrage|seal|chrono|astral|magic|spell|eldritch|nuclear|abyss|plague|miasma|hex|rune|storm|tidal|tsunami|solar|lunar)\b/i;
+
+const PHYSICAL_SKILL_NAME_RE =
+  /\b(slash|jab|shot|cannonball|anchor|strike|cleave|blade|spear|bash|crush|arrow|bolt|plunder|ram|pierc|stab|cut|rend|execute|slam|punch|kick|claw|bite|fang)\b/i;
+
+const TRUE_DAMAGE_SKILL_NAME_RE =
+  /\b(execute|banish|chronobreak|cataclysm|oblivion|void|annihilat|judgment|judgement|reaper|nuclear chaos|world end|soul rend|reality|true)\b/i;
+
+export function resolveCardDamageType(
+  sc: ChampionSkillCard,
+  role: ChampionRole
+): ChampionDamageType {
+  if (sc.damageType === 'true') return 'true';
+  if (sc.convertMagicToPhysical) return 'physical';
+
+  const hasDamage = Boolean(sc.damageFormula?.trim() || sc.magicDamageFormula?.trim());
+  if (!hasDamage) {
+    return sc.category === 'spell' ? 'magic' : 'physical';
+  }
+
+  const name = sc.name || '';
+  if (
+    TRUE_DAMAGE_SKILL_NAME_RE.test(name) ||
+    (sc.isPowerCard && sc.pierceFrontRow && sc.category === 'spell' && /\b(chaos|void|cosmic|abyss|eternal|doom|wrath|judgment|judgement)\b/i.test(name))
+  ) {
+    return 'true';
+  }
+
+  if (sc.damageType === 'magic' || sc.damageType === 'physical') {
+    return sc.damageType;
+  }
+
+  if (sc.category === 'spell') return 'magic';
+  if (MAGIC_SKILL_NAME_RE.test(name) && !PHYSICAL_SKILL_NAME_RE.test(name)) {
+    return 'magic';
+  }
+  if (PHYSICAL_SKILL_NAME_RE.test(name) && !MAGIC_SKILL_NAME_RE.test(name)) {
+    return 'physical';
+  }
+
+  return role === 'mage' || role === 'support' ? 'magic' : 'physical';
+}
+
+function replacePwrWithStat(formula: string, stat: 'ATK' | 'MAG'): string {
+  return formula.replace(/\bPWR\b/g, stat);
+}
+
+function applyRoleAndCardDamageScaling(
+  sc: ChampionSkillCard,
+  role: ChampionRole
+): ChampionSkillCard {
+  const hasDamage = Boolean(sc.damageFormula?.trim() || sc.magicDamageFormula?.trim());
+  if (!hasDamage) return sc;
+
+  // Preserve explicit conversion ultimates (e.g. King Arthur's Excalibur Slash)
+  if (sc.convertMagicToPhysical) {
+    return {
+      ...sc,
+      damageType: 'physical',
+    };
+  }
+
+  const damageType = resolveCardDamageType(sc, role);
+  const roleIsMagic = role === 'mage' || role === 'support';
+  let nextDamageFormula = sc.damageFormula;
+  let nextMagicFormula = sc.magicDamageFormula;
+
+  if (damageType === 'true') {
+    const primaryStat: 'ATK' | 'MAG' =
+      sc.category === 'spell' || roleIsMagic ? 'MAG' : 'ATK';
+    if (nextDamageFormula && /\bPWR\b/.test(nextDamageFormula)) {
+      nextDamageFormula = replacePwrWithStat(nextDamageFormula, primaryStat);
+    }
+    return {
+      ...sc,
+      damageType: 'true',
+      damageFormula: nextDamageFormula,
+      magicDamageFormula: nextMagicFormula,
+    };
+  }
+
+  if (damageType === 'magic') {
+    if (nextDamageFormula && /\bPWR\b/.test(nextDamageFormula)) {
+      nextDamageFormula = replacePwrWithStat(nextDamageFormula, 'MAG');
+    }
+    if (nextMagicFormula && /\bPWR\b/.test(nextMagicFormula)) {
+      nextMagicFormula = replacePwrWithStat(nextMagicFormula, 'MAG');
+    }
+    return {
+      ...sc,
+      damageType: 'magic',
+      damageFormula: nextDamageFormula,
+      magicDamageFormula: nextMagicFormula,
+    };
+  }
+
+  // Physical damage
+  if (nextDamageFormula && /\bPWR\b/.test(nextDamageFormula)) {
+    nextDamageFormula = replacePwrWithStat(nextDamageFormula, 'ATK');
+  }
+  return {
+    ...sc,
+    damageType: 'physical',
+    damageFormula: nextDamageFormula,
+    magicDamageFormula: nextMagicFormula,
+  };
+}
+
 export function buildAutoSkillCardsForChampion(
   card: CardDefinition,
   preferredRow: ChampionRow,
@@ -1738,7 +1848,8 @@ export function buildAutoSkillCardsForChampion(
   // Dedicated Ultimate / Kartu Power for every Champion
   cards.push(buildUltimateSkillCardForChampion(card, rarity, preferredRow, role));
 
-  return cards;
+  // Normalize ATK / MAG / True Damage scaling across all generated cards based on role & card type
+  return cards.map((sc) => applyRoleAndCardDamageScaling(sc, role));
 }
 
 const MAGIC_ELEMENTS = new Set<ElementType>([

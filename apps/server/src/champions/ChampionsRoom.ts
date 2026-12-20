@@ -1557,13 +1557,15 @@ export class ChampionsRoom extends Room {
       );
     }
 
+    const typeTag =
+      damageType === 'true' ? ' [TRUE]' : damageType === 'magic' ? ' [MAG]' : ' [PHY]';
     if (enemy.hp <= 0) {
       enemy.defeated = true;
-      enemy.lastActionText = isCrit ? 'CRIT! TUMBANG!' : 'TUMBANG!';
+      enemy.lastActionText = `${isCrit ? 'CRIT! TUMBANG!' : 'TUMBANG!'}${typeTag}`;
     } else {
       enemy.lastActionText =
         dmg > 0
-          ? `${isCrit ? 'CRIT! ' : ''}-${dmg.toLocaleString('id-ID')}`
+          ? `${isCrit ? 'CRIT! ' : ''}-${dmg.toLocaleString('id-ID')}${typeTag}`
           : `TERTAHAN (${blockAbsorbed.toLocaleString('id-ID')})`;
     }
     return dmg;
@@ -1631,7 +1633,8 @@ export class ChampionsRoom extends Room {
   private applyDamageToPlayer(
     player: ChampionPlayerState,
     rawDamage: number,
-    pierceShieldPct = 0
+    pierceShieldPct = 0,
+    damageType?: ChampionDamageType
   ): number {
     if (player.downed) return 0;
     if (rawDamage > 0 && hasStatus(player.statuses, 'stealth')) {
@@ -1692,10 +1695,19 @@ export class ChampionsRoom extends Room {
           'status'
         );
       }
+      const resolvedType: ChampionDamageType =
+        damageType ?? (clampedPierce >= 0.99 ? 'true' : 'physical');
+      const typeTag =
+        resolvedType === 'true'
+          ? ' [TRUE]'
+          : resolvedType === 'magic'
+            ? ' [MAG]'
+            : ' [PHY]';
       if (piercePart > 0 && blockAbsorbed > 0) {
-        player.lastActionText = `-${hpDamage.toLocaleString('id-ID')} (PIERCE!)`;
+        player.lastActionText = `-${hpDamage.toLocaleString('id-ID')} (PIERCE!)${typeTag}`;
       } else {
-        player.lastActionText = hpDamage > 0 ? `-${hpDamage.toLocaleString('id-ID')}` : 'BLOCKED!';
+        player.lastActionText =
+          hpDamage > 0 ? `-${hpDamage.toLocaleString('id-ID')}${typeTag}` : 'BLOCKED!';
       }
     }
     return hpDamage;

@@ -13,7 +13,7 @@
           "category": "attack",
           "energyCost": 1,
           "target": "single_enemy",
-          "damageFormula": "PWR * 2 + 1d10 * 55",
+          "damageFormula": "ATK * 2 + 1d10 * 55",
           "pierceFrontRow": false,
           "copiesInDeck": 3,
           "artUrl": "/uploads/art/1797410775024_slash.webp",
@@ -21,7 +21,8 @@
           "artPositionX": 50,
           "artPositionY": 56,
           "artScale": 1,
-          "vfxPresetId": "vfx_custom_mxud2vyw"
+          "vfxPresetId": "vfx_custom_mxud2vyw",
+          "damageType": "physical"
         },
         {
           "id": "card_1795805958708_def",
@@ -142,7 +143,7 @@
           "category": "attack",
           "energyCost": 1,
           "target": "single_enemy",
-          "damageFormula": "PWR * 2 + 1d10 * 55",
+          "damageFormula": "MAG * 2 + 1d10 * 55",
           "pierceFrontRow": true,
           "copiesInDeck": 3,
           "artUrl": "/uploads/art/1797418518058_Shot.webp",
@@ -150,7 +151,8 @@
           "artPositionX": 56,
           "artPositionY": 74,
           "artScale": 1.05,
-          "vfxPresetId": "vfx_custom_mxsmqoxx"
+          "vfxPresetId": "vfx_custom_mxsmqoxx",
+          "damageType": "magic"
         },
         {
           "id": "jpn_amaterasu_avatar_def",
@@ -175,7 +177,7 @@
           "category": "spell",
           "energyCost": 2,
           "target": "all_enemies",
-          "damageFormula": "PWR * 4 + 2d10 * 65",
+          "damageFormula": "MAG * 4 + 2d10 * 65",
           "applyStatus": "burning",
           "statusDuration": 3,
           "pierceFrontRow": true,
@@ -207,7 +209,7 @@
           "category": "attack",
           "energyCost": 1,
           "target": "single_enemy",
-          "damageFormula": "PWR * 3 + 800 + 1d10 * 55",
+          "damageFormula": "MAG * 3 + 800 + 1d10 * 55",
           "pierceFrontRow": true,
           "copiesInDeck": 1,
           "artUrl": "/uploads/art/1797419697659_Sunstrike.webp",
@@ -264,13 +266,14 @@
           "category": "attack",
           "energyCost": 1,
           "target": "single_enemy",
-          "damageFormula": "PWR * 2 + 1d10 * 55",
+          "damageFormula": "ATK * 2 + 1d10 * 55",
           "pierceFrontRow": true,
           "copiesInDeck": 3,
           "artUrl": "/uploads/art/1797486926581_Shot.webp",
           "description": "Serangan jarak jauh berskala Power asli, menembus baris depan musuh.",
           "convertMagicToPhysical": true,
-          "vfxPresetId": "vfx_custom_mxsmqoxx"
+          "vfxPresetId": "vfx_custom_mxsmqoxx",
+          "damageType": "physical"
         },
         {
           "id": "pir_ruebeu_def",
@@ -294,7 +297,7 @@
           "energyCost": 2,
           "target": "all_allies",
           "blockFormula": "PWR * 3 + 2d8 * 55",
-          "damageFormula": "PWR * 2 + 1d8 * 40",
+          "damageFormula": "MAG * 2 + 1d8 * 40",
           "applyStatus": "shielded",
           "statusDuration": 2,
           "copiesInDeck": 2,
@@ -303,7 +306,8 @@
           "artPositionX": 50,
           "artPositionY": 31,
           "artScale": 1,
-          "vfxPresetId": "vfx_custom_mxuai8qf"
+          "vfxPresetId": "vfx_custom_mxuai8qf",
+          "damageType": "magic"
         },
         {
           "id": "pir_ruebeu_extra",
@@ -311,7 +315,7 @@
           "category": "skill",
           "energyCost": 1,
           "target": "single_enemy",
-          "damageFormula": "PWR * 2 + 1d8 * 45",
+          "damageFormula": "ATK * 2 + 1d8 * 45",
           "drawCards": 2,
           "applyStatus": "weakened",
           "statusDuration": 2,
@@ -322,7 +326,8 @@
           "artPositionX": 50,
           "artPositionY": 32,
           "artScale": 1,
-          "vfxPresetId": "vfx_custom_mxu9n7yk"
+          "vfxPresetId": "vfx_custom_mxu9n7yk",
+          "damageType": "physical"
         },
         {
           "id": "pir_ruebeu_order",
@@ -330,7 +335,7 @@
           "category": "attack",
           "energyCost": 1,
           "target": "all_enemies",
-          "damageFormula": "PWR * 3 + 900 + 1d10 * 55",
+          "damageFormula": "ATK * 3 + 900 + 1d10 * 55",
           "pierceFrontRow": true,
           "copiesInDeck": 1,
           "artUrl": "/uploads/art/1797489980543_Cannonball.webp",
@@ -395,7 +400,7 @@
           "category": "attack",
           "energyCost": 2,
           "target": "all_enemies",
-          "damageFormula": "PWR * 3 + 2d8 * 55",
+          "damageFormula": "ATK * 3 + 2d8 * 55",
           "applyStatus": "bleeding",
           "statusDuration": 2,
           "pierceFrontRow": true,
@@ -405,7 +410,8 @@
           "artPositionX": 50,
           "artPositionY": 66,
           "artScale": 1,
-          "vfxPresetId": "vfx_custom_mxue6kjb"
+          "vfxPresetId": "vfx_custom_mxue6kjb",
+          "damageType": "physical"
         },
         {
           "id": "ron_helena_extra",
@@ -434,7 +440,7 @@
           "artUrl": "/uploads/art/1797708066432_Arthur-Order.webp",
           "description": "Adaptasi Order (Wilayah): Pukulan kuat Keatas.",
           "damageType": "physical",
-          "damageFormula": "PWR * 3 + 2d8 * 55",
+          "damageFormula": "ATK * 3 + 2d8 * 55",
           "vfxPresetId": "vfx_custom_mxucxmfq"
         },
         {

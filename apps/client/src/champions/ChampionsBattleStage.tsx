@@ -1079,22 +1079,38 @@ export function ChampionsBattleStage({
     if (!text) return null;
     const key = `${id}_${state.updatedAt}_${text}`;
     if (dismissedPopupKeys[key]) return null;
-    const isBlock = text.includes('BLOCK');
-    const isHealOrBuff = !isBlock && (text.includes('+') || text.includes('BUFF'));
-    const isCrit = text.includes('KRIT');
-    return (
-      <div
-        className={`pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-40 px-2.5 py-0.5 rounded-sm border text-xs font-mono font-bold whitespace-nowrap shadow-[0_6px_18px_rgba(0,0,0,0.9)] animate-float-combat-pop ${
-          isBlock
+    const isBlock = text.includes('BLOCK') || text.includes('TERTAHAN');
+    const isTrueDmg = text.includes('[TRUE]');
+    const isMagicDmg = text.includes('[MAG]');
+    const isPhysicalDmg = text.includes('[PHY]');
+    const isHealOrBuff =
+      !isBlock &&
+      !isTrueDmg &&
+      !isMagicDmg &&
+      !isPhysicalDmg &&
+      (text.includes('+') || text.includes('BUFF'));
+    const isCrit = text.includes('KRIT') || text.includes('CRIT');
+    const displayText = text.replace(/\s*\[(PHY|MAG|TRUE)\]\s*/g, '').trim();
+
+    const styleCls = isTrueDmg
+      ? `bg-[#18181B]/95 border-white text-white shadow-[0_0_16px_rgba(255,255,255,0.45)] ${isCrit ? 'scale-110 ring-1 ring-[#FACC15]' : ''}`
+      : isMagicDmg
+        ? `bg-[#0F2442]/95 border-[#3B82F6] text-[#93C5FD] shadow-[0_0_14px_rgba(59,130,246,0.4)] ${isCrit ? 'scale-110 ring-1 ring-[#FACC15]' : ''}`
+        : isPhysicalDmg
+          ? `bg-[#451212]/95 border-[#EF4444] text-[#FCA5A5] shadow-[0_0_14px_rgba(239,68,68,0.4)] ${isCrit ? 'scale-110 ring-1 ring-[#FACC15]' : ''}`
+          : isBlock
             ? 'bg-[#122638]/95 border-[#38BDF8] text-[#BAE6FD]'
             : isHealOrBuff
               ? 'bg-[#0F2C20]/95 border-[#34D399] text-[#A7F3D0]'
               : isCrit
                 ? 'bg-[#4B1A0D]/95 border-[#FACC15] text-[#FEF08A] scale-110'
-                : 'bg-[#451212]/95 border-[#F43F5E] text-[#FECACA]'
-        }`}
+                : 'bg-[#451212]/95 border-[#EF4444] text-[#FCA5A5]';
+
+    return (
+      <div
+        className={`pointer-events-none absolute -top-6 sm:-top-7 left-1/2 -translate-x-1/2 z-40 px-2 sm:px-2.5 py-0.5 rounded-sm border text-[10px] sm:text-xs font-mono font-bold whitespace-nowrap shadow-[0_6px_18px_rgba(0,0,0,0.9)] animate-float-combat-pop ${styleCls}`}
       >
-        {text}
+        {displayText}
       </div>
     );
   };
