@@ -671,10 +671,10 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 p-2.5 sm:p-3 flex flex-col gap-2 overflow-hidden">
+          <div className="champ-ls-panel flex-1 min-h-0 p-2.5 sm:p-3 flex flex-col gap-2 overflow-hidden">
             {/* Compact Combat Scoreboard Plaque */}
             {stats && (
-              <div className="shrink-0 grid grid-cols-3 sm:grid-cols-6 gap-1.5 rounded-sm border border-[#C9A66B]/35 bg-[#151110] p-1.5 text-center">
+              <div className="champ-ls-compact-stats shrink-0 grid grid-cols-3 sm:grid-cols-6 gap-1.5 rounded-sm border border-[#C9A66B]/35 bg-[#151110] p-1.5 text-center">
                 <div>
                   <div className="text-[8px] font-display uppercase text-[#C9A66B]">Total DMG</div>
                   <div className="font-mono text-xs font-bold text-[#F4D98B]">
@@ -778,7 +778,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
             {/* Active Tab Body */}
             <div className="flex-1 min-h-0 flex flex-col gap-2 overflow-y-auto slim-scroll pr-0.5">
               {activeTab === 'card' && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 h-full max-h-[340px]">
+                <div className="champ-ls-reward-grid grid grid-cols-1 sm:grid-cols-3 gap-2.5 h-full max-h-[340px]">
                   {reward.cardChoices.map((cardId) => {
                     const card = state.cardCatalog[cardId];
                     if (!card) return null;
@@ -802,7 +802,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                         <div className="px-2 py-1 bg-[#211915] border-b border-[#C9A66B]/25 shrink-0">
                           {renderCardBadges(card)}
                         </div>
-                        <div className="relative flex-1 min-h-[100px] max-h-[155px] bg-[#0D0B0B] overflow-hidden border-b border-[#C9A66B]/25">
+                        <div className="champ-ls-reward-art relative flex-1 min-h-[100px] max-h-[155px] bg-[#0D0B0B] overflow-hidden border-b border-[#C9A66B]/25">
                           <img
                             src={artSrc}
                             alt={card.name}
@@ -814,19 +814,19 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                             {card.category} · {card.sourceChampionName ?? 'Lintas Panteon'}
                           </span>
                         </div>
-                        <div className="p-2 flex flex-col gap-1 shrink-0">
-                          <div className="font-gothic text-base text-[#FFFDF7] leading-tight truncate">
+                        <div className="p-1.5 sm:p-2 flex flex-col gap-0.5 sm:gap-1 shrink-0">
+                          <div className="font-gothic text-sm sm:text-base text-[#FFFDF7] leading-tight truncate">
                             {card.name}
                           </div>
-                          <p className="font-quill italic text-[11px] text-[#EFE6D5]/78 line-clamp-2 leading-snug">
+                          <p className="champ-ls-hide font-quill italic text-[11px] text-[#EFE6D5]/78 line-clamp-2 leading-snug">
                             {card.description}
                           </p>
                           {preview && (
-                            <div className="text-[9px] font-mono text-[#C9A66B] truncate pt-0.5 border-t border-white/10">
+                            <div className="text-[8.5px] sm:text-[9px] font-mono text-[#C9A66B] truncate pt-0.5 border-t border-white/10">
                               {preview}
                             </div>
                           )}
-                          <div className="pt-1 text-[10px] font-display uppercase tracking-wider text-center rounded-sm py-0.5 bg-[#241B14] border border-[#C9A66B]/35 text-[#F4D98B]">
+                          <div className="pt-0.5 sm:pt-1 text-[9.5px] sm:text-[10px] font-display uppercase tracking-wider text-center rounded-sm py-0.5 bg-[#241B14] border border-[#C9A66B]/35 text-[#F4D98B]">
                             {isPicked
                               ? '✓ Ditambahkan ke Deck'
                               : claimedCardId

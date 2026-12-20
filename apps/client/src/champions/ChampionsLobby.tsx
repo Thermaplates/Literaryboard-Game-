@@ -334,12 +334,12 @@ export function ChampionsLobby({
             </div>
           )}
 
-          <div className="grimoire-dialog p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
+          <div className="champ-ls-panel grimoire-dialog p-4 sm:p-5 flex flex-row items-center justify-between gap-2 sm:gap-3">
+            <div className="min-w-0">
               <div className="text-[10px] font-display uppercase tracking-[0.2em] text-[#C9A66B]">
                 Explorer Identity
               </div>
-              <p className="font-quill italic text-sm text-[#EFE6D5]/80">
+              <p className="champ-ls-hide font-quill italic text-sm text-[#EFE6D5]/80">
                 Gunakan Champion Mythic, Legendary &amp; Epic dari Vault dalam formasi Baris Depan &amp; Belakang.
               </p>
             </div>
@@ -349,7 +349,7 @@ export function ChampionsLobby({
               maxLength={24}
               onChange={(e) => onChangePlayerName(e.target.value)}
               placeholder="Nama Pemain..."
-              className="sm:w-64 rounded-sm bg-[#121010] border border-[#A6834B]/60 px-3 py-2 text-sm text-[#FFFDF7] focus:outline-none focus:border-[#F4D98B]"
+              className="w-44 sm:w-64 shrink-0 rounded-sm bg-[#121010] border border-[#A6834B]/60 px-2.5 py-1.5 sm:px-3 sm:py-2 text-xs sm:text-sm text-[#FFFDF7] focus:outline-none focus:border-[#F4D98B]"
             />
           </div>
 
@@ -384,7 +384,7 @@ export function ChampionsLobby({
             <section
               className={`${
                 mobileHubTab === 'create' ? 'flex' : 'hidden lg:flex'
-              } flex-1 min-h-0 flex-col lg:col-span-7 grimoire-dialog p-3 sm:p-5 gap-2.5 sm:gap-4 overflow-hidden`}
+              } champ-ls-panel flex-1 min-h-0 flex-col lg:col-span-7 grimoire-dialog p-3 sm:p-5 gap-2.5 sm:gap-4 overflow-hidden`}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -431,7 +431,7 @@ export function ChampionsLobby({
                 </div>
               </div>
 
-              <div className="space-y-2 max-h-80 overflow-y-auto slim-scroll pr-1">
+              <div className="champ-ls-scroll-list space-y-1.5 sm:space-y-2 max-h-80 overflow-y-auto slim-scroll pr-1">
                 {filteredEncounters.map((enc) => {
                   const active = enc.id === effectiveHubEncId;
                   const isBossRaid = enc.category === 'raid_boss';
@@ -440,7 +440,7 @@ export function ChampionsLobby({
                       key={enc.id}
                       type="button"
                       onClick={() => setSelectedHubEncounterId(enc.id)}
-                      className={`w-full text-left p-3 rounded-sm border transition cursor-pointer flex items-start gap-3 ${
+                      className={`w-full text-left px-2.5 py-2 sm:p-3 rounded-sm border transition cursor-pointer flex items-center sm:items-start gap-2.5 sm:gap-3 ${
                         active
                           ? 'border-[#C9A66B] bg-[#241918] shadow-[0_0_20px_rgba(201,166,107,0.16)]'
                           : isBossRaid
@@ -481,7 +481,7 @@ export function ChampionsLobby({
                             </span>
                           </div>
                         </div>
-                        <p className="mt-1 font-quill italic text-xs text-[#EFE6D5]/75 line-clamp-2">
+                        <p className="champ-ls-hide mt-1 font-quill italic text-xs text-[#EFE6D5]/75 line-clamp-2">
                           {enc.description}
                         </p>
                       </div>
@@ -814,8 +814,9 @@ export function ChampionsLobby({
           } flex-1 lg:col-span-8 min-h-0 flex-col gap-2.5 sm:gap-3`}
         >
           {/* Filters */}
-          <div className="shrink-0 grimoire-dialog p-3 flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 min-w-[160px]">
+          <div className="champ-ls-panel shrink-0 grimoire-dialog p-2 sm:p-3 flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <div className="champ-ls-nowrap-row w-full flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <div className="relative flex-1 min-w-[140px] shrink-0">
               <Search className="w-3.5 h-3.5 text-[#C9A66B] absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -867,7 +868,7 @@ export function ChampionsLobby({
             <select
               value={factionFilter}
               onChange={(e) => setFactionFilter(e.target.value)}
-              className="rounded-sm bg-[#121010] border border-[#3C332B] px-2 py-1.5 text-[11px] text-[#EFE6D5] max-w-[160px]"
+              className="shrink-0 rounded-sm bg-[#121010] border border-[#3C332B] px-2 py-1.5 text-[11px] text-[#EFE6D5] max-w-[160px]"
             >
               <option value="all">Semua Faksi</option>
               {factions.map((f) => (
@@ -876,12 +877,13 @@ export function ChampionsLobby({
                 </option>
               ))}
             </select>
+            </div>
 
-            <div className="w-full flex flex-wrap items-center gap-1 pt-1 border-t border-white/10">
+            <div className="champ-ls-nowrap-row w-full flex flex-wrap items-center gap-1 pt-1 border-t border-white/10">
               <button
                 type="button"
                 onClick={() => setRoleFilter('all')}
-                className={`px-2 py-0.5 rounded-sm text-[9px] font-display uppercase border cursor-pointer ${
+                className={`shrink-0 px-2 py-0.5 rounded-sm text-[9px] font-display uppercase border cursor-pointer ${
                   roleFilter === 'all'
                     ? 'border-[#C9A66B] bg-[#551414] text-[#FFFDF7]'
                     : 'border-[#3C332B] bg-[#161312] text-[#D9D2C5]/75'
@@ -901,7 +903,7 @@ export function ChampionsLobby({
                       borderColor: active ? rm.color : undefined,
                       color: active ? rm.color : undefined,
                     }}
-                    className={`px-2 py-0.5 rounded-sm text-[9px] font-display uppercase border cursor-pointer ${
+                    className={`shrink-0 px-2 py-0.5 rounded-sm text-[9px] font-display uppercase border cursor-pointer ${
                       active ? 'bg-[#211A19]' : 'border-[#3C332B] bg-[#161312] text-[#D9D2C5]/75'
                     }`}
                   >
@@ -930,7 +932,7 @@ export function ChampionsLobby({
                         : `${RARITY_BORDER[champ.rarity]} opacity-90 hover:opacity-100`
                     }`}
                   >
-                    <div className="relative h-32 bg-[#0F0D0D] overflow-hidden">
+                    <div className="champ-ls-roster-art relative h-32 bg-[#0F0D0D] overflow-hidden">
                       {champ.artUrl ? (
                         <img
                           src={champ.artUrl}

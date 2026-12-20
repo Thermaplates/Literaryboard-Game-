@@ -1169,6 +1169,50 @@ button,
     padding-top: 0.2rem !important;
     padding-bottom: 0.2rem !important;
   }
+
+  .champ-ls-panel {
+    padding: 0.4rem 0.6rem !important;
+    gap: 0.3rem !important;
+  }
+
+  .champ-ls-reward-art {
+    height: 52px !important;
+    min-height: 44px !important;
+    max-height: 56px !important;
+    flex: 0 0 auto !important;
+  }
+
+  .champ-ls-reward-grid {
+    max-height: none !important;
+    gap: 0.35rem !important;
+  }
+
+  .champ-ls-compact-stats {
+    padding: 0.2rem 0.4rem !important;
+    gap: 0.2rem !important;
+  }
+
+  .champ-ls-roster-art {
+    height: 68px !important;
+  }
+
+  .champ-ls-scroll-list {
+    max-height: none !important;
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+  }
+
+  .champ-ls-nowrap-row {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    padding-bottom: 0.15rem !important;
+  }
+
+  .champ-ls-hub-gap {
+    gap: 0.35rem !important;
+    padding-top: 0.35rem !important;
+    padding-bottom: 0.35rem !important;
+  }
 }
 
 /* Smooth Visual Novel transitions */
