@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updatedAt": 1797708225802,
+  "updatedAt": 1797770845070,
   "defaultBattleBgUrl": "",
   "defaultCategoryArtUrls": {},
   "championOverrides": {
@@ -459,6 +459,100 @@
           "pierceFrontRow": true,
           "description": "Ultimate Helena Finch: Ledakan kekuatan Chaos sejati (True Damage) menembus seluruh pertahanan musuh.",
           "vfxPresetId": "vfx_custom_mxuelksh"
+        }
+      ]
+    },
+    "nrs_odin_aspect": {
+      "skillCards": [
+        {
+          "id": "nrs_odin_aspect_atk",
+          "name": "Shot",
+          "category": "attack",
+          "energyCost": 1,
+          "target": "single_enemy",
+          "damageFormula": "MAG * 2 + 1d10 * 55",
+          "pierceFrontRow": true,
+          "copiesInDeck": 3,
+          "artUrl": "/uploads/art/1797418518058_Shot.webp",
+          "description": "Serangan jarak jauh berskala Power asli, menembus baris depan musuh.",
+          "damageType": "magic",
+          "vfxPresetId": "vfx_custom_mxsmqoxx"
+        },
+        {
+          "id": "nrs_odin_aspect_def",
+          "name": "Focus Shield",
+          "category": "defend",
+          "energyCost": 1,
+          "target": "self",
+          "blockFormula": "PWR * 2 + 1d6 * 40",
+          "drawCards": 1,
+          "applyStatus": "shielded",
+          "statusDuration": 2,
+          "copiesInDeck": 2,
+          "artUrl": "/uploads/art/1797411102466_shield.webp",
+          "description": "Menaikkan ribuan Block pertahanan diri dan menarik +1 kartu.",
+          "vfxPresetId": "vfx_custom_mxubh2dx"
+        },
+        {
+          "id": "nrs_odin_aspect_sig",
+          "name": "Aether Grace",
+          "category": "spell",
+          "energyCost": 1,
+          "target": "all_allies",
+          "healFormula": "PWR * 2 + 1d8 * 45",
+          "applyStatus": "blessed",
+          "statusDuration": 2,
+          "copiesInDeck": 2,
+          "artUrl": "/uploads/art/1797411408615_Ascend.webp",
+          "description": "Memulihkan ribuan HP seluruh party dan memberi status Blessed.",
+          "vfxPresetId": "vfx_custom_mxsmqoxx"
+        },
+        {
+          "id": "nrs_odin_aspect_extra",
+          "name": "Command Rally",
+          "category": "skill",
+          "energyCost": 1,
+          "target": "all_allies",
+          "blockFormula": "PWR * 2 + 440 + 1d6 * 40",
+          "applyStatus": "blessed",
+          "statusDuration": 2,
+          "drawCards": 1,
+          "copiesInDeck": 1,
+          "artUrl": "/uploads/art/1797411629478_Command.webp",
+          "description": "Adaptasi Buff Baris (Wilayah): Memberi status Blessed (+25% damage/block), Block & +1 kartu.",
+          "vfxPresetId": "vfx_custom_mxucnx8z"
+        },
+        {
+          "id": "nrs_odin_aspect_order",
+          "name": "Strike Order",
+          "category": "attack",
+          "energyCost": 1,
+          "target": "single_enemy",
+          "damageFormula": "MAG * 3 + 800 + 1d10 * 55",
+          "pierceFrontRow": true,
+          "copiesInDeck": 1,
+          "artUrl": "/uploads/art/1797411629478_Command.webp",
+          "description": "Adaptasi Order (Wilayah): Serangan cepat menembus Garda Depan dengan kerusakan tinggi.",
+          "damageType": "magic",
+          "vfxPresetId": "vfx_custom_mxucnx8z"
+        },
+        {
+          "category": "spell",
+          "energyCost": 2,
+          "isPowerCard": true,
+          "copiesInDeck": 1,
+          "artUrl": "/uploads/art/1797411408615_Ascend.webp",
+          "id": "nrs_odin_aspect_ult",
+          "name": "Gungnir Decree",
+          "target": "enemy_chosen_row",
+          "damageType": "true",
+          "damageFormula": "MAG * 3 + ATK * 2 + 2d10 * 55",
+          "applyStatus": "vulnerable",
+          "statusDuration": 2,
+          "drawCards": 2,
+          "pierceFrontRow": true,
+          "description": "Ultimate Odin: Lemparan tombak Gungnir tak terelakkan menembus 1 baris pilihan (True Damage) & +2 kartu.",
+          "vfxPresetId": "vfx_custom_mxsmqoxx"
         }
       ]
     }
