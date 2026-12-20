@@ -1101,24 +1101,24 @@ export function ChampionsBattleStage({
 
   const laneFlexClass = (count: number) =>
     count === 0
-      ? 'md:flex-[0.55] md:min-w-[88px]'
+      ? 'flex-[0.48] min-w-[44px] sm:min-w-[68px] md:flex-[0.55] md:min-w-[88px]'
       : count === 1
-        ? 'md:flex-1 md:min-w-[130px]'
+        ? 'flex-1 min-w-[74px] sm:min-w-[110px] md:flex-1 md:min-w-[130px]'
         : count === 2
-          ? 'md:flex-[1.35] md:min-w-[180px]'
-          : 'md:flex-[1.95] md:min-w-[240px]';
+          ? 'flex-[1.28] min-w-[92px] sm:min-w-[140px] md:flex-[1.35] md:min-w-[180px]'
+          : 'flex-[1.6] min-w-[112px] sm:min-w-[170px] md:flex-[1.95] md:min-w-[240px]';
 
   const getHeroCardSizeClass = (laneCount: number) => {
     const effective = players.length >= 4 ? Math.max(laneCount, 3) : laneCount;
     if (effective >= 3) {
-      return 'champ-ls-unit-card w-[54px] h-[66px] sm:w-[86px] sm:h-[106px] xl:w-[108px] xl:h-[132px]';
+      return 'champ-ls-unit-card w-[52px] h-[64px] sm:w-[86px] sm:h-[106px] xl:w-[108px] xl:h-[132px]';
     }
     return 'champ-ls-unit-card w-[60px] h-[74px] sm:w-[92px] sm:h-[114px] xl:w-[116px] xl:h-[142px]';
   };
 
   const getEnemyCardSizeClass = (laneCount: number) => {
     if (laneCount >= 3) {
-      return 'champ-ls-unit-card w-[54px] h-[66px] sm:w-[86px] sm:h-[106px] xl:w-[108px] xl:h-[132px]';
+      return 'champ-ls-unit-card w-[52px] h-[64px] sm:w-[86px] sm:h-[106px] xl:w-[108px] xl:h-[132px]';
     }
     return 'champ-ls-unit-card w-[60px] h-[74px] sm:w-[92px] sm:h-[114px] xl:w-[116px] xl:h-[142px]';
   };
@@ -1237,11 +1237,11 @@ export function ChampionsBattleStage({
             </div>
           )}
 
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent p-1.5 text-left">
-            <div className="font-gothic text-xs sm:text-sm text-[#FFFDF7] leading-none truncate">
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent p-1 sm:p-1.5 text-left">
+            <div className="font-gothic text-[10px] sm:text-sm text-[#FFFDF7] leading-none truncate">
               {p.championName}
             </div>
-            <div className="flex items-center justify-between text-[8px] font-display uppercase mt-0.5">
+            <div className="hidden sm:flex items-center justify-between text-[8px] font-display uppercase mt-0.5">
               <span style={{ color: elColor }} className="truncate">
                 {p.playerName}
               </span>
@@ -1267,14 +1267,34 @@ export function ChampionsBattleStage({
           </div>
           {p.statuses.length > 0 && (
             <div className="flex flex-wrap justify-center gap-0.5 mt-0.5">
-              {p.statuses.map((st) => {
+              {p.statuses.slice(0, 2).map((st) => {
                 const sv = STATUS_VISUAL[st.kind];
                 const meta = CHAMPION_STATUS_DESCRIPTIONS[st.kind];
                 return (
                   <span
                     key={st.kind}
                     title={meta ? `${meta.label}: ${meta.desc}` : st.kind}
-                    className={`px-1 py-px rounded-sm border text-[7.5px] sm:text-[8px] font-mono font-semibold leading-tight ${
+                    className={`sm:hidden px-0.5 py-px rounded-sm border text-[7px] font-mono font-semibold leading-tight ${
+                      sv?.cls ?? 'bg-[#1D1618] border-[#C9A66B]/40 text-[#F4D98B]'
+                    }`}
+                  >
+                    {sv?.label ?? st.kind}
+                  </span>
+                );
+              })}
+              {p.statuses.length > 2 && (
+                <span className="sm:hidden px-0.5 py-px rounded-sm border border-[#C9A66B]/40 bg-[#1D1618] text-[7px] font-mono text-[#F4D98B]">
+                  +{p.statuses.length - 2}
+                </span>
+              )}
+              {p.statuses.map((st) => {
+                const sv = STATUS_VISUAL[st.kind];
+                const meta = CHAMPION_STATUS_DESCRIPTIONS[st.kind];
+                return (
+                  <span
+                    key={`${st.kind}_full`}
+                    title={meta ? `${meta.label}: ${meta.desc}` : st.kind}
+                    className={`hidden sm:inline-flex px-1 py-px rounded-sm border text-[8px] font-mono font-semibold leading-tight ${
                       sv?.cls ?? 'bg-[#1D1618] border-[#C9A66B]/40 text-[#F4D98B]'
                     }`}
                   >
@@ -1409,7 +1429,7 @@ export function ChampionsBattleStage({
                     : en.intent.label
                 }
               >
-                <div className="flex items-center gap-1 w-full min-w-0">
+                <div className="flex items-center gap-0.5 sm:gap-1 w-full min-w-0">
                   {en.intent.kind === 'defend' ? (
                     <Shield className="w-2.5 h-2.5 text-[#8BB4CE] shrink-0" />
                   ) : en.intent.kind === 'buff' ? (
@@ -1420,13 +1440,13 @@ export function ChampionsBattleStage({
                     <Swords className="w-2.5 h-2.5 text-[#E06D6B] shrink-0" />
                   )}
                   <span
-                    className={`font-display ${compactUnit ? 'text-[7.5px]' : 'text-[8.5px]'} uppercase tracking-wider text-[#FFFDF7] truncate`}
+                    className={`hidden sm:inline font-display ${compactUnit ? 'text-[7.5px]' : 'text-[8.5px]'} uppercase tracking-wider text-[#FFFDF7] truncate`}
                   >
                     {en.intent.label}
                   </span>
                   {en.intent.kind !== 'buff' && (
                     <span
-                      className={`font-mono ${compactUnit ? 'text-[8.5px]' : 'text-[9.5px]'} font-bold shrink-0 ${
+                      className={`font-mono ${compactUnit ? 'text-[8px] sm:text-[8.5px]' : 'text-[8.5px] sm:text-[9.5px]'} font-bold shrink-0 ${
                         isPierce ? 'text-[#FDA4AF]' : 'text-[#C9A66B]'
                       }`}
                     >
@@ -1511,17 +1531,17 @@ export function ChampionsBattleStage({
             </div>
           )}
 
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent p-1.5 text-left">
-            <div className="font-gothic text-xs sm:text-sm text-[#FFFDF7] leading-none truncate">
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent p-1 sm:p-1.5 text-left">
+            <div className="font-gothic text-[10px] sm:text-sm text-[#FFFDF7] leading-none truncate">
               {en.name}
             </div>
-            <div className="flex items-center justify-between text-[8px] font-display uppercase mt-0.5">
+            <div className="hidden sm:flex items-center justify-between text-[8px] font-display uppercase mt-0.5">
               <span className="text-[#E06D6B] truncate">
                 {en.isBoss
-                  ? `BOSS${(en.bossPhase ?? 1) >= 2 ? ' · FASE 2' : ''}`
+                  ? `BOSS${(en.bossPhase ?? 1) >= 2 ? ' · PHASE 2' : ''}`
                   : en.rarity
                     ? en.rarity.toUpperCase()
-                    : en.title || (en.row === 'front' ? 'Depan' : 'Belakang')}
+                    : en.title || (en.row === 'front' ? 'Front' : 'Back')}
               </span>
               <span className="text-[#C9A66B] shrink-0">ARM {en.armor.toLocaleString('id-ID')}</span>
             </div>
@@ -1875,28 +1895,29 @@ export function ChampionsBattleStage({
               >
                 <div className="grimoire-dialog px-6 py-3 border-[#F4D98B] text-center shadow-[0_0_40px_rgba(250,204,21,0.35)]">
                   <div className="text-[10px] font-display uppercase tracking-[0.26em] text-[#F4D98B]">
-                    Tahap {dissolveSnapshot.stage} Ditaklukkan
+                    Stage {dissolveSnapshot.stage} Cleared
                   </div>
                   <div className="font-gothic text-2xl sm:text-3xl text-[#FFFDF7] tracking-wide">
-                    Kemenangan · Musuh Melebur Cahaya
+                    Victory · Enemies Dissolve in Light
                   </div>
                   <div className="text-[10px] font-quill italic text-[#EFE6D5]/75 mt-0.5">
-                    Klik untuk langsung membuka papan skor &amp; hadiah
+                    Click to open scoreboard &amp; rewards
                   </div>
                 </div>
               </div>
             )}
-        <div className="max-w-[1440px] w-full mx-auto my-auto grid grid-cols-2 gap-1.5 sm:gap-2.5 md:flex md:items-stretch md:gap-2.5 xl:gap-4">
+        <div className="max-w-[1440px] w-full mx-auto my-auto flex items-stretch gap-1 sm:gap-2.5 xl:gap-4 overflow-x-auto slim-scroll">
           {/* Col 1: Hero Back Row */}
           <div
-            className={`${laneFlexClass(heroBack.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border border-[#60A5FA]/20 bg-[#0F131A]/55 p-1 sm:p-2 min-h-[94px] sm:min-h-[140px] md:min-h-[165px]`}
+            className={`${laneFlexClass(heroBack.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border border-[#60A5FA]/20 bg-[#0F131A]/55 p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px]`}
           >
-            <div className="text-[8px] sm:text-[9px] font-display uppercase tracking-[0.14em] sm:tracking-[0.18em] text-[#93C5FD]/85 text-center">
-              Sekutu · Belakang
+            <div className="text-[7px] sm:text-[9px] font-display uppercase tracking-[0.08em] sm:tracking-[0.18em] text-[#93C5FD]/85 text-center leading-tight">
+              <span className="sm:hidden">Back</span>
+              <span className="hidden sm:inline">Ally · Back</span>
             </div>
-            <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2.5 my-auto">
+            <div className="flex flex-wrap justify-center gap-1 sm:gap-2.5 my-auto">
               {heroBack.length === 0 ? (
-                <span className="font-quill italic text-[11px] sm:text-xs text-[#EFE6D5]/35">Kosong</span>
+                <span className="font-quill italic text-[10px] sm:text-xs text-[#EFE6D5]/35">—</span>
               ) : (
                 heroBack.map((p) => renderHeroUnit(p, heroBack.length))
               )}
@@ -1905,39 +1926,48 @@ export function ChampionsBattleStage({
 
           {/* Col 2: Hero Front Row */}
           <div
-            className={`${laneFlexClass(heroFront.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border border-[#C9A66B]/25 bg-[#181211]/55 p-1 sm:p-2 min-h-[94px] sm:min-h-[140px] md:min-h-[165px]`}
+            className={`${laneFlexClass(heroFront.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border border-[#C9A66B]/25 bg-[#181211]/55 p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px]`}
           >
-            <div className="text-[8px] sm:text-[9px] font-display uppercase tracking-[0.14em] sm:tracking-[0.18em] text-[#F4D98B]/90 text-center">
-              Sekutu · Garda Depan
+            <div className="text-[7px] sm:text-[9px] font-display uppercase tracking-[0.08em] sm:tracking-[0.18em] text-[#F4D98B]/90 text-center leading-tight">
+              <span className="sm:hidden">Front</span>
+              <span className="hidden sm:inline">Ally · Frontline</span>
             </div>
-            <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2.5 my-auto">
+            <div className="flex flex-wrap justify-center gap-1 sm:gap-2.5 my-auto">
               {heroFront.length === 0 ? (
-                <span className="font-quill italic text-[11px] sm:text-xs text-[#EFE6D5]/35">Kosong</span>
+                <span className="font-quill italic text-[10px] sm:text-xs text-[#EFE6D5]/35">—</span>
               ) : (
                 heroFront.map((p) => renderHeroUnit(p, heroFront.length))
               )}
             </div>
           </div>
 
+          {/* Center Frontline Divider */}
+          <div className="shrink-0 w-px self-stretch bg-gradient-to-b from-transparent via-[#C9A66B]/45 to-transparent" />
+
           {/* Col 3: Enemy Front Row */}
           <div
             ref={(el) => {
               rowRefs.current.front = el;
             }}
-            className={`${laneFlexClass(enemyFront.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border p-1 sm:p-2 min-h-[94px] sm:min-h-[140px] md:min-h-[165px] transition-all ${
+            className={`${laneFlexClass(enemyFront.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px] transition-all ${
               dragResolution?.highlightedEnemyRow === 'front'
                 ? 'border-[#FACC15] bg-[#2D1415]/80 ring-2 ring-[#FACC15]/70 shadow-[0_0_28px_rgba(250,204,21,0.3)]'
                 : 'border-[#E06D6B]/30 bg-[#1B1011]/55'
             }`}
           >
-            <div className="text-[8px] sm:text-[9px] font-display uppercase tracking-[0.14em] sm:tracking-[0.18em] text-[#FCA5A5]/90 text-center">
-              {dragResolution?.highlightedEnemyRow === 'front'
-                ? '★ TARGET 1 BARIS DEPAN ★'
-                : 'Musuh · Garda Depan'}
+            <div className="text-[7px] sm:text-[9px] font-display uppercase tracking-[0.08em] sm:tracking-[0.18em] text-[#FCA5A5]/90 text-center leading-tight">
+              {dragResolution?.highlightedEnemyRow === 'front' ? (
+                '★ FRONT ROW ★'
+              ) : (
+                <>
+                  <span className="sm:hidden">Front</span>
+                  <span className="hidden sm:inline">Enemy · Frontline</span>
+                </>
+              )}
             </div>
-            <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2.5 my-auto">
+            <div className="flex flex-wrap justify-center gap-1 sm:gap-2.5 my-auto">
               {enemyFront.length === 0 ? (
-                <span className="font-quill italic text-[11px] sm:text-xs text-[#EFE6D5]/35">Kosong</span>
+                <span className="font-quill italic text-[10px] sm:text-xs text-[#EFE6D5]/35">—</span>
               ) : (
                 enemyFront.map((en) => renderEnemyUnit(en, enemyFront.length))
               )}
@@ -1949,20 +1979,25 @@ export function ChampionsBattleStage({
             ref={(el) => {
               rowRefs.current.back = el;
             }}
-            className={`${laneFlexClass(enemyBack.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border p-1 sm:p-2 min-h-[94px] sm:min-h-[140px] md:min-h-[165px] transition-all ${
+            className={`${laneFlexClass(enemyBack.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px] transition-all ${
               dragResolution?.highlightedEnemyRow === 'back'
                 ? 'border-[#FACC15] bg-[#261433]/80 ring-2 ring-[#FACC15]/70 shadow-[0_0_28px_rgba(250,204,21,0.3)]'
                 : 'border-[#C084FC]/25 bg-[#15101B]/55'
             }`}
           >
-            <div className="text-[8px] sm:text-[9px] font-display uppercase tracking-[0.14em] sm:tracking-[0.18em] text-[#D8B4FE]/90 text-center">
-              {dragResolution?.highlightedEnemyRow === 'back'
-                ? '★ TARGET 1 BARIS BELAKANG ★'
-                : 'Musuh · Belakang'}
+            <div className="text-[7px] sm:text-[9px] font-display uppercase tracking-[0.08em] sm:tracking-[0.18em] text-[#D8B4FE]/90 text-center leading-tight">
+              {dragResolution?.highlightedEnemyRow === 'back' ? (
+                '★ BACK ROW ★'
+              ) : (
+                <>
+                  <span className="sm:hidden">Back</span>
+                  <span className="hidden sm:inline">Enemy · Back</span>
+                </>
+              )}
             </div>
-            <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2.5 my-auto">
+            <div className="flex flex-wrap justify-center gap-1 sm:gap-2.5 my-auto">
               {enemyBack.length === 0 ? (
-                <span className="font-quill italic text-[11px] sm:text-xs text-[#EFE6D5]/35">Kosong</span>
+                <span className="font-quill italic text-[10px] sm:text-xs text-[#EFE6D5]/35">—</span>
               ) : (
                 enemyBack.map((en) => renderEnemyUnit(en, enemyBack.length))
               )}
@@ -2175,7 +2210,7 @@ export function ChampionsBattleStage({
                             ? `X ${costMeta.shortUnit}`
                             : `${effCost} ${costMeta.shortUnit}`}
                         </span>
-                        <span className="inline-flex items-center gap-0.5 text-[7.5px] font-display uppercase tracking-wider text-[#FFFDF7]/90 truncate">
+                        <span className="hidden sm:inline-flex items-center gap-0.5 text-[7.5px] font-display uppercase tracking-wider text-[#FFFDF7]/90 truncate">
                           <Icon className="w-2.5 h-2.5 shrink-0" />
                           {style.tag}
                         </span>
@@ -2331,7 +2366,7 @@ export function ChampionsBattleStage({
         <div className="fixed right-3 top-14 z-40 w-80 max-w-[92vw] max-h-[60vh] grimoire-dialog flex flex-col">
           <div className="grimoire-dialog-header px-3 py-2 flex items-center justify-between">
             <span className="font-display text-xs uppercase tracking-wider text-[#FFFDF7]">
-              Kronik Pertempuran
+              Battle Chronicle
             </span>
             <button
               type="button"
@@ -2379,8 +2414,8 @@ export function ChampionsBattleStage({
             <div className="grimoire-dialog-header px-4 py-3 flex items-center justify-between">
               <span className="font-display text-sm uppercase tracking-wider text-[#FFFDF7]">
                 {pileModal === 'draw'
-                  ? `Tumpukan Draw (${me.drawPile.length})`
-                  : `Tumpukan Buangan (${me.discardPile.length})`}
+                  ? `Draw Pile (${me.drawPile.length})`
+                  : `Discard Pile (${me.discardPile.length})`}
               </span>
               <button
                 type="button"
@@ -2448,12 +2483,12 @@ export function ChampionsBattleStage({
             )}
             <div className="space-y-1">
               <h2 className="font-gothic text-3xl text-[#FFFDF7]">
-                {state.phase === 'victory' ? 'Ekspedisi Berhasil!' : 'Party Tumbang'}
+                {state.phase === 'victory' ? 'Expedition Complete!' : 'Party Fallen'}
               </h2>
               <p className="font-quill italic text-sm text-[#EFE6D5]/80">
                 {state.phase === 'victory'
-                  ? `Seluruh ${state.totalWaves} tahap di "${state.encounterName}" telah ditaklukkan.`
-                  : `Party tumbang pada Tahap ${state.waveIndex + 1} · Ronde ${state.round}.`}
+                  ? `All ${state.totalWaves} stages in "${state.encounterName}" have been conquered.`
+                  : `Party fell on Stage ${state.waveIndex + 1} · Round ${state.round}.`}
               </p>
             </div>
             {state.expedition?.lastStageStats && (
@@ -2572,7 +2607,7 @@ export function ChampionsBattleStage({
           <div className="w-full max-w-sm rounded-xl border border-[#A6834B] bg-[#141313] p-5 space-y-3 shadow-2xl">
             <div className="flex items-center justify-between gap-2">
               <span className="font-gothic text-xl text-[#FFFDF7]">
-                Keluar dari Ekspedisi?
+                Leave Expedition?
               </span>
               <button
                 type="button"

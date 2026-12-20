@@ -13,6 +13,7 @@
     "start": "npm run start -w @aetherboard/server",
     "dev": "npm run build:shared && concurrently -n shared,server,client -c yellow,cyan,green \"npm run dev -w @aetherboard/shared\" \"npm run dev -w @aetherboard/server\" \"npm run dev -w @aetherboard/client\"",
     "test": "npm run test -w @aetherboard/shared && npm run test -w @aetherboard/server",
+    "check:uploads": "node scripts/verify-uploads.mjs",
     "optimize:media": "node scripts/optimize-uploads.mjs"
   },
   "devDependencies": {

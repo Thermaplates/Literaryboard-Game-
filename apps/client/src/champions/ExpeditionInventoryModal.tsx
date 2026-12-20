@@ -559,7 +559,7 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                   <>
                     <div className="rounded-sm border border-[#3C332B] bg-[#141110] p-2">
                       <div className="text-[9.5px] font-display uppercase tracking-wider text-[#C9A66B] mb-1.5">
-                        1. Pilih Kartu Target di Dek:
+                        1. Select Target Card in Deck:
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 max-h-[110px] overflow-y-auto slim-scroll pr-0.5">
                         {uniqueDeckCards.map(({ card, count }) => {

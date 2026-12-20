@@ -230,7 +230,55 @@ gameServer.define('match', MatchRoom);
 gameServer.define('astra_campaign', AstraRoom);
 gameServer.define('champions_raid', ChampionsRoom);
 
+function auditStartupUploads(): void {
+  const dataDir = path.dirname(RESOLVED_UPLOADS_ROOT);
+  const files = [
+    'vfx_library.json',
+    'champions_config.json',
+    'factions.json',
+    'conquest_settings.json',
+    'campaign_config.json',
+  ];
+  const refRegex = /\/uploads\/[^\s"'`\\<>?]+/g;
+  const missing: string[] = [];
+  let checked = 0;
+
+  for (const name of files) {
+    const filePath = path.join(dataDir, name);
+    if (!fs.existsSync(filePath)) continue;
+    try {
+      const raw = fs.readFileSync(filePath, 'utf8');
+      const refs = new Set(raw.match(refRegex) ?? []);
+      checked += refs.size;
+      for (const ref of refs) {
+        const rel = decodeURIComponent(ref.slice('/uploads/'.length));
+        const target = path.resolve(RESOLVED_UPLOADS_ROOT, rel);
+        if (
+          target !== RESOLVED_UPLOADS_ROOT &&
+          target.startsWith(RESOLVED_UPLOADS_ROOT + path.sep) &&
+          !fs.existsSync(target)
+        ) {
+          missing.push(`${name} -> ${ref}`);
+        }
+      }
+    } catch {
+      // Ignore malformed JSON here; individual stores log their own errors.
+    }
+  }
+
+  if (missing.length > 0) {
+    console.warn(
+      `[Uploads Audit] WARNING: ${missing.length}/${checked} referenced upload(s) missing under ${RESOLVED_UPLOADS_ROOT}:\n` +
+        missing.slice(0, 15).map((m) => `  - ${m}`).join('\n') +
+        (missing.length > 15 ? `\n  ... (+${missing.length - 15} more)` : '')
+    );
+  } else {
+    console.log(`[Uploads Audit] OK (${checked} referenced upload asset(s) verified).`);
+  }
+}
+
 async function start(): Promise<void> {
+  auditStartupUploads();
   await gameServer.listen(env.PORT);
   console.log(`Literary Board server listening on http://localhost:${env.PORT}`);
 }

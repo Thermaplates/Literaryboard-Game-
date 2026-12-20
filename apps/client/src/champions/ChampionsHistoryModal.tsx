@@ -144,7 +144,7 @@ export function ChampionsHistoryModal({
                           )}
                         </div>
                         <div className="text-[10px] font-mono text-[#EFE6D5]/70">
-                          {run.championName} ({run.role.toUpperCase()}) · {run.partySize}P · Tahap {run.stageReached}/{run.totalStages}
+                          {run.championName} ({run.role.toUpperCase()}) · {run.partySize}P · Stage {run.stageReached}/{run.totalStages}
                         </div>
                       </div>
                     </div>

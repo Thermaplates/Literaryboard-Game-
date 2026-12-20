@@ -373,7 +373,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
       <div className="shrink-0 px-3.5 py-2 border-t border-[#C9A66B]/30 bg-[#120F0E] flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[#EFE6D5]/80">
           <span>
-            Tahap <strong className="text-[#F4D98B]">{exp.currentStage}/{exp.totalStages}</strong>
+            Stage <strong className="text-[#F4D98B]">{exp.currentStage}/{exp.totalStages}</strong>
           </span>
           {timerRemainingSec !== null && timerRemainingSec >= 0 && (
             <span className="px-1.5 py-0.5 rounded-sm border border-[#F59E0B]/60 bg-[#2A1D0D] text-[#FDE047] font-mono text-[10px]">
@@ -843,7 +843,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
               {activeTab === 'rune' && hasRunes && (
                 <div className="flex flex-col gap-2 min-h-0">
                   {!claimedRuneId &&
-                    renderDeckTargetSelector('1. Pilih Kartu Target di Dek untuk Rune')}
+                    renderDeckTargetSelector('1. Select Target Card in Deck for Rune')}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     {reward.runeChoices.map((runeId) => {
                       const rune = resolveRuneMeta(runeId);
@@ -1089,7 +1089,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                   </button>
                 )}
 
-                {renderDeckTargetSelector('Pilih Kartu Target (Untuk Upgrade atau Pasang Rune)')}
+                {renderDeckTargetSelector('Select Target Card (Upgrade or Socket Rune)')}
 
                 <div>
                   <div className="text-[10px] font-display uppercase tracking-wider text-[#93C5FD] mb-1.5">
@@ -1318,7 +1318,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                           : !canAfford
                             ? 'Gold Kurang'
                             : needsTarget
-                              ? `Pilih Kartu · ${finalPrice}G`
+                              ? `Select Card · ${finalPrice}G`
                               : `Beli · ${finalPrice}G`}
                       </button>
                       {offer.kind === 'rune' && !sold && (
@@ -1577,7 +1577,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
               </div>
             ) : (
               <>
-                {renderDeckTargetSelector('1. Pilih Kartu Target untuk Pemasangan Rune')}
+                {renderDeckTargetSelector('1. Select Target Card for Rune Socket')}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   {exp.forgeRunes.map((runeId) => {
                     const rune = resolveRuneMeta(runeId);
@@ -2113,7 +2113,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
           {lastStats && (
             <div className="mt-auto pt-2 border-t border-[#C9A66B]/25 space-y-1 shrink-0">
               <div className="text-[9px] font-display uppercase tracking-wider text-[#C9A66B]">
-                Skor Tahap {lastStats.stage}
+                Stage {lastStats.stage} Score
               </div>
               <div className="rounded-sm bg-[#161312] border border-[#3C332B] p-2 space-y-1 text-[10px] font-mono">
                 <div className="flex justify-between">

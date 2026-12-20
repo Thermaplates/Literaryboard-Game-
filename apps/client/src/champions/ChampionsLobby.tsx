@@ -270,7 +270,7 @@ export function ChampionsLobby({
                 <p className="text-xs text-[#EFE6D5]/90 truncate">
                   {soloSave.encounterName} ·{' '}
                   <span className="font-mono text-[#F4D98B]">
-                    Tahap {soloSave.expedition.currentStage}/{soloSave.expedition.totalStages}
+                    Stage {soloSave.expedition.currentStage}/{soloSave.expedition.totalStages}
                   </span>{' '}
                   · {soloSave.player.championName}
                   {soloSave.ascensionLevel > 0 ? ` · ASC ${soloSave.ascensionLevel}` : ''}
@@ -337,7 +337,7 @@ export function ChampionsLobby({
           <div className="grimoire-dialog p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="text-[10px] font-display uppercase tracking-[0.2em] text-[#C9A66B]">
-                Identitas Penjelajah
+                Explorer Identity
               </div>
               <p className="font-quill italic text-sm text-[#EFE6D5]/80">
                 Gunakan Champion Mythic, Legendary &amp; Epic dari Vault dalam formasi Baris Depan &amp; Belakang.
@@ -1226,7 +1226,7 @@ export function ChampionsLobby({
               <div className="rounded-sm border border-[#E06D6B]/45 bg-[#201314]/80 p-2 space-y-2">
                 <div className="flex items-center gap-1 text-[10px] font-display uppercase tracking-wider text-[#FCA5A5]">
                   <Shield className="w-3 h-3" />
-                  Baris Depan ({frontPlayers.length})
+                  Frontline ({frontPlayers.length})
                 </div>
                 {frontPlayers.length === 0 ? (
                   <div className="text-[10px] font-quill italic text-[#EFE6D5]/45 py-4 text-center">

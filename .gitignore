@@ -5,6 +5,7 @@ dist
 *.tsbuildinfo
 .DS_Store
 *.bak
+apps/server/data/*.tmp
 
 Card/
 Ending/
