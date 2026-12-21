@@ -17,13 +17,18 @@ import {
   clampVaultPower,
   computePlayerGearTotals,
   evaluateFormula,
+  getBaseRuneId,
+  getCardRuneSlotTier,
   getCardUpgradeMultiplier,
   getEffectiveCardCost,
   getEquipmentItem,
   getEquipmentSellPrice,
   getExpeditionItemMeta,
+  getRuneTier,
+  getUpgradedRuneId,
   inferCardComboColor,
   isBossOnlyVaultCard,
+  resolveRuneMeta,
   sanitizeExpeditionConfig,
   type AppliedGearStatsSnapshot,
   type ChampionComboColor,
@@ -411,17 +416,18 @@ export class ChampionsRoom extends Room {
     runeId: ChampionRuneId
   ): { ok: true } | { ok: false; error: string } {
     const cur = Array.isArray(card.runes) ? card.runes : [];
-    if (cur.length >= 2) {
+    const tierInfo = getCardRuneSlotTier(card);
+    if (cur.length >= tierInfo.maxSlots) {
       return {
         ok: false,
-        error:
-          'Kartu ini sudah memiliki 2 Rune (penuh). Pilih kartu lain atau simpan ke Tas.',
+        error: `Kartu ${tierInfo.label} ini maksimal ${tierInfo.maxSlots} Rune (penuh). Pilih kartu lain atau simpan ke Tas.`,
       };
     }
-    if (cur.includes(runeId)) {
+    const newBase = getBaseRuneId(runeId);
+    if (cur.some((existing) => getBaseRuneId(existing) === newBase)) {
       return {
         ok: false,
-        error: 'Rune yang sama sudah terpasang di kartu ini.',
+        error: 'Rune dengan jenis yang sama sudah terpasang di kartu ini.',
       };
     }
     card.runes = [...cur, runeId];
@@ -799,6 +805,7 @@ export class ChampionsRoom extends Room {
     player.factionName = champ.factionName;
     player.rarity = champ.rarity;
     player.role = champ.role;
+    player.subRole = champ.subRole;
     player.element = champ.element;
     player.artUrl = champ.artUrl;
     player.row = champ.preferredRow;
@@ -1012,6 +1019,52 @@ export class ChampionsRoom extends Room {
       if (pickedCardId) {
         this.recentEnemyCardIds.push(pickedCardId);
       }
+
+      // Equip MOBA gear on enemies based on stage progression & tier
+      const isEliteFlag = nodeType === 'elite' && idx === 0;
+      const isBossFlag = isBossUnit && idx === 0;
+      const targetGearCount = isBossFlag
+        ? Math.min(6, 2 + Math.floor(stage / 5))
+        : isEliteFlag
+          ? Math.min(4, 1 + Math.floor(stage / 6))
+          : stage >= 4
+            ? Math.min(3, Math.floor(stage / 6))
+            : 0;
+      const enemyGearIds: string[] = [];
+      if (targetGearCount > 0) {
+        const pool: string[] = isBossFlag
+          ? ['eq_def_36', 'eq_atk_39', 'eq_mag_43', 'eq_atk_67', 'eq_def_59', 'eq_atk_56']
+          : isEliteFlag
+            ? ['eq_atk_39', 'eq_def_36', 'eq_mag_43', 'eq_atk_20', 'eq_def_34']
+            : stage >= 12
+              ? ['eq_atk_39', 'eq_mag_43', 'eq_def_36', 'eq_atk_19']
+              : ['eq_atk_01', 'eq_atk_04', 'eq_atk_16', 'eq_def_34'];
+        for (let gi = 0; gi < targetGearCount; gi++) {
+          const picked = pool[(stage + idx + gi) % pool.length];
+          if (picked && !enemyGearIds.includes(picked)) {
+            enemyGearIds.push(picked);
+          }
+        }
+      }
+      const enemyGearTotals = computePlayerGearTotals(enemyGearIds);
+      const gearHp = scaledHp + enemyGearTotals.stats.maxHpFlat;
+      const baseEnemyArmor = Math.round(
+        tpl.armor * (nodeType === 'elite' || isBossUnit ? 1.22 : 1.08) * (1 + progress * 0.95)
+      );
+      const baseEnemyMres = Math.round(
+        (tpl.magicResist ?? tpl.armor * 0.7) *
+          (nodeType === 'elite' || isBossUnit ? 1.22 : 1.08) *
+          (1 + progress * 0.95)
+      );
+
+      const computedMaxBossPhases = isBossFlag
+        ? encounter.difficulty === 'nightmare'
+          ? 4
+          : nodeType === 'late_boss' || nodeType === 'boss'
+            ? 3
+            : 2
+        : undefined;
+
       return {
         instanceId: `en_s${stage}_${idx}_${tpl.id}`,
         templateId: tpl.id,
@@ -1019,25 +1072,23 @@ export class ChampionsRoom extends Room {
         title: tpl.title,
         rarity: tpl.rarity,
         row: tpl.row,
-        hp: scaledHp,
-        maxHp: scaledHp,
-        armor: Math.round(
-          tpl.armor * (nodeType === 'elite' || isBossUnit ? 1.22 : 1.08) * (1 + progress * 0.95)
-        ),
-        magicResist: Math.round(
-          (tpl.magicResist ?? tpl.armor * 0.7) *
-            (nodeType === 'elite' || isBossUnit ? 1.22 : 1.08) *
-            (1 + progress * 0.95)
-        ),
-        block: 0,
+        hp: gearHp,
+        maxHp: gearHp,
+        armor: baseEnemyArmor + enemyGearTotals.stats.armorFlat,
+        magicResist: baseEnemyMres + enemyGearTotals.stats.magicResistFlat,
+        block: enemyGearTotals.stats.startBlockFlat,
         artUrl: tpl.artUrl,
-        isBoss: isBossUnit && idx === 0 ? true : tpl.isBoss,
+        isBoss: isBossFlag ? true : tpl.isBoss,
+        ...(isBossFlag ? { bossPhase: 1, maxBossPhases: computedMaxBossPhases } : {}),
         defeated: false,
         intentIndex: initIdx,
         intent: pattern[initIdx],
         intentPattern: pattern,
         statuses: [],
-        damageBuffPct: 0,
+        damageBuffPct: Math.round(
+          Math.max(enemyGearTotals.stats.attackPct, enemyGearTotals.stats.magicPct) * 0.35
+        ),
+        equippedGearIds: enemyGearIds,
       };
     });
 
@@ -1088,7 +1139,9 @@ export class ChampionsRoom extends Room {
         cfg.maxHandSize
       );
 
-      const startMult = CHAMPION_ROLE_META[player.role]?.startRoundBlockMult ?? 0;
+      const startMult =
+        (CHAMPION_ROLE_META[player.role]?.startRoundBlockMult ?? 0) +
+        (player.subRole === 'tank' && player.role !== 'tank' ? 0.5 : 0);
       if (startMult > 0) {
         this.addPlayerBlock(player, Math.round(player.armor * startMult));
       }
@@ -1931,29 +1984,34 @@ export class ChampionsRoom extends Room {
         .map((id) => this.roomState.players[id])
         .filter((p): p is ChampionPlayerState => Boolean(p && !p.downed));
 
-    // Continuous In-Battle Enemy Escalation (from Round 2 onward)
+    // Continuous In-Battle Enemy Escalation (every round from Round 2 onward)
     if (this.roomState.round >= 2) {
-      const isRoundAdapt = this.roomState.round % 3 === 0;
+      const isRoundDefScale = this.roomState.round % 2 === 0;
+      const isRoundBlockBurst = this.roomState.round % 3 === 0;
       const livingEnemiesEsc = this.roomState.enemies.filter((e) => !e.defeated);
       if (livingEnemiesEsc.length > 0) {
         for (const en of livingEnemiesEsc) {
           const isEliteUnit = en.name.includes('[ELITE]');
-          const atkStep = en.isBoss ? 10 : isEliteUnit ? 8 : 6;
-          en.damageBuffPct = Math.min(160, (en.damageBuffPct ?? 0) + atkStep);
-          if (isRoundAdapt) {
-            en.armor = Math.round(en.armor * 1.12);
-            en.magicResist = Math.round((en.magicResist ?? en.armor * 0.7) * 1.12);
-            const bonusBlk = Math.round(en.maxHp * (en.isBoss ? 0.08 : 0.05));
+          const atkStep = en.isBoss ? 14 : isEliteUnit ? 11 : 8;
+          en.damageBuffPct = Math.min(240, (en.damageBuffPct ?? 0) + atkStep);
+          if (isRoundDefScale) {
+            en.armor = Math.round(en.armor * 1.1);
+            en.magicResist = Math.round((en.magicResist ?? en.armor * 0.7) * 1.1);
+          }
+          if (isRoundBlockBurst) {
+            const bonusBlk = Math.round(en.maxHp * (en.isBoss ? 0.1 : isEliteUnit ? 0.07 : 0.05));
             en.block += bonusBlk;
-            if (en.isBoss && this.roomState.round >= 6) {
+            if (en.isBoss && this.roomState.round >= 5) {
               addOrExtendStatus(en.statuses, 'blessed', 2);
             }
           }
         }
         this.pushLog(
-          isRoundAdapt
-            ? `Enemy Escalation (Round ${this.roomState.round}): Enemies grow stronger (+ATK%, +12% ARM/MR & bonus Block)!`
-            : `Enemy Escalation (Round ${this.roomState.round}): Enemies steadily gain +ATK% power!`,
+          isRoundBlockBurst
+            ? `Enemy Escalation (Round ${this.roomState.round}): Enemies surge (+ATK%, +ARM/MR & bonus Block)!`
+            : isRoundDefScale
+              ? `Enemy Escalation (Round ${this.roomState.round}): Enemies harden (+ATK% & +10% ARM/MR)!`
+              : `Enemy Escalation (Round ${this.roomState.round}): Enemies grow stronger (+ATK%)!`,
           'enemy'
         );
       }
@@ -2016,55 +2074,111 @@ export class ChampionsRoom extends Room {
         powerValue = Math.round(powerValue * (1 + (enemy.damageBuffPct ?? 0) / 100));
       }
 
-      // Boss Multi-Phase (<= 50% HP): Enrage + Summon 1 Faction Minion
-      if (
-        enemy.isBoss &&
-        enemy.hp <= enemy.maxHp * 0.5 &&
-        (enemy.bossPhase ?? 1) < 2
-      ) {
-        enemy.bossPhase = 2;
-        enemy.damageBuffPct = Math.max(enemy.damageBuffPct ?? 0, 40);
-        addOrExtendStatus(enemy.statuses, 'blessed', 2);
-        this.pushLog(
-          `FASE 2 BOSS! ${enemy.name} memasuki fase amarah (+40% ATK & Blessed)!`,
-          'enemy'
-        );
-        const livingEnemiesNow = this.roomState.enemies.filter((e) => !e.defeated);
-        if (livingEnemiesNow.length < 4 && encounter?.factionId) {
-          const fac = factionStore.getFactions().find((f) => f.id === encounter.factionId);
-          const minions = fac?.cards.filter(
-            (c) =>
-              c.type === 'unit' &&
-              !isBossOnlyVaultCard(c) &&
-              (c.rarity === 'common' || c.rarity === 'rare')
+      // Boss Multi-Phase (Normal: 2 phases, Late/Final: 3 phases, Nightmare: 4 phases)
+      if (enemy.isBoss) {
+        const maxPhases =
+          enemy.maxBossPhases ??
+          (encounter?.difficulty === 'nightmare'
+            ? 4
+            : this.roomState.expedition?.currentNodeType === 'late_boss' ||
+                this.roomState.expedition?.currentNodeType === 'boss'
+              ? 3
+              : 2);
+        enemy.maxBossPhases = maxPhases;
+        const curPhase = enemy.bossPhase ?? 1;
+        const hpRatio = enemy.hp / Math.max(1, enemy.maxHp);
+        let targetPhase = curPhase;
+        if (maxPhases >= 4) {
+          if (hpRatio <= 0.25) targetPhase = 4;
+          else if (hpRatio <= 0.5) targetPhase = 3;
+          else if (hpRatio <= 0.75) targetPhase = 2;
+        } else if (maxPhases === 3) {
+          if (hpRatio <= 0.33) targetPhase = 3;
+          else if (hpRatio <= 0.66) targetPhase = 2;
+        } else if (hpRatio <= 0.5) {
+          targetPhase = 2;
+        }
+
+        if (targetPhase > curPhase) {
+          enemy.bossPhase = targetPhase;
+          const phaseAtkFloor = 30 * (targetPhase - 1);
+          enemy.damageBuffPct = Math.max(enemy.damageBuffPct ?? 0, phaseAtkFloor);
+          enemy.armor = Math.round(enemy.armor * 1.12);
+          enemy.magicResist = Math.round((enemy.magicResist ?? enemy.armor * 0.7) * 1.12);
+          enemy.block += Math.round(enemy.maxHp * 0.12);
+          addOrExtendStatus(enemy.statuses, 'blessed', 2);
+          if (targetPhase >= 3) {
+            addOrExtendStatus(enemy.statuses, 'enraged', 2);
+          }
+          this.pushLog(
+            `BOSS PHASE ${targetPhase}/${maxPhases}! ${enemy.name} unleashed its fury (+${phaseAtkFloor}% ATK, +12% ARM/MR, bonus Block${targetPhase >= 3 ? ' & Enraged' : ''})!`,
+            'enemy'
           );
-          if (minions && minions.length > 0) {
-            const pick = minions[crypto.randomInt(0, minions.length)];
-            const tpl = buildEnemyTemplateFromVaultCard(pick, 'wave1', 'front');
-            const mHp = Math.max(2000, Math.round(tpl.maxHp * (1 + this.getAscensionLevel() * 0.08)));
-            const mInst: ChampionEnemyInstance = {
-              instanceId: `en_summon_${Date.now().toString(36)}_${crypto.randomInt(10, 99)}`,
-              templateId: tpl.id,
-              name: `${tpl.name} [Minion]`,
-              title: tpl.title,
-              rarity: tpl.rarity,
-              row: 'front',
-              hp: mHp,
-              maxHp: mHp,
-              armor: tpl.armor,
-              magicResist: tpl.magicResist ?? Math.round(tpl.armor * 0.7),
-              block: 0,
-              artUrl: tpl.artUrl,
-              isBoss: false,
-              defeated: false,
-              intentIndex: 0,
-              intent: tpl.intentPattern[0],
-              intentPattern: tpl.intentPattern,
-              statuses: [],
-              damageBuffPct: 0,
-            };
-            this.roomState.enemies.push(mInst);
-            this.pushLog(`${enemy.name} memanggil bala bantuan [${mInst.name}]!`, 'enemy');
+
+          // Summon sturdy scaled faction minion so summons are threatening and not one-shot
+          const livingEnemiesNow = this.roomState.enemies.filter((e) => !e.defeated);
+          if (livingEnemiesNow.length < 4 && encounter?.factionId) {
+            const fac = factionStore.getFactions().find((f) => f.id === encounter.factionId);
+            const minions = fac?.cards.filter(
+              (c) =>
+                c.type === 'unit' &&
+                !isBossOnlyVaultCard(c) &&
+                (c.rarity === 'common' || c.rarity === 'rare' || c.rarity === 'epic')
+            );
+            if (minions && minions.length > 0) {
+              const pick = minions[crypto.randomInt(0, minions.length)];
+              const stageNow =
+                this.roomState.expedition?.currentStage ?? this.roomState.waveIndex + 1;
+              const tpl = buildEnemyTemplateFromVaultCard(pick, 'wave1', 'front');
+              const stageMult = 1 + stageNow * 0.08 + this.getAscensionLevel() * 0.08;
+              const mHp = Math.max(
+                7500,
+                Math.round(enemy.maxHp * 0.28),
+                Math.round(tpl.maxHp * stageMult)
+              );
+              const mArmor = Math.max(
+                Math.round(enemy.armor * 0.65),
+                Math.round(tpl.armor * stageMult)
+              );
+              const mMres = Math.max(
+                Math.round((enemy.magicResist ?? enemy.armor * 0.7) * 0.65),
+                Math.round((tpl.magicResist ?? tpl.armor * 0.7) * stageMult)
+              );
+              const scaledPattern = tpl.intentPattern.map((it) => {
+                const v = Math.max(1200, Math.round(it.value * stageMult));
+                return {
+                  ...it,
+                  value: v,
+                  formula: `${Math.round(v * 0.85)} + 1d8 * ${Math.max(40, Math.round(v * 0.05))}`,
+                };
+              });
+              const mInst: ChampionEnemyInstance = {
+                instanceId: `en_summon_${Date.now().toString(36)}_${crypto.randomInt(10, 99)}`,
+                templateId: tpl.id,
+                name: `${tpl.name} [Summon]`,
+                title: tpl.title,
+                rarity: tpl.rarity,
+                row: 'front',
+                hp: mHp,
+                maxHp: mHp,
+                armor: mArmor,
+                magicResist: mMres,
+                block: Math.round(mHp * 0.15),
+                artUrl: tpl.artUrl,
+                isBoss: false,
+                defeated: false,
+                intentIndex: 0,
+                intent: scaledPattern[0],
+                intentPattern: scaledPattern,
+                statuses: [],
+                damageBuffPct: Math.round((targetPhase - 1) * 15),
+              };
+              this.roomState.enemies.push(mInst);
+              this.pushLog(
+                `${enemy.name} summoned reinforced [${mInst.name}] (${mHp.toLocaleString('id-ID')} HP, ${mArmor} ARM)!`,
+                'enemy'
+              );
+            }
           }
         }
       }
@@ -2254,8 +2368,9 @@ export class ChampionsRoom extends Room {
       if (this.roomState.phase !== 'battle') return;
     }
 
-    // Check defeat
+    // Check defeat (Reincarnation Stone checkpoint saves party once!)
     if (getLivingHeroes().length === 0) {
+      if (this.tryTriggerReincarnationCheckpoint()) return;
       this.clearTurnTimer();
       this.roomState.phase = 'defeat';
       this.pushLog('KEKALAHAN! Seluruh Champion dalam party telah tumbang.', 'system');
@@ -2327,6 +2442,7 @@ export class ChampionsRoom extends Room {
     }
 
     if (getLivingHeroes().length === 0) {
+      if (this.tryTriggerReincarnationCheckpoint()) return;
       this.clearTurnTimer();
       this.roomState.phase = 'defeat';
       this.pushLog('KEKALAHAN! Seluruh Champion tumbang oleh efek status.', 'system');
@@ -2335,6 +2451,46 @@ export class ChampionsRoom extends Room {
 
     this.scheduleTurnTimer();
     this.pushLog(`Ronde ${this.roomState.round} dimulai!`, 'system');
+  }
+
+  private tryTriggerReincarnationCheckpoint(): boolean {
+    const exp = this.roomState.expedition;
+    if (!exp || !exp.checkpointStage || exp.checkpointUsed) return false;
+    const { encounters } = this.getRosterAndEncounters();
+    const encounter = encounters.find((e) => e.id === this.roomState.encounterId);
+    if (!encounter) return false;
+
+    exp.checkpointUsed = true;
+    const cpStage = exp.checkpointStage;
+    exp.currentStage = cpStage;
+    exp.currentNodeType = 'campfire';
+    exp.pathChoices = this.buildThreeRandomPaths(cpStage, 'campfire');
+    exp.reincarnationNotice = {
+      stage: cpStage,
+      remaining: 0,
+      triggeredAt: Date.now(),
+    };
+
+    for (const seatId of this.roomState.playerOrder) {
+      const p = this.roomState.players[seatId];
+      if (!p) continue;
+      p.downed = false;
+      p.hp = Math.max(1, Math.round(p.maxHp * 0.85));
+      p.block = 0;
+      p.statuses = [];
+      p.endTurnReady = false;
+      p.campfireActionDone = true;
+      p.lastActionText = 'REINCARNATED!';
+    }
+
+    this.clearTurnTimer();
+    this.roomState.phase = 'path_select';
+    this.pushLog(
+      `REINCARNATION STONE! Party revived at Checkpoint Stage ${cpStage} (85% HP, 1/1 chance used)! Choose your next path.`,
+      'wave'
+    );
+    this.broadcastState();
+    return true;
   }
 
   private maybeAllowAutoDispose(): void {
@@ -2365,6 +2521,7 @@ export class ChampionsRoom extends Room {
       .map((id) => this.roomState.players[id])
       .filter((p): p is ChampionPlayerState => Boolean(p));
     if (allPlayers.length > 0 && allPlayers.every((p) => p.downed)) {
+      if (this.tryTriggerReincarnationCheckpoint()) return;
       this.roomState.phase = 'defeat';
       this.pushLog('KEKALAHAN! Seluruh Champion dalam party telah tumbang.', 'system');
       return;
@@ -3049,7 +3206,19 @@ export class ChampionsRoom extends Room {
           return;
         }
 
-        const runes = new Set<ChampionRuneId>(card.runes ?? []);
+        const runes = new Set<ChampionRuneId>();
+        const runeTiers = new Map<ChampionRuneId, number>();
+        for (const rawRid of card.runes ?? []) {
+          const baseRid = getBaseRuneId(rawRid);
+          const rTier = getRuneTier(rawRid);
+          runes.add(baseRid);
+          runeTiers.set(baseRid, Math.max(runeTiers.get(baseRid) ?? 0, rTier));
+        }
+        const runeScale = (rid: ChampionRuneId, baseBonus: number): number => {
+          const t = runeTiers.get(rid) ?? 0;
+          if (t === 0) return 0;
+          return baseBonus * (t === 3 ? 2 : t === 2 ? 1.5 : 1);
+        };
         const costType: ChampionCostType = card.costType ?? 'mana';
         const effectiveCost = getEffectiveCardCost(card);
         let xAmount = 1;
@@ -3222,10 +3391,27 @@ export class ChampionsRoom extends Room {
           (this.hasRunPassive(player, 'combo_master') ? 1 : 0) +
           (player.role === 'mage' && card.category === 'spell' ? 1 : 0);
 
-        // Mage Innate Passive: Spell grants +1 Earth Essence
-        if (player.role === 'mage' && card.category === 'spell') {
+        // Mage Innate Passive: Spell grants +1 Earth Essence (primary or sub-role)
+        if (
+          (player.role === 'mage' || player.subRole === 'mage') &&
+          card.category === 'spell'
+        ) {
           player.essence = Math.min(10, (player.essence ?? 0) + 1);
-          effectsSummary.push('Resonansi Arkana +1 ES');
+          effectsSummary.push(
+            player.role === 'mage' ? 'Resonansi Arkana +1 ES' : 'Sub-Mage +1 ES'
+          );
+        }
+
+        // Support Sub-Role Passive: small heal on buff/defend card
+        if (
+          player.subRole === 'support' &&
+          player.role !== 'support' &&
+          (card.category === 'skill' || card.category === 'defend') &&
+          player.hp < player.maxHp
+        ) {
+          const subHeal = Math.max(100, Math.round(player.maxHp * 0.03));
+          player.hp = Math.min(player.maxHp, player.hp + subHeal);
+          effectsSummary.push(`Sub-Support +${subHeal.toLocaleString('id-ID')} HP`);
         }
 
         const prevPts = player.comboPoints ?? 0;
@@ -3318,11 +3504,11 @@ export class ChampionsRoom extends Room {
         const isEnraged = hasStatus(player.statuses, 'enraged');
         const upgMult = getCardUpgradeMultiplier(card);
         const runeDmgMult =
-          (runes.has('crimson_rune') ? 1.35 : 1.0) *
-          (runes.has('inferno_rune') ? 1.2 : 1.0) *
-          (runes.has('overcharge_rune') ? 1.5 : 1.0);
-        const runeBlkMult = runes.has('aegis_rune') ? 1.35 : 1.0;
-        const echoMult = runes.has('echo_rune') ? 1.5 : 1.0;
+          (1 + runeScale('crimson_rune', 0.35)) *
+          (1 + runeScale('inferno_rune', 0.2)) *
+          (1 + runeScale('overcharge_rune', 0.5));
+        const runeBlkMult = 1 + runeScale('aegis_rune', 0.35);
+        const echoMult = 1 + runeScale('echo_rune', 0.5);
 
         const evalVal = (formula?: string): number => {
           if (!formula || !formula.trim()) return 0;
@@ -3660,7 +3846,7 @@ export class ChampionsRoom extends Room {
           }
           const totalLifestealPct =
             (player.lifestealPct || 0) +
-            (runes.has('vampiric_rune') ? 20 : 0) +
+            runeScale('vampiric_rune', 20) +
             (berserkActive ? 15 : 0) +
             (this.hasRunPassive(player, 'blood_pact') ? 10 : 0);
           if (totalDealtDamage > 0) {
@@ -3674,10 +3860,21 @@ export class ChampionsRoom extends Room {
               totalDealtDamage
             );
           }
+          // Enemy Anti-Lifesteal (Grievous Wounds) from equipped gear reduces player sustain
+          let maxEnemyAntiHealPct = 0;
+          for (const en of this.roomState.enemies) {
+            if (en.defeated || !en.equippedGearIds?.length) continue;
+            const enGear = computePlayerGearTotals(en.equippedGearIds);
+            if (enGear.stats.grievousWoundsPct > maxEnemyAntiHealPct) {
+              maxEnemyAntiHealPct = enGear.stats.grievousWoundsPct;
+            }
+          }
+          const healFactor = Math.max(0.35, 1 - Math.min(65, maxEnemyAntiHealPct) / 100);
+
           if (totalDealtDamage > 0 && totalLifestealPct > 0) {
             const stealAmt = Math.max(
               1,
-              Math.round((totalDealtDamage * totalLifestealPct) / 100)
+              Math.round(((totalDealtDamage * totalLifestealPct) / 100) * healFactor)
             );
             player.hp = Math.min(player.maxHp, player.hp + stealAmt);
             this.currentStageStats.totalHealingDone += stealAmt;
@@ -3687,17 +3884,25 @@ export class ChampionsRoom extends Room {
               stealAmt
             );
             player.lastActionText = `+${stealAmt.toLocaleString('id-ID')} HP`;
-            effectsSummary.push(`Lifesteal +${stealAmt.toLocaleString('id-ID')} HP`);
+            effectsSummary.push(
+              maxEnemyAntiHealPct > 0
+                ? `Lifesteal +${stealAmt.toLocaleString('id-ID')} HP (-${maxEnemyAntiHealPct}% Anti-LS)`
+                : `Lifesteal +${stealAmt.toLocaleString('id-ID')} HP`
+            );
           }
           if (totalMagicDealt > 0 && playerGear.stats.spellVampPct > 0 && !player.downed) {
             const svAmt = Math.max(
               1,
-              Math.round((totalMagicDealt * playerGear.stats.spellVampPct) / 100)
+              Math.round(((totalMagicDealt * playerGear.stats.spellVampPct) / 100) * healFactor)
             );
             player.hp = Math.min(player.maxHp, player.hp + svAmt);
             this.currentStageStats.totalHealingDone += svAmt;
             this.recordSeatStat(this.currentStageStats.healBySeats, player.seatId, svAmt);
-            effectsSummary.push(`Spell Vamp +${svAmt.toLocaleString('id-ID')} HP`);
+            effectsSummary.push(
+              maxEnemyAntiHealPct > 0
+                ? `Spell Vamp +${svAmt.toLocaleString('id-ID')} HP (-${maxEnemyAntiHealPct}% Anti-LS)`
+                : `Spell Vamp +${svAmt.toLocaleString('id-ID')} HP`
+            );
           }
           if (triggeredSpellEcho) {
             effectsSummary.push('Spell Echo!');
@@ -4284,7 +4489,7 @@ export class ChampionsRoom extends Room {
       (
         client,
         payload: {
-          action?: 'rest' | 'upgrade' | 'socket_rune' | 'swap_row';
+          action?: 'rest' | 'upgrade' | 'socket_rune' | 'swap_row' | 'reincarnation_stone';
           targetCardId?: string;
           runeId?: ChampionRuneId;
         }
@@ -4299,6 +4504,27 @@ export class ChampionsRoom extends Room {
           this.pushLog(
             `${player.championName} bertukar formasi ke Baris ${player.row === 'front' ? 'Depan' : 'Belakang'}.`,
             'action'
+          );
+          this.broadcastState();
+          return;
+        }
+
+        if (payload?.action === 'reincarnation_stone') {
+          const exp = this.roomState.expedition;
+          if (exp.checkpointStage && !exp.checkpointUsed) {
+            this.sendError(client, `Reincarnation Stone is already active at Stage ${exp.checkpointStage}.`);
+            return;
+          }
+          if (exp.checkpointUsed) {
+            this.sendError(client, 'Reincarnation Stone can only be used once per expedition.');
+            return;
+          }
+          exp.checkpointStage = exp.currentStage;
+          exp.checkpointNodeType = exp.currentNodeType;
+          exp.checkpointUsed = false;
+          this.pushLog(
+            `${player.championName} activated the REINCARNATION STONE! Checkpoint saved at Stage ${exp.currentStage}.`,
+            'wave'
           );
           this.broadcastState();
           return;
@@ -4864,14 +5090,49 @@ export class ChampionsRoom extends Room {
           return;
         }
         player.runeInventory.splice(removeIdx, 1);
-        const rn = CHAMPION_RUNES.find((r) => r.id === payload.runeId);
+        const rn = resolveRuneMeta(payload.runeId);
         this.pushLog(
-          `${player.championName} memasang [${rn?.name ?? payload.runeId}] dari Tas ke [${card.name}]!`,
+          `${player.championName} memasang [${rn.name}] dari Tas ke [${card.name}]!`,
           'action'
         );
         this.broadcastState();
       }
     );
+
+    this.onMessage('FUSE_RUNES', (client, payload: { runeId?: ChampionRuneId }) => {
+      const seatId = this.sessionToSeat.get(client.sessionId);
+      const player = seatId ? this.roomState.players[seatId] : undefined;
+      if (!player || !payload?.runeId) return;
+      if (!player.runeInventory) player.runeInventory = [];
+
+      const upgradedId = getUpgradedRuneId(payload.runeId);
+      if (!upgradedId) {
+        this.sendError(client, 'Rune ini sudah mencapai level maksimal (+2 Awakened).');
+        return;
+      }
+
+      const indices: number[] = [];
+      for (let i = 0; i < player.runeInventory.length; i++) {
+        if (player.runeInventory[i] === payload.runeId) {
+          indices.push(i);
+          if (indices.length === 2) break;
+        }
+      }
+      if (indices.length < 2) {
+        this.sendError(client, 'Butuh 2 Rune identik di Tas untuk melakukan upgrade.');
+        return;
+      }
+
+      player.runeInventory.splice(indices[1], 1);
+      player.runeInventory.splice(indices[0], 1);
+      player.runeInventory.push(upgradedId);
+      const upgMeta = resolveRuneMeta(upgradedId);
+      this.pushLog(
+        `${player.championName} menggabungkan 2 Rune menjadi [${upgMeta.name}]!`,
+        'action'
+      );
+      this.broadcastState();
+    });
 
     this.onMessage('EVENT_CHOICE', (client, payload: { choiceId?: string }) => {
       if (this.roomState.phase !== 'event' || !this.roomState.expedition?.activeEvent) return;
@@ -5226,17 +5487,90 @@ export class ChampionsRoom extends Room {
           this.sendError(client, 'Equipment item not found.');
           return;
         }
-        const price = this.hasRunPassive(player, 'merchant_greed')
-          ? Math.round(item.price * 0.8)
-          : item.price;
+        if (!player.equippedGearIds) player.equippedGearIds = [];
+        if (!player.gearInventoryIds) player.gearInventoryIds = [];
+
+        const hasDiscount = this.hasRunPassive(player, 'merchant_greed');
+        const isCraftOnly =
+          item.tier === 'legendary' && (item.recipeIds?.length ?? 0) > 0;
+
+        if (isCraftOnly && item.recipeIds) {
+          const allOwned = [...player.gearInventoryIds, ...player.equippedGearIds];
+          const missingNames: string[] = [];
+          const tempPool = [...allOwned];
+          for (const reqId of item.recipeIds) {
+            const idx = tempPool.indexOf(reqId);
+            if (idx >= 0) {
+              tempPool.splice(idx, 1);
+            } else {
+              missingNames.push(getEquipmentItem(reqId)?.name ?? reqId);
+            }
+          }
+          if (missingNames.length > 0) {
+            this.sendError(
+              client,
+              `Legendary [${item.name}] must be crafted from: ${missingNames.join(' + ')}.`
+            );
+            return;
+          }
+
+          const rawCombine = item.combineCost ?? 50;
+          const combinePrice = hasDiscount ? Math.round(rawCombine * 0.8) : rawCombine;
+          if (player.gold < combinePrice) {
+            this.sendError(client, `Not enough Gold to craft (need ${combinePrice}G).`);
+            return;
+          }
+
+          // Consume component items (bag first, then equipped slots)
+          let consumedEquipped = false;
+          for (const reqId of item.recipeIds) {
+            const bagIdx = player.gearInventoryIds.indexOf(reqId);
+            if (bagIdx >= 0) {
+              player.gearInventoryIds.splice(bagIdx, 1);
+            } else {
+              const eqIdx = player.equippedGearIds.indexOf(reqId);
+              if (eqIdx >= 0) {
+                player.equippedGearIds.splice(eqIdx, 1);
+                consumedEquipped = true;
+              }
+            }
+          }
+
+          player.gold -= combinePrice;
+          const shouldEquip =
+            payload.autoEquip !== false &&
+            player.equippedGearIds.length < MAX_EQUIPPED_GEAR_SLOTS;
+          if (shouldEquip) {
+            player.equippedGearIds.push(item.id);
+            this.syncPlayerGearStats(player);
+            this.pushLog(
+              `${player.championName} crafted & equipped Legendary [${item.name}] (${combinePrice}G)!`,
+              'action'
+            );
+          } else {
+            player.gearInventoryIds.push(item.id);
+            if (consumedEquipped) {
+              this.syncPlayerGearStats(player);
+            }
+            this.pushLog(
+              `${player.championName} crafted Legendary [${item.name}] to Gear Bag (${combinePrice}G)!`,
+              'action'
+            );
+          }
+          if (this.roomState.expedition.readyToProceedSeats?.[seatId!]) {
+            delete this.roomState.expedition.readyToProceedSeats[seatId!];
+          }
+          this.broadcastState();
+          return;
+        }
+
+        const price = hasDiscount ? Math.round(item.price * 0.8) : item.price;
         if (player.gold < price) {
           this.sendError(client, `Not enough Gold (need ${price}G).`);
           return;
         }
 
         player.gold -= price;
-        if (!player.equippedGearIds) player.equippedGearIds = [];
-        if (!player.gearInventoryIds) player.gearInventoryIds = [];
 
         const shouldEquip =
           payload.autoEquip !== false &&

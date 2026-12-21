@@ -34,6 +34,8 @@ import {
   RARITY_META,
   formatEquipmentStatsSummary,
   getEffectiveCardCost,
+  getEquipmentBuildsInto,
+  getEquipmentCraftingPlan,
   getEquipmentSellPrice,
   inferCardComboColor,
   resolveEquipmentItem,
@@ -52,6 +54,7 @@ import {
 } from '@aetherboard/shared';
 import { CrimsonStar, FiligreeDivider } from '../components/GothicOrnaments';
 import { getSkillArtImgStyle } from './skillArtStyle';
+import { EquipmentIcon } from './EquipmentIcon';
 
 interface ExpeditionNodeOverlayProps {
   state: ChampionRoomState;
@@ -66,7 +69,7 @@ interface ExpeditionNodeOverlayProps {
   onProceedToPaths: () => void;
   onChoosePath: (choiceId: string) => void;
   onCampfireAction: (
-    action: 'rest' | 'upgrade' | 'socket_rune' | 'swap_row',
+    action: 'rest' | 'upgrade' | 'socket_rune' | 'swap_row' | 'reincarnation_stone',
     targetCardId?: string,
     runeId?: ChampionRuneId
   ) => void;
@@ -219,15 +222,30 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
     useState<ExpeditionMerchantOffer | null>(null);
   const [mobileInfoOpen, setMobileInfoOpen] = useState(false);
   const [merchantView, setMerchantView] = useState<'offers' | 'armory'>('offers');
-  const [armoryCategory, setArmoryCategory] = useState<ChampionEquipmentCategory>('attack');
+  const [armoryCategory, setArmoryCategory] = useState<'all' | ChampionEquipmentCategory>('all');
   const [armoryTier, setArmoryTier] = useState<'all' | ChampionEquipmentTier>('all');
+  const [armoryStatFilter, setArmoryStatFilter] = useState<
+    'all' | 'crit' | 'lifesteal' | 'pen' | 'anti_ls' | 'tank' | 'energy'
+  >('all');
   const [armorySearch, setArmorySearch] = useState('');
+  const [selectedArmoryItemId, setSelectedArmoryItemId] = useState<string>('eq_atk_56');
+  const [armoryMobilePane, setArmoryMobilePane] = useState<'grid' | 'craft'>('grid');
 
   const filteredArmoryItems = useMemo(() => {
     const q = armorySearch.trim().toLowerCase();
     return CHAMPION_EQUIPMENT_CATALOG.filter((item) => {
-      if (item.category !== armoryCategory) return false;
+      if (armoryCategory !== 'all' && item.category !== armoryCategory) return false;
       if (armoryTier !== 'all' && item.tier !== armoryTier) return false;
+      if (armoryStatFilter !== 'all') {
+        const s = item.stats;
+        if (armoryStatFilter === 'crit' && !s.critChancePct && !s.critDamagePct) return false;
+        if (armoryStatFilter === 'lifesteal' && !s.lifestealPct && !s.spellVampPct) return false;
+        if (armoryStatFilter === 'pen' && !s.armorPenPct && !s.magicPenPct) return false;
+        if (armoryStatFilter === 'anti_ls' && !s.grievousWoundsPct) return false;
+        if (armoryStatFilter === 'tank' && !s.maxHpFlat && !s.armorFlat && !s.magicResistFlat && !s.damageReductionPct)
+          return false;
+        if (armoryStatFilter === 'energy' && !s.bonusEnergy && !s.bonusEssencePerTurn) return false;
+      }
       if (q) {
         const hit =
           item.name.toLowerCase().includes(q) ||
@@ -238,7 +256,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
       }
       return true;
     });
-  }, [armoryCategory, armoryTier, armorySearch]);
+  }, [armoryCategory, armoryTier, armoryStatFilter, armorySearch]);
 
   const reward = exp?.reward;
   const claimedCardId = me && reward ? reward.claimedCardBySeats[me.seatId] : undefined;
@@ -533,8 +551,8 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
             </span>
           </div>
 
-          <div className="flex-1 min-h-0 p-3 flex flex-col justify-start sm:justify-center overflow-y-auto slim-scroll">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="flex-1 min-h-0 p-2 sm:p-3 flex flex-col justify-center overflow-hidden">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 sm:gap-3">
               {exp.pathChoices.map((choice) => {
                 const danger = DANGER_BADGE[choice.dangerLevel];
                 const isSafe = choice.dangerLevel === 'safe';
@@ -545,7 +563,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                     type="button"
                     disabled={!isHost}
                     onClick={() => onChoosePath(choice.id)}
-                    className={`group text-left rounded-sm border-2 p-3.5 transition-all flex flex-col justify-between gap-3 ${
+                    className={`group text-left rounded-sm border-2 p-2 sm:p-3.5 transition-all flex flex-col justify-between gap-1.5 sm:gap-3 ${
                       isBoss
                         ? 'bg-[#221114] border-[#F43F5E]/65 hover:border-[#F4D98B]'
                         : isSafe
@@ -563,15 +581,15 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-11 h-11 rounded-sm bg-[#0F0C0C] border border-[#C9A66B]/55 flex items-center justify-center shrink-0 text-[#F4D98B]">
-                          {renderNodeIcon(choice.nodeType, 'w-5 h-5')}
+                      <div className="flex items-center gap-2 sm:gap-2.5">
+                        <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-sm bg-[#0F0C0C] border border-[#C9A66B]/55 flex items-center justify-center shrink-0 text-[#F4D98B]">
+                          {renderNodeIcon(choice.nodeType, 'w-4 h-4 sm:w-5 sm:h-5')}
                         </div>
                         <div className="min-w-0">
-                          <h3 className="font-gothic text-lg text-[#FFFDF7] group-hover:text-[#F4D98B] leading-tight truncate">
+                          <h3 className="font-gothic text-base sm:text-lg text-[#FFFDF7] group-hover:text-[#F4D98B] leading-tight truncate">
                             {choice.title}
                           </h3>
-                          <p className="font-quill italic text-[11px] text-[#EFE6D5]/75 line-clamp-2 leading-snug mt-0.5">
+                          <p className="font-quill italic text-[10px] sm:text-[11px] text-[#EFE6D5]/75 line-clamp-1 sm:line-clamp-2 leading-snug mt-0.5">
                             {choice.subtitle}
                           </p>
                         </div>
@@ -778,7 +796,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
             {/* Active Tab Body */}
             <div className="flex-1 min-h-0 flex flex-col gap-2 overflow-y-auto slim-scroll pr-0.5">
               {activeTab === 'card' && (
-                <div className="champ-ls-reward-grid grid grid-cols-1 sm:grid-cols-3 gap-2.5 h-full max-h-[340px]">
+                <div className="champ-ls-reward-grid grid grid-cols-3 gap-1.5 sm:gap-2.5 h-full max-h-[340px]">
                   {reward.cardChoices.map((cardId) => {
                     const card = state.cardCatalog[cardId];
                     if (!card) return null;
@@ -802,7 +820,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                         <div className="px-2 py-1 bg-[#211915] border-b border-[#C9A66B]/25 shrink-0">
                           {renderCardBadges(card)}
                         </div>
-                        <div className="champ-ls-reward-art relative flex-1 min-h-[100px] max-h-[155px] bg-[#0D0B0B] overflow-hidden border-b border-[#C9A66B]/25">
+                        <div className="champ-ls-reward-art relative flex-1 min-h-[60px] sm:min-h-[100px] max-h-[82px] sm:max-h-[155px] bg-[#0D0B0B] overflow-hidden border-b border-[#C9A66B]/25">
                           <img
                             src={artSrc}
                             alt={card.name}
@@ -964,13 +982,23 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                         }`}
                       >
                         <div className="space-y-1.5">
-                          <div className="flex items-center justify-between text-[9px] font-display uppercase">
-                            <span style={{ color: item.color }}>
-                              {item.category} · {item.tier}
-                            </span>
-                            <span className="font-mono text-[#FDE047]">{item.shortTag}</span>
+                          <div className="flex items-center gap-2">
+                            <EquipmentIcon
+                              item={item}
+                              className="w-10 h-10 rounded-sm border border-white/15 shrink-0"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between text-[9px] font-display uppercase">
+                                <span style={{ color: item.color }}>
+                                  {item.category} · {item.tier}
+                                </span>
+                                <span className="font-mono text-[#FDE047]">{item.shortTag}</span>
+                              </div>
+                              <div className="font-gothic text-base text-[#FFFDF7] leading-tight truncate">
+                                {item.name}
+                              </div>
+                            </div>
                           </div>
-                          <div className="font-gothic text-lg text-[#FFFDF7]">{item.name}</div>
                           <div className="flex flex-wrap gap-1 text-[9.5px] font-mono text-[#F4D98B]">
                             {statBadges.map((s) => (
                               <span
@@ -1034,7 +1062,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
             )}
           </div>
 
-          <div className="flex-1 min-h-0 p-3 flex flex-col justify-start sm:justify-center gap-2.5 overflow-y-auto slim-scroll">
+          <div className="flex-1 min-h-0 p-2 sm:p-3 flex flex-col justify-center gap-1.5 sm:gap-2.5 overflow-hidden">
             {me.campfireActionDone ? (
               <div className="text-center space-y-2 py-6">
                 <Flame className="w-10 h-10 text-[#F4D98B] mx-auto" />
@@ -1045,18 +1073,18 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 gap-1.5 sm:gap-2.5">
                   <button
                     type="button"
                     disabled={me.downed || isSpectator}
                     onClick={() => onCampfireAction('rest')}
-                    className="text-left rounded-sm border-2 border-[#7E2422] hover:border-[#F4D98B] disabled:opacity-50 disabled:cursor-not-allowed bg-[#1D1213] p-3 transition-colors cursor-pointer"
+                    className="text-left rounded-sm border-2 border-[#7E2422] hover:border-[#F4D98B] disabled:opacity-50 disabled:cursor-not-allowed bg-[#1D1213] p-2 sm:p-3 transition-colors cursor-pointer"
                   >
-                    <div className="flex items-center gap-2 text-[#FCA5A5] font-gothic text-lg mb-0.5">
-                      <Heart className="w-4 h-4" />
-                      <span>Rest at Campfire</span>
+                    <div className="flex items-center gap-1.5 sm:gap-2 text-[#FCA5A5] font-gothic text-sm sm:text-lg mb-0.5">
+                      <Heart className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                      <span className="truncate">Rest at Campfire</span>
                     </div>
-                    <p className="font-quill italic text-xs text-[#EFE6D5]/80">
+                    <p className="font-quill italic text-[10px] sm:text-xs text-[#EFE6D5]/80 line-clamp-2">
                       {me.downed
                         ? 'Requires Phoenix Feather to revive downed Champions.'
                         : `Pulihkan +${exp.config.campfireHealPct}% Max HP (${Math.round((me.maxHp * exp.config.campfireHealPct) / 100).toLocaleString('id-ID')} HP).`}
@@ -1067,26 +1095,46 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                     type="button"
                     disabled={isSpectator}
                     onClick={() => onCampfireAction('upgrade', resolvedTargetCardId)}
-                    className="text-left rounded-sm border-2 border-[#A6834B] hover:border-[#F4D98B] bg-[#211912] disabled:opacity-50 p-3 transition-colors cursor-pointer"
+                    className="text-left rounded-sm border-2 border-[#A6834B] hover:border-[#F4D98B] bg-[#211912] disabled:opacity-50 p-2 sm:p-3 transition-colors cursor-pointer"
                   >
-                    <div className="flex items-center gap-2 text-[#F4D98B] font-gothic text-lg mb-0.5">
-                      <Hammer className="w-4 h-4" />
-                      <span>Forge Card Upgrade (+1 to +3)</span>
+                    <div className="flex items-center gap-1.5 sm:gap-2 text-[#F4D98B] font-gothic text-sm sm:text-lg mb-0.5">
+                      <Hammer className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                      <span className="truncate">Upgrade (+1 to +3)</span>
                     </div>
-                    <p className="font-quill italic text-xs text-[#EFE6D5]/80">
+                    <p className="font-quill italic text-[10px] sm:text-xs text-[#EFE6D5]/80 line-clamp-2">
                       +25% skala efek kartu terpilih &amp; diskon -1 biaya di +2.
                     </p>
                   </button>
                 </div>
 
                 {!isSpectator && (
-                  <button
-                    type="button"
-                    onClick={() => onCampfireAction('swap_row')}
-                    className="w-full py-1.5 px-3 rounded-sm border border-[#60A5FA]/50 bg-[#141E28] hover:border-[#93C5FD] text-[10.5px] font-display uppercase tracking-wider text-[#DBEAFE] cursor-pointer"
-                  >
-                    Tukar Formasi Baris Gratis · Saat ini: {me.row === 'front' ? 'DEPAN' : 'BELAKANG'} ↔
-                  </button>
+                  <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onCampfireAction('swap_row')}
+                      className="w-full py-1.5 px-3 rounded-sm border border-[#60A5FA]/50 bg-[#141E28] hover:border-[#93C5FD] text-[10.5px] font-display uppercase tracking-wider text-[#DBEAFE] cursor-pointer"
+                    >
+                      Swap Row (Free) · Current: {me.row === 'front' ? 'FRONT' : 'BACK'} ↔
+                    </button>
+                    <button
+                      type="button"
+                      disabled={Boolean(exp.checkpointUsed) || (Boolean(exp.checkpointStage) && !exp.checkpointUsed)}
+                      onClick={() => onCampfireAction('reincarnation_stone')}
+                      className={`w-full py-1.5 px-3 rounded-sm border text-[10.5px] font-display uppercase tracking-wider cursor-pointer disabled:cursor-not-allowed ${
+                        exp.checkpointStage && !exp.checkpointUsed
+                          ? 'border-[#34D399] bg-[#102920] text-[#86EFAC]'
+                          : exp.checkpointUsed
+                            ? 'border-[#3C332B] bg-[#181413] text-[#EFE6D5]/45'
+                            : 'border-[#E879F9]/70 bg-[#24132C] hover:border-[#F5D0FE] text-[#F5D0FE]'
+                      }`}
+                    >
+                      {exp.checkpointStage && !exp.checkpointUsed
+                        ? `✦ Checkpoint Active (Stage ${exp.checkpointStage})`
+                        : exp.checkpointUsed
+                          ? '✦ Reincarnation Stone Used'
+                          : '✦ Activate Reincarnation Stone (Checkpoint)'}
+                    </button>
+                  </div>
                 )}
 
                 {renderDeckTargetSelector('Select Target Card (Upgrade or Socket Rune)')}
@@ -1338,194 +1386,91 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
               })}
               </div>
             </div>
-          ) : (
-            <div className="flex-1 min-h-0 p-2.5 flex flex-col gap-2 overflow-hidden">
-              {/* Compact 6-Slot Equipped Bar */}
-              <div className="shrink-0 grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-                {Array.from({ length: MAX_EQUIPPED_GEAR_SLOTS }, (_, slotIdx) => {
-                  const gid = equippedIds[slotIdx];
-                  if (!gid) {
-                    return (
-                      <div
-                        key={`mslot_${slotIdx}`}
-                        className="rounded-sm border border-dashed border-[#3C332B] bg-[#131010] px-1.5 py-1 text-center text-[8.5px] font-mono text-[#EFE6D5]/35"
-                      >
-                        Slot {slotIdx + 1}
-                      </div>
-                    );
-                  }
-                  const eq = resolveEquipmentItem(gid);
-                  const sellPrice = getEquipmentSellPrice(eq);
-                  return (
-                    <div
-                      key={`${gid}_${slotIdx}`}
-                      style={{ borderColor: `${eq.color}88` }}
-                      className="rounded-sm border bg-[#191514] px-1.5 py-1 flex items-center justify-between gap-1 min-w-0"
-                    >
-                      <span
-                        title={eq.name}
-                        style={{ color: eq.color }}
-                        className="text-[8.5px] font-bold truncate"
-                      >
-                        {eq.name}
-                      </span>
-                      <div className="flex items-center gap-0.5 shrink-0">
-                        {onSellGear && (
-                          <button
-                            type="button"
-                            onClick={() => onSellGear('equipped', slotIdx)}
-                            title={`Sell for +${sellPrice}G`}
-                            className="px-1 rounded-sm bg-[#2A1E10] text-[7.5px] font-mono text-[#FDE047] cursor-pointer"
-                          >
-                            +{sellPrice}
-                          </button>
-                        )}
-                        {onUnequipGear && (
-                          <button
-                            type="button"
-                            onClick={() => onUnequipGear(slotIdx)}
-                            title="Move to Bag"
-                            className="px-0.5 text-[#93C5FD] text-[9px] cursor-pointer"
-                          >
-                            ×
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+          ) : (() => {
+            const allOwnedGearIds = [...(me.gearInventoryIds ?? []), ...equippedIds];
+            const selectedItem = resolveEquipmentItem(
+              filteredArmoryItems.some((it) => it.id === selectedArmoryItemId)
+                ? selectedArmoryItemId
+                : filteredArmoryItems[0]?.id ?? selectedArmoryItemId
+            );
+            const craftPlan = getEquipmentCraftingPlan(
+              selectedItem.id,
+              allOwnedGearIds,
+              hasMerchantDiscount
+            );
+            const buildsInto = getEquipmentBuildsInto(selectedItem.id);
+            const selStatBadges = formatEquipmentStatsSummary(selectedItem.stats);
+            const selPrice = craftPlan.isCraftOnly
+              ? craftPlan.combineCost
+              : hasMerchantDiscount
+                ? Math.round(selectedItem.price * 0.8)
+                : selectedItem.price;
+            const slotsFull = equippedIds.length >= MAX_EQUIPPED_GEAR_SLOTS;
+            const canBuyOrCraft =
+              !isSpectator &&
+              me.gold >= selPrice &&
+              (!craftPlan.isCraftOnly || craftPlan.allComponentsOwned);
 
-              {/* Category Tabs + Tier Filter + Search */}
-              <div className="shrink-0 flex flex-wrap items-center gap-1.5">
-                {(['attack', 'magic', 'defense'] as const).map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setArmoryCategory(cat)}
-                    className={`px-2.5 py-1 rounded-sm border text-[10px] font-display uppercase tracking-wider cursor-pointer ${
-                      armoryCategory === cat
-                        ? cat === 'attack'
-                          ? 'border-[#F87171] bg-[#361316] text-[#FECACA]'
-                          : cat === 'magic'
-                            ? 'border-[#60A5FA] bg-[#132338] text-[#BAE6FD]'
-                            : 'border-[#4ADE80] bg-[#13291B] text-[#BBF7D0]'
-                        : 'border-[#3C332B] bg-[#171312] text-[#EFE6D5]/70'
-                    }`}
-                  >
-                    {cat === 'attack'
-                      ? 'Attack (70)'
-                      : cat === 'magic'
-                        ? 'Magic (70)'
-                        : 'Defense (70)'}
-                  </button>
-                ))}
-
-                <select
-                  value={armoryTier}
-                  onChange={(e) =>
-                    setArmoryTier(e.target.value as 'all' | ChampionEquipmentTier)
-                  }
-                  className="rounded-sm bg-[#121010] border border-[#3C332B] px-2 py-1 text-[10px] text-[#EFE6D5]"
-                >
-                  <option value="all">All Tiers</option>
-                  <option value="common">Common</option>
-                  <option value="rare">Rare</option>
-                  <option value="epic">Epic</option>
-                  <option value="legendary">Legendary</option>
-                </select>
-
-                <div className="relative flex-1 min-w-[140px]">
-                  <Search className="w-3 h-3 text-[#C9A66B] absolute left-2 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={armorySearch}
-                    onChange={(e) => setArmorySearch(e.target.value)}
-                    placeholder="Search item or passive..."
-                    className="w-full rounded-sm bg-[#121010] border border-[#3C332B] pl-6 pr-2 py-1 text-[10.5px] text-[#FFFDF7] focus:outline-none focus:border-[#C9A66B]"
-                  />
-                </div>
-              </div>
-
-              {/* Scrollable Armory Grid */}
-              <div className="flex-1 min-h-0 overflow-y-auto slim-scroll pr-0.5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                  {filteredArmoryItems.map((item) => {
-                    const finalPrice = hasMerchantDiscount
-                      ? Math.round(item.price * 0.8)
-                      : item.price;
-                    const isDiscounted = hasMerchantDiscount && finalPrice < item.price;
-                    const canAfford = me.gold >= finalPrice;
-                    const statBadges = formatEquipmentStatsSummary(item.stats);
-                    const slotsFull = equippedIds.length >= MAX_EQUIPPED_GEAR_SLOTS;
-                    return (
-                      <div
-                        key={item.id}
-                        style={{ borderColor: `${item.color}66` }}
-                        className="rounded-sm border bg-[#161312] p-2 flex flex-col justify-between gap-1.5"
-                      >
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between gap-1 text-[8.5px] font-mono uppercase">
-                            <span style={{ color: item.color }} className="font-bold">
-                              {item.tier} · {item.shortTag}
-                            </span>
-                            <span className="text-[#FDE047] font-bold flex items-center gap-1">
-                              <Coins className="w-2.5 h-2.5" />
-                              {isDiscounted && (
-                                <span className="line-through text-[#EFE6D5]/45 font-normal">
-                                  {item.price}
-                                </span>
-                              )}
-                              {finalPrice}
-                            </span>
-                          </div>
-                          <div className="font-gothic text-[13px] text-[#FFFDF7] leading-tight">
-                            {item.name}
-                          </div>
-                          <div className="flex flex-wrap gap-1 text-[8.5px] font-mono text-[#F4D98B]">
-                            {statBadges.map((s) => (
-                              <span
-                                key={s}
-                                className="px-1 rounded-sm bg-[#211A15] border border-white/10"
-                              >
-                                {s}
-                              </span>
-                            ))}
-                          </div>
-                          {item.uniquePassive && (
-                            <p className="font-quill italic text-[10px] text-[#E9D5FF]/85 line-clamp-2 leading-snug">
-                              Unique — {item.uniquePassive.name}:{' '}
-                              {item.uniquePassive.description}
-                            </p>
-                          )}
+            return (
+              <div className="flex-1 min-h-0 p-2.5 flex flex-col gap-2 overflow-hidden">
+                {/* Compact 6-Slot Equipped Bar + Bag Counter */}
+                <div className="shrink-0 grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                  {Array.from({ length: MAX_EQUIPPED_GEAR_SLOTS }, (_, slotIdx) => {
+                    const gid = equippedIds[slotIdx];
+                    if (!gid) {
+                      return (
+                        <div
+                          key={`mslot_${slotIdx}`}
+                          className="rounded-sm border border-dashed border-[#3C332B] bg-[#131010] px-1.5 py-1 text-center text-[8.5px] font-mono text-[#EFE6D5]/35 flex items-center justify-center"
+                        >
+                          Slot {slotIdx + 1}
                         </div>
-
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            disabled={!canAfford || isSpectator}
-                            onClick={() => onBuyEquipment?.(item.id, !slotsFull)}
-                            className={`flex-1 py-1 rounded-sm text-[9.5px] font-display uppercase tracking-wider ${
-                              canAfford && !isSpectator
-                                ? 'wax-seal-btn text-[#FFFDF7] cursor-pointer'
-                                : 'bg-[#1D1817] text-[#EFE6D5]/40 border border-[#3C332B] cursor-not-allowed'
-                            }`}
+                      );
+                    }
+                    const eq = resolveEquipmentItem(gid);
+                    const sellPrice = getEquipmentSellPrice(eq);
+                    return (
+                      <div
+                        key={`${gid}_${slotIdx}`}
+                        style={{ borderColor: `${eq.color}88` }}
+                        onClick={() => setSelectedArmoryItemId(eq.id)}
+                        className="rounded-sm border bg-[#191514] px-1.5 py-1 flex items-center justify-between gap-1 min-w-0 cursor-pointer hover:brightness-110"
+                      >
+                        <div className="flex items-center gap-1 min-w-0">
+                          <EquipmentIcon item={eq} className="w-5 h-5 rounded-[2px] shrink-0" />
+                          <span
+                            title={eq.name}
+                            style={{ color: eq.color }}
+                            className="text-[8.5px] font-bold truncate"
                           >
-                            {!canAfford
-                              ? 'Low Gold'
-                              : slotsFull
-                                ? `Buy to Bag · ${finalPrice}G`
-                                : `Equip · ${finalPrice}G`}
-                          </button>
-                          {!slotsFull && (
+                            {eq.name}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-0.5 shrink-0">
+                          {onSellGear && (
                             <button
                               type="button"
-                              disabled={!canAfford || isSpectator}
-                              onClick={() => onBuyEquipment?.(item.id, false)}
-                              title="Buy directly to Gear Bag"
-                              className="px-2 py-1 rounded-sm border border-[#C9A66B]/55 bg-[#201815] text-[9px] font-display uppercase text-[#F4D98B] cursor-pointer disabled:opacity-40"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onSellGear('equipped', slotIdx);
+                              }}
+                              title={`Sell for +${sellPrice}G`}
+                              className="px-1 rounded-sm bg-[#2A1E10] text-[7.5px] font-mono text-[#FDE047] cursor-pointer"
                             >
-                              Bag
+                              +{sellPrice}
+                            </button>
+                          )}
+                          {onUnequipGear && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onUnequipGear(slotIdx);
+                              }}
+                              title="Move to Bag"
+                              className="px-0.5 text-[#93C5FD] text-[9px] cursor-pointer"
+                            >
+                              ×
                             </button>
                           )}
                         </div>
@@ -1533,9 +1478,324 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                     );
                   })}
                 </div>
+
+                {/* Mobile Shop Pane Switcher (< lg) */}
+                <div className="lg:hidden shrink-0 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setArmoryMobilePane('grid')}
+                    className={`flex-1 py-1 rounded-sm border text-[9.5px] font-display uppercase tracking-wider cursor-pointer ${
+                      armoryMobilePane === 'grid'
+                        ? 'border-[#F4D98B] bg-[#2B1F14] text-[#FFFDF7]'
+                        : 'border-[#3C332B] bg-[#161312] text-[#EFE6D5]/65'
+                    }`}
+                  >
+                    Browse Items ({filteredArmoryItems.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setArmoryMobilePane('craft')}
+                    className={`flex-1 py-1 rounded-sm border text-[9.5px] font-display uppercase tracking-wider cursor-pointer truncate px-2 ${
+                      armoryMobilePane === 'craft'
+                        ? 'border-[#FACC15] bg-[#2D2212] text-[#FEF08A]'
+                        : 'border-[#3C332B] bg-[#161312] text-[#EFE6D5]/65'
+                    }`}
+                  >
+                    Inspect / Craft: {selectedItem.name}
+                  </button>
+                </div>
+
+                {/* LoL-Style 3-Panel Shop: Left Filters | Center Icon Grid | Right Crafting Tree & Inspector */}
+                <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 gap-2 overflow-hidden">
+                  {/* LEFT SIDEBAR: Category & Stat Filters */}
+                  <div
+                    className={`${
+                      armoryMobilePane === 'grid' ? 'flex' : 'hidden lg:flex'
+                    } shrink-0 lg:col-span-3 rounded-sm border border-[#C9A66B]/30 bg-[#110F0F] p-2 flex-col gap-1.5 lg:gap-2 overflow-y-auto slim-scroll`}
+                  >
+                    <div className="relative">
+                      <Search className="w-3 h-3 text-[#C9A66B] absolute left-2 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={armorySearch}
+                        onChange={(e) => setArmorySearch(e.target.value)}
+                        placeholder="Search item..."
+                        className="w-full rounded-sm bg-[#0C0A0A] border border-[#3C332B] pl-6 pr-2 py-1 text-[10px] text-[#FFFDF7] focus:outline-none focus:border-[#C9A66B]"
+                      />
+                    </div>
+
+                    <div className="flex lg:flex-col gap-1 overflow-x-auto slim-scroll">
+                      {([
+                        { id: 'all', label: 'All Items (210)' },
+                        { id: 'attack', label: 'Attack (70)' },
+                        { id: 'magic', label: 'Magic (70)' },
+                        { id: 'defense', label: 'Defense (70)' },
+                      ] as const).map((cat) => (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => setArmoryCategory(cat.id)}
+                          className={`px-2 py-1 rounded-sm border text-left text-[9.5px] font-display uppercase tracking-wider shrink-0 cursor-pointer ${
+                            armoryCategory === cat.id
+                              ? 'border-[#F4D98B] bg-[#2B1F14] text-[#FFFDF7]'
+                              : 'border-[#3C332B] bg-[#161312] text-[#EFE6D5]/70'
+                          }`}
+                        >
+                          {cat.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="grid grid-cols-2 lg:grid-cols-1 gap-1.5 pt-1 border-t border-white/10">
+                      <select
+                        value={armoryTier}
+                        onChange={(e) =>
+                          setArmoryTier(e.target.value as 'all' | ChampionEquipmentTier)
+                        }
+                        className="rounded-sm bg-[#0C0A0A] border border-[#3C332B] px-2 py-1 text-[10px] text-[#EFE6D5]"
+                      >
+                        <option value="all">All Tiers</option>
+                        <option value="common">Common</option>
+                        <option value="rare">Rare</option>
+                        <option value="epic">Epic</option>
+                        <option value="legendary">Legendary (Craft)</option>
+                      </select>
+
+                      <select
+                        value={armoryStatFilter}
+                        onChange={(e) =>
+                          setArmoryStatFilter(
+                            e.target.value as
+                              | 'all'
+                              | 'crit'
+                              | 'lifesteal'
+                              | 'pen'
+                              | 'anti_ls'
+                              | 'tank'
+                              | 'energy'
+                          )
+                        }
+                        className="rounded-sm bg-[#0C0A0A] border border-[#3C332B] px-2 py-1 text-[10px] text-[#EFE6D5]"
+                      >
+                        <option value="all">All Stats</option>
+                        <option value="crit">Crit Rate / DMG</option>
+                        <option value="lifesteal">Lifesteal / Spell Vamp</option>
+                        <option value="pen">Armor / Magic Pen</option>
+                        <option value="anti_ls">Anti-Lifesteal</option>
+                        <option value="tank">HP / Armor / DR</option>
+                        <option value="energy">Bonus Energy / Essence</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* CENTER: ICON TILE GRID (LoL Shop Grid) */}
+                  <div
+                    className={`${
+                      armoryMobilePane === 'grid' ? 'block' : 'hidden lg:block'
+                    } flex-1 min-h-0 lg:col-span-5 rounded-sm border border-[#C9A66B]/30 bg-[#0E0C0C] p-2 overflow-y-auto slim-scroll`}
+                  >
+                    <div className="grid grid-cols-4 sm:grid-cols-5 gap-1.5 content-start">
+                      {filteredArmoryItems.map((item) => {
+                        const isSel = selectedItem.id === item.id;
+                        const isOwned = allOwnedGearIds.includes(item.id);
+                        const plan = getEquipmentCraftingPlan(
+                          item.id,
+                          allOwnedGearIds,
+                          hasMerchantDiscount
+                        );
+                        const displayPrice = plan.isCraftOnly
+                          ? plan.combineCost
+                          : hasMerchantDiscount
+                            ? Math.round(item.price * 0.8)
+                            : item.price;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedArmoryItemId(item.id);
+                              setArmoryMobilePane('craft');
+                            }}
+                            style={{ borderColor: isSel ? '#FFFDF7' : `${item.color}77` }}
+                            className={`relative rounded-sm border-2 bg-[#161312] p-1 flex flex-col items-center gap-0.5 transition cursor-pointer ${
+                              isSel ? 'ring-2 ring-[#FACC15] bg-[#241C16]' : 'hover:brightness-125'
+                            }`}
+                            title={item.name}
+                          >
+                            <EquipmentIcon item={item} className="w-10 h-10 rounded-[3px]" />
+                            {isOwned && (
+                              <span className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-[#22C55E] border border-black" />
+                            )}
+                            {plan.isCraftOnly && (
+                              <span className="absolute top-0.5 left-0.5 px-1 rounded bg-black/85 text-[6.5px] font-mono font-bold text-[#FACC15]">
+                                CRAFT
+                              </span>
+                            )}
+                            <span className="text-[9px] font-mono font-bold text-[#FDE047] leading-none">
+                              {plan.isCraftOnly ? `+${displayPrice}G` : `${displayPrice}G`}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* RIGHT: SELECTED ITEM + CRAFTING TREE (Builds From / Builds Into) */}
+                  <div
+                    className={`${
+                      armoryMobilePane === 'craft' ? 'flex' : 'hidden lg:flex'
+                    } flex-1 min-h-0 lg:col-span-4 rounded-sm border border-[#C9A66B]/40 bg-[#120F0F] p-2.5 flex-col justify-between gap-2 overflow-y-auto slim-scroll`}
+                  >
+                    <div className="space-y-2">
+                      {/* Header */}
+                      <div className="flex items-start gap-2.5">
+                        <EquipmentIcon
+                          item={selectedItem}
+                          className="w-12 h-12 rounded-sm border border-white/15 shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1 text-[8.5px] font-display uppercase">
+                            <span style={{ color: selectedItem.color }}>
+                              {selectedItem.tier} · {selectedItem.shortTag}
+                            </span>
+                            <span className="font-mono text-[#FDE047] font-bold">
+                              {craftPlan.isCraftOnly
+                                ? `Combine +${selPrice}G`
+                                : `${selPrice}G`}
+                            </span>
+                          </div>
+                          <div className="font-gothic text-base text-[#FFFDF7] leading-tight">
+                            {selectedItem.name}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Stats & Passive */}
+                      <div className="flex flex-wrap gap-1 text-[8.5px] font-mono text-[#F4D98B]">
+                        {selStatBadges.map((s) => (
+                          <span
+                            key={s}
+                            className="px-1.5 py-0.5 rounded-sm bg-[#211A15] border border-white/10"
+                          >
+                            {s}
+                          </span>
+                        ))}
+                      </div>
+                      {selectedItem.uniquePassive && (
+                        <p className="font-quill italic text-[10.5px] text-[#E9D5FF]/90 leading-snug border-t border-white/10 pt-1.5">
+                          Unique — {selectedItem.uniquePassive.name}:{' '}
+                          {selectedItem.uniquePassive.description}
+                        </p>
+                      )}
+
+                      {/* CRAFTING RECIPE TREE (Builds From) */}
+                      {craftPlan.isCraftOnly && (
+                        <div className="rounded-sm border border-[#FACC15]/45 bg-[#1B1610] p-2 space-y-1.5">
+                          <div className="text-[9px] font-display uppercase tracking-wider text-[#FACC15]">
+                            Crafting Recipe (Required Components)
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {craftPlan.components.map((comp, ci) => (
+                              <button
+                                key={`${comp.item.id}_${ci}`}
+                                type="button"
+                                onClick={() => setSelectedArmoryItemId(comp.item.id)}
+                                style={{
+                                  borderColor: comp.owned ? '#4ADE80' : `${comp.item.color}66`,
+                                }}
+                                className={`rounded-sm border p-1.5 flex items-center gap-1.5 text-left cursor-pointer ${
+                                  comp.owned ? 'bg-[#102618]' : 'bg-[#161312] hover:brightness-125'
+                                }`}
+                              >
+                                <EquipmentIcon
+                                  item={comp.item}
+                                  className="w-7 h-7 rounded-[2px] shrink-0"
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <div className="text-[8.5px] font-bold text-[#FFFDF7] truncate">
+                                    {comp.item.name}
+                                  </div>
+                                  <div
+                                    className={`text-[8px] font-mono ${
+                                      comp.owned ? 'text-[#86EFAC]' : 'text-[#FCA5A5]'
+                                    }`}
+                                  >
+                                    {comp.owned ? '✓ Owned' : `Need · ${comp.item.price}G`}
+                                  </div>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* BUILDS INTO (for Common / Rare / Epic components) */}
+                      {buildsInto.length > 0 && (
+                        <div className="rounded-sm border border-[#3C332B] bg-[#161312] p-2 space-y-1">
+                          <div className="text-[8.5px] font-display uppercase tracking-wider text-[#C9A66B]">
+                            Builds Into Legendary
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {buildsInto.map((targetLeg) => (
+                              <button
+                                key={targetLeg.id}
+                                type="button"
+                                onClick={() => setSelectedArmoryItemId(targetLeg.id)}
+                                className="flex items-center gap-1 px-1.5 py-0.5 rounded-sm border border-[#FACC15]/45 bg-[#211A12] hover:border-[#FACC15] text-[8.5px] text-[#FEF08A] cursor-pointer"
+                              >
+                                <EquipmentIcon
+                                  item={targetLeg}
+                                  className="w-4 h-4 rounded-[2px] shrink-0"
+                                />
+                                <span className="truncate max-w-[110px]">{targetLeg.name}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* BUY / CRAFT ACTION BUTTONS */}
+                    <div className="flex items-center gap-1.5 pt-1 border-t border-white/10">
+                      <button
+                        type="button"
+                        disabled={!canBuyOrCraft}
+                        onClick={() => onBuyEquipment?.(selectedItem.id, !slotsFull)}
+                        className={`flex-1 py-1.5 rounded-sm text-[10px] font-display uppercase tracking-wider ${
+                          canBuyOrCraft
+                            ? 'wax-seal-btn text-[#FFFDF7] cursor-pointer'
+                            : 'bg-[#1D1817] text-[#EFE6D5]/40 border border-[#3C332B] cursor-not-allowed'
+                        }`}
+                      >
+                        {craftPlan.isCraftOnly
+                          ? !craftPlan.allComponentsOwned
+                            ? 'Missing Components'
+                            : me.gold < selPrice
+                              ? `Need ${selPrice}G`
+                              : `Craft Legendary · ${selPrice}G`
+                          : me.gold < selPrice
+                            ? `Low Gold (${selPrice}G)`
+                            : slotsFull
+                              ? `Buy to Bag · ${selPrice}G`
+                              : `Buy & Equip · ${selPrice}G`}
+                      </button>
+                      {!slotsFull && (
+                        <button
+                          type="button"
+                          disabled={!canBuyOrCraft}
+                          onClick={() => onBuyEquipment?.(selectedItem.id, false)}
+                          title="Send directly to Gear Bag"
+                          className="px-2.5 py-1.5 rounded-sm border border-[#C9A66B]/55 bg-[#201815] text-[9.5px] font-display uppercase text-[#F4D98B] cursor-pointer disabled:opacity-40"
+                        >
+                          Bag
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {renderHostProceedFooter('Leave Merchant & Continue')}
         </>

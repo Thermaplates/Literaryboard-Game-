@@ -43,6 +43,7 @@ import { ChampionsVaultModal } from './ChampionsVaultModal';
 import { ChampionsHistoryModal } from './ChampionsHistoryModal';
 import type { ChampionsProfile } from './championsProfile';
 import { getSkillArtImgStyle } from './skillArtStyle';
+import { SkillDescriptionRich } from './SkillDescriptionRich';
 
 interface ChampionsLobbyProps {
   playerName: string;
@@ -193,7 +194,7 @@ export function ChampionsLobby({
   if (!roomState) {
     return (
       <div className="h-[100dvh] lg:min-h-[100dvh] lg:h-auto bg-obsidian-grain text-[#EFE6D5] flex flex-col overflow-hidden lg:overflow-visible">
-        <header className="border-b border-[#C9A66B]/35 bg-[#121010]/95 safe-x-pad px-3 sm:px-6 py-2 sm:py-3 flex flex-wrap items-center justify-between gap-2">
+        <header className="border-b border-[#C9A66B]/35 bg-[#121010]/95 safe-x-pad safe-top-pad px-3 sm:px-6 pb-2 sm:py-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
@@ -254,7 +255,7 @@ export function ChampionsLobby({
           />
         )}
 
-        <main className="flex-1 min-h-0 max-w-6xl w-full mx-auto p-2.5 sm:p-6 flex flex-col gap-2.5 sm:gap-5 overflow-hidden lg:overflow-visible">
+        <main className="flex-1 min-h-0 max-w-6xl w-full mx-auto safe-x-pad safe-bottom-pad p-2.5 sm:p-6 flex flex-col gap-2.5 sm:gap-5 overflow-hidden lg:overflow-visible">
           {error && (
             <div className="rounded-sm border border-[#F43F5E]/70 bg-[#2A1315] px-4 py-2.5 text-xs text-[#FECACA]">
               {error}
@@ -969,6 +970,9 @@ export function ChampionsLobby({
                         className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded-sm bg-black/85 border text-[8px] font-display uppercase"
                       >
                         {roleMeta.label}
+                        {champ.subRole && champ.subRole !== champ.role
+                          ? ` / ${CHAMPION_ROLE_META[champ.subRole].label}`
+                          : ''}
                       </span>
                       {champ.isCustomized && (
                         <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded-sm bg-[#291F10]/90 border border-[#F4D98B]/60 text-[8px] font-display text-[#F4D98B]">
@@ -1050,18 +1054,11 @@ export function ChampionsLobby({
                           </div>
                         </div>
                       </div>
-                      <div className="text-[10px] font-mono text-[#FCA5A5] truncate">
-                        {[
-                          sc.damageFormula ? `DMG ${sc.damageFormula}` : '',
-                          sc.blockFormula ? `BLK ${sc.blockFormula}` : '',
-                          sc.healFormula ? `HEAL ${sc.healFormula}` : '',
-                        ]
-                          .filter(Boolean)
-                          .join(' | ')}
-                      </div>
-                      <p className="text-[10px] text-[#EFE6D5]/70 line-clamp-2 leading-snug">
-                        {sc.description}
-                      </p>
+                      <SkillDescriptionRich
+                        card={sc}
+                        role={selectedChampion.role}
+                        className="text-[10px] text-[#EFE6D5]/85 line-clamp-3 leading-snug"
+                      />
                     </div>
                   ))}
                 </div>

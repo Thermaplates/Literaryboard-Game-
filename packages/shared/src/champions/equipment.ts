@@ -98,7 +98,7 @@ const ATTACK_ITEMS: ChampionEquipmentItem[] = [
   mkItem('eq_atk_36', 'Phantom Dancer Blade', 'attack', 'epic', 145, 'CRIT+', { attackPct: 18, critChancePct: 14, critDamagePct: 22 }),
   mkItem('eq_atk_37', 'Last Whisper Bow', 'attack', 'epic', 150, 'PEN+', { attackPct: 18, armorPenPct: 26 }, mkPassive('pa_atk_37', 'giant_slayer', 'Armor Shred', 22, '+22% damage vs enemies with higher Max HP.')),
   mkItem('eq_atk_38', 'Blooddrinker Scythe', 'attack', 'epic', 150, 'VAMP+', { attackPct: 20, lifestealPct: 14, maxHpFlat: 1000 }),
-  mkItem('eq_atk_39', 'Executioner Greatsword', 'attack', 'epic', 155, 'EXECUTE', { attackPct: 21, armorPenPct: 16 }, mkPassive('pa_atk_39', 'execute_low_hp', 'Guillotine', 24, '+24% damage <35% HP & executes weak non-boss foes.')),
+  mkItem('eq_atk_39', 'Executioner Greatsword', 'attack', 'epic', 155, 'ANTI-LS', { attackPct: 21, armorPenPct: 16, grievousWoundsPct: 35 }, mkPassive('pa_atk_39', 'execute_low_hp', 'Guillotine', 24, '+24% damage <35% HP, -35% enemy lifesteal & executes weak foes.')),
   mkItem('eq_atk_40', 'Duskblade of Shadows', 'attack', 'epic', 155, 'BURST', { attackPct: 22, armorPenPct: 18 }, mkPassive('pa_atk_40', 'first_hit_burst', 'Nightstalker', 32, 'First attack each round deals +32% damage.')),
   mkItem('eq_atk_41', 'Stormrazor Pike', 'attack', 'epic', 160, 'CLEAVE', { attackPct: 20, critChancePct: 12 }, mkPassive('pa_atk_41', 'crit_cleave', 'Tempest Arc', 38, 'Crits splash 38% damage to other enemies.')),
   mkItem('eq_atk_42', 'Kraken Slayer Crossbow', 'attack', 'epic', 160, 'TRUE DMG', { attackPct: 20, critChancePct: 11 }, mkPassive('pa_atk_42', 'true_damage_proc', 'Bring It Down', 40, 'Hits deal +40% Attack as bonus True Damage.')),
@@ -128,7 +128,7 @@ const ATTACK_ITEMS: ChampionEquipmentItem[] = [
   mkItem('eq_atk_64', 'Despair Harvester', 'attack', 'legendary', 235, 'BERSERK++', { attackPct: 28, lifestealPct: 15, maxHpFlat: 1700 }, mkPassive('pa_atk_64', 'berserk_low_hp', 'Undying Wrath', 45, '+45% damage when HP is below 55%.')),
   mkItem('eq_atk_65', 'Crimson Emperor Halberd', 'attack', 'legendary', 245, 'BLEED++', { attackPct: 30, critChancePct: 18, critDamagePct: 32 }, mkPassive('pa_atk_65', 'bleed_on_crit', 'Imperial Hemorrhage', 4, 'Critical hits apply Bleeding (4t).')),
   mkItem('eq_atk_66', 'Ashbringer Warblade', 'attack', 'legendary', 250, 'BURN++', { attackPct: 31, maxHpFlat: 1800, armorPenPct: 18 }, mkPassive('pa_atk_66', 'burn_on_hit', 'Sovereign Flame', 4, 'Attacks apply Burning (4t).')),
-  mkItem('eq_atk_67', 'Executioner Decree', 'attack', 'legendary', 255, 'MARK++', { attackPct: 30, critChancePct: 16, armorPenPct: 22 }, mkPassive('pa_atk_67', 'mark_on_hit', 'Death Warrant', 4, 'First attack per round applies Marked (4t).')),
+  mkItem('eq_atk_67', 'Executioner Decree', 'attack', 'legendary', 255, 'ANTI-LS+', { attackPct: 30, critChancePct: 16, armorPenPct: 22, grievousWoundsPct: 50 }, mkPassive('pa_atk_67', 'anti_lifesteal', 'Mortal Wounds', 50, 'Applies -50% Lifesteal & healing reduction (Grievous Wounds).')),
   mkItem('eq_atk_68', 'Golden Sovereign Rapier', 'attack', 'legendary', 215, 'GOLD++', { attackPct: 26, critChancePct: 16, bonusEnergy: 1 }, mkPassive('pa_atk_68', 'gold_hunter', 'Emperor Fortune', 40, '+40% Gold gained after battle.')),
   mkItem('eq_atk_69', 'Stormlord Repeating Bow', 'attack', 'legendary', 260, 'TEMPO++', { attackPct: 29, critChancePct: 18, bonusEnergy: 1, bonusDrawFirstTurn: 1 }),
   mkItem('eq_atk_70', 'Excalibur Ascendant', 'attack', 'legendary', 270, 'MYTHIC ATK', { attackPct: 36, critChancePct: 20, critDamagePct: 40, armorPenPct: 25 }, mkPassive('pa_atk_70', 'true_damage_proc', 'King Decree', 70, 'Hits deal +70% Attack as bonus True Damage.')),
@@ -185,7 +185,7 @@ const MAGIC_ITEMS: ChampionEquipmentItem[] = [
   mkItem('eq_mag_40', 'Luden Echo Cannon', 'magic', 'epic', 160, 'ECHO+', { magicPct: 23, magicPenPct: 16 }, mkPassive('pm_mag_40', 'spell_echo', 'Tempest Echo', 40, 'Spells have 40% chance to echo +40% Magic DMG.')),
   mkItem('eq_mag_41', 'Seraph Embrace Staff', 'magic', 'epic', 160, 'SHIELD+', { magicPct: 20, maxHpFlat: 1200 }, mkPassive('pm_mag_41', 'shield_on_spell', 'Mana Shield', 1100, 'Playing a Spell/Skill grants +1,100 Block.')),
   mkItem('eq_mag_42', 'Abyssal Silence Rod', 'magic', 'epic', 160, 'SILENCE+', { magicPct: 20, magicPenPct: 18 }, mkPassive('pm_mag_42', 'silence_on_spell', 'Hush Hex', 2, 'First spell per round Silences (2t) & interrupts Boss.')),
-  mkItem('eq_mag_43', 'Morello Plague Book', 'magic', 'epic', 165, 'POISON+', { magicPct: 21, magicPenPct: 20, maxHpFlat: 900 }, mkPassive('pm_mag_43', 'poison_on_hit', 'Cursed Blight', 3, 'Hits apply Poisoned (3t).')),
+  mkItem('eq_mag_43', 'Morello Plague Book', 'magic', 'epic', 165, 'ANTI-LS', { magicPct: 21, magicPenPct: 20, maxHpFlat: 900, grievousWoundsPct: 45 }, mkPassive('pm_mag_43', 'anti_lifesteal', 'Cursed Blight', 45, 'Spells reduce target Lifesteal & healing by 45%.')),
   mkItem('eq_mag_44', 'Shadowflame Orb', 'magic', 'epic', 165, 'EXECUTE', { magicPct: 23, magicPenPct: 22 }, mkPassive('pm_mag_44', 'execute_low_hp', 'Cinderbloom', 24, '+24% damage <35% HP & executes weak non-boss foes.')),
   mkItem('eq_mag_45', 'Horizon Focus Lens', 'magic', 'epic', 170, 'PIERCE+', { magicPct: 22, magicPenPct: 20 }, mkPassive('pm_mag_45', 'pierce_frontline', 'Hypershot', 16, 'Spells pierce frontline guards (+16% Pen).')),
   mkItem('eq_mag_46', 'Astral Comet Staff', 'magic', 'epic', 170, 'TRUE+', { magicPct: 21, bonusEssencePerTurn: 1 }, mkPassive('pm_mag_46', 'true_damage_proc', 'Arcane Comet', 45, 'Hits deal +45% Magic as bonus True Damage.')),
@@ -261,7 +261,7 @@ const DEFENSE_ITEMS: ChampionEquipmentItem[] = [
   mkItem('eq_def_35', 'Titan Plate', 'defense', 'rare', 130, 'HYBRID', { maxHpFlat: 2200, armorFlat: 150, magicResistFlat: 120 }),
 
   // Epic (20)
-  mkItem('eq_def_36', 'Thornmail Bastion', 'defense', 'epic', 150, 'THORNS+', { armorFlat: 260, maxHpFlat: 2100, thornsPct: 24 }),
+  mkItem('eq_def_36', 'Thornmail Bastion', 'defense', 'epic', 150, 'ANTI-LS', { armorFlat: 260, maxHpFlat: 2100, thornsPct: 24, grievousWoundsPct: 40 }, mkPassive('pd_def_36', 'anti_lifesteal', 'Bramble Curse', 40, 'Attackers suffer -40% Lifesteal & healing reduction.')),
   mkItem('eq_def_37', 'Force of Nature', 'defense', 'epic', 150, 'MRES++', { magicResistFlat: 320, maxHpFlat: 2200, damageReductionPct: 10 }),
   mkItem('eq_def_38', 'Randuin Omen', 'defense', 'epic', 155, 'MITIG+', { armorFlat: 280, maxHpFlat: 2400, damageReductionPct: 12 }),
   mkItem('eq_def_39', 'Spirit Visage', 'defense', 'epic', 155, 'REGEN++', { maxHpFlat: 2800, magicResistFlat: 220, defensePct: 20, hpRegenPctPerTurn: 6 }),
@@ -300,14 +300,132 @@ const DEFENSE_ITEMS: ChampionEquipmentItem[] = [
   mkItem('eq_def_70', 'Monolith of Eternity', 'defense', 'legendary', 270, 'MYTHIC DEF', { maxHpFlat: 5000, armorFlat: 340, magicResistFlat: 340, damageReductionPct: 20, startBlockFlat: 3000 }),
 ];
 
-export const CHAMPION_EQUIPMENT_CATALOG: ChampionEquipmentItem[] = [
+// Assign deterministic 2-item crafting recipes to all 45 Legendary items
+const LEGENDARY_RECIPES: Record<string, [string, string]> = {
+  // Attack Legendaries (eq_atk_56..70)
+  eq_atk_56: ['eq_atk_36', 'eq_atk_17'], // Infinity Edge <- Phantom Dancer + Keen Stiletto
+  eq_atk_57: ['eq_atk_37', 'eq_atk_26'], // Godslayer <- Last Whisper + Titan Slayer
+  eq_atk_58: ['eq_atk_38', 'eq_atk_18'], // Bloodthirster <- Blooddrinker + Vampiric Blade
+  eq_atk_59: ['eq_atk_39', 'eq_atk_20'], // Blade of Ruin <- Executioner Greatsword + Crimson Greataxe
+  eq_atk_60: ['eq_atk_46', 'eq_atk_21'], // Whisper of Oblivion <- Hawkseye + Falcon Longbow
+  eq_atk_61: ['eq_atk_41', 'eq_atk_25'], // Ragnarok Cleaver <- Stormrazor + Warlord Cleaver
+  eq_atk_62: ['eq_atk_42', 'eq_atk_32'], // Dawnbreaker Spear <- Kraken Slayer + Spirit Katana
+  eq_atk_63: ['eq_atk_40', 'eq_atk_22'], // Voidfang <- Duskblade + Duelist Rapier
+  eq_atk_64: ['eq_atk_50', 'eq_atk_31'], // Despair Harvester <- Rageblade + Frenzied Hatchets
+  eq_atk_65: ['eq_atk_43', 'eq_atk_24'], // Crimson Emperor <- Sanguine Reaper + Rending Talons
+  eq_atk_66: ['eq_atk_44', 'eq_atk_28'], // Ashbringer <- Hellfire Waraxe + Ember Claymore
+  eq_atk_67: ['eq_atk_39', 'eq_atk_19'], // Executioner Decree <- Executioner Greatsword + Armor Piercer
+  eq_atk_68: ['eq_atk_51', 'eq_atk_23'], // Golden Sovereign <- Corsair Cutlass + Plunderer Cutlass
+  eq_atk_69: ['eq_atk_54', 'eq_atk_34'], // Stormlord Bow <- Chrono Striker + Sunsteel Spear
+  eq_atk_70: ['eq_atk_55', 'eq_atk_35'], // Excalibur Ascendant <- Eclipse Greatsword + Obsidian Twinblades
+
+  // Magic Legendaries (eq_mag_56..70)
+  eq_mag_56: ['eq_mag_36', 'eq_mag_16'], // Rabadon Deathcrown
+  eq_mag_57: ['eq_mag_37', 'eq_mag_19'], // Void Sovereign Staff
+  eq_mag_58: ['eq_mag_38', 'eq_mag_25'], // Archangel Sovereign
+  eq_mag_59: ['eq_mag_39', 'eq_mag_24'], // Eternal Echo Grimoire
+  eq_mag_60: ['eq_mag_40', 'eq_mag_21'], // Absolute Zero Scepter
+  eq_mag_61: ['eq_mag_41', 'eq_mag_22'], // Phoenix Pyre Crown
+  eq_mag_62: ['eq_mag_54', 'eq_mag_34'], // Chronomancer Singularity
+  eq_mag_63: ['eq_mag_47', 'eq_mag_20'], // Blood Sovereign Chalice
+  eq_mag_64: ['eq_mag_49', 'eq_mag_32'], // Starbreaker Codex
+  eq_mag_65: ['eq_mag_48', 'eq_mag_27'], // Soul Devourer Tome
+  eq_mag_66: ['eq_mag_44', 'eq_mag_29'], // Mute Empress Rod
+  eq_mag_67: ['eq_mag_43', 'eq_mag_31'], // Worldtree Essence Orb
+  eq_mag_68: ['eq_mag_51', 'eq_mag_26'], // Golden Alchemist Mirror
+  eq_mag_69: ['eq_mag_53', 'eq_mag_30'], // Pantheon Archon Halo
+  eq_mag_70: ['eq_mag_55', 'eq_mag_35'], // Astral Genesis Staff
+
+  // Defense Legendaries (eq_def_56..70)
+  eq_def_56: ['eq_def_50', 'eq_def_34'], // Guardian Angel
+  eq_def_57: ['eq_def_37', 'eq_def_18'], // Warmog Eternal Armor
+  eq_def_58: ['eq_def_53', 'eq_def_30'], // Aegis of the Legion
+  eq_def_59: ['eq_def_36', 'eq_def_22'], // Thornlord Carapace
+  eq_def_60: ['eq_def_38', 'eq_def_19'], // JakSho Protean Plate
+  eq_def_61: ['eq_def_49', 'eq_def_24'], // Immortal Shieldbow
+  eq_def_62: ['eq_def_41', 'eq_def_25'], // Celestial Dawnplate
+  eq_def_63: ['eq_def_40', 'eq_def_17'], // Voidproof Mantle
+  eq_def_64: ['eq_def_42', 'eq_def_21'], // Ironwall Colossus
+  eq_def_65: ['eq_def_51', 'eq_def_31'], // Phoenix Rebirth Mail
+  eq_def_66: ['eq_def_44', 'eq_def_28'], // Dominion Warplate
+  eq_def_67: ['eq_def_45', 'eq_def_29'], // Archon Sanctuary Shield
+  eq_def_68: ['eq_def_52', 'eq_def_26'], // Golden Citadel Armor
+  eq_def_69: ['eq_def_54', 'eq_def_33'], // Timeless Bastion
+  eq_def_70: ['eq_def_55', 'eq_def_35'], // Monolith of Eternity
+};
+
+const RAW_EQUIPMENT_CATALOG: ChampionEquipmentItem[] = [
   ...ATTACK_ITEMS,
   ...MAGIC_ITEMS,
   ...DEFENSE_ITEMS,
 ];
 
+const RAW_BY_ID: Record<string, ChampionEquipmentItem> = Object.fromEntries(
+  RAW_EQUIPMENT_CATALOG.map((item) => [item.id, item])
+);
+
+export const CHAMPION_EQUIPMENT_CATALOG: ChampionEquipmentItem[] =
+  RAW_EQUIPMENT_CATALOG.map((item) => {
+    const recipe = LEGENDARY_RECIPES[item.id];
+    if (!recipe || item.tier !== 'legendary') return item;
+    const compSum = recipe.reduce((sum, cid) => sum + (RAW_BY_ID[cid]?.price ?? 0), 0);
+    const combineCost = Math.max(35, item.price - compSum);
+    return {
+      ...item,
+      recipeIds: recipe,
+      combineCost,
+    };
+  });
+
 export const CHAMPION_EQUIPMENT_BY_ID: Record<string, ChampionEquipmentItem> =
   Object.fromEntries(CHAMPION_EQUIPMENT_CATALOG.map((item) => [item.id, item]));
+
+export function getEquipmentBuildsInto(equipmentId: string): ChampionEquipmentItem[] {
+  return CHAMPION_EQUIPMENT_CATALOG.filter(
+    (item) => item.recipeIds?.includes(equipmentId)
+  );
+}
+
+export function getEquipmentCraftingPlan(
+  equipmentId: string,
+  ownedGearIds: string[],
+  hasDiscount = false
+): {
+  isCraftOnly: boolean;
+  components: { item: ChampionEquipmentItem; owned: boolean }[];
+  allComponentsOwned: boolean;
+  combineCost: number;
+} {
+  const item = CHAMPION_EQUIPMENT_BY_ID[equipmentId];
+  if (!item || !item.recipeIds || item.recipeIds.length === 0) {
+    return {
+      isCraftOnly: false,
+      components: [],
+      allComponentsOwned: true,
+      combineCost: item
+        ? hasDiscount
+          ? Math.round(item.price * 0.8)
+          : item.price
+        : 0,
+    };
+  }
+  const pool = [...ownedGearIds];
+  const components = item.recipeIds.map((cid) => {
+    const compItem = resolveEquipmentItem(cid);
+    const idx = pool.indexOf(cid);
+    const owned = idx >= 0;
+    if (owned) pool.splice(idx, 1);
+    return { item: compItem, owned };
+  });
+  const rawCombine = item.combineCost ?? 50;
+  const combineCost = hasDiscount ? Math.round(rawCombine * 0.8) : rawCombine;
+  return {
+    isCraftOnly: true,
+    components,
+    allComponentsOwned: components.every((c) => c.owned),
+    combineCost,
+  };
+}
 
 export function getEquipmentItem(id: string): ChampionEquipmentItem | undefined {
   return CHAMPION_EQUIPMENT_BY_ID[id];
@@ -369,6 +487,7 @@ export function formatEquipmentStatsSummary(stats: ChampionEquipmentStats): stri
   if (stats.bonusEssencePerTurn) out.push(`+${stats.bonusEssencePerTurn} ES/t`);
   if (stats.bonusDrawFirstTurn) out.push(`+${stats.bonusDrawFirstTurn} DRW`);
   if (stats.hpRegenPctPerTurn) out.push(`+${stats.hpRegenPctPerTurn}% REG/t`);
+  if (stats.grievousWoundsPct) out.push(`-${stats.grievousWoundsPct}% LS`);
   return out;
 }
 
@@ -398,6 +517,7 @@ export function computePlayerGearTotals(equippedGearIds?: string[]): ComputedGea
     bonusEssencePerTurn: 0,
     bonusDrawFirstTurn: 0,
     hpRegenPctPerTurn: 0,
+    grievousWoundsPct: 0,
   };
   const passives: Partial<
     Record<ChampionEquipmentPassiveType, { value: number; name: string }>
@@ -427,6 +547,7 @@ export function computePlayerGearTotals(equippedGearIds?: string[]): ComputedGea
     stats.bonusEssencePerTurn += s.bonusEssencePerTurn ?? 0;
     stats.bonusDrawFirstTurn += s.bonusDrawFirstTurn ?? 0;
     stats.hpRegenPctPerTurn += s.hpRegenPctPerTurn ?? 0;
+    stats.grievousWoundsPct += s.grievousWoundsPct ?? 0;
 
     if (item.uniquePassive) {
       const existing = passives[item.uniquePassive.type];
@@ -447,6 +568,7 @@ export function computePlayerGearTotals(equippedGearIds?: string[]): ComputedGea
   stats.bonusEnergy = Math.min(3, stats.bonusEnergy);
   stats.bonusDrawFirstTurn = Math.min(3, stats.bonusDrawFirstTurn);
   stats.hpRegenPctPerTurn = Math.min(18, stats.hpRegenPctPerTurn);
+  stats.grievousWoundsPct = Math.min(65, stats.grievousWoundsPct);
 
   return { stats, passives };
 }

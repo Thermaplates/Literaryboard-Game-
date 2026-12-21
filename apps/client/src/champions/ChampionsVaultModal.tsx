@@ -32,6 +32,7 @@ import { ElementGlyph } from '../components/CardView';
 import { useUiSettings } from '../contexts/UiSettingsContext';
 import { FiligreeDivider } from '../components/GothicOrnaments';
 import { getSkillArtImgStyle } from './skillArtStyle';
+import { SkillDescriptionRich } from './SkillDescriptionRich';
 
 interface ChampionsVaultModalProps {
   roster: ResolvedChampion[];
@@ -1018,7 +1019,12 @@ export function ChampionsVaultModal({
                                 </div>
                               )}
                             </div>
-                            <p className="text-xs text-[#EFE6D5]/85 leading-relaxed">
+                            <SkillDescriptionRich
+                              card={powerCard}
+                              role={selectedChampion.role}
+                              className="text-xs text-[#EFE6D5]/90 leading-relaxed"
+                            />
+                            <p className="text-[11px] font-quill italic text-[#EFE6D5]/70 leading-relaxed">
                               {powerCard.description}
                             </p>
                           </div>
@@ -1086,7 +1092,12 @@ export function ChampionsVaultModal({
                                       {out}
                                     </div>
                                   )}
-                                  <p className="text-[11px] text-[#EFE6D5]/75">{sc.description}</p>
+                                  <SkillDescriptionRich
+                                    card={sc}
+                                    role={selectedChampion.role}
+                                    className="text-[11px] text-[#EFE6D5]/90 leading-snug"
+                                  />
+                                  <p className="text-[10px] font-quill italic text-[#EFE6D5]/65">{sc.description}</p>
                                 </div>
                               </div>
                             );

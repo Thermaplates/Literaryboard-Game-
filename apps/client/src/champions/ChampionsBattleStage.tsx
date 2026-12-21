@@ -9,6 +9,7 @@ import {
   Info,
   Layers,
   Lock,
+  Menu,
   MessageSquare,
   RotateCcw,
   Save,
@@ -31,7 +32,9 @@ import {
   CHAMPION_STATUS_DESCRIPTIONS,
   ELEMENT_META,
   RARITY_META,
+  computePlayerGearTotals,
   computePresetTotalDurationMs,
+  formatEquipmentStatsSummary,
   getEffectiveCardCost,
   inferCardComboColor,
   resolveEquipmentItem,
@@ -53,6 +56,7 @@ import { sfx } from '../audio/sfx';
 import { CrimsonStar, FiligreeDivider } from '../components/GothicOrnaments';
 import { ScreenOrientationControl } from '../components/ScreenOrientationControl';
 import { useVfxLibrary } from '../contexts/VfxLibraryContext';
+import { EquipmentIcon } from './EquipmentIcon';
 import { useGameSettings } from '../utils/gameSettings';
 import {
   ChampionsActiveVfxOverlay,
@@ -91,7 +95,7 @@ interface ChampionsBattleStageProps {
   onProceedToPaths: () => void;
   onChoosePath: (choiceId: string) => void;
   onCampfireAction: (
-    action: 'rest' | 'upgrade' | 'socket_rune' | 'swap_row',
+    action: 'rest' | 'upgrade' | 'socket_rune' | 'swap_row' | 'reincarnation_stone',
     targetCardId?: string,
     runeId?: ChampionRuneId
   ) => void;
@@ -105,6 +109,7 @@ interface ChampionsBattleStageProps {
     targetCardId: string,
     runeIndex: number
   ) => void;
+  onFuseRunes?: (runeId: ChampionRuneId) => void;
 }
 
 function canAffordCard(
@@ -278,6 +283,7 @@ export function ChampionsBattleStage({
   onToggleNodeReady,
   onUseInventoryItem,
   onSocketInventoryRune,
+  onFuseRunes,
 }: ChampionsBattleStageProps) {
   const { settings, updateSettings } = useGameSettings();
   const vfxLibrary = useVfxLibrary();
@@ -292,6 +298,7 @@ export function ChampionsBattleStage({
   const [exitModalOpen, setExitModalOpen] = useState(false);
   const [emoteMenuOpen, setEmoteMenuOpen] = useState(false);
   const [kickMenuOpen, setKickMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [inspectTarget, setInspectTarget] = useState<
     | { side: 'hero'; unit: ChampionPlayerState }
     | { side: 'enemy'; unit: ChampionEnemyInstance }
@@ -305,6 +312,14 @@ export function ChampionsBattleStage({
     stage: number;
   } | null>(null);
   const dissolveTimerRef = useRef<number | null>(null);
+  const [reincarnationOverlay, setReincarnationOverlay] = useState<{
+    phase: 'dissolving' | 'popup';
+    stage: number;
+    remaining: number;
+    triggeredAt: number;
+  } | null>(null);
+  const lastReincarnationAtRef = useRef<number>(0);
+  const reincarnationTimerRef = useRef<number | null>(null);
 
   const unitRefs = useRef<Record<string, HTMLElement | null>>({});
   const lastUnitPosRef = useRef<Record<string, { x: number; y: number }>>({});
@@ -351,6 +366,35 @@ export function ChampionsBattleStage({
     .filter(Boolean);
   const heroBack = players.filter((p) => p.row === 'back');
   const heroFront = players.filter((p) => p.row === 'front');
+  useEffect(() => {
+    const notice = state.expedition?.reincarnationNotice;
+    if (!notice || notice.triggeredAt <= lastReincarnationAtRef.current) return;
+    lastReincarnationAtRef.current = notice.triggeredAt;
+    setReincarnationOverlay({
+      phase: 'dissolving',
+      stage: notice.stage,
+      remaining: notice.remaining,
+      triggeredAt: notice.triggeredAt,
+    });
+    if (reincarnationTimerRef.current !== null) {
+      window.clearTimeout(reincarnationTimerRef.current);
+    }
+    reincarnationTimerRef.current = window.setTimeout(() => {
+      reincarnationTimerRef.current = null;
+      setReincarnationOverlay((prev) =>
+        prev && prev.triggeredAt === notice.triggeredAt
+          ? { ...prev, phase: 'popup' }
+          : prev
+      );
+    }, 1500);
+    return () => {
+      if (reincarnationTimerRef.current !== null) {
+        window.clearTimeout(reincarnationTimerRef.current);
+        reincarnationTimerRef.current = null;
+      }
+    };
+  }, [state.expedition?.reincarnationNotice]);
+
   const renderedEnemies = dissolveSnapshot ? dissolveSnapshot.enemies : state.enemies;
   const enemyFront = renderedEnemies.filter((e) => e.row === 'front');
   const enemyBack = renderedEnemies.filter((e) => e.row === 'back');
@@ -1127,16 +1171,16 @@ export function ChampionsBattleStage({
   const getHeroCardSizeClass = (laneCount: number) => {
     const effective = players.length >= 4 ? Math.max(laneCount, 3) : laneCount;
     if (effective >= 3) {
-      return 'champ-ls-unit-card w-[52px] h-[64px] sm:w-[86px] sm:h-[106px] xl:w-[108px] xl:h-[132px]';
+      return 'champ-portrait-unit-card champ-ls-unit-card w-[52px] h-[64px] sm:w-[86px] sm:h-[106px] xl:w-[108px] xl:h-[132px]';
     }
-    return 'champ-ls-unit-card w-[60px] h-[74px] sm:w-[92px] sm:h-[114px] xl:w-[116px] xl:h-[142px]';
+    return 'champ-portrait-unit-card champ-ls-unit-card w-[60px] h-[74px] sm:w-[92px] sm:h-[114px] xl:w-[116px] xl:h-[142px]';
   };
 
   const getEnemyCardSizeClass = (laneCount: number) => {
     if (laneCount >= 3) {
-      return 'champ-ls-unit-card w-[52px] h-[64px] sm:w-[86px] sm:h-[106px] xl:w-[108px] xl:h-[132px]';
+      return 'champ-portrait-unit-card champ-ls-unit-card w-[52px] h-[64px] sm:w-[86px] sm:h-[106px] xl:w-[108px] xl:h-[132px]';
     }
-    return 'champ-ls-unit-card w-[60px] h-[74px] sm:w-[92px] sm:h-[114px] xl:w-[116px] xl:h-[142px]';
+    return 'champ-portrait-unit-card champ-ls-unit-card w-[60px] h-[74px] sm:w-[92px] sm:h-[114px] xl:w-[116px] xl:h-[142px]';
   };
 
   const livingConnected = players.filter((p) => !p.downed && p.connected);
@@ -1158,9 +1202,16 @@ export function ChampionsBattleStage({
     const isShieldedStatus = p.statuses.some((s) => s.kind === 'shielded');
     const isBlessedStatus = p.statuses.some((s) => s.kind === 'blessed');
 
+    const isHeroReincarnating = reincarnationOverlay?.phase === 'dissolving';
+
     return (
+      <div key={p.seatId} className={`relative flex flex-col items-center ${isHeroReincarnating ? 'animate-enemy-light-dissolve pointer-events-none' : ''}`}>
+      {isHeroReincarnating && (
+        <div className="pointer-events-none absolute -inset-4 z-40 flex items-center justify-center overflow-visible">
+          <div className="w-16 h-[160%] bg-gradient-to-t from-transparent via-[#E879F9]/75 to-white/95 blur-md animate-light-pillar-burst" />
+        </div>
+      )}
       <button
-        key={p.seatId}
         ref={(el) => {
           unitRefs.current[`hero:${p.seatId}`] = el;
         }}
@@ -1235,9 +1286,16 @@ export function ChampionsBattleStage({
               color: CHAMPION_ROLE_META[p.role]?.color ?? '#C9A66B',
             }}
             className={`absolute ${p.block > 0 ? 'top-6 left-1' : 'top-1 left-1'} px-1 py-0.5 rounded-sm bg-black/85 border text-[7px] font-display uppercase`}
-            title={CHAMPION_ROLE_META[p.role]?.bonusSummary}
+            title={
+              p.subRole && p.subRole !== p.role
+                ? `${CHAMPION_ROLE_META[p.role]?.bonusSummary} · Sub-Role: ${CHAMPION_ROLE_META[p.subRole]?.label}`
+                : CHAMPION_ROLE_META[p.role]?.bonusSummary
+            }
           >
             {CHAMPION_ROLE_META[p.role]?.label ?? p.role}
+            {p.subRole && p.subRole !== p.role
+              ? `/${CHAMPION_ROLE_META[p.subRole]?.label?.slice(0, 3) ?? p.subRole.slice(0, 3)}`
+              : ''}
           </span>
 
           {!p.connected && (
@@ -1320,26 +1378,18 @@ export function ChampionsBattleStage({
               })}
             </div>
           )}
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={(e) => {
-              e.stopPropagation();
-              setInspectTarget({ side: 'hero', unit: p });
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.stopPropagation();
-                setInspectTarget({ side: 'hero', unit: p });
-              }
-            }}
-            className="mt-0.5 inline-flex items-center gap-0.5 px-1 sm:px-1.5 py-px rounded-sm border border-[#C9A66B]/35 bg-[#151211]/90 hover:border-[#F4D98B] text-[7.5px] font-display uppercase text-[#C9A66B] cursor-pointer"
-          >
-            <Info className="w-2.5 h-2.5" />
-            <span className="hidden sm:inline champ-ls-hide">Detail</span>
-          </div>
         </div>
       </button>
+      <button
+        type="button"
+        onClick={() => setInspectTarget({ side: 'hero', unit: p })}
+        className="mt-0.5 inline-flex items-center gap-0.5 px-1.5 py-px rounded-sm border border-[#C9A66B]/45 bg-[#151211]/95 hover:border-[#F4D98B] hover:bg-[#231B16] text-[7.5px] font-display uppercase text-[#F4D98B] cursor-pointer"
+        title="Inspect MOBA Stats & Equipped Build"
+      >
+        <Info className="w-2.5 h-2.5" />
+        <span className="hidden sm:inline champ-ls-hide">Detail</span>
+      </button>
+      </div>
     );
   };
 
@@ -1365,8 +1415,8 @@ export function ChampionsBattleStage({
     const hasStunned = en.statuses.some((s) => s.kind === 'stunned');
 
     return (
+      <div key={en.instanceId} className="relative flex flex-col items-center">
       <button
-        key={en.instanceId}
         ref={(el) => {
           unitRefs.current[`enemy:${en.instanceId}`] = el;
         }}
@@ -1554,7 +1604,7 @@ export function ChampionsBattleStage({
             <div className="hidden sm:flex items-center justify-between text-[8px] font-display uppercase mt-0.5">
               <span className="text-[#E06D6B] truncate">
                 {en.isBoss
-                  ? `BOSS${(en.bossPhase ?? 1) >= 2 ? ' · PHASE 2' : ''}`
+                  ? `BOSS · P${en.bossPhase ?? 1}/${en.maxBossPhases ?? 2}`
                   : en.rarity
                     ? en.rarity.toUpperCase()
                     : en.title || (en.row === 'front' ? 'Front' : 'Back')}
@@ -1600,27 +1650,19 @@ export function ChampionsBattleStage({
               })}
             </div>
           )}
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={(e) => {
-              e.stopPropagation();
-              setInspectTarget({ side: 'enemy', unit: en });
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.stopPropagation();
-                setInspectTarget({ side: 'enemy', unit: en });
-              }
-            }}
-            className="mt-0.5 inline-flex items-center gap-0.5 px-1 sm:px-1.5 py-px rounded-sm border border-[#C9A66B]/35 bg-[#151211]/90 hover:border-[#F4D98B] text-[7.5px] font-display uppercase text-[#C9A66B] cursor-pointer"
-          >
-            <Info className="w-2.5 h-2.5" />
-            <span className="hidden sm:inline champ-ls-hide">Detail</span>
-          </div>
         </div>
         </div>
       </button>
+      <button
+        type="button"
+        onClick={() => setInspectTarget({ side: 'enemy', unit: en })}
+        className="mt-0.5 inline-flex items-center gap-0.5 px-1.5 py-px rounded-sm border border-[#C9A66B]/45 bg-[#151211]/95 hover:border-[#F4D98B] hover:bg-[#231B16] text-[7.5px] font-display uppercase text-[#F4D98B] cursor-pointer"
+        title="Inspect Enemy Stats, Items & Intent"
+      >
+        <Info className="w-2.5 h-2.5" />
+        <span className="hidden sm:inline champ-ls-hide">Detail</span>
+      </button>
+      </div>
     );
   };
 
@@ -1641,7 +1683,7 @@ export function ChampionsBattleStage({
       <div className="absolute inset-0 bg-gradient-to-b from-[#0C0A0A]/90 via-transparent to-[#0A0808]/95 pointer-events-none" />
 
       {/* Top HUD */}
-      <header className="relative z-20 shrink-0 border-b border-[#C9A66B]/35 bg-[#121010]/95 safe-x-pad champ-ls-hud px-2 sm:px-4 py-1 sm:py-1.5 flex items-center justify-between gap-1.5">
+      <header className="relative z-20 shrink-0 border-b border-[#C9A66B]/35 bg-[#121010]/95 safe-x-pad safe-top-pad champ-ls-hud px-2 sm:px-4 pb-1 sm:py-1.5 flex items-center justify-between gap-1.5">
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <CrimsonStar className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
           <div className="min-w-0">
@@ -1664,44 +1706,39 @@ export function ChampionsBattleStage({
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-          <ScreenOrientationControl />
-          <button
-            type="button"
-            onClick={() => {
-              const order = ['low', 'medium', 'full'] as const;
-              const next =
-                order[(order.indexOf(settings.graphicsQuality) + 1) % order.length];
-              updateSettings({ graphicsQuality: next });
-            }}
-            title="Ganti engine grafis efek (Low/Medium: Canvas 2D ringan · High: PixiJS WebGL)"
-            className={`px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-sm border text-[9.5px] sm:text-[10px] font-display uppercase tracking-wider flex items-center gap-1 cursor-pointer transition ${
-              settings.graphicsQuality === 'full'
-                ? 'border-[#FACC15]/80 bg-[#2C2010] text-[#FEF08A] hover:bg-[#3A2A14]'
-                : settings.graphicsQuality === 'medium'
-                  ? 'border-[#38BDF8]/70 bg-[#13222E] text-[#BAE6FD] hover:bg-[#192D3D]'
-                  : 'border-[#A6834B]/50 bg-[#1B1615] text-[#EFE6D5] hover:border-[#C9A66B]'
-            }`}
-          >
-            <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-            <span className="hidden sm:inline">
-              {settings.graphicsQuality === 'full'
-                ? 'GFX: HIGH · PIXI'
-                : settings.graphicsQuality === 'medium'
-                  ? 'GFX: MED · 2D+'
-                  : 'GFX: LOW · 2D'}
-            </span>
-            <span className="sm:hidden font-mono">
-              {settings.graphicsQuality === 'full'
-                ? 'PIXI'
-                : settings.graphicsQuality === 'medium'
-                  ? '2D+'
-                  : '2D'}
-            </span>
-          </button>
+          <div className="hidden md:flex items-center gap-1.5">
+            <ScreenOrientationControl />
+            <button
+              type="button"
+              onClick={() => {
+                const order = ['low', 'medium', 'full'] as const;
+                const next =
+                  order[(order.indexOf(settings.graphicsQuality) + 1) % order.length];
+                updateSettings({ graphicsQuality: next });
+              }}
+              title="Ganti engine grafis efek (Low/Medium: Canvas 2D ringan · High: PixiJS WebGL)"
+              className={`px-2.5 py-1.5 rounded-sm border text-[10px] font-display uppercase tracking-wider flex items-center gap-1 cursor-pointer transition ${
+                settings.graphicsQuality === 'full'
+                  ? 'border-[#FACC15]/80 bg-[#2C2010] text-[#FEF08A] hover:bg-[#3A2A14]'
+                  : settings.graphicsQuality === 'medium'
+                    ? 'border-[#38BDF8]/70 bg-[#13222E] text-[#BAE6FD] hover:bg-[#192D3D]'
+                    : 'border-[#A6834B]/50 bg-[#1B1615] text-[#EFE6D5] hover:border-[#C9A66B]'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>
+                {settings.graphicsQuality === 'full'
+                  ? 'GFX: HIGH · PIXI'
+                  : settings.graphicsQuality === 'medium'
+                    ? 'GFX: MED · 2D+'
+                    : 'GFX: LOW · 2D'}
+              </span>
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => setInventoryOpen(true)}
-            className="px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-sm border border-[#C9A66B]/60 bg-[#1F1714] hover:border-[#F4D98B] text-[9.5px] sm:text-[10px] font-display uppercase tracking-wider text-[#F4D98B] flex items-center gap-1 cursor-pointer"
+            className="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-sm border border-[#C9A66B]/70 bg-[#1F1714] hover:border-[#F4D98B] text-[9.5px] sm:text-[10px] font-display uppercase tracking-wider text-[#F4D98B] flex items-center gap-1 cursor-pointer"
             title="Tas Ekspedisi"
           >
             <Backpack className="w-3.5 h-3.5 text-[#F4D98B]" />
@@ -1713,23 +1750,23 @@ export function ChampionsBattleStage({
           <button
             type="button"
             onClick={() => setLogOpen((o) => !o)}
-            className="px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-sm border border-[#A6834B]/50 bg-[#1B1615] hover:border-[#C9A66B] text-[9.5px] sm:text-[10px] font-display uppercase tracking-wider text-[#EFE6D5] flex items-center gap-1 cursor-pointer"
+            className="hidden md:flex px-2.5 py-1.5 rounded-sm border border-[#A6834B]/50 bg-[#1B1615] hover:border-[#C9A66B] text-[10px] font-display uppercase tracking-wider text-[#EFE6D5] items-center gap-1 cursor-pointer"
             title="Log Pertempuran"
           >
             <ScrollText className="w-3.5 h-3.5 text-[#C9A66B]" />
-            <span className="hidden sm:inline">Log</span>
-            <span className="font-mono text-[9px] sm:text-[10px]">{state.combatLog.length}</span>
+            <span>Log</span>
+            <span className="font-mono text-[10px]">{state.combatLog.length}</span>
           </button>
           {onSendEmote && (
-            <div className="relative">
+            <div className="relative hidden md:block">
               <button
                 type="button"
                 onClick={() => setEmoteMenuOpen((o) => !o)}
-                className="px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-sm border border-[#A6834B]/50 bg-[#1B1615] hover:border-[#C9A66B] text-[10px] font-display uppercase tracking-wider text-[#EFE6D5] flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1.5 rounded-sm border border-[#A6834B]/50 bg-[#1B1615] hover:border-[#C9A66B] text-[10px] font-display uppercase tracking-wider text-[#EFE6D5] flex items-center gap-1 cursor-pointer"
                 title="Kirim pesan cepat ke tim"
               >
                 <MessageSquare className="w-3.5 h-3.5 text-[#C9A66B]" />
-                <span className="hidden sm:inline">Chat</span>
+                <span>Chat</span>
               </button>
               {emoteMenuOpen && (
                 <div className="absolute right-0 mt-1.5 w-48 z-50 rounded-sm border border-[#C9A66B]/65 bg-[#141110]/95 shadow-2xl p-1.5 space-y-1">
@@ -1769,12 +1806,22 @@ export function ChampionsBattleStage({
               {timerRemainingSec}s
             </span>
           )}
+          {state.expedition?.checkpointStage && !state.expedition?.checkpointUsed && (
+            <span
+              className="px-1.5 sm:px-2 py-1 rounded-sm border border-[#E879F9]/75 bg-[#24132C] text-[9px] sm:text-[10px] font-mono font-bold text-[#F5D0FE] flex items-center gap-1"
+              title="Reincarnation Stone Checkpoint active — party gets 1 extra chance if defeated"
+            >
+              <span>✦</span>
+              <span className="hidden sm:inline">CP</span>
+              <span>S{state.expedition.checkpointStage}</span>
+            </span>
+          )}
           {isHost && onKickPlayer && players.length > 1 && (
-            <div className="relative">
+            <div className="relative hidden md:block">
               <button
                 type="button"
                 onClick={() => setKickMenuOpen((o) => !o)}
-                className="px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-sm border border-[#7E2422]/70 bg-[#221213] hover:border-[#F43F5E] text-[10px] font-display uppercase tracking-wider text-[#FCA5A5] flex items-center gap-1 cursor-pointer"
+                className="px-2 py-1.5 rounded-sm border border-[#7E2422]/70 bg-[#221213] hover:border-[#F43F5E] text-[10px] font-display uppercase tracking-wider text-[#FCA5A5] flex items-center gap-1 cursor-pointer"
                 title="Keluarkan pemain AFK"
               >
                 <UserX className="w-3.5 h-3.5" />
@@ -1810,7 +1857,7 @@ export function ChampionsBattleStage({
             <button
               type="button"
               onClick={onReturnToLobby}
-              className="hidden sm:inline-flex px-2.5 py-1.5 rounded-sm border border-[#A6834B]/50 bg-[#1B1615] hover:border-[#C9A66B] text-[10px] font-display uppercase tracking-wider text-[#EFE6D5] cursor-pointer"
+              className="hidden md:inline-flex px-2.5 py-1.5 rounded-sm border border-[#A6834B]/50 bg-[#1B1615] hover:border-[#C9A66B] text-[10px] font-display uppercase tracking-wider text-[#EFE6D5] cursor-pointer"
             >
               Lobi
             </button>
@@ -1818,11 +1865,21 @@ export function ChampionsBattleStage({
           <button
             type="button"
             onClick={() => setExitModalOpen(true)}
-            className="px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-sm border border-[#551414] bg-[#241213] hover:bg-[#3A1718] text-[10px] font-display uppercase tracking-wider text-[#FCA5A5] flex items-center gap-1 cursor-pointer"
+            className="hidden md:flex px-2.5 py-1.5 rounded-sm border border-[#551414] bg-[#241213] hover:bg-[#3A1718] text-[10px] font-display uppercase tracking-wider text-[#FCA5A5] items-center gap-1 cursor-pointer"
             title="Keluar"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Keluar</span>
+            <span>Keluar</span>
+          </button>
+          {/* Mobile Game Menu Button (< md) */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            className="md:hidden px-2 py-1 rounded-sm border border-[#C9A66B]/60 bg-[#1B1514] hover:border-[#F4D98B] text-[#F4D98B] flex items-center gap-1 cursor-pointer"
+            aria-label="Game Menu"
+            title="Game Menu"
+          >
+            <Menu className="w-3.5 h-3.5" />
           </button>
         </div>
       </header>
@@ -1856,6 +1913,7 @@ export function ChampionsBattleStage({
       )}
 
       {!dissolveSnapshot &&
+      reincarnationOverlay?.phase !== 'dissolving' &&
       (state.phase === 'path_select' ||
         state.phase === 'reward' ||
         state.phase === 'campfire' ||
@@ -1922,13 +1980,13 @@ export function ChampionsBattleStage({
                 </div>
               </div>
             )}
-        <div className="max-w-[1440px] w-full mx-auto my-auto flex items-stretch gap-1 sm:gap-2.5 xl:gap-4 overflow-x-auto slim-scroll">
+        <div className="champ-arena-grid max-w-[1440px] w-full mx-auto my-auto flex items-stretch gap-1 sm:gap-2.5 xl:gap-4 overflow-x-auto slim-scroll">
           {/* Col 1: Hero Back Row */}
           <div
-            className={`${laneFlexClass(heroBack.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border border-[#60A5FA]/20 bg-[#0F131A]/55 p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px]`}
+            className={`champ-lane-hero-back ${laneFlexClass(heroBack.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border border-[#60A5FA]/20 bg-[#0F131A]/55 p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px]`}
           >
             <div className="text-[7px] sm:text-[9px] font-display uppercase tracking-[0.08em] sm:tracking-[0.18em] text-[#93C5FD]/85 text-center leading-tight">
-              <span className="sm:hidden">Back</span>
+              <span className="sm:hidden">Ally Back</span>
               <span className="hidden sm:inline">Ally · Back</span>
             </div>
             <div className="flex flex-wrap justify-center gap-1 sm:gap-2.5 my-auto">
@@ -1942,10 +2000,10 @@ export function ChampionsBattleStage({
 
           {/* Col 2: Hero Front Row */}
           <div
-            className={`${laneFlexClass(heroFront.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border border-[#C9A66B]/25 bg-[#181211]/55 p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px]`}
+            className={`champ-lane-hero-front ${laneFlexClass(heroFront.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border border-[#C9A66B]/25 bg-[#181211]/55 p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px]`}
           >
             <div className="text-[7px] sm:text-[9px] font-display uppercase tracking-[0.08em] sm:tracking-[0.18em] text-[#F4D98B]/90 text-center leading-tight">
-              <span className="sm:hidden">Front</span>
+              <span className="sm:hidden">Ally Front</span>
               <span className="hidden sm:inline">Ally · Frontline</span>
             </div>
             <div className="flex flex-wrap justify-center gap-1 sm:gap-2.5 my-auto">
@@ -1958,14 +2016,14 @@ export function ChampionsBattleStage({
           </div>
 
           {/* Center Frontline Divider */}
-          <div className="shrink-0 w-px self-stretch bg-gradient-to-b from-transparent via-[#C9A66B]/45 to-transparent" />
+          <div className="champ-lane-divider shrink-0 w-px self-stretch bg-gradient-to-b from-transparent via-[#C9A66B]/45 to-transparent" />
 
           {/* Col 3: Enemy Front Row */}
           <div
             ref={(el) => {
               rowRefs.current.front = el;
             }}
-            className={`${laneFlexClass(enemyFront.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px] transition-all ${
+            className={`champ-lane-enemy-front ${laneFlexClass(enemyFront.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px] transition-all ${
               dragResolution?.highlightedEnemyRow === 'front'
                 ? 'border-[#FACC15] bg-[#2D1415]/80 ring-2 ring-[#FACC15]/70 shadow-[0_0_28px_rgba(250,204,21,0.3)]'
                 : 'border-[#E06D6B]/30 bg-[#1B1011]/55'
@@ -1976,7 +2034,7 @@ export function ChampionsBattleStage({
                 '★ FRONT ROW ★'
               ) : (
                 <>
-                  <span className="sm:hidden">Front</span>
+                  <span className="sm:hidden">Enemy Front</span>
                   <span className="hidden sm:inline">Enemy · Frontline</span>
                 </>
               )}
@@ -1995,7 +2053,7 @@ export function ChampionsBattleStage({
             ref={(el) => {
               rowRefs.current.back = el;
             }}
-            className={`${laneFlexClass(enemyBack.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px] transition-all ${
+            className={`champ-lane-enemy-back ${laneFlexClass(enemyBack.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px] transition-all ${
               dragResolution?.highlightedEnemyRow === 'back'
                 ? 'border-[#FACC15] bg-[#261433]/80 ring-2 ring-[#FACC15]/70 shadow-[0_0_28px_rgba(250,204,21,0.3)]'
                 : 'border-[#C084FC]/25 bg-[#15101B]/55'
@@ -2006,7 +2064,7 @@ export function ChampionsBattleStage({
                 '★ BACK ROW ★'
               ) : (
                 <>
-                  <span className="sm:hidden">Back</span>
+                  <span className="sm:hidden">Enemy Back</span>
                   <span className="hidden sm:inline">Enemy · Back</span>
                 </>
               )}
@@ -2201,7 +2259,7 @@ export function ChampionsBattleStage({
                       draggable={false}
                       onPointerDown={(e) => handleCardPointerDown(e, idx, def)}
                       onClick={() => handleCardClick(idx, def)}
-                      className={`group relative champ-ls-hand-card snap-start w-[96px] h-[128px] sm:w-[132px] sm:h-[182px] shrink-0 rounded-sm border-2 bg-[#161413] flex flex-col overflow-hidden text-left transition-all ${
+                      className={`group relative champ-portrait-hand-card champ-ls-hand-card snap-start w-[96px] h-[128px] sm:w-[132px] sm:h-[182px] shrink-0 rounded-sm border-2 bg-[#161413] flex flex-col overflow-hidden text-left transition-all ${
                         isBeingDragged
                           ? 'opacity-30 scale-95 border-[#F4D98B] cursor-grabbing'
                           : isSelected
@@ -2239,7 +2297,7 @@ export function ChampionsBattleStage({
                       </div>
 
                       {def.artUrl && (
-                        <div className="champ-ls-hand-art h-12 sm:h-[62px] bg-[#0E0C0C] overflow-hidden shrink-0 border-b border-white/10">
+                        <div className="champ-portrait-hand-art champ-ls-hand-art h-12 sm:h-[62px] bg-[#0E0C0C] overflow-hidden shrink-0 border-b border-white/10">
                           <img
                             src={def.artUrl}
                             alt={def.name}
@@ -2372,6 +2430,7 @@ export function ChampionsBattleStage({
           onClose={() => setInventoryOpen(false)}
           onUseItem={onUseInventoryItem}
           onSocketInventoryRune={onSocketInventoryRune}
+          onFuseRunes={onFuseRunes}
           onEquipGear={onEquipGear}
           onUnequipGear={onUnequipGear}
           onSellGear={onSellGear}
@@ -2549,6 +2608,16 @@ export function ChampionsBattleStage({
               {timerRemainingSec}s
             </span>
           )}
+          {state.expedition?.checkpointStage && !state.expedition?.checkpointUsed && (
+            <span
+              className="px-1.5 sm:px-2 py-1 rounded-sm border border-[#E879F9]/75 bg-[#24132C] text-[9px] sm:text-[10px] font-mono font-bold text-[#F5D0FE] flex items-center gap-1"
+              title="Reincarnation Stone Checkpoint active — party gets 1 extra chance if defeated"
+            >
+              <span>✦</span>
+              <span className="hidden sm:inline">CP</span>
+              <span>S{state.expedition.checkpointStage}</span>
+            </span>
+          )}
           {isHost && onKickPlayer && players.length > 1 && (
             <div className="relative">
               <button
@@ -2611,6 +2680,133 @@ export function ChampionsBattleStage({
                 className="px-4 py-2 rounded-sm border border-[#551414] bg-[#241213] hover:bg-[#3A1718] font-display text-xs uppercase tracking-wider text-[#FCA5A5] cursor-pointer"
               >
                 Keluar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MOBILE GAME PAUSE / MENU DRAWER (< md) */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-[72] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <div
+            className="grimoire-dialog w-full max-w-xs p-4 space-y-3 border-[#C9A66B]/80"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#C9A66B]/30 pb-2">
+              <div className="flex items-center gap-2">
+                <CrimsonStar className="w-4 h-4" />
+                <span className="font-gothic text-lg text-[#FFFDF7]">Game Menu</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-[#EFE6D5]/80 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div className="flex items-center justify-center">
+                <ScreenOrientationControl />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const order = ['low', 'medium', 'full'] as const;
+                  const next =
+                    order[(order.indexOf(settings.graphicsQuality) + 1) % order.length];
+                  updateSettings({ graphicsQuality: next });
+                }}
+                className="px-2 py-1.5 rounded-sm border border-[#C9A66B]/60 bg-[#1D1614] text-[10px] font-display uppercase text-[#FEF08A] flex items-center justify-center gap-1 cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                {settings.graphicsQuality === 'full'
+                  ? 'GFX: PIXI'
+                  : settings.graphicsQuality === 'medium'
+                    ? 'GFX: 2D+'
+                    : 'GFX: 2D'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setLogOpen(true);
+                }}
+                className="px-2 py-1.5 rounded-sm border border-[#A6834B]/55 bg-[#1B1615] text-[10px] font-display uppercase text-[#EFE6D5] flex items-center justify-center gap-1 cursor-pointer"
+              >
+                <ScrollText className="w-3.5 h-3.5 text-[#C9A66B]" />
+                Log ({state.combatLog.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setInventoryOpen(true);
+                }}
+                className="px-2 py-1.5 rounded-sm border border-[#C9A66B]/60 bg-[#221814] text-[10px] font-display uppercase text-[#F4D98B] flex items-center justify-center gap-1 cursor-pointer"
+              >
+                <Backpack className="w-3.5 h-3.5" />
+                Tas
+              </button>
+            </div>
+
+            {onSendEmote && (
+              <div className="space-y-1.5 pt-1 border-t border-white/10">
+                <div className="text-[9px] font-display uppercase tracking-wider text-[#C9A66B]">
+                  Quick Team Chat
+                </div>
+                <div className="grid grid-cols-2 gap-1">
+                  {[
+                    { id: 'front', text: 'Serang Depan!' },
+                    { id: 'boss', text: 'Fokus Boss!' },
+                    { id: 'heal', text: 'Butuh Heal!' },
+                    { id: 'combo', text: 'Siap Kombo!' },
+                    { id: 'wait', text: 'Tunggu Sebentar!' },
+                    { id: 'gg', text: 'Mantap / GG!' },
+                  ].map((em) => (
+                    <button
+                      key={em.id}
+                      type="button"
+                      onClick={() => {
+                        onSendEmote(em.id, em.text);
+                        setMobileMenuOpen(false);
+                      }}
+                      className="px-2 py-1 rounded-sm border border-[#3C332B] bg-[#161312] hover:border-[#C9A66B] text-[10px] text-[#EFE6D5] truncate cursor-pointer"
+                    >
+                      {em.text}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-1.5 pt-2 border-t border-white/10">
+              {isHost && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onReturnToLobby();
+                  }}
+                  className="w-full py-1.5 rounded-sm border border-[#A6834B]/60 bg-[#1B1615] text-[10.5px] font-display uppercase tracking-wider text-[#EFE6D5] cursor-pointer"
+                >
+                  Kembali ke Lobi
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setExitModalOpen(true);
+                }}
+                className="w-full py-1.5 rounded-sm border border-[#7E2422] bg-[#2C1314] text-[10.5px] font-display uppercase tracking-wider text-[#FCA5A5] cursor-pointer"
+              >
+                Keluar Ekspedisi
               </button>
             </div>
           </div>
@@ -2684,151 +2880,303 @@ export function ChampionsBattleStage({
         </div>
       )}
 
-      {/* UNIT INSPECT MODAL (Enemy Intent Pattern, Boss Phase, Role Passive & Status Tooltips) */}
-      {inspectTarget && (
-        <div
-          className="fixed inset-0 z-[65] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setInspectTarget(null)}
-        >
+      {/* UNIT INSPECT MODAL (MOBA Stats, Teammate/Enemy Build, Intent Pattern & Status Tooltips) */}
+      {inspectTarget && (() => {
+        const isHero = inspectTarget.side === 'hero';
+        const heroUnit = isHero ? inspectTarget.unit : null;
+        const enemyUnit = !isHero ? inspectTarget.unit : null;
+        const gearIds = inspectTarget.unit.equippedGearIds ?? [];
+        const gearTotals = computePlayerGearTotals(gearIds);
+        const effMres =
+          inspectTarget.unit.magicResist ?? Math.round(inspectTarget.unit.armor * 0.7);
+        const effAntiHeal = gearTotals.stats.grievousWoundsPct;
+
+        const statCells: { label: string; value: string; color: string }[] = heroUnit
+          ? [
+              { label: 'HP', value: `${heroUnit.hp.toLocaleString('id-ID')}/${heroUnit.maxHp.toLocaleString('id-ID')}`, color: '#86EFAC' },
+              { label: 'Block', value: heroUnit.block.toLocaleString('id-ID'), color: '#7DD3FC' },
+              { label: 'ATK', value: heroUnit.physicalAttack.toLocaleString('id-ID'), color: '#FCA5A5' },
+              { label: 'MAG', value: heroUnit.magicPower.toLocaleString('id-ID'), color: '#C4B5FD' },
+              { label: 'Armor', value: heroUnit.armor.toLocaleString('id-ID'), color: '#93C5FD' },
+              { label: 'M.Resist', value: effMres.toLocaleString('id-ID'), color: '#A5B4FC' },
+              { label: 'Crit Rate', value: `${heroUnit.critChancePct}%`, color: '#FDE047' },
+              { label: 'Crit DMG', value: `${Math.round(heroUnit.critMultiplier * 100) + gearTotals.stats.critDamagePct}%`, color: '#FDBA74' },
+              { label: 'Lifesteal', value: `${heroUnit.lifestealPct}%`, color: '#FB7185' },
+              { label: 'Spell Vamp', value: `${gearTotals.stats.spellVampPct}%`, color: '#E879F9' },
+              { label: 'Armor Pen', value: `${gearTotals.stats.armorPenPct}%`, color: '#F87171' },
+              { label: 'Magic Pen', value: `${gearTotals.stats.magicPenPct}%`, color: '#818CF8' },
+              { label: 'DMG Reduct', value: `${gearTotals.stats.damageReductionPct}%`, color: '#60A5FA' },
+              { label: 'Anti-LS', value: `${effAntiHeal}%`, color: '#F43F5E' },
+              { label: 'Thorns', value: `${gearTotals.stats.thornsPct}%`, color: '#FBBF24' },
+              { label: 'Energy', value: `${heroUnit.energy}/${heroUnit.maxEnergy}`, color: '#F4D98B' },
+            ]
+          : [
+              { label: 'HP', value: `${enemyUnit!.hp.toLocaleString('id-ID')}/${enemyUnit!.maxHp.toLocaleString('id-ID')}`, color: '#FCA5A5' },
+              { label: 'Block', value: enemyUnit!.block.toLocaleString('id-ID'), color: '#7DD3FC' },
+              { label: 'ATK Buff', value: `+${enemyUnit!.damageBuffPct ?? 0}%`, color: '#FBBF24' },
+              { label: 'Armor', value: enemyUnit!.armor.toLocaleString('id-ID'), color: '#93C5FD' },
+              { label: 'M.Resist', value: effMres.toLocaleString('id-ID'), color: '#A5B4FC' },
+              { label: 'DMG Reduct', value: `${gearTotals.stats.damageReductionPct}%`, color: '#60A5FA' },
+              { label: 'Anti-LS', value: `${effAntiHeal}%`, color: '#F43F5E' },
+              { label: 'Thorns', value: `${gearTotals.stats.thornsPct}%`, color: '#FDBA74' },
+            ];
+
+        return (
           <div
-            className="w-full max-w-md rounded-xl border border-[#C9A66B]/80 bg-[#141110] p-4 space-y-3 shadow-2xl max-h-[85dvh] overflow-y-auto slim-scroll"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[65] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+            onClick={() => setInspectTarget(null)}
           >
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                {inspectTarget.unit.artUrl && (
-                  <img
-                    src={inspectTarget.unit.artUrl}
-                    alt={inspectTarget.side === 'enemy' ? inspectTarget.unit.name : inspectTarget.unit.championName}
-                    className="w-12 h-14 rounded-sm object-cover object-top border border-[#C9A66B]/60 shrink-0"
-                  />
-                )}
-                <div className="min-w-0">
-                  <div className="text-[9px] font-display uppercase tracking-wider text-[#C9A66B]">
-                    {inspectTarget.side === 'enemy'
-                      ? inspectTarget.unit.isBoss
-                        ? `Boss · Fase ${inspectTarget.unit.bossPhase ?? 1}`
-                        : 'Musuh'
-                      : `${CHAMPION_ROLE_META[inspectTarget.unit.role]?.label ?? inspectTarget.unit.role} · ${inspectTarget.unit.playerName}`}
-                  </div>
-                  <div className="font-gothic text-lg text-[#FFFDF7] truncate">
-                    {inspectTarget.side === 'enemy'
-                      ? inspectTarget.unit.name
-                      : inspectTarget.unit.championName}
-                  </div>
-                  <div className="text-[10px] font-mono text-[#EFE6D5]/80">
-                    HP {inspectTarget.unit.hp.toLocaleString('id-ID')}/{inspectTarget.unit.maxHp.toLocaleString('id-ID')} · ARM {inspectTarget.unit.armor} · MRES {inspectTarget.unit.magicResist ?? Math.round(inspectTarget.unit.armor * 0.7)}
+            <div
+              className="w-full max-w-lg rounded-xl border border-[#C9A66B]/80 bg-[#141110] p-4 space-y-3 shadow-2xl max-h-[88dvh] overflow-y-auto slim-scroll"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {inspectTarget.unit.artUrl && (
+                    <img
+                      src={inspectTarget.unit.artUrl}
+                      alt={enemyUnit ? enemyUnit.name : heroUnit!.championName}
+                      className="w-12 h-14 rounded-sm object-cover object-top border border-[#C9A66B]/60 shrink-0"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <div className="text-[9px] font-display uppercase tracking-wider text-[#C9A66B]">
+                      {enemyUnit
+                        ? enemyUnit.isBoss
+                          ? `Boss · Phase ${enemyUnit.bossPhase ?? 1}/${enemyUnit.maxBossPhases ?? 2}`
+                          : enemyUnit.rarity
+                            ? `Enemy · ${enemyUnit.rarity.toUpperCase()}`
+                            : 'Enemy'
+                        : `${CHAMPION_ROLE_META[heroUnit!.role]?.label ?? heroUnit!.role}${
+                            heroUnit!.subRole && heroUnit!.subRole !== heroUnit!.role
+                              ? ` / ${CHAMPION_ROLE_META[heroUnit!.subRole]?.label ?? heroUnit!.subRole}`
+                              : ''
+                          } · ${heroUnit!.playerName}`}
+                    </div>
+                    <div className="font-gothic text-lg text-[#FFFDF7] truncate">
+                      {enemyUnit ? enemyUnit.name : heroUnit!.championName}
+                    </div>
+                    <div className="text-[10px] font-mono text-[#EFE6D5]/75">
+                      Row: {inspectTarget.unit.row === 'front' ? 'Frontline' : 'Backline'}
+                      {heroUnit ? ` · ESS ${heroUnit.essence ?? 0} · Gold ${heroUnit.gold ?? 0}` : ''}
+                    </div>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setInspectTarget(null)}
+                  className="text-[#EFE6D5]/80 hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setInspectTarget(null)}
-                className="text-[#EFE6D5]/80 hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
 
-            {inspectTarget.side === 'hero' && (
-              <div className="rounded-sm border border-[#C9A66B]/35 bg-[#1B1614] p-2.5 text-xs space-y-1">
-                <div className="text-[9.5px] font-display uppercase text-[#F4D98B]">
-                  Passive Role: {CHAMPION_ROLE_INNATE_PASSIVE[inspectTarget.unit.role].title}
+              {/* MOBA Stats Grid */}
+              <div className="space-y-1">
+                <div className="text-[10px] font-display uppercase tracking-wider text-[#F4D98B]">
+                  Combat Stats (MOBA Profile)
                 </div>
-                <p className="text-[11px] text-[#EFE6D5]/85">
-                  {CHAMPION_ROLE_INNATE_PASSIVE[inspectTarget.unit.role].summary}
-                </p>
-                {inspectTarget.unit.passiveName && (
-                  <p className="text-[10px] text-[#C9A66B] italic pt-1 border-t border-white/10">
-                    {inspectTarget.unit.passiveName}: {inspectTarget.unit.passiveDesc}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {inspectTarget.side === 'enemy' && (
-              <div className="space-y-1.5">
-                {inspectTarget.unit.chargingSkill && (
-                  <div className="rounded-sm border border-[#FACC15] bg-[#3B1218] p-2 text-[11px] text-[#FEF08A]">
-                    <strong>⚡ SEDANG CHARGE:</strong> {inspectTarget.unit.chargingSkill.name} ({inspectTarget.unit.chargingSkill.damage.toLocaleString('id-ID')} DMG tembus {Math.round(inspectTarget.unit.chargingSkill.pierceShieldPct * 100)}% perisai). Beri <strong>Stun / Silence</strong> atau pecahkan <strong>Block</strong> untuk Interrupt!
-                  </div>
-                )}
-                <div className="text-[10px] font-display uppercase tracking-wider text-[#FCA5A5]">
-                  Pola Serangan Musuh ({inspectTarget.unit.intentPattern.length})
-                </div>
-                <div className="space-y-1">
-                  {inspectTarget.unit.intentPattern.map((pat, i) => (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                  {statCells.map((sc) => (
                     <div
-                      key={`${pat.label}_${i}`}
-                      className={`rounded-sm border px-2.5 py-1.5 text-[11px] flex items-center justify-between gap-2 ${
-                        i === inspectTarget.unit.intentIndex
-                          ? 'border-[#F4D98B] bg-[#291C16] text-[#FFFDF7]'
-                          : 'border-[#3C332B] bg-[#161312] text-[#EFE6D5]/75'
-                      }`}
+                      key={sc.label}
+                      className="rounded-sm border border-[#3C332B] bg-[#181514] px-2 py-1 flex items-center justify-between gap-1 text-[10px]"
                     >
-                      <span className="truncate">
-                        {i === inspectTarget.unit.intentIndex ? '▶ ' : ''}
-                        {pat.label} ({pat.kind})
+                      <span className="text-[#EFE6D5]/65 uppercase font-display text-[8.5px]">
+                        {sc.label}
                       </span>
-                      <span className="font-mono text-[10px] text-[#F4D98B] shrink-0">
-                        {pat.value.toLocaleString('id-ID')}
-                        {(pat.pierceShieldPct ?? 0) > 0
-                          ? ` · Tembus ${Math.round((pat.pierceShieldPct ?? 0) * 100)}%`
-                          : ''}
+                      <span className="font-mono font-bold" style={{ color: sc.color }}>
+                        {sc.value}
                       </span>
                     </div>
                   ))}
                 </div>
               </div>
-            )}
 
-            {inspectTarget.side === 'hero' &&
-              (inspectTarget.unit.equippedGearIds?.length ?? 0) > 0 && (
-                <div className="space-y-1">
-                  <div className="text-[10px] font-display uppercase tracking-wider text-[#FACC15]">
-                    Equipped Build ({inspectTarget.unit.equippedGearIds!.length}/6)
+              {heroUnit && (
+                <div className="rounded-sm border border-[#C9A66B]/35 bg-[#1B1614] p-2.5 text-xs space-y-1">
+                  <div className="text-[9.5px] font-display uppercase text-[#F4D98B]">
+                    Role Passive: {CHAMPION_ROLE_INNATE_PASSIVE[heroUnit.role].title}
                   </div>
-                  <div className="grid grid-cols-2 gap-1">
-                    {inspectTarget.unit.equippedGearIds!.map((gid, i) => {
+                  <p className="text-[11px] text-[#EFE6D5]/85">
+                    {CHAMPION_ROLE_INNATE_PASSIVE[heroUnit.role].summary}
+                  </p>
+                  {heroUnit.passiveName && (
+                    <p className="text-[10px] text-[#C9A66B] italic pt-1 border-t border-white/10">
+                      {heroUnit.passiveName}: {heroUnit.passiveDesc}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Equipped Items (Both Heroes/Teammates and Enemies) */}
+              <div className="space-y-1">
+                <div className="text-[10px] font-display uppercase tracking-wider text-[#FACC15]">
+                  Equipped Build ({gearIds.length}/6)
+                </div>
+                {gearIds.length === 0 ? (
+                  <div className="rounded-sm border border-[#3C332B] bg-[#161312] px-2.5 py-2 text-[10.5px] text-[#EFE6D5]/55 italic">
+                    No items equipped yet.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {gearIds.map((gid, i) => {
                       const eq = resolveEquipmentItem(gid);
+                      const statList = formatEquipmentStatsSummary(eq.stats);
                       return (
                         <div
                           key={`${gid}_${i}`}
                           style={{ borderColor: `${eq.color}66` }}
-                          className="rounded-sm border bg-[#161312] px-2 py-1 text-[10px] truncate"
+                          className="rounded-sm border bg-[#161312] px-2 py-1.5 text-[10px] space-y-0.5"
                         >
-                          <span style={{ color: eq.color }} className="font-bold">
-                            {eq.name}
-                          </span>
+                          <div className="flex items-center justify-between gap-1.5">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <EquipmentIcon item={eq} className="w-6 h-6 rounded-[2px] shrink-0" />
+                              <span style={{ color: eq.color }} className="font-bold truncate">
+                                {eq.name}
+                              </span>
+                            </div>
+                            <span className="text-[8px] font-mono uppercase px-1 rounded bg-white/10 text-[#EFE6D5]/80 shrink-0">
+                              {eq.shortTag}
+                            </span>
+                          </div>
+                          {statList.length > 0 && (
+                            <div className="text-[9px] font-mono text-[#EFE6D5]/75">
+                              {statList.join(' · ')}
+                            </div>
+                          )}
+                          {eq.uniquePassive && (
+                            <div className="text-[9px] text-[#FDE68A]/85 leading-snug">
+                              {eq.uniquePassive.name}: {eq.uniquePassive.description}
+                            </div>
+                          )}
                         </div>
                       );
                     })}
                   </div>
+                )}
+              </div>
+
+              {enemyUnit && (
+                <div className="space-y-1.5">
+                  {enemyUnit.chargingSkill && (
+                    <div className="rounded-sm border border-[#FACC15] bg-[#3B1218] p-2 text-[11px] text-[#FEF08A]">
+                      <strong>⚡ CHARGING:</strong> {enemyUnit.chargingSkill.name} ({enemyUnit.chargingSkill.damage.toLocaleString('id-ID')} DMG, pierces {Math.round(enemyUnit.chargingSkill.pierceShieldPct * 100)}% shield). Apply <strong>Stun / Silence</strong> or break <strong>Block</strong> to Interrupt!
+                    </div>
+                  )}
+                  <div className="text-[10px] font-display uppercase tracking-wider text-[#FCA5A5]">
+                    Intent Pattern ({enemyUnit.intentPattern.length})
+                  </div>
+                  <div className="space-y-1">
+                    {enemyUnit.intentPattern.map((pat, i) => (
+                      <div
+                        key={`${pat.label}_${i}`}
+                        className={`rounded-sm border px-2.5 py-1.5 text-[11px] flex items-center justify-between gap-2 ${
+                          i === enemyUnit.intentIndex
+                            ? 'border-[#F4D98B] bg-[#291C16] text-[#FFFDF7]'
+                            : 'border-[#3C332B] bg-[#161312] text-[#EFE6D5]/75'
+                        }`}
+                      >
+                        <span className="truncate">
+                          {i === enemyUnit.intentIndex ? '▶ ' : ''}
+                          {pat.label} ({pat.kind})
+                        </span>
+                        <span className="font-mono text-[10px] text-[#F4D98B] shrink-0">
+                          {pat.value.toLocaleString('id-ID')}
+                          {(pat.pierceShieldPct ?? 0) > 0
+                            ? ` · Pierce ${Math.round((pat.pierceShieldPct ?? 0) * 100)}%`
+                            : ''}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 
-            {inspectTarget.unit.statuses.length > 0 && (
-              <div className="space-y-1">
-                <div className="text-[10px] font-display uppercase tracking-wider text-[#93C5FD]">
-                  Status Aktif ({inspectTarget.unit.statuses.length})
+              {inspectTarget.unit.statuses.length > 0 && (
+                <div className="space-y-1">
+                  <div className="text-[10px] font-display uppercase tracking-wider text-[#93C5FD]">
+                    Active Statuses ({inspectTarget.unit.statuses.length})
+                  </div>
+                  {inspectTarget.unit.statuses.map((st) => {
+                    const meta = CHAMPION_STATUS_DESCRIPTIONS[st.kind];
+                    return (
+                      <div
+                        key={st.kind}
+                        className="rounded-sm border border-[#3C332B] bg-[#181514] px-2.5 py-1.5 text-[11px]"
+                      >
+                        <span className="font-bold text-[#F4D98B]">
+                          {meta?.label ?? st.kind} ({st.duration}t):
+                        </span>{' '}
+                        <span className="text-[#EFE6D5]/80">{meta?.desc}</span>
+                      </div>
+                    );
+                  })}
                 </div>
-                {inspectTarget.unit.statuses.map((st) => {
-                  const meta = CHAMPION_STATUS_DESCRIPTIONS[st.kind];
-                  return (
-                    <div
-                      key={st.kind}
-                      className="rounded-sm border border-[#3C332B] bg-[#181514] px-2.5 py-1.5 text-[11px]"
-                    >
-                      <span className="font-bold text-[#F4D98B]">
-                        {meta?.label ?? st.kind} ({st.duration}t):
-                      </span>{' '}
-                      <span className="text-[#EFE6D5]/80">{meta?.desc}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+              )}
+            </div>
           </div>
+        );
+      })()}
+
+      {/* REINCARNATION STONE DISSOLVE & DARKENED REVIVE POPUP */}
+      {reincarnationOverlay && (
+        <div
+          className={`fixed inset-0 z-[75] flex items-center justify-center p-4 transition-all duration-700 ${
+            reincarnationOverlay.phase === 'dissolving'
+              ? 'bg-black/60 backdrop-blur-[2px] pointer-events-none'
+              : 'bg-black/88 backdrop-blur-md'
+          }`}
+          onClick={() => {
+            if (reincarnationOverlay.phase === 'popup') {
+              setReincarnationOverlay(null);
+            }
+          }}
+        >
+          {reincarnationOverlay.phase === 'dissolving' ? (
+            <div className="text-center space-y-2 animate-pulse">
+              <div className="text-[11px] font-display uppercase tracking-[0.28em] text-[#F5D0FE]">
+                ✦ Reincarnation Stone ✦
+              </div>
+              <div className="font-gothic text-2xl sm:text-3xl text-[#FFFDF7]">
+                Jiwa Party Melebur dalam Cahaya...
+              </div>
+            </div>
+          ) : (
+            <div
+              className="grimoire-dialog w-full max-w-md p-6 border-[#E879F9] text-center space-y-4 shadow-[0_0_50px_rgba(232,121,249,0.35)]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="w-12 h-12 mx-auto rounded-full border-2 border-[#E879F9] bg-[#24132C] flex items-center justify-center text-2xl text-[#F5D0FE] shadow-[0_0_20px_rgba(232,121,249,0.45)]">
+                ✦
+              </div>
+              <div className="space-y-1">
+                <div className="text-[10px] font-display uppercase tracking-[0.25em] text-[#E879F9]">
+                  Batu Reinkarnasi Aktif
+                </div>
+                <h2 className="font-gothic text-2xl sm:text-3xl text-[#FFFDF7]">
+                  Party Dihidupkan Kembali!
+                </h2>
+                <p className="font-quill italic text-sm text-[#EFE6D5]/85">
+                  Seluruh Champion bangkit dengan 85% HP di{' '}
+                  <strong className="text-[#F4D98B]">
+                    Checkpoint Stage {reincarnationOverlay.stage}
+                  </strong>
+                  .
+                </p>
+              </div>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-sm border border-[#E879F9]/55 bg-[#24132C] text-xs font-mono text-[#F5D0FE]">
+                Sisa Kesempatan Reinkarnasi: <strong>{reincarnationOverlay.remaining}</strong>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReincarnationOverlay(null)}
+                className="w-full py-2 rounded-sm wax-seal-btn font-display text-xs uppercase tracking-[0.2em] text-[#FFFDF7] cursor-pointer"
+              >
+                Lanjutkan Ekspedisi
+              </button>
+            </div>
+          )}
         </div>
       )}
 

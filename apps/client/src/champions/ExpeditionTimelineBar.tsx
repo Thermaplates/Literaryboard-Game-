@@ -74,7 +74,7 @@ export const ExpeditionTimelineBar: React.FC<ExpeditionTimelineBarProps> = ({
   const burnedCount = me?.burnedPile?.length ?? 0;
 
   return (
-    <div className="relative z-20 shrink-0 h-[30px] sm:h-[36px] border-b border-[#C9A66B]/35 bg-[#120F0F]/95 safe-x-pad px-2 sm:px-3 flex items-center justify-between gap-1.5 sm:gap-2.5">
+    <div className="champ-ls-timeline relative z-20 shrink-0 h-[30px] sm:h-[36px] border-b border-[#C9A66B]/35 bg-[#120F0F]/95 safe-x-pad px-2 sm:px-3 flex items-center justify-between gap-1.5 sm:gap-2.5">
       {/* Left: Stage Progress Plaque + Horizontal Timeline */}
       <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
         <div className="shrink-0 flex items-center gap-1 sm:gap-1.5 rounded-sm bg-[#1B1513] border border-[#C9A66B]/45 px-1.5 sm:px-2 py-0.5">

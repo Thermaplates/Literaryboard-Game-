@@ -27,6 +27,21 @@ export interface ChampionRoleMeta {
   bonusSummary: string;
 }
 
+export interface ChampionSubRoleMeta {
+  id: ChampionRole;
+  label: string;
+  color: string;
+  hpBonusMult: number;
+  armorBonusMult: number;
+  attackBonusPct: number;
+  defenseBonusPct: number;
+  critChancePct: number;
+  critMultBonus: number;
+  lifestealPct: number;
+  startRoundBlockMult: number;
+  abilityHint: string;
+}
+
 export type ChampionCardCategory = 'attack' | 'defend' | 'skill' | 'spell';
 export type ChampionDamageType = 'physical' | 'magic' | 'true';
 export type ChampionCostType = 'mana' | 'health' | 'essence' | 'poison';
@@ -190,7 +205,8 @@ export type ChampionEquipmentPassiveType =
   | 'guardian_revive'
   | 'party_aura'
   | 'gold_hunter'
-  | 'berserk_low_hp';
+  | 'berserk_low_hp'
+  | 'anti_lifesteal';
 
 export interface ChampionEquipmentStats {
   attackPct?: number;
@@ -212,6 +228,7 @@ export interface ChampionEquipmentStats {
   bonusEssencePerTurn?: number;
   bonusDrawFirstTurn?: number;
   hpRegenPctPerTurn?: number;
+  grievousWoundsPct?: number;
 }
 
 export interface ChampionEquipmentPassive {
@@ -232,6 +249,8 @@ export interface ChampionEquipmentItem {
   shortTag: string;
   stats: ChampionEquipmentStats;
   uniquePassive?: ChampionEquipmentPassive;
+  recipeIds?: string[];
+  combineCost?: number;
 }
 
 export interface AppliedGearStatsSnapshot {
@@ -273,6 +292,14 @@ export interface ChampionExpeditionRunState {
   activeEvent?: ExpeditionActiveEvent;
   readyToProceedSeats?: Record<string, true>;
   pendingAmbushElite?: boolean;
+  checkpointStage?: number;
+  checkpointNodeType?: ExpeditionNodeType;
+  checkpointUsed?: boolean;
+  reincarnationNotice?: {
+    stage: number;
+    remaining: number;
+    triggeredAt: number;
+  };
   lastStageStats?: ExpeditionStageStats;
   bossPreviews?: {
     midBoss?: ExpeditionBossPreview;
@@ -356,6 +383,7 @@ export interface ChampionArtFrame {
 export interface ChampionOverride {
   enabled?: boolean;
   role?: ChampionRole;
+  subRole?: ChampionRole;
   maxHp?: number;
   armor?: number;
   magicResist?: number;
@@ -386,6 +414,7 @@ export interface ResolvedChampion {
   name: string;
   rarity: ChampionRarity;
   role: ChampionRole;
+  subRole?: ChampionRole;
   element: ElementType;
   originalRow: RowSlot;
   preferredRow: ChampionRow;
@@ -491,6 +520,7 @@ export interface ChampionPlayerState {
   factionName: string;
   rarity: ChampionRarity;
   role: ChampionRole;
+  subRole?: ChampionRole;
   element: ElementType;
   artUrl?: string;
   row: ChampionRow;
@@ -556,6 +586,8 @@ export interface ChampionEnemyInstance {
   statuses: ChampionStatusInstance[];
   damageBuffPct?: number;
   bossPhase?: number;
+  maxBossPhases?: number;
+  equippedGearIds?: string[];
   chargingSkill?: {
     name: string;
     damage: number;

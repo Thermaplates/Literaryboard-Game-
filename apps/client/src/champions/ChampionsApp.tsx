@@ -529,6 +529,7 @@ export function ChampionsApp({
               runeIndex,
             })
           }
+          onFuseRunes={(runeId) => championsClient.send('FUSE_RUNES', { runeId })}
         />
         {reconnectOverlay}
       </>

@@ -1384,9 +1384,62 @@ function formatFallbackIdLabel(raw: string): string {
     .replace(/\b\w/g, (ch) => ch.toUpperCase()) || 'Unknown';
 }
 
+export function getBaseRuneId(id: string): ChampionRuneId {
+  return id.replace(/__(2|3)$/, '') as ChampionRuneId;
+}
+
+export function getRuneTier(id: string): 1 | 2 | 3 {
+  if (id.endsWith('__3')) return 3;
+  if (id.endsWith('__2')) return 2;
+  return 1;
+}
+
+export function getUpgradedRuneId(id: string): ChampionRuneId | null {
+  const tier = getRuneTier(id);
+  if (tier >= 3) return null;
+  const base = getBaseRuneId(id);
+  return `${base}__${tier + 1}` as ChampionRuneId;
+}
+
+export function getCardRuneSlotTier(
+  card: Pick<ChampionSkillCard, 'id' | 'isPowerCard' | 'energyCost' | 'upgradeLevel'>
+): {
+  tier: 'common' | 'rare' | 'unique';
+  label: string;
+  maxSlots: 1 | 2 | 3;
+  color: string;
+} {
+  if (card.isPowerCard) {
+    return { tier: 'unique', label: 'Unik', maxSlots: 3, color: '#FACC15' };
+  }
+  if (
+    card.id.endsWith('_sig') ||
+    card.id.endsWith('_extra') ||
+    card.id.endsWith('_order') ||
+    card.energyCost >= 2 ||
+    (card.upgradeLevel ?? 0) >= 1
+  ) {
+    return { tier: 'rare', label: 'Langka', maxSlots: 2, color: '#60A5FA' };
+  }
+  return { tier: 'common', label: 'Biasa', maxSlots: 1, color: '#D6D3D1' };
+}
+
 export function resolveRuneMeta(id: string): ChampionRuneMeta {
-  const found = CHAMPION_RUNES.find((r) => r.id === id);
-  if (found) return found;
+  const baseId = getBaseRuneId(id);
+  const tier = getRuneTier(id);
+  const found = CHAMPION_RUNES.find((r) => r.id === baseId);
+  if (found) {
+    if (tier === 1) return found;
+    const boostLabel = tier === 3 ? '+100% Awakened' : '+50% Enhanced';
+    return {
+      ...found,
+      id: id as ChampionRuneId,
+      name: `${found.name} +${tier - 1}`,
+      shortTag: `${found.shortTag}+${tier - 1}`,
+      price: Math.round(found.price * (tier === 3 ? 2.4 : 1.6)),
+      description: `${found.description} [${boostLabel}: skala efek & bonus rune meningkat ${tier === 3 ? '2x' : '1.5x'}!]`,
+    };
+  }
   const label = formatFallbackIdLabel(id);
   return {
     id: id as ChampionRuneId,

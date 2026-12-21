@@ -1122,78 +1122,165 @@ button,
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
+
+  html,
+  body,
+  #root {
+    overscroll-behavior: none;
+    background-color: #0D0B0B;
+  }
 }
 
-/* Safe-area horizontal padding for notched / camera-cutout Android landscape devices */
+/* Safe-area paddings for notched / camera-cutout mobile devices (portrait & landscape) */
 .safe-x-pad {
-  padding-left: max(0.75rem, env(safe-area-inset-left));
-  padding-right: max(0.75rem, env(safe-area-inset-right));
+  padding-left: max(0.6rem, env(safe-area-inset-left));
+  padding-right: max(0.6rem, env(safe-area-inset-right));
 }
 
-/* Compact adaptations for short Android landscape viewports (~340px-520px height) */
-@media (orientation: landscape) and (max-height: 520px) {
+.safe-top-pad {
+  padding-top: max(0.3rem, env(safe-area-inset-top));
+}
+
+.safe-bottom-pad {
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+}
+
+/* Portrait Mobile Game Arena: Enemies on TOP, Heroes on BOTTOM (like native mobile card games) */
+@media (orientation: portrait) and (max-width: 767px) {
+  .champ-arena-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr) !important;
+    gap: 0.35rem !important;
+    height: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .champ-lane-enemy-front {
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 0 !important;
+  }
+
+  .champ-lane-enemy-back {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 0 !important;
+  }
+
+  .champ-lane-divider {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100% !important;
+    height: 1px !important;
+    background: linear-gradient(90deg, transparent, rgba(201, 166, 107, 0.55), transparent) !important;
+  }
+
+  .champ-lane-hero-front {
+    grid-column: 1;
+    grid-row: 3;
+    min-height: 0 !important;
+  }
+
+  .champ-lane-hero-back {
+    grid-column: 2;
+    grid-row: 3;
+    min-height: 0 !important;
+  }
+
+  .champ-portrait-unit-card {
+    width: 56px !important;
+    height: 68px !important;
+  }
+
+  .champ-portrait-hand-card {
+    width: 90px !important;
+    height: 114px !important;
+  }
+
+  .champ-portrait-hand-art {
+    height: 36px !important;
+  }
+
+  .champ-modal-sheet {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+  }
+}
+
+/* Compact adaptations for short mobile landscape viewports (~340px-540px height) */
+@media (orientation: landscape) and (max-height: 540px) {
   .short-ls-hide,
   .champ-ls-hide {
     display: none !important;
   }
 
   .short-ls-compact-py {
-    padding-top: 0.25rem !important;
-    padding-bottom: 0.25rem !important;
-  }
-
-  .short-ls-compact-card {
-    padding: 0.5rem 0.65rem !important;
-  }
-
-  .champ-ls-unit-card {
-    width: 64px !important;
-    height: 78px !important;
-  }
-
-  .champ-ls-hand-card {
-    width: 100px !important;
-    height: 118px !important;
-  }
-
-  .champ-ls-hand-art {
-    height: 40px !important;
-  }
-
-  .champ-ls-dock {
-    padding-top: 0.2rem !important;
-    padding-bottom: 0.25rem !important;
-  }
-
-  .champ-ls-hud {
     padding-top: 0.2rem !important;
     padding-bottom: 0.2rem !important;
   }
 
+  .short-ls-compact-card {
+    padding: 0.45rem 0.6rem !important;
+  }
+
+  .champ-ls-unit-card {
+    width: 62px !important;
+    height: 76px !important;
+  }
+
+  .champ-ls-hand-card {
+    width: 98px !important;
+    height: 112px !important;
+  }
+
+  .champ-ls-hand-art {
+    height: 36px !important;
+  }
+
+  .champ-ls-dock {
+    padding-top: 0.15rem !important;
+    padding-bottom: max(0.2rem, env(safe-area-inset-bottom)) !important;
+  }
+
+  .champ-ls-hud {
+    padding-top: max(0.15rem, env(safe-area-inset-top)) !important;
+    padding-bottom: 0.15rem !important;
+  }
+
+  .champ-ls-timeline {
+    height: 24px !important;
+  }
+
   .champ-ls-panel {
-    padding: 0.4rem 0.6rem !important;
-    gap: 0.3rem !important;
+    padding: 0.35rem 0.55rem !important;
+    gap: 0.25rem !important;
   }
 
   .champ-ls-reward-art {
-    height: 52px !important;
-    min-height: 44px !important;
-    max-height: 56px !important;
+    height: 48px !important;
+    min-height: 40px !important;
+    max-height: 52px !important;
     flex: 0 0 auto !important;
   }
 
   .champ-ls-reward-grid {
     max-height: none !important;
-    gap: 0.35rem !important;
+    gap: 0.3rem !important;
   }
 
   .champ-ls-compact-stats {
-    padding: 0.2rem 0.4rem !important;
-    gap: 0.2rem !important;
+    padding: 0.18rem 0.35rem !important;
+    gap: 0.18rem !important;
   }
 
   .champ-ls-roster-art {
-    height: 68px !important;
+    height: 64px !important;
   }
 
   .champ-ls-scroll-list {
@@ -1209,9 +1296,19 @@ button,
   }
 
   .champ-ls-hub-gap {
-    gap: 0.35rem !important;
-    padding-top: 0.35rem !important;
-    padding-bottom: 0.35rem !important;
+    gap: 0.3rem !important;
+    padding-top: 0.3rem !important;
+    padding-bottom: 0.3rem !important;
+  }
+
+  .champ-modal-sheet {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
   }
 }
 

@@ -21,6 +21,7 @@ import type {
   ChampionSkillCard,
   ChampionsConfig,
   ChampionStatusKind,
+  ChampionSubRoleMeta,
   ResolvedChampion,
 } from './types.js';
 import { DEFAULT_EXPEDITION_CONFIG } from './roguelike.js';
@@ -132,6 +133,177 @@ export const CHAMPION_ROLE_META: Record<ChampionRole, ChampionRoleMeta> = {
     bonusSummary: '+12% HP, +15% Armor, +38% Heal & Block, +Block ringan awal ronde',
   },
 };
+
+export const CHAMPION_SUBROLE_META: Record<ChampionRole, ChampionSubRoleMeta> = {
+  tank: {
+    id: 'tank',
+    label: 'Tank',
+    color: '#60A5FA',
+    hpBonusMult: 1.08,
+    armorBonusMult: 1.12,
+    attackBonusPct: 0,
+    defenseBonusPct: 8,
+    critChancePct: 0,
+    critMultBonus: 0,
+    lifestealPct: 0,
+    startRoundBlockMult: 0.5,
+    abilityHint: '+8% HP, +12% Armor, +Block ringan tiap ronde',
+  },
+  fighter: {
+    id: 'fighter',
+    label: 'Fighter',
+    color: '#FB923C',
+    hpBonusMult: 1.06,
+    armorBonusMult: 1.06,
+    attackBonusPct: 5,
+    defenseBonusPct: 3,
+    critChancePct: 4,
+    critMultBonus: 0.05,
+    lifestealPct: 4,
+    startRoundBlockMult: 0,
+    abilityHint: '+6% HP/Armor, +5% DMG, +4% Crit & Lifesteal',
+  },
+  marksman: {
+    id: 'marksman',
+    label: 'Marksman',
+    color: '#FACC15',
+    hpBonusMult: 1.0,
+    armorBonusMult: 1.0,
+    attackBonusPct: 8,
+    defenseBonusPct: 0,
+    critChancePct: 8,
+    critMultBonus: 0.08,
+    lifestealPct: 0,
+    startRoundBlockMult: 0,
+    abilityHint: '+8% DMG, +8% Crit (+0.08x Crit DMG)',
+  },
+  assassin: {
+    id: 'assassin',
+    label: 'Assassin',
+    color: '#F43F5E',
+    hpBonusMult: 1.0,
+    armorBonusMult: 1.0,
+    attackBonusPct: 10,
+    defenseBonusPct: 0,
+    critChancePct: 10,
+    critMultBonus: 0.1,
+    lifestealPct: 3,
+    startRoundBlockMult: 0,
+    abilityHint: '+10% DMG, +10% Crit, +3% Lifesteal',
+  },
+  mage: {
+    id: 'mage',
+    label: 'Mage',
+    color: '#C084FC',
+    hpBonusMult: 1.0,
+    armorBonusMult: 1.0,
+    attackBonusPct: 9,
+    defenseBonusPct: 5,
+    critChancePct: 5,
+    critMultBonus: 0.05,
+    lifestealPct: 0,
+    startRoundBlockMult: 0,
+    abilityHint: '+9% Magic DMG, +1 ES saat cast Spell',
+  },
+  support: {
+    id: 'support',
+    label: 'Support',
+    color: '#34D399',
+    hpBonusMult: 1.05,
+    armorBonusMult: 1.03,
+    attackBonusPct: 0,
+    defenseBonusPct: 12,
+    critChancePct: 2,
+    critMultBonus: 0,
+    lifestealPct: 0,
+    startRoundBlockMult: 0,
+    abilityHint: '+5% HP, +12% Block/Heal, +Heal kecil saat buff',
+  },
+};
+
+const SUBROLE_FALLBACK_MAP: Record<ChampionRole, ChampionRole> = {
+  tank: 'fighter',
+  fighter: 'tank',
+  marksman: 'assassin',
+  assassin: 'fighter',
+  mage: 'support',
+  support: 'mage',
+};
+
+export function inferChampionSubRole(
+  card: CardDefinition,
+  primaryRole: ChampionRole
+): ChampionRole {
+  if (card.id === 'lok_aldric') return 'fighter';
+  const eff = card.effect ?? 'none';
+  const extras = (card.extraSkills ?? []).map((e) => e.effect);
+  const allEffects = [eff, ...extras];
+
+  if (
+    primaryRole !== 'tank' &&
+    (card.shield ||
+      (card.armor ?? 0) >= 120 ||
+      allEffects.some((e) => e === 'shield_row_all' || e === 'grant_tp_row'))
+  ) {
+    return 'tank';
+  }
+  if (
+    primaryRole !== 'support' &&
+    allEffects.some(
+      (e) =>
+        e === 'purify_row' ||
+        e === 'stabilize_row' ||
+        e === 'buff_row_all' ||
+        e === 'buff_row_top' ||
+        e === 'summon_faction_card'
+    )
+  ) {
+    return 'support';
+  }
+  if (
+    primaryRole !== 'assassin' &&
+    (card.element === 'shadow' ||
+      allEffects.some(
+        (e) =>
+          e === 'shuten_mass_execute' ||
+          e === 'cleaner_row_execute' ||
+          e === 'destroy_enemy_row' ||
+          e === 'drain_choose' ||
+          e === 'spy_draw' ||
+          e === 'steal_hand_card' ||
+          e === 'mark_bounty'
+      ))
+  ) {
+    return 'assassin';
+  }
+  if (
+    primaryRole !== 'mage' &&
+    (card.element === 'arcane' ||
+      card.element === 'aether' ||
+      card.element === 'void' ||
+      card.element === 'chaos' ||
+      card.element === 'storm' ||
+      card.element === 'frost' ||
+      card.element === 'fire' ||
+      allEffects.some(
+        (e) =>
+          e === 'cosmic_nova' ||
+          e === 'cosmic_ascend' ||
+          e === 'sunclair' ||
+          e === 'chronobreak'
+      ))
+  ) {
+    return 'mage';
+  }
+  if (
+    primaryRole !== 'marksman' &&
+    (card.row === 'back' ||
+      allEffects.some((e) => e === 'damage_row_all' || e === 'piercing_row_scorch'))
+  ) {
+    return 'marksman';
+  }
+  return SUBROLE_FALLBACK_MAP[primaryRole];
+}
 
 export function inferChampionRole(card: CardDefinition): ChampionRole {
   const eff = card.effect;
@@ -1191,15 +1363,16 @@ export function buildUltimateSkillCardForChampion(
       return {
         ...baseUltimate,
         id: `${safeIdBase}_ult`,
-        name: 'Unbroken Bastion',
+        name: 'Ironcrown Wrath',
         target: 'enemy_front_row',
         damageType: 'physical',
-        damageFormula: 'PWR * 3 + ARM * 3 + 2d10 * 55',
-        blockFormula: 'ARM * 4 + PWR * 3 + 2d10 * 55',
+        damageFormula: 'ATK * 3 + ARM * 2 + (MAX_HP - HP) * 0.55 + 2d10 * 55',
+        healFormula: '(MAX_HP - HP) * 0.28 + 1d8 * 40',
+        blockFormula: 'ARM * 3 + ATK * 1.5',
         applyStatus: 'shielded',
-        statusDuration: 3,
+        statusDuration: 2,
         description:
-          'Ultimate Sir Aldric: Menghantam seluruh baris depan musuh sekaligus mengangkat benteng Block masif.',
+          'Ultimate Sir Aldric (Fredrinn Style): Semakin sekarat HP Aldric, semakin mematikan hantaman Physical Damage ke seluruh baris depan, sekaligus memulihkan HP & menambah Block.',
       };
     case 'may_ah_puch':
       return {
@@ -1872,7 +2045,8 @@ export function computeChampionBaseStats(
   card: CardDefinition,
   rarity: ChampionRarity,
   row: ChampionRow,
-  role: ChampionRole = inferChampionRole(card)
+  role: ChampionRole = inferChampionRole(card),
+  subRole?: ChampionRole
 ): {
   maxHp: number;
   armor: number;
@@ -1884,6 +2058,7 @@ export function computeChampionBaseStats(
 } {
   const safePower = clampVaultPower(card.power);
   const roleMeta = CHAMPION_ROLE_META[role];
+  const subMeta = subRole && subRole !== role ? CHAMPION_SUBROLE_META[subRole] : undefined;
   const rowHpMult = row === 'front' ? 24 : 18;
   const rarityHpBonus =
     rarity === 'mythic' ? 4800 : rarity === 'legendary' ? 2600 : 1200;
@@ -1893,10 +2068,10 @@ export function computeChampionBaseStats(
 
   const rawHp =
     safePower * rowHpMult + armorAttr * 14 + tpAttr * 12 + shieldBonus + rarityHpBonus;
-  const maxHp = Math.round(rawHp * roleMeta.hpMult);
+  const maxHp = Math.round(rawHp * roleMeta.hpMult * (subMeta?.hpBonusMult ?? 1));
 
   const rawArmor = armorAttr * 3 + safePower * (row === 'front' ? 0.5 : 0.22);
-  const armor = Math.round(rawArmor * roleMeta.armorMult);
+  const armor = Math.round(rawArmor * roleMeta.armorMult * (subMeta?.armorBonusMult ?? 1));
 
   const physMultByRole: Record<ChampionRole, number> = {
     tank: 1.0,
@@ -2071,12 +2246,15 @@ export function buildChampionFromVaultCard(
       : 'epic';
 
   const role: ChampionRole = override?.role ?? inferChampionRole(card);
+  const rawSubRole = override?.subRole ?? inferChampionSubRole(card, role);
+  const subRole: ChampionRole | undefined = rawSubRole !== role ? rawSubRole : undefined;
   const roleMeta = CHAMPION_ROLE_META[role];
+  const subMeta = subRole ? CHAMPION_SUBROLE_META[subRole] : undefined;
   const preferredRow: ChampionRow =
     override?.preferredRow ?? (card.row === 'back' ? 'back' : 'front');
   const allowRowSwap =
     override?.allowRowSwap !== undefined ? override.allowRowSwap : card.row === 'any';
-  const base = computeChampionBaseStats(card, rarity, preferredRow, role);
+  const base = computeChampionBaseStats(card, rarity, preferredRow, role, subRole);
   const autoCards = buildAutoSkillCardsForChampion(card, preferredRow, role);
   const customCards =
     override?.skillCards && override.skillCards.length > 0
@@ -2127,11 +2305,29 @@ export function buildChampionFromVaultCard(
   const physicalAttack = Math.max(50, Math.round(override?.physicalAttack ?? base.physicalAttack));
   const magicPower = Math.max(0, Math.round(override?.magicPower ?? base.magicPower));
   const maxEnergy = Math.max(1, Math.min(8, Math.round(override?.maxEnergy ?? base.maxEnergy)));
-  const attackBonusPct = Math.round(override?.attackBonusPct ?? roleMeta.attackBonusPct);
-  const defenseBonusPct = Math.round(override?.defenseBonusPct ?? roleMeta.defenseBonusPct);
-  const critChancePct = Math.max(0, Math.min(100, Math.round(override?.critChancePct ?? roleMeta.critChancePct)));
-  const critMultiplier = roleMeta.critMultiplier;
-  const lifestealPct = Math.max(0, Math.min(100, Math.round(override?.lifestealPct ?? roleMeta.lifestealPct)));
+  const attackBonusPct = Math.round(
+    override?.attackBonusPct ?? roleMeta.attackBonusPct + (subMeta?.attackBonusPct ?? 0)
+  );
+  const defenseBonusPct = Math.round(
+    override?.defenseBonusPct ?? roleMeta.defenseBonusPct + (subMeta?.defenseBonusPct ?? 0)
+  );
+  const critChancePct = Math.max(
+    0,
+    Math.min(
+      100,
+      Math.round(override?.critChancePct ?? roleMeta.critChancePct + (subMeta?.critChancePct ?? 0))
+    )
+  );
+  const critMultiplier = Number(
+    (roleMeta.critMultiplier + (subMeta?.critMultBonus ?? 0)).toFixed(2)
+  );
+  const lifestealPct = Math.max(
+    0,
+    Math.min(
+      100,
+      Math.round(override?.lifestealPct ?? roleMeta.lifestealPct + (subMeta?.lifestealPct ?? 0))
+    )
+  );
 
   const combatPowerScore = Math.round(
     maxHp * 0.45 +
@@ -2148,7 +2344,9 @@ export function buildChampionFromVaultCard(
 
   const rowTraitName =
     preferredRow === 'front' ? 'Garda Depan' : 'Penembak / Sihir Belakang';
-  const defaultPassiveDesc = `${roleMeta.bonusSummary}.`;
+  const defaultPassiveDesc = subMeta
+    ? `${roleMeta.bonusSummary}. Sub-Role ${subMeta.label}: ${subMeta.abilityHint}.`
+    : `${roleMeta.bonusSummary}.`;
 
   return {
     cardId: card.id,
@@ -2158,6 +2356,7 @@ export function buildChampionFromVaultCard(
     name: card.name,
     rarity,
     role,
+    subRole,
     element: card.element,
     originalRow: card.row,
     preferredRow,
