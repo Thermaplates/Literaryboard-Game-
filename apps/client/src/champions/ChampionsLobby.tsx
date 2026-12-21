@@ -194,7 +194,7 @@ export function ChampionsLobby({
   if (!roomState) {
     return (
       <div className="h-[100dvh] lg:min-h-[100dvh] lg:h-auto bg-obsidian-grain text-[#EFE6D5] flex flex-col overflow-hidden lg:overflow-visible">
-        <header className="border-b border-[#C9A66B]/35 bg-[#121010]/95 safe-x-pad safe-top-pad px-3 sm:px-6 pb-2 sm:py-3 flex flex-wrap items-center justify-between gap-2">
+        <header className="border-b border-[#C9A66B]/35 bg-[#121010]/95 safe-x-pad safe-top-pad champ-ls-hud px-3 sm:px-6 pb-1.5 sm:py-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
@@ -255,7 +255,7 @@ export function ChampionsLobby({
           />
         )}
 
-        <main className="flex-1 min-h-0 max-w-6xl w-full mx-auto safe-x-pad safe-bottom-pad p-2.5 sm:p-6 flex flex-col gap-2.5 sm:gap-5 overflow-hidden lg:overflow-visible">
+        <main className="champ-ls-hub-gap flex-1 min-h-0 max-w-6xl w-full mx-auto safe-x-pad safe-bottom-pad p-2 sm:p-5 flex flex-col gap-2 sm:gap-4 overflow-hidden lg:overflow-visible">
           {error && (
             <div className="rounded-sm border border-[#F43F5E]/70 bg-[#2A1315] px-4 py-2.5 text-xs text-[#FECACA]">
               {error}
@@ -335,7 +335,7 @@ export function ChampionsLobby({
             </div>
           )}
 
-          <div className="champ-ls-panel grimoire-dialog p-4 sm:p-5 flex flex-row items-center justify-between gap-2 sm:gap-3">
+          <div className="champ-ls-panel grimoire-dialog p-2.5 sm:p-4 flex flex-row items-center justify-between gap-2 sm:gap-3 shrink-0">
             <div className="min-w-0">
               <div className="text-[10px] font-display uppercase tracking-[0.2em] text-[#C9A66B]">
                 Explorer Identity
@@ -354,8 +354,8 @@ export function ChampionsLobby({
             />
           </div>
 
-          {/* Mobile Hub Tab Switcher (< lg) */}
-          <div className="lg:hidden shrink-0 flex items-center gap-2">
+          {/* Mobile Hub Tab Switcher (< md) */}
+          <div className="md:hidden shrink-0 flex items-center gap-2">
             <button
               type="button"
               onClick={() => setMobileHubTab('create')}
@@ -380,12 +380,12 @@ export function ChampionsLobby({
             </button>
           </div>
 
-          <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 gap-3 sm:gap-5">
+          <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 gap-2.5 sm:gap-4">
             {/* Create Expedition Room */}
             <section
               className={`${
-                mobileHubTab === 'create' ? 'flex' : 'hidden lg:flex'
-              } champ-ls-panel flex-1 min-h-0 flex-col lg:col-span-7 grimoire-dialog p-3 sm:p-5 gap-2.5 sm:gap-4 overflow-hidden`}
+                mobileHubTab === 'create' ? 'flex' : 'hidden md:flex'
+              } champ-ls-panel flex-1 min-h-0 flex-col md:col-span-7 grimoire-dialog p-2.5 sm:p-4 gap-2 sm:gap-3 overflow-hidden`}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -518,8 +518,8 @@ export function ChampionsLobby({
             {/* Join Room */}
             <section
               className={`${
-                mobileHubTab === 'join' ? 'flex' : 'hidden lg:flex'
-              } flex-1 min-h-0 lg:col-span-5 grimoire-dialog p-3 sm:p-5 flex-col gap-2.5 sm:gap-4 overflow-hidden`}
+                mobileHubTab === 'join' ? 'flex' : 'hidden md:flex'
+              } champ-ls-panel flex-1 min-h-0 md:col-span-5 grimoire-dialog p-2.5 sm:p-4 flex-col gap-2 sm:gap-3 overflow-hidden`}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -688,7 +688,7 @@ export function ChampionsLobby({
   return (
     <div className="h-[100dvh] bg-obsidian-grain text-[#EFE6D5] flex flex-col overflow-hidden">
       {/* Top Bar */}
-      <header className="shrink-0 border-b border-[#C9A66B]/35 bg-[#121010]/95 safe-x-pad champ-ls-hud px-2.5 sm:px-4 py-1.5 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <header className="shrink-0 border-b border-[#C9A66B]/35 bg-[#121010]/95 safe-x-pad safe-top-pad champ-ls-hud px-2.5 sm:px-4 pb-1.5 sm:py-2 flex items-center justify-between gap-1.5">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
@@ -699,7 +699,7 @@ export function ChampionsLobby({
             <span className="hidden sm:inline">Keluar</span>
           </button>
           <div className="min-w-0">
-            <div className="hidden sm:block text-[10px] font-display uppercase tracking-[0.2em] text-[#C9A66B]">
+            <div className="hidden sm:block champ-ls-hide text-[10px] font-display uppercase tracking-[0.2em] text-[#C9A66B]">
               Champions Raid · Formation Lobby ({allPlayers.length}/6)
             </div>
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">

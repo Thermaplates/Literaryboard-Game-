@@ -318,8 +318,8 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
 
             return (
               <div className="flex flex-col gap-2">
-                {/* Mobile Zero-Scroll Sub-View Switcher (< lg) */}
-                <div className="lg:hidden grid grid-cols-2 gap-1.5 shrink-0">
+                {/* Mobile Zero-Scroll Sub-View Switcher (< md portrait only) */}
+                <div className="md:hidden grid grid-cols-2 gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => setMobileGearPane('bag')}
@@ -344,12 +344,12 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-2 sm:gap-3">
                 {/* LEFT COLUMN: RPG BAG GRID + SELECTED ITEM INSPECTOR */}
                 <div
                   className={`${
-                    mobileGearPane === 'bag' ? 'flex' : 'hidden lg:flex'
-                  } lg:col-span-5 rounded-sm border border-[#C9A66B]/40 bg-[#120F0F] p-2 sm:p-2.5 flex-col gap-2`}
+                    mobileGearPane === 'bag' ? 'flex' : 'hidden md:flex'
+                  } md:col-span-5 rounded-sm border border-[#C9A66B]/40 bg-[#120F0F] p-2 sm:p-2.5 flex-col gap-2`}
                 >
                   <div className="flex items-center justify-between gap-1.5 flex-wrap">
                     <span className="font-display text-[10.5px] uppercase tracking-wider text-[#F4D98B]">
@@ -593,8 +593,8 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                 {/* CENTER COLUMN: 6 EQUIPPED SLOTS + CONSUMABLES */}
                 <div
                   className={`${
-                    mobileGearPane === 'loadout' ? 'flex' : 'hidden lg:flex'
-                  } lg:col-span-4 rounded-sm border border-[#C9A66B]/40 bg-[#120F0F] p-2 sm:p-2.5 flex-col gap-2`}
+                    mobileGearPane === 'loadout' ? 'flex' : 'hidden md:flex'
+                  } md:col-span-4 rounded-sm border border-[#C9A66B]/40 bg-[#120F0F] p-2 sm:p-2.5 flex-col gap-2`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-display text-[10.5px] uppercase tracking-wider text-[#FACC15]">
@@ -710,10 +710,10 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                 {/* RIGHT COLUMN: CHAMPION PORTRAIT & LIVE MOBA STATS (WITCHER CHARACTER PANEL) */}
                 <div
                   className={`${
-                    mobileGearPane === 'loadout' ? 'flex' : 'hidden lg:flex'
-                  } lg:col-span-3 rounded-sm border border-[#C9A66B]/40 bg-[#120F0F] p-2 sm:p-2.5 flex-col gap-1.5 sm:gap-2`}
+                    mobileGearPane === 'loadout' ? 'flex' : 'hidden md:flex'
+                  } md:col-span-3 rounded-sm border border-[#C9A66B]/40 bg-[#120F0F] p-2 sm:p-2.5 flex-col gap-1.5 sm:gap-2`}
                 >
-                  <div className="hidden sm:block relative h-36 rounded-sm overflow-hidden border border-[#C9A66B]/50 bg-[#0A0808]">
+                  <div className="hidden lg:block relative h-36 rounded-sm overflow-hidden border border-[#C9A66B]/50 bg-[#0A0808]">
                     {me.artUrl ? (
                       <img
                         src={me.artUrl}
@@ -779,7 +779,7 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
 
             return (
               <div className="flex flex-col gap-2">
-                <div className="lg:hidden grid grid-cols-2 gap-1.5 shrink-0">
+                <div className="md:hidden grid grid-cols-2 gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => setMobileRunePane('bag')}
@@ -804,12 +804,12 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-2 sm:gap-3">
                 {/* LEFT COLUMN: RUNE BAG GRID + FUSE UPGRADE */}
                 <div
                   className={`${
-                    mobileRunePane === 'bag' ? 'flex' : 'hidden lg:flex'
-                  } lg:col-span-4 rounded-sm border border-[#93C5FD]/35 bg-[#120F0F] p-2 sm:p-2.5 flex-col gap-2`}
+                    mobileRunePane === 'bag' ? 'flex' : 'hidden md:flex'
+                  } md:col-span-4 rounded-sm border border-[#93C5FD]/35 bg-[#120F0F] p-2 sm:p-2.5 flex-col gap-2`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-display text-[10.5px] uppercase tracking-wider text-[#93C5FD]">
@@ -914,8 +914,8 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                 {/* CENTER COLUMN: TARGET SKILL CARD & RUNE SOCKETS (1 BIASA / 2 LANGKA / 3 UNIK) */}
                 <div
                   className={`${
-                    mobileRunePane === 'sockets' ? 'flex' : 'hidden lg:flex'
-                  } lg:col-span-4 rounded-sm border border-[#C9A66B]/35 bg-[#120F0F] p-2 sm:p-2.5 flex-col gap-2`}
+                    mobileRunePane === 'sockets' ? 'flex' : 'hidden md:flex'
+                  } md:col-span-4 rounded-sm border border-[#C9A66B]/35 bg-[#120F0F] p-2 sm:p-2.5 flex-col gap-2`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-display text-[10.5px] uppercase tracking-wider text-[#F4D98B]">
@@ -1019,8 +1019,8 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                 {/* RIGHT COLUMN: RUNE UPGRADE TREE & SOCKETED LIST */}
                 <div
                   className={`${
-                    mobileRunePane === 'sockets' ? 'flex' : 'hidden lg:flex'
-                  } lg:col-span-4 rounded-sm border border-[#93C5FD]/35 bg-[#120F0F] p-2 sm:p-2.5 flex-col gap-2`}
+                    mobileRunePane === 'sockets' ? 'flex' : 'hidden md:flex'
+                  } md:col-span-4 rounded-sm border border-[#93C5FD]/35 bg-[#120F0F] p-2 sm:p-2.5 flex-col gap-2`}
                 >
                   <div className="font-display text-[10.5px] uppercase tracking-wider text-[#FACC15]">
                     Rune Upgrade Tree

@@ -2117,8 +2117,8 @@ export function ChampionsBattleStage({
           </span>
         </div>
 
-        {/* Mobile/Tablet Compact Game Action Bar (< lg) */}
-        <div className="lg:hidden max-w-[1440px] mx-auto mb-1 flex items-center justify-between gap-1.5">
+        {/* Mobile Portrait Compact Game Action Bar (< md) */}
+        <div className="md:hidden champ-ls-hide max-w-[1440px] mx-auto mb-1 flex items-center justify-between gap-1.5">
           <div className="flex items-center gap-1.5 min-w-0">
             <button
               type="button"
@@ -2178,9 +2178,9 @@ export function ChampionsBattleStage({
           </div>
         </div>
 
-        <div className="max-w-[1440px] mx-auto flex flex-col lg:flex-row items-center justify-between gap-2">
-          {/* Left: Draw Pile & Energy Orb (Desktop) */}
-          <div className="hidden lg:flex items-center gap-2 shrink-0">
+        <div className="max-w-[1440px] mx-auto flex flex-col md:flex-row items-center justify-between gap-1.5 lg:gap-2">
+          {/* Left: Draw Pile & Energy Orb (Landscape & Desktop) */}
+          <div className="hidden md:flex champ-ls-show-flex items-center gap-1.5 lg:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setPileModal('draw')}
@@ -2284,7 +2284,7 @@ export function ChampionsBattleStage({
                             ? `X ${costMeta.shortUnit}`
                             : `${effCost} ${costMeta.shortUnit}`}
                         </span>
-                        <span className="hidden sm:inline-flex items-center gap-0.5 text-[7.5px] font-display uppercase tracking-wider text-[#FFFDF7]/90 truncate">
+                        <span className="hidden lg:inline-flex items-center gap-0.5 text-[7.5px] font-display uppercase tracking-wider text-[#FFFDF7]/90 truncate">
                           <Icon className="w-2.5 h-2.5 shrink-0" />
                           {style.tag}
                         </span>
@@ -2386,8 +2386,8 @@ export function ChampionsBattleStage({
             </div>
           </div>
 
-          {/* Right: End Turn + Discard (Desktop) */}
-          <div className="hidden lg:flex items-center gap-2 shrink-0">
+          {/* Right: End Turn + Discard (Landscape & Desktop) */}
+          <div className="hidden md:flex champ-ls-show-flex items-center gap-1.5 lg:gap-2 shrink-0">
             <button
               type="button"
               disabled={!me || me.downed || state.phase !== 'battle'}

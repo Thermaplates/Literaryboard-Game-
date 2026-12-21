@@ -1414,7 +1414,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
             return (
               <div className="flex-1 min-h-0 p-2.5 flex flex-col gap-2 overflow-hidden">
                 {/* Compact 6-Slot Equipped Bar + Bag Counter */}
-                <div className="shrink-0 grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                <div className="champ-ls-hide shrink-0 grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                   {Array.from({ length: MAX_EQUIPPED_GEAR_SLOTS }, (_, slotIdx) => {
                     const gid = equippedIds[slotIdx];
                     if (!gid) {
@@ -1479,8 +1479,8 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                   })}
                 </div>
 
-                {/* Mobile Shop Pane Switcher (< lg) */}
-                <div className="lg:hidden shrink-0 flex items-center gap-1.5">
+                {/* Mobile Shop Pane Switcher (< md portrait only) */}
+                <div className="md:hidden shrink-0 flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setArmoryMobilePane('grid')}
@@ -1506,12 +1506,12 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                 </div>
 
                 {/* LoL-Style 3-Panel Shop: Left Filters | Center Icon Grid | Right Crafting Tree & Inspector */}
-                <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 gap-2 overflow-hidden">
+                <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 gap-2 overflow-hidden">
                   {/* LEFT SIDEBAR: Category & Stat Filters */}
                   <div
                     className={`${
-                      armoryMobilePane === 'grid' ? 'flex' : 'hidden lg:flex'
-                    } shrink-0 lg:col-span-3 rounded-sm border border-[#C9A66B]/30 bg-[#110F0F] p-2 flex-col gap-1.5 lg:gap-2 overflow-y-auto slim-scroll`}
+                      armoryMobilePane === 'grid' ? 'flex' : 'hidden md:flex'
+                    } shrink-0 md:col-span-3 rounded-sm border border-[#C9A66B]/30 bg-[#110F0F] p-2 flex-col gap-1.5 overflow-y-auto slim-scroll`}
                   >
                     <div className="relative">
                       <Search className="w-3 h-3 text-[#C9A66B] absolute left-2 top-1/2 -translate-y-1/2" />
@@ -1591,8 +1591,8 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                   {/* CENTER: ICON TILE GRID (LoL Shop Grid) */}
                   <div
                     className={`${
-                      armoryMobilePane === 'grid' ? 'block' : 'hidden lg:block'
-                    } flex-1 min-h-0 lg:col-span-5 rounded-sm border border-[#C9A66B]/30 bg-[#0E0C0C] p-2 overflow-y-auto slim-scroll`}
+                      armoryMobilePane === 'grid' ? 'block' : 'hidden md:block'
+                    } flex-1 min-h-0 md:col-span-5 rounded-sm border border-[#C9A66B]/30 bg-[#0E0C0C] p-1.5 sm:p-2 overflow-y-auto slim-scroll`}
                   >
                     <div className="grid grid-cols-4 sm:grid-cols-5 gap-1.5 content-start">
                       {filteredArmoryItems.map((item) => {
@@ -1643,8 +1643,8 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                   {/* RIGHT: SELECTED ITEM + CRAFTING TREE (Builds From / Builds Into) */}
                   <div
                     className={`${
-                      armoryMobilePane === 'craft' ? 'flex' : 'hidden lg:flex'
-                    } flex-1 min-h-0 lg:col-span-4 rounded-sm border border-[#C9A66B]/40 bg-[#120F0F] p-2.5 flex-col justify-between gap-2 overflow-y-auto slim-scroll`}
+                      armoryMobilePane === 'craft' ? 'flex' : 'hidden md:flex'
+                    } flex-1 min-h-0 md:col-span-4 rounded-sm border border-[#C9A66B]/40 bg-[#120F0F] p-2 flex-col justify-between gap-1.5 overflow-y-auto slim-scroll`}
                   >
                     <div className="space-y-2">
                       {/* Header */}
@@ -1958,7 +1958,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
   return (
     <div className="relative z-20 flex-1 min-h-0 overflow-hidden safe-x-pad px-2 sm:px-3.5 py-1.5 sm:py-2 flex flex-col lg:flex-row items-stretch gap-2 lg:gap-2.5 max-w-[1600px] w-full mx-auto">
       {/* MOBILE-ONLY COMPACT STATUS STRIP & COLLAPSIBLE PARTY/BOSS INFO */}
-      <div className="lg:hidden shrink-0 grimoire-dialog flex flex-col overflow-hidden">
+      <div className="lg:hidden champ-ls-hide shrink-0 grimoire-dialog flex flex-col overflow-hidden">
         <div className="px-2 py-1.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0 flex-1">
             {me.artUrl ? (
