@@ -316,16 +316,16 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
   };
 
   const renderDeckTargetSelector = (title: string) => (
-    <div className="rounded-sm border border-[#3C332B] bg-[#141110] px-2.5 py-2 shrink-0">
-      <div className="flex items-center justify-between gap-2 mb-1.5">
-        <span className="text-[10px] font-display uppercase tracking-wider text-[#F4D98B]">
+    <div className="rounded-sm border border-[#A6834B]/40 bg-[#120F0F] px-2 py-1.5 shrink-0 shadow-[inset_0_1px_0_rgba(244,217,139,0.08)]">
+      <div className="flex items-center justify-between gap-2 mb-1">
+        <span className="text-[9.5px] font-display uppercase tracking-wider text-[#F4D98B]">
           {title}
         </span>
-        <span className="text-[9px] font-mono text-[#C9A66B]/80">
-          {uniqueDeckCards.length} jenis kartu
+        <span className="text-[8.5px] font-mono text-[#C9A66B]/75">
+          {uniqueDeckCards.length} kartu
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-1.5 max-h-[96px] sm:max-h-[112px] overflow-y-auto slim-scroll pr-0.5">
+      <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto slim-scroll pb-0.5">
         {uniqueDeckCards.map(({ card, count }) => {
           const active = resolvedTargetCardId === card.id;
           return (
@@ -551,7 +551,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
             </span>
           </div>
 
-          <div className="flex-1 min-h-0 p-2 sm:p-3 flex flex-col justify-center overflow-hidden">
+          <div className="flex-1 min-h-0 p-2 sm:p-3 flex flex-col justify-start sm:justify-center overflow-y-auto slim-scroll">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2 sm:gap-3">
               {exp.pathChoices.map((choice) => {
                 const danger = DANGER_BADGE[choice.dangerLevel];
@@ -563,12 +563,12 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                     type="button"
                     disabled={!isHost}
                     onClick={() => onChoosePath(choice.id)}
-                    className={`group text-left rounded-sm border-2 p-2 sm:p-3.5 transition-all flex flex-col justify-between gap-1.5 sm:gap-3 ${
+                    className={`group text-left rounded-sm border p-2.5 sm:p-3.5 transition-all flex flex-col justify-between gap-2 shadow-[inset_0_1px_0_rgba(244,217,139,0.1)] ${
                       isBoss
-                        ? 'bg-[#221114] border-[#F43F5E]/65 hover:border-[#F4D98B]'
+                        ? 'bg-gradient-to-b from-[#261215] to-[#160C0E] border-[#991B1B] hover:border-[#F4D98B]'
                         : isSafe
-                          ? 'bg-[#121E1A] border-[#4ADE80]/50 hover:border-[#F4D98B]'
-                          : 'bg-[#181412] border-[#6E5229]/70 hover:border-[#F4D98B]'
+                          ? 'bg-gradient-to-b from-[#16211B] to-[#0F1512] border-[#3F6B52] hover:border-[#F4D98B]'
+                          : 'bg-gradient-to-b from-[#1C1614] to-[#120F0E] border-[#6E5229]/80 hover:border-[#F4D98B]'
                     } ${!isHost ? 'opacity-80 cursor-default' : 'hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(0,0,0,0.75)] cursor-pointer'}`}
                   >
                     <div className="space-y-2.5">
@@ -1062,32 +1062,32 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
             )}
           </div>
 
-          <div className="flex-1 min-h-0 p-2 sm:p-3 flex flex-col justify-center gap-1.5 sm:gap-2.5 overflow-hidden">
+          <div className="flex-1 min-h-0 p-2 sm:p-3 flex flex-col justify-start gap-1.5 sm:gap-2 overflow-y-auto slim-scroll">
             {me.campfireActionDone ? (
-              <div className="text-center space-y-2 py-6">
-                <Flame className="w-10 h-10 text-[#F4D98B] mx-auto" />
-                <div className="font-gothic text-2xl text-[#FFFDF7]">Rest Complete</div>
-                <p className="font-quill italic text-sm text-[#EFE6D5]/75">
+              <div className="text-center space-y-2 py-4 my-auto">
+                <Flame className="w-8 h-8 text-[#F4D98B] mx-auto" />
+                <div className="font-gothic text-xl text-[#FFFDF7]">Rest Complete</div>
+                <p className="font-quill italic text-xs text-[#EFE6D5]/75">
                   Tenaga telah pulih — bersiaplah melanjutkan ekspedisi.
                 </p>
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-1.5 sm:gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 shrink-0">
                   <button
                     type="button"
                     disabled={me.downed || isSpectator}
                     onClick={() => onCampfireAction('rest')}
-                    className="text-left rounded-sm border-2 border-[#7E2422] hover:border-[#F4D98B] disabled:opacity-50 disabled:cursor-not-allowed bg-[#1D1213] p-2 sm:p-3 transition-colors cursor-pointer"
+                    className="text-left rounded-sm border border-[#7E2422] hover:border-[#F4D98B] disabled:opacity-45 disabled:cursor-not-allowed bg-gradient-to-b from-[#251314] to-[#170E0E] p-2 transition-colors cursor-pointer shadow-[inset_0_1px_0_rgba(244,217,139,0.1)]"
                   >
-                    <div className="flex items-center gap-1.5 sm:gap-2 text-[#FCA5A5] font-gothic text-sm sm:text-lg mb-0.5">
-                      <Heart className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                      <span className="truncate">Rest at Campfire</span>
+                    <div className="flex items-center gap-1.5 text-[#FCA5A5] font-gothic text-sm mb-0.5">
+                      <Heart className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">Rest +{exp.config.campfireHealPct}%</span>
                     </div>
-                    <p className="font-quill italic text-[10px] sm:text-xs text-[#EFE6D5]/80 line-clamp-2">
+                    <p className="font-quill italic text-[10px] text-[#EFE6D5]/75 line-clamp-1">
                       {me.downed
-                        ? 'Requires Phoenix Feather to revive downed Champions.'
-                        : `Pulihkan +${exp.config.campfireHealPct}% Max HP (${Math.round((me.maxHp * exp.config.campfireHealPct) / 100).toLocaleString('id-ID')} HP).`}
+                        ? 'Need Phoenix Feather'
+                        : `+${Math.round((me.maxHp * exp.config.campfireHealPct) / 100).toLocaleString('id-ID')} HP`}
                     </p>
                   </button>
 
@@ -1095,67 +1095,81 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                     type="button"
                     disabled={isSpectator}
                     onClick={() => onCampfireAction('upgrade', resolvedTargetCardId)}
-                    className="text-left rounded-sm border-2 border-[#A6834B] hover:border-[#F4D98B] bg-[#211912] disabled:opacity-50 p-2 sm:p-3 transition-colors cursor-pointer"
+                    className="text-left rounded-sm border border-[#A6834B]/80 hover:border-[#F4D98B] bg-gradient-to-b from-[#251C14] to-[#17120E] disabled:opacity-45 p-2 transition-colors cursor-pointer shadow-[inset_0_1px_0_rgba(244,217,139,0.12)]"
                   >
-                    <div className="flex items-center gap-1.5 sm:gap-2 text-[#F4D98B] font-gothic text-sm sm:text-lg mb-0.5">
-                      <Hammer className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                      <span className="truncate">Upgrade (+1 to +3)</span>
+                    <div className="flex items-center gap-1.5 text-[#F4D98B] font-gothic text-sm mb-0.5">
+                      <Hammer className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">Forge +1</span>
                     </div>
-                    <p className="font-quill italic text-[10px] sm:text-xs text-[#EFE6D5]/80 line-clamp-2">
-                      +25% skala efek kartu terpilih &amp; diskon -1 biaya di +2.
+                    <p className="font-quill italic text-[10px] text-[#EFE6D5]/75 line-clamp-1">
+                      +25% efek kartu target
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={isSpectator}
+                    onClick={() => onCampfireAction('swap_row')}
+                    className="text-left rounded-sm border border-[#6E5229]/75 hover:border-[#F4D98B] bg-gradient-to-b from-[#1B1816] to-[#12100F] disabled:opacity-45 p-2 transition-colors cursor-pointer shadow-[inset_0_1px_0_rgba(244,217,139,0.08)]"
+                  >
+                    <div className="flex items-center gap-1.5 text-[#EFE6D5] font-gothic text-sm mb-0.5">
+                      <Shield className="w-3.5 h-3.5 text-[#C9A66B] shrink-0" />
+                      <span className="truncate">Swap Row</span>
+                    </div>
+                    <p className="font-mono text-[9.5px] text-[#C9A66B] truncate">
+                      Now: {me.row === 'front' ? 'FRONT' : 'BACK'}
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={
+                      isSpectator ||
+                      Boolean(exp.checkpointUsed) ||
+                      (Boolean(exp.checkpointStage) && !exp.checkpointUsed)
+                    }
+                    onClick={() => onCampfireAction('reincarnation_stone')}
+                    className={`text-left rounded-sm border p-2 transition-colors cursor-pointer disabled:cursor-not-allowed shadow-[inset_0_1px_0_rgba(244,217,139,0.1)] ${
+                      exp.checkpointStage && !exp.checkpointUsed
+                        ? 'border-[#4ADE80]/70 bg-gradient-to-b from-[#13241A] to-[#0D1711] text-[#86EFAC]'
+                        : exp.checkpointUsed
+                          ? 'border-[#3C332B] bg-[#151211] text-[#EFE6D5]/45'
+                          : 'border-[#C9A66B]/80 bg-gradient-to-b from-[#2A1B16] to-[#18100E] hover:border-[#F4D98B] text-[#F4D98B]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 font-gothic text-sm mb-0.5">
+                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">Reincarnation</span>
+                    </div>
+                    <p className="font-mono text-[9.5px] opacity-85 truncate">
+                      {exp.checkpointStage && !exp.checkpointUsed
+                        ? `Active · S${exp.checkpointStage}`
+                        : exp.checkpointUsed
+                          ? 'Used (0 left)'
+                          : 'Set Checkpoint'}
                     </p>
                   </button>
                 </div>
 
-                {!isSpectator && (
-                  <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onCampfireAction('swap_row')}
-                      className="w-full py-1.5 px-3 rounded-sm border border-[#60A5FA]/50 bg-[#141E28] hover:border-[#93C5FD] text-[10.5px] font-display uppercase tracking-wider text-[#DBEAFE] cursor-pointer"
-                    >
-                      Swap Row (Free) · Current: {me.row === 'front' ? 'FRONT' : 'BACK'} ↔
-                    </button>
-                    <button
-                      type="button"
-                      disabled={Boolean(exp.checkpointUsed) || (Boolean(exp.checkpointStage) && !exp.checkpointUsed)}
-                      onClick={() => onCampfireAction('reincarnation_stone')}
-                      className={`w-full py-1.5 px-3 rounded-sm border text-[10.5px] font-display uppercase tracking-wider cursor-pointer disabled:cursor-not-allowed ${
-                        exp.checkpointStage && !exp.checkpointUsed
-                          ? 'border-[#34D399] bg-[#102920] text-[#86EFAC]'
-                          : exp.checkpointUsed
-                            ? 'border-[#3C332B] bg-[#181413] text-[#EFE6D5]/45'
-                            : 'border-[#E879F9]/70 bg-[#24132C] hover:border-[#F5D0FE] text-[#F5D0FE]'
-                      }`}
-                    >
-                      {exp.checkpointStage && !exp.checkpointUsed
-                        ? `✦ Checkpoint Active (Stage ${exp.checkpointStage})`
-                        : exp.checkpointUsed
-                          ? '✦ Reincarnation Stone Used'
-                          : '✦ Activate Reincarnation Stone (Checkpoint)'}
-                    </button>
-                  </div>
-                )}
+                {renderDeckTargetSelector('Target Card')}
 
-                {renderDeckTargetSelector('Select Target Card (Upgrade or Socket Rune)')}
-
-                <div>
-                  <div className="text-[10px] font-display uppercase tracking-wider text-[#93C5FD] mb-1.5">
-                    Atau Pasang 1 Rune Gratis ke Kartu Terpilih:
+                <div className="shrink-0">
+                  <div className="text-[9px] font-display uppercase tracking-wider text-[#C9A66B] mb-1">
+                    Free Rune Forge:
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div className="grid grid-cols-3 gap-1.5">
                     {forgeRunes.map((runeId) => {
                       const rune = resolveRuneMeta(runeId);
                       return (
                         <div
                           key={runeId}
-                          className="text-left rounded-sm border border-[#4A6B82]/70 bg-[#151314] p-2.5 flex flex-col justify-between gap-1.5"
+                          className="text-left rounded-sm border border-[#6E5229]/65 bg-gradient-to-b from-[#1A1513] to-[#120F0E] p-1.5 sm:p-2 flex flex-col justify-between gap-1 shadow-[inset_0_1px_0_rgba(244,217,139,0.08)]"
                         >
                           <div>
-                            <div className="font-gothic text-sm mb-0.5" style={{ color: rune.color }}>
+                            <div className="font-gothic text-xs sm:text-sm truncate" style={{ color: rune.color }}>
                               {rune.name}
                             </div>
-                            <p className="font-quill italic text-[11px] text-[#EFE6D5]/75 line-clamp-2">
+                            <p className="font-quill italic text-[9.5px] sm:text-[10.5px] text-[#EFE6D5]/75 line-clamp-1">
                               {rune.description}
                             </p>
                           </div>
@@ -1166,14 +1180,14 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                               onClick={() =>
                                 onCampfireAction('socket_rune', resolvedTargetCardId, runeId)
                               }
-                              className="flex-1 py-0.5 rounded-sm wax-seal-btn text-[9px] font-display uppercase text-[#FFFDF7] cursor-pointer disabled:opacity-45"
+                              className="flex-1 py-0.5 rounded-sm wax-seal-btn text-[8.5px] font-display uppercase text-[#FFFDF7] cursor-pointer disabled:opacity-45"
                             >
                               Pasang
                             </button>
                             <button
                               type="button"
                               onClick={() => onCampfireAction('socket_rune', '__bag__', runeId)}
-                              className="px-1.5 py-0.5 rounded-sm border border-[#C9A66B]/55 bg-[#201815] text-[9px] font-display uppercase text-[#F4D98B] cursor-pointer"
+                              className="px-1.5 py-0.5 rounded-sm border border-[#C9A66B]/55 bg-[#201815] text-[8.5px] font-display uppercase text-[#F4D98B] cursor-pointer"
                             >
                               Tas
                             </button>

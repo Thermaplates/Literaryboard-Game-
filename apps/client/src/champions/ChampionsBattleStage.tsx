@@ -366,15 +366,23 @@ export function ChampionsBattleStage({
     .filter(Boolean);
   const heroBack = players.filter((p) => p.row === 'back');
   const heroFront = players.filter((p) => p.row === 'front');
+  const reincarnationTriggeredAt =
+    state.expedition?.reincarnationNotice?.triggeredAt ?? 0;
+  const reincarnationStage =
+    state.expedition?.reincarnationNotice?.stage ?? 1;
+  const reincarnationRemaining =
+    state.expedition?.reincarnationNotice?.remaining ?? 0;
+
   useEffect(() => {
-    const notice = state.expedition?.reincarnationNotice;
-    if (!notice || notice.triggeredAt <= lastReincarnationAtRef.current) return;
-    lastReincarnationAtRef.current = notice.triggeredAt;
+    if (!reincarnationTriggeredAt || reincarnationTriggeredAt <= lastReincarnationAtRef.current) {
+      return;
+    }
+    lastReincarnationAtRef.current = reincarnationTriggeredAt;
     setReincarnationOverlay({
       phase: 'dissolving',
-      stage: notice.stage,
-      remaining: notice.remaining,
-      triggeredAt: notice.triggeredAt,
+      stage: reincarnationStage,
+      remaining: reincarnationRemaining,
+      triggeredAt: reincarnationTriggeredAt,
     });
     if (reincarnationTimerRef.current !== null) {
       window.clearTimeout(reincarnationTimerRef.current);
@@ -382,18 +390,21 @@ export function ChampionsBattleStage({
     reincarnationTimerRef.current = window.setTimeout(() => {
       reincarnationTimerRef.current = null;
       setReincarnationOverlay((prev) =>
-        prev && prev.triggeredAt === notice.triggeredAt
+        prev && prev.triggeredAt === reincarnationTriggeredAt
           ? { ...prev, phase: 'popup' }
           : prev
       );
-    }, 1500);
+    }, 1350);
+  }, [reincarnationTriggeredAt, reincarnationStage, reincarnationRemaining]);
+
+  useEffect(() => {
     return () => {
       if (reincarnationTimerRef.current !== null) {
         window.clearTimeout(reincarnationTimerRef.current);
         reincarnationTimerRef.current = null;
       }
     };
-  }, [state.expedition?.reincarnationNotice]);
+  }, []);
 
   const renderedEnemies = dissolveSnapshot ? dissolveSnapshot.enemies : state.enemies;
   const enemyFront = renderedEnemies.filter((e) => e.row === 'front');
@@ -3122,21 +3133,29 @@ export function ChampionsBattleStage({
       {/* REINCARNATION STONE DISSOLVE & DARKENED REVIVE POPUP */}
       {reincarnationOverlay && (
         <div
-          className={`fixed inset-0 z-[75] flex items-center justify-center p-4 transition-all duration-700 ${
+          className={`fixed inset-0 z-[75] flex items-center justify-center p-4 transition-all duration-500 cursor-pointer ${
             reincarnationOverlay.phase === 'dissolving'
-              ? 'bg-black/60 backdrop-blur-[2px] pointer-events-none'
-              : 'bg-black/88 backdrop-blur-md'
+              ? 'bg-black/65 backdrop-blur-[2px]'
+              : 'bg-black/90 backdrop-blur-md'
           }`}
           onClick={() => {
-            if (reincarnationOverlay.phase === 'popup') {
+            if (reincarnationOverlay.phase === 'dissolving') {
+              if (reincarnationTimerRef.current !== null) {
+                window.clearTimeout(reincarnationTimerRef.current);
+                reincarnationTimerRef.current = null;
+              }
+              setReincarnationOverlay((prev) =>
+                prev ? { ...prev, phase: 'popup' } : null
+              );
+            } else {
               setReincarnationOverlay(null);
             }
           }}
         >
           {reincarnationOverlay.phase === 'dissolving' ? (
             <div className="text-center space-y-2 animate-pulse">
-              <div className="text-[11px] font-display uppercase tracking-[0.28em] text-[#F5D0FE]">
-                ✦ Reincarnation Stone ✦
+              <div className="text-[10px] font-display uppercase tracking-[0.28em] text-[#F4D98B]">
+                Reincarnation Stone
               </div>
               <div className="font-gothic text-2xl sm:text-3xl text-[#FFFDF7]">
                 Jiwa Party Melebur dalam Cahaya...
@@ -3144,18 +3163,18 @@ export function ChampionsBattleStage({
             </div>
           ) : (
             <div
-              className="grimoire-dialog w-full max-w-md p-6 border-[#E879F9] text-center space-y-4 shadow-[0_0_50px_rgba(232,121,249,0.35)]"
+              className="grimoire-dialog w-full max-w-md p-5 sm:p-6 border-[#C9A66B] text-center space-y-3.5 shadow-[0_0_50px_rgba(201,166,107,0.28)]"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="w-12 h-12 mx-auto rounded-full border-2 border-[#E879F9] bg-[#24132C] flex items-center justify-center text-2xl text-[#F5D0FE] shadow-[0_0_20px_rgba(232,121,249,0.45)]">
-                ✦
+              <div className="w-11 h-11 mx-auto rounded-full border-2 border-[#C9A66B] bg-gradient-to-b from-[#3A1618] to-[#1A0D0E] flex items-center justify-center shadow-[0_0_24px_rgba(201,166,107,0.35)]">
+                <CrimsonStar className="w-5 h-5" />
               </div>
               <div className="space-y-1">
-                <div className="text-[10px] font-display uppercase tracking-[0.25em] text-[#E879F9]">
-                  Batu Reinkarnasi Aktif
+                <div className="text-[10px] font-display uppercase tracking-[0.25em] text-[#C9A66B]">
+                  Batu Reinkarnasi
                 </div>
                 <h2 className="font-gothic text-2xl sm:text-3xl text-[#FFFDF7]">
-                  Party Dihidupkan Kembali!
+                  Party Dihidupkan Kembali
                 </h2>
                 <p className="font-quill italic text-sm text-[#EFE6D5]/85">
                   Seluruh Champion bangkit dengan 85% HP di{' '}
@@ -3165,8 +3184,8 @@ export function ChampionsBattleStage({
                   .
                 </p>
               </div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-sm border border-[#E879F9]/55 bg-[#24132C] text-xs font-mono text-[#F5D0FE]">
-                Sisa Kesempatan Reinkarnasi: <strong>{reincarnationOverlay.remaining}</strong>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-sm border border-[#C9A66B]/55 bg-[#1B1513] text-xs font-mono text-[#F4D98B]">
+                Sisa Reinkarnasi: <strong className="text-[#FFFDF7]">{reincarnationOverlay.remaining}</strong>
               </div>
               <button
                 type="button"
