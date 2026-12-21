@@ -219,7 +219,7 @@ export class ChampionsRoom extends Room {
             const dmg = Math.max(120, Math.round(p.maxHp * 0.06));
             p.hp = Math.max(1, p.hp - dmg);
             this.pushLog(
-              `JEBAKAN DURI! ${p.championName} menginjak lantai berduri (-${dmg.toLocaleString('id-ID')} HP)!`,
+              `JEBAKAN DURI! ${p.championName} terkena tusukan (-${dmg.toLocaleString('id-ID')} HP) & SLOW 5,5 detik!`,
               'enemy'
             );
           } else if (trap.kind === 'poison_vent') {
@@ -227,12 +227,12 @@ export class ChampionsRoom extends Room {
             p.hp = Math.max(1, p.hp - dmg);
             addOrExtendStatus(p.statuses, 'poisoned', 2);
             this.pushLog(
-              `JEBAKAN GAS RACUN! ${p.championName} menghirup gas beracun (-${dmg.toLocaleString('id-ID')} HP & Poisoned)!`,
+              `JEBAKAN GAS RACUN! ${p.championName} terkena racun (-${dmg.toLocaleString('id-ID')} HP, Poisoned) & SLOW 5,5 detik!`,
               'enemy'
             );
           } else if (trap.kind === 'alarm') {
             this.pushLog(
-              `JEBAKAN ALARM! Rune berbunyi keras — musuh terdekat bergegas memeriksa lokasi ${p.championName}!`,
+              `JEBAKAN ALARM! ${p.championName} terkena SLOW 5,5 detik & musuh terdekat bergegas datang!`,
               'enemy'
             );
           }
@@ -346,15 +346,22 @@ export class ChampionsRoom extends Room {
           'wave'
         );
       } else if (pull.mode === 'caught') {
-        for (const en of this.roomState.enemies) {
-          if (!en.defeated) {
-            en.damageBuffPct = (en.damageBuffPct ?? 0) + 10;
-          }
-        }
         this.pushLog(
-          `TERTANGKAP! ${pull.caughtPlayerName} terlihat oleh ${pull.enemyName} — seluruh party ditarik paksa ke pertempuran!`,
+          `TERTANGKAP! ${pull.caughtPlayerName} disergap ${pull.enemyName} — musuh menyerang lebih dulu, ${pull.caughtPlayerName} terkena STUN & BLEEDING!`,
           'enemy'
         );
+        // Enemy strikes FIRST immediately!
+        this.runEnemyTurn();
+        // Apply Stun (1t) + Bleeding (2t) to the caught player if still in battle
+        const currentPhase: string = this.roomState.phase;
+        if (currentPhase === 'battle') {
+          const caughtPlayer = this.roomState.players[pull.caughtSeatId];
+          if (caughtPlayer && !caughtPlayer.downed) {
+            addOrExtendStatus(caughtPlayer.statuses, 'stunned', 1);
+            addOrExtendStatus(caughtPlayer.statuses, 'bleeding', 2);
+            caughtPlayer.lastActionText = 'STUN + BLEED!';
+          }
+        }
       } else {
         this.pushLog(
           `BOSS ENCOUNTER! ${pull.caughtPlayerName} memicu pertarungan melawan ${pull.enemyName}!`,
@@ -1662,7 +1669,7 @@ export class ChampionsRoom extends Room {
         kind: 'card',
         title: sc.name,
         description: `${sc.sourceChampionName ? `[${sc.sourceChampionName}] ` : ''}${sc.description}`,
-        price: scalePrice(sc.costType && sc.costType !== 'mana' ? 75 : 65),
+        price: scalePrice(sc.costType && sc.costType !== 'mana' ? 190 : 160),
         cardId: catKey,
         soldToSeats: [],
       });
@@ -1674,7 +1681,7 @@ export class ChampionsRoom extends Room {
         kind: 'rune',
         title: `Rune: ${chosenRune.name}`,
         description: chosenRune.description,
-        price: scalePrice(chosenRune.price),
+        price: scalePrice(Math.round((chosenRune.price * 2.6) / 10) * 10),
         runeId: chosenRune.id,
         soldToSeats: [],
       });
@@ -1686,7 +1693,7 @@ export class ChampionsRoom extends Room {
         kind: 'item',
         title: chosenItem.name,
         description: chosenItem.description,
-        price: scalePrice(chosenItem.price),
+        price: scalePrice(Math.round((chosenItem.price * 2.6) / 10) * 10),
         itemId: chosenItem.id,
         soldToSeats: [],
       });
@@ -1698,7 +1705,7 @@ export class ChampionsRoom extends Room {
         kind: 'passive',
         title: `Passive: ${chosenPassive.name}`,
         description: chosenPassive.description,
-        price: scalePrice(120),
+        price: scalePrice(350),
         passiveId: chosenPassive.id,
         soldToSeats: [],
       });
@@ -1709,7 +1716,7 @@ export class ChampionsRoom extends Room {
       kind: 'remove_card',
       title: 'Remove 1 Card from Deck',
       description: 'Rampingkan dek agar kombo kartu andalan makin cepat muncul.',
-      price: scalePrice(60),
+      price: scalePrice(150),
       soldToSeats: [],
     });
 
@@ -2079,6 +2086,40 @@ export class ChampionsRoom extends Room {
         const meta = getEquipmentItem(gDrop);
         this.pushLog(`Party looted gear [${meta?.name ?? gDrop}] (+1 to Gear Bag)!`, 'action');
       }
+    }
+
+    // In 2D Dungeon Explore, normal roaming patrol victories return directly to the dungeon with auto-loot
+    // (only Elite / Mid-Boss / Late-Boss battles open the full War Spoils card/rune/gear picker!)
+    if (this.roomState.dungeon && !isHighTier) {
+      this.dungeonManager.markActivePackCleared();
+      exp.reward = undefined;
+      exp.readyToProceedSeats = {};
+      exp.pendingAmbushElite = false;
+      this.roomState.enemies = [];
+      this.roomState.phase = 'dungeon_explore';
+      this.startDungeonTickLoop();
+      const lootParts: string[] = [`+${baseGold} Gold`];
+      if (droppedItemIds.length > 0) {
+        const itMeta = getExpeditionItemMeta(droppedItemIds[0]);
+        lootParts.push(`Item [${itMeta?.name ?? droppedItemIds[0]}]`);
+      }
+      if (droppedGearIds.length > 0) {
+        const gMeta = getEquipmentItem(droppedGearIds[0]);
+        lootParts.push(`Gear [${gMeta?.name ?? droppedGearIds[0]}]`);
+      }
+      this.pushLog(
+        `LOOT PATROLI · Menang! Meraih ${lootParts.join(', ')} — lanjut jelajahi Lantai ${this.roomState.dungeon.floorNumber}.`,
+        'wave'
+      );
+      this.logRoom('stage_cleared', {
+        stage: exp.currentStage,
+        nodeType: exp.currentNodeType,
+        gold: baseGold,
+        runes: 0,
+        passives: 0,
+        items: droppedItemIds.length,
+      });
+      return;
     }
 
     exp.reward = {
@@ -2683,9 +2724,14 @@ export class ChampionsRoom extends Room {
     }
 
     this.clearTurnTimer();
-    this.roomState.phase = 'path_select';
+    this.enterDungeonFloor(encounter, cpStage, 'campfire');
+    exp.reincarnationNotice = {
+      stage: cpStage,
+      remaining: 0,
+      triggeredAt: Date.now(),
+    };
     this.pushLog(
-      `REINCARNATION STONE! Party revived at Checkpoint Stage ${cpStage} (85% HP, 1/1 chance used)! Choose your next path.`,
+      `REINCARNATION STONE! Party hidup kembali di Dungeon Stage ${cpStage} (85% HP, 1/1 kesempatan terpakai)!`,
       'wave'
     );
     this.broadcastState();
@@ -3103,6 +3149,12 @@ export class ChampionsRoom extends Room {
       this.roomState.waveIndex = Math.max(0, save.expedition.currentStage - 1);
       if (save.phase === 'battle' && enc) {
         this.setupStageBattle(
+          enc,
+          save.expedition.currentStage,
+          save.expedition.currentNodeType
+        );
+      } else if (enc && (save.phase === 'dungeon_explore' || !save.phase || save.phase === 'lobby')) {
+        this.enterDungeonFloor(
           enc,
           save.expedition.currentStage,
           save.expedition.currentNodeType
@@ -4993,6 +5045,103 @@ export class ChampionsRoom extends Room {
     );
 
     this.onMessage(
+      'RUNE_FORGE_UNSOCKET',
+      (client, payload: { targetCardId?: string; runeIndex?: number }) => {
+        const seatId = this.sessionToSeat.get(client.sessionId);
+        if (
+          this.roomState.phase !== 'rune_forge' &&
+          !this.isPlayerAtDungeonPoi(seatId, 'rune_forge')
+        ) {
+          return;
+        }
+        const player = seatId ? this.roomState.players[seatId] : undefined;
+        if (!player || !payload?.targetCardId) return;
+        const card = player.deckCardIds.includes(payload.targetCardId)
+          ? this.roomState.cardCatalog[payload.targetCardId]
+          : undefined;
+        if (!card || !Array.isArray(card.runes) || card.runes.length === 0) {
+          this.sendError(client, 'Kartu tidak memiliki Rune untuk dicabut.');
+          return;
+        }
+        const idx =
+          typeof payload.runeIndex === 'number' &&
+          payload.runeIndex >= 0 &&
+          payload.runeIndex < card.runes.length
+            ? payload.runeIndex
+            : card.runes.length - 1;
+        const [removed] = card.runes.splice(idx, 1);
+        if (!removed) return;
+        this.addRuneToPlayerBag(player, removed);
+        const rn = resolveRuneMeta(removed);
+        this.pushLog(
+          `ALTAR RUNE · ${player.championName} mencabut [${rn.name}] dari [${card.name}] ke Tas Rune.`,
+          'action'
+        );
+        this.broadcastState();
+      }
+    );
+
+    this.onMessage(
+      'RUNE_FORGE_FUSE_CARD',
+      (client, payload: { targetCardId?: string; runeId?: ChampionRuneId }) => {
+        if (this.roomState.phase === 'lobby') return;
+        const seatId = this.sessionToSeat.get(client.sessionId);
+        const player = seatId ? this.roomState.players[seatId] : undefined;
+        if (!player || !payload?.targetCardId || !payload?.runeId) return;
+        const card = player.deckCardIds.includes(payload.targetCardId)
+          ? this.roomState.cardCatalog[payload.targetCardId]
+          : undefined;
+        if (!card || !Array.isArray(card.runes)) return;
+
+        const upgradedId = getUpgradedRuneId(payload.runeId);
+        if (!upgradedId) {
+          this.sendError(client, 'Rune ini sudah mencapai level maksimal (+2 Awakened).');
+          return;
+        }
+
+        const firstOnCard = card.runes.indexOf(payload.runeId);
+        if (firstOnCard < 0) {
+          this.sendError(client, 'Rune tersebut tidak terpasang pada kartu ini.');
+          return;
+        }
+
+        // Case A: 2 identical runes already socketed on the same card
+        const secondOnCard = card.runes.indexOf(payload.runeId, firstOnCard + 1);
+        if (secondOnCard >= 0) {
+          card.runes.splice(secondOnCard, 1);
+          card.runes[firstOnCard] = upgradedId;
+          const upgMeta = resolveRuneMeta(upgradedId);
+          this.pushLog(
+            `ALTAR RUNE · ${player.championName} menggabungkan 2 Rune di [${card.name}] menjadi [${upgMeta.name}]!`,
+            'action'
+          );
+          this.broadcastState();
+          return;
+        }
+
+        // Case B: 1 on card + 1 identical rune in player's Rune Bag
+        if (!player.runeInventory) player.runeInventory = [];
+        const bagIdx = player.runeInventory.indexOf(payload.runeId);
+        if (bagIdx >= 0) {
+          player.runeInventory.splice(bagIdx, 1);
+          card.runes[firstOnCard] = upgradedId;
+          const upgMeta = resolveRuneMeta(upgradedId);
+          this.pushLog(
+            `ALTAR RUNE · ${player.championName} menggabungkan Rune di [${card.name}] dengan Tas menjadi [${upgMeta.name}]!`,
+            'action'
+          );
+          this.broadcastState();
+          return;
+        }
+
+        this.sendError(
+          client,
+          'Butuh 1 Rune identik lagi (di kartu yang sama atau di Tas Rune) untuk menggabungkan.'
+        );
+      }
+    );
+
+    this.onMessage(
       'USE_INVENTORY_ITEM',
       (client, payload: { itemId?: ChampionItemId }) => {
         const seatId = this.sessionToSeat.get(client.sessionId);
@@ -6088,16 +6237,14 @@ export class ChampionsRoom extends Room {
     this.onMessage(
       'SELL_GEAR',
       (client, payload: { source?: 'equipped' | 'bag'; index?: number }) => {
-        if (
-          this.roomState.phase !== 'merchant' &&
-          this.roomState.phase !== 'campfire' &&
-          this.roomState.phase !== 'reward' &&
-          this.roomState.phase !== 'path_select'
-        ) {
-          this.sendError(client, 'Cannot sell equipment during battle.');
+        const seatId = this.sessionToSeat.get(client.sessionId);
+        const atMerchant =
+          this.roomState.phase === 'merchant' ||
+          this.isPlayerAtDungeonPoi(seatId, 'merchant');
+        if (!atMerchant) {
+          this.sendError(client, 'Penjualan item hanya bisa dilakukan di Merchant.');
           return;
         }
-        const seatId = this.sessionToSeat.get(client.sessionId);
         const player = seatId ? this.roomState.players[seatId] : undefined;
         if (!player) return;
         const idx = typeof payload?.index === 'number' ? payload.index : -1;
@@ -6113,7 +6260,79 @@ export class ChampionsRoom extends Room {
           this.syncPlayerGearStats(player);
         }
         this.pushLog(
-          `${player.championName} sold [${meta?.name ?? id}] for +${refund}G.`,
+          `${player.championName} menjual [${meta?.name ?? id}] (+${refund} Gold).`,
+          'action'
+        );
+        this.broadcastState();
+      }
+    );
+
+    this.onMessage(
+      'SELL_ITEM',
+      (client, payload: { itemId?: ChampionItemId }) => {
+        const seatId = this.sessionToSeat.get(client.sessionId);
+        const atMerchant =
+          this.roomState.phase === 'merchant' ||
+          this.isPlayerAtDungeonPoi(seatId, 'merchant');
+        if (!atMerchant) {
+          this.sendError(client, 'Penjualan item hanya bisa dilakukan di Merchant.');
+          return;
+        }
+        const player = seatId ? this.roomState.players[seatId] : undefined;
+        if (!player || !payload?.itemId) return;
+        if (!player.items) player.items = [];
+        const entry = player.items.find((it) => it.itemId === payload.itemId);
+        if (!entry || entry.quantity <= 0) return;
+
+        const meta = getExpeditionItemMeta(payload.itemId);
+        const basePrice =
+          payload.itemId === 'phoenix_feather'
+            ? 1500
+            : Math.round(((meta?.price ?? 60) * 2.6) / 10) * 10;
+        const refund = Math.max(25, Math.round(basePrice * 0.6));
+        entry.quantity -= 1;
+        player.items = player.items.filter((it) => it.quantity > 0);
+        player.gold += refund;
+        this.pushLog(
+          `${player.championName} menjual Item [${meta?.name ?? payload.itemId}] (+${refund} Gold).`,
+          'action'
+        );
+        this.broadcastState();
+      }
+    );
+
+    this.onMessage(
+      'SELL_RUNE',
+      (client, payload: { runeIndex?: number; runeId?: ChampionRuneId }) => {
+        const seatId = this.sessionToSeat.get(client.sessionId);
+        const atMerchant =
+          this.roomState.phase === 'merchant' ||
+          this.isPlayerAtDungeonPoi(seatId, 'merchant');
+        if (!atMerchant) {
+          this.sendError(client, 'Penjualan Rune hanya bisa dilakukan di Merchant.');
+          return;
+        }
+        const player = seatId ? this.roomState.players[seatId] : undefined;
+        if (!player || !payload?.runeId) return;
+        if (!player.runeInventory) player.runeInventory = [];
+        let removeIdx = -1;
+        if (
+          typeof payload.runeIndex === 'number' &&
+          player.runeInventory[payload.runeIndex] === payload.runeId
+        ) {
+          removeIdx = payload.runeIndex;
+        } else {
+          removeIdx = player.runeInventory.indexOf(payload.runeId);
+        }
+        if (removeIdx < 0) return;
+
+        const [removedId] = player.runeInventory.splice(removeIdx, 1);
+        const rn = resolveRuneMeta(removedId);
+        const tierMult = getRuneTier(removedId) === 2 ? 2.4 : getRuneTier(removedId) === 1 ? 1.6 : 1;
+        const refund = Math.max(45, Math.round((rn.price * 2.6 * tierMult * 0.6) / 5) * 5);
+        player.gold += refund;
+        this.pushLog(
+          `${player.championName} menjual Rune [${rn.name}] (+${refund} Gold).`,
           'action'
         );
         this.broadcastState();

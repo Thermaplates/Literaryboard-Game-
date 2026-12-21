@@ -505,8 +505,20 @@ export function ChampionsApp({
           onSellGear={(source, index) =>
             championsClient.send('SELL_GEAR', { source, index })
           }
+          onSellItem={(itemId) =>
+            championsClient.send('SELL_ITEM', { itemId })
+          }
+          onSellRune={(runeId, runeIndex) =>
+            championsClient.send('SELL_RUNE', { runeId, runeIndex })
+          }
           onRuneForgeApply={(runeId, targetCardId) =>
             championsClient.send('RUNE_FORGE_APPLY', { runeId, targetCardId })
+          }
+          onRuneForgeUnsocket={(targetCardId, runeIndex) =>
+            championsClient.send('RUNE_FORGE_UNSOCKET', { targetCardId, runeIndex })
+          }
+          onRuneForgeFuseOnCard={(targetCardId, runeId) =>
+            championsClient.send('RUNE_FORGE_FUSE_CARD', { targetCardId, runeId })
           }
           onEventChoice={(choiceId) =>
             championsClient.send('EVENT_CHOICE', { choiceId })
@@ -600,6 +612,12 @@ export function ChampionsApp({
           onSellGear={(source, index) =>
             championsClient.send('SELL_GEAR', { source, index })
           }
+          onSellItem={(itemId) =>
+            championsClient.send('SELL_ITEM', { itemId })
+          }
+          onSellRune={(runeId, runeIndex) =>
+            championsClient.send('SELL_RUNE', { runeId, runeIndex })
+          }
           onProceedToPaths={() => championsClient.send('PROCEED_TO_PATHS')}
           onChoosePath={(choiceId) =>
             championsClient.send('CHOOSE_PATH', { choiceId })
@@ -616,6 +634,12 @@ export function ChampionsApp({
           }
           onRuneForgeApply={(runeId, targetCardId) =>
             championsClient.send('RUNE_FORGE_APPLY', { runeId, targetCardId })
+          }
+          onRuneForgeUnsocket={(targetCardId, runeIndex) =>
+            championsClient.send('RUNE_FORGE_UNSOCKET', { targetCardId, runeIndex })
+          }
+          onRuneForgeFuseOnCard={(targetCardId, runeId) =>
+            championsClient.send('RUNE_FORGE_FUSE_CARD', { targetCardId, runeId })
           }
           onEventChoice={(choiceId) =>
             championsClient.send('EVENT_CHOICE', { choiceId })

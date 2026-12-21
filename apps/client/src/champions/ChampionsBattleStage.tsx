@@ -92,6 +92,8 @@ interface ChampionsBattleStageProps {
   onEquipGear?: (equipmentId: string, bagIndex?: number) => void;
   onUnequipGear?: (slotIndex: number) => void;
   onSellGear?: (source: 'equipped' | 'bag', index: number) => void;
+  onSellItem?: (itemId: ChampionItemId) => void;
+  onSellRune?: (runeId: ChampionRuneId, runeIndex: number) => void;
   onProceedToPaths: () => void;
   onChoosePath: (choiceId: string) => void;
   onCampfireAction: (
@@ -101,6 +103,8 @@ interface ChampionsBattleStageProps {
   ) => void;
   onMerchantBuy: (offerId: string, targetCardId?: string) => void;
   onRuneForgeApply: (runeId: ChampionRuneId, targetCardId: string) => void;
+  onRuneForgeUnsocket?: (targetCardId: string, runeIndex: number) => void;
+  onRuneForgeFuseOnCard?: (targetCardId: string, runeId: ChampionRuneId) => void;
   onEventChoice: (choiceId: string) => void;
   onToggleNodeReady: () => void;
   onUseInventoryItem: (itemId: ChampionItemId) => void;
@@ -274,11 +278,15 @@ export function ChampionsBattleStage({
   onEquipGear,
   onUnequipGear,
   onSellGear,
+  onSellItem,
+  onSellRune,
   onProceedToPaths,
   onChoosePath,
   onCampfireAction,
   onMerchantBuy,
   onRuneForgeApply,
+  onRuneForgeUnsocket,
+  onRuneForgeFuseOnCard,
   onEventChoice,
   onToggleNodeReady,
   onUseInventoryItem,
@@ -1947,6 +1955,8 @@ export function ChampionsBattleStage({
           onCampfireAction={onCampfireAction}
           onMerchantBuy={onMerchantBuy}
           onRuneForgeApply={onRuneForgeApply}
+          onRuneForgeUnsocket={onRuneForgeUnsocket}
+          onRuneForgeFuseOnCard={onRuneForgeFuseOnCard}
           onEventChoice={onEventChoice}
           onToggleNodeReady={onToggleNodeReady}
           onOpenInventory={() => setInventoryOpen(true)}
@@ -2446,6 +2456,8 @@ export function ChampionsBattleStage({
           onEquipGear={onEquipGear}
           onUnequipGear={onUnequipGear}
           onSellGear={onSellGear}
+          onSellItem={onSellItem}
+          onSellRune={onSellRune}
         />
       )}
 

@@ -56,6 +56,8 @@ interface ExpeditionInventoryModalProps {
   onEquipGear?: (equipmentId: string, bagIndex?: number) => void;
   onUnequipGear?: (slotIndex: number) => void;
   onSellGear?: (source: 'equipped' | 'bag', index: number) => void;
+  onSellItem?: (itemId: ChampionItemId) => void;
+  onSellRune?: (runeId: ChampionRuneId, runeIndex: number) => void;
   onFuseRunes?: (runeId: ChampionRuneId) => void;
 }
 
@@ -108,6 +110,8 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
   onEquipGear,
   onUnequipGear,
   onSellGear,
+  onSellItem,
+  onSellRune,
   onFuseRunes,
 }) => {
   const [tab, setTab] = useState<'gear' | 'runes' | 'deck'>('gear');
@@ -127,11 +131,10 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
     () => formatEquipmentStatsSummary(gearTotals.stats),
     [gearTotals.stats]
   );
-  const canManageGear =
+  const canManageGear = state.phase !== 'battle' && state.phase !== 'lobby';
+  const atMerchant =
     state.phase === 'merchant' ||
-    state.phase === 'campfire' ||
-    state.phase === 'reward' ||
-    state.phase === 'path_select';
+    state.dungeon?.players?.[me.seatId]?.activePoiKind === 'merchant';
 
   const items = me.items ?? [];
   const bagRunes = me.runeInventory ?? [];
@@ -481,28 +484,56 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                         <p className="font-quill italic text-[10.5px] text-[#EFE6D5]/85 leading-snug border-t border-white/10 pt-1.5">
                           {meta.description}
                         </p>
-                        <button
-                          type="button"
-                          disabled={disabled}
-                          onClick={() => onUseItem(meta.id)}
-                          className={`w-full py-1.5 rounded-sm text-[10px] font-display uppercase tracking-wider ${
-                            disabled
-                              ? 'bg-[#1D1817] border border-[#3C332B] text-[#EFE6D5]/40 cursor-not-allowed'
-                              : canReviveWithFeather
-                                ? 'border border-[#FB923C] bg-[#3B190B] hover:bg-[#522310] text-[#FED7AA] cursor-pointer'
-                                : 'wax-seal-btn text-[#FFFDF7] cursor-pointer'
-                          }`}
-                        >
-                          {blockedOutOfBattle
-                            ? 'Battle Only'
-                            : blockedWhileDowned
-                              ? 'Requires Phoenix Feather'
-                              : cantActInBattle
-                                ? 'Unavailable'
+                        <div className="flex items-center gap-1.5 pt-1 border-t border-white/10">
+                          <button
+                            type="button"
+                            disabled={disabled}
+                            onClick={() => onUseItem(meta.id)}
+                            className={`flex-1 py-1.5 rounded-sm text-[10px] font-display uppercase tracking-wider ${
+                              disabled
+                                ? 'bg-[#1D1817] border border-[#3C332B] text-[#EFE6D5]/40 cursor-not-allowed'
                                 : canReviveWithFeather
-                                  ? 'Revive with Phoenix Feather'
-                                  : 'Use Item'}
-                        </button>
+                                  ? 'border border-[#FB923C] bg-[#3B190B] hover:bg-[#522310] text-[#FED7AA] cursor-pointer'
+                                  : 'wax-seal-btn text-[#FFFDF7] cursor-pointer'
+                            }`}
+                          >
+                            {blockedOutOfBattle
+                              ? 'Khusus Battle'
+                              : blockedWhileDowned
+                                ? 'Butuh Phoenix Feather'
+                                : cantActInBattle
+                                  ? 'Tidak Tersedia'
+                                  : canReviveWithFeather
+                                    ? 'Bangkitkan (Phoenix)'
+                                    : 'Pakai Item'}
+                          </button>
+                          {onSellItem && (() => {
+                            const baseSell =
+                              meta.id === 'phoenix_feather'
+                                ? 1500
+                                : Math.round(((meta.price ?? 60) * 2.6) / 10) * 10;
+                            const itemRefund = Math.max(25, Math.round(baseSell * 0.6));
+                            return (
+                              <button
+                                type="button"
+                                disabled={!atMerchant}
+                                onClick={() => onSellItem(meta.id)}
+                                title={
+                                  atMerchant
+                                    ? `Jual 1x ${meta.name} seharga +${itemRefund} Gold`
+                                    : 'Hanya bisa dijual saat di Merchant'
+                                }
+                                className={`px-2.5 py-1.5 rounded-sm border text-[9.5px] font-mono font-bold ${
+                                  atMerchant
+                                    ? 'border-[#C9A66B]/60 bg-[#231910] text-[#FDE047] cursor-pointer hover:border-[#FDE047]'
+                                    : 'border-[#3C332B] bg-[#161312] text-[#EFE6D5]/35 cursor-not-allowed'
+                                }`}
+                              >
+                                {atMerchant ? `Jual +${itemRefund}G` : 'Jual (Merchant)'}
+                              </button>
+                            );
+                          })()}
+                        </div>
                       </div>
                     );
                   })() : activeSelection ? (() => {
@@ -549,38 +580,51 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                             Unique — {sel.uniquePassive.name}: {sel.uniquePassive.description}
                           </p>
                         )}
-                        {canManageGear && (
-                          <div className="flex items-center gap-1.5 pt-1 border-t border-white/10">
-                            {activeSelection.source === 'bag' && onEquipGear && (
-                              <button
-                                type="button"
-                                disabled={slotsFull}
-                                onClick={() => onEquipGear(sel.id, activeSelection.index)}
-                                className="flex-1 py-1 rounded-sm wax-seal-btn text-[9.5px] font-display uppercase text-[#FFFDF7] cursor-pointer disabled:opacity-40"
-                              >
-                                {slotsFull ? 'Slots Full (6/6)' : 'Equip Item'}
-                              </button>
-                            )}
-                            {activeSelection.source === 'equipped' && onUnequipGear && (
-                              <button
-                                type="button"
-                                onClick={() => onUnequipGear(activeSelection.index)}
-                                className="flex-1 py-1 rounded-sm border border-[#60A5FA]/55 bg-[#14202C] text-[9.5px] font-display uppercase text-[#BAE6FD] cursor-pointer"
-                              >
-                                Move to Bag
-                              </button>
-                            )}
-                            {onSellGear && (
-                              <button
-                                type="button"
-                                onClick={() => onSellGear(activeSelection.source, activeSelection.index)}
-                                className="px-3 py-1 rounded-sm border border-[#C9A66B]/60 bg-[#231910] text-[9.5px] font-mono font-bold text-[#FDE047] cursor-pointer"
-                              >
-                                Sell +{sellPrice}G
-                              </button>
-                            )}
-                          </div>
-                        )}
+                        <div className="flex items-center gap-1.5 pt-1 border-t border-white/10">
+                          {activeSelection.source === 'bag' && onEquipGear && (
+                            <button
+                              type="button"
+                              disabled={!canManageGear || slotsFull}
+                              onClick={() => onEquipGear(sel.id, activeSelection.index)}
+                              className="flex-1 py-1.5 rounded-sm wax-seal-btn text-[9.5px] font-display uppercase text-[#FFFDF7] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            >
+                              {!canManageGear
+                                ? 'Luar Battle'
+                                : slotsFull
+                                  ? 'Slot Penuh (6/6)'
+                                  : 'Equip'}
+                            </button>
+                          )}
+                          {activeSelection.source === 'equipped' && onUnequipGear && (
+                            <button
+                              type="button"
+                              disabled={!canManageGear}
+                              onClick={() => onUnequipGear(activeSelection.index)}
+                              className="flex-1 py-1.5 rounded-sm border border-[#60A5FA]/55 bg-[#14202C] text-[9.5px] font-display uppercase text-[#BAE6FD] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            >
+                              Lepas ke Tas
+                            </button>
+                          )}
+                          {onSellGear && (
+                            <button
+                              type="button"
+                              disabled={!atMerchant}
+                              onClick={() => onSellGear(activeSelection.source, activeSelection.index)}
+                              title={
+                                atMerchant
+                                  ? `Jual ${sel.name} seharga +${sellPrice} Gold`
+                                  : 'Penjualan equipment hanya tersedia saat di Merchant'
+                              }
+                              className={`px-3 py-1.5 rounded-sm border text-[9.5px] font-mono font-bold ${
+                                atMerchant
+                                  ? 'border-[#C9A66B]/60 bg-[#231910] text-[#FDE047] cursor-pointer hover:border-[#FDE047]'
+                                  : 'border-[#3C332B] bg-[#161312] text-[#EFE6D5]/35 cursor-not-allowed'
+                              }`}
+                            >
+                              {atMerchant ? `Jual +${sellPrice}G` : 'Jual (Merchant)'}
+                            </button>
+                          )}
+                        </div>
                       </div>
                     );
                   })() : (
@@ -902,6 +946,32 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                               : `Butuh 2x untuk Upgrade (${sameRuneCount}/2)`}
                           </button>
                         )}
+                        {onSellRune && (() => {
+                          const tMult = activeRuneTier === 3 ? 2.4 : activeRuneTier === 2 ? 1.6 : 1;
+                          const runeRefund = Math.max(
+                            45,
+                            Math.round((activeRuneMeta.price * 2.6 * tMult * 0.6) / 5) * 5
+                          );
+                          return (
+                            <button
+                              type="button"
+                              disabled={!atMerchant}
+                              onClick={() => onSellRune(activeRuneId, safeRuneIdx)}
+                              title={
+                                atMerchant
+                                  ? `Jual ${activeRuneMeta.name} seharga +${runeRefund} Gold`
+                                  : 'Penjualan Rune hanya tersedia saat di Merchant'
+                              }
+                              className={`w-full py-1.5 rounded-sm border text-[9.5px] font-mono font-bold ${
+                                atMerchant
+                                  ? 'border-[#C9A66B]/60 bg-[#231910] text-[#FDE047] cursor-pointer hover:border-[#FDE047]'
+                                  : 'border-[#3C332B] bg-[#161312] text-[#EFE6D5]/35 cursor-not-allowed'
+                              }`}
+                            >
+                              {atMerchant ? `Jual Rune +${runeRefund}G` : 'Jual Rune (Merchant)'}
+                            </button>
+                          );
+                        })()}
                       </div>
                     </div>
                   ) : (

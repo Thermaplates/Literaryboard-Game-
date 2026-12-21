@@ -751,6 +751,7 @@ export interface DungeonPlayerAvatar {
   dir: DungeonDirection;
   moving: boolean;
   sneaking: boolean;
+  slowed?: boolean;
   activePoiId?: string;
   activePoiKind?: DungeonPoiKind;
   atPortal?: boolean;
@@ -799,6 +800,7 @@ export interface DungeonTickPayload {
       dir: DungeonDirection;
       moving: boolean;
       sneaking: boolean;
+      slowed?: boolean;
       activePoiId?: string;
       activePoiKind?: DungeonPoiKind;
       atPortal?: boolean;

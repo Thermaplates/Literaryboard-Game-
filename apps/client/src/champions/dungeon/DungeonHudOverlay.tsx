@@ -60,6 +60,8 @@ export interface DungeonHudOverlayProps {
   onUnequipGear: (slotIndex: number) => void;
   onSellGear: (source: 'equipped' | 'bag', index: number) => void;
   onRuneForgeApply: (runeId: ChampionRuneId, targetCardId: string) => void;
+  onRuneForgeUnsocket?: (targetCardId: string, runeIndex: number) => void;
+  onRuneForgeFuseOnCard?: (targetCardId: string, runeId: ChampionRuneId) => void;
   onEventChoice: (choiceId: string) => void;
   onShareGold: (targetSeatId: string, amount: number) => void;
   onClaimRewardCard: (cardId: string) => void;
@@ -94,6 +96,8 @@ export function DungeonHudOverlay({
   onUnequipGear,
   onSellGear,
   onRuneForgeApply,
+  onRuneForgeUnsocket,
+  onRuneForgeFuseOnCard,
   onEventChoice,
   onShareGold,
   onClaimRewardCard,
@@ -361,6 +365,22 @@ export function DungeonHudOverlay({
               : 'Temukan Portal'}
           </span>
         </div>
+
+        {/* Co-op Portal Ready Counter (shows when teammate is waiting at Exit Portal) */}
+        {(() => {
+          const livingConnected = roomState.playerOrder.filter((sid) => {
+            const p = roomState.players[sid];
+            return Boolean(p && p.connected && !p.downed);
+          });
+          const readyMap = latestTickRef.current?.portalReadySeats ?? floor.portalReadySeats ?? {};
+          const readyCount = livingConnected.filter((sid) => Boolean(readyMap[sid])).length;
+          if (livingConnected.length <= 1 || readyCount === 0) return null;
+          return (
+            <div className="px-2 py-0.5 rounded-sm bg-[#1E1B4B]/90 border border-[#818CF8]/75 text-[9px] font-mono text-[#E0E7FF] animate-pulse">
+              Portal: {readyCount}/{livingConnected.length} Siap
+            </div>
+          );
+        })()}
 
         {/* Ultra-compact Functional Utility Strip (Log, Chat, Audio, Orientation) */}
         <div className="flex items-center gap-1 mt-0.5">
@@ -675,6 +695,8 @@ export function DungeonHudOverlay({
               onCampfireAction={onCampfireAction}
               onMerchantBuy={onMerchantBuy}
               onRuneForgeApply={onRuneForgeApply}
+              onRuneForgeUnsocket={onRuneForgeUnsocket}
+              onRuneForgeFuseOnCard={onRuneForgeFuseOnCard}
               onEventChoice={onEventChoice}
               onToggleNodeReady={onToggleNodeReady}
               onOpenInventory={onOpenInventory}

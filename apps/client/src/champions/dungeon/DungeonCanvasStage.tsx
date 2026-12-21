@@ -15,6 +15,7 @@ import {
   drawProceduralHeroSprite,
   drawProceduralPoiSprite,
 } from './pixelSpriteAtlas';
+import { sfx } from '../../audio/sfx';
 
 const TILE_PX = 36;
 
@@ -27,6 +28,7 @@ interface LerpEntity {
   dir?: DungeonDirection;
   moving?: boolean;
   sneaking?: boolean;
+  slowed?: boolean;
   alertPct?: number;
   state?: 'patrol' | 'alert' | 'chasing' | 'cleared';
 }
@@ -142,6 +144,86 @@ export function DungeonCanvasStage({
     vy: 0,
     sentAt: 0,
   });
+  const worldPopupsRef = useRef<
+    Array<{ id: string; x: number; y: number; text: string; color: string; bornAt: number }>
+  >([]);
+  const seenPopupLogIdsRef = useRef<Set<string>>(new Set());
+
+  // Trigger Dungeon SFX + floating canvas popups on fresh loot/trap/heal events
+  useEffect(() => {
+    const logs = roomState.combatLog ?? [];
+    if (seenPopupLogIdsRef.current.size === 0 && logs.length > 0) {
+      logs.forEach((l) => seenPopupLogIdsRef.current.add(l.id));
+      return;
+    }
+    const fresh = logs.filter((l) => !seenPopupLogIdsRef.current.has(l.id));
+    if (fresh.length === 0) return;
+    const myLerp =
+      lerpPlayersRef.current.get(roomState.viewerSeatId) ??
+      lerpPlayersRef.current.values().next().value;
+    const px = myLerp?.x ?? 0;
+    const py = myLerp?.y ?? 0;
+    const now = performance.now();
+
+    for (const entry of fresh.slice(-3)) {
+      seenPopupLogIdsRef.current.add(entry.id);
+      const txt = entry.text;
+      if (txt.includes('JEBAKAN')) {
+        sfx.playDungeonTrap(false);
+        worldPopupsRef.current.push({
+          id: entry.id,
+          x: px,
+          y: py - 0.6,
+          text: txt.includes('ALARM') ? 'ALARM! · SLOW!' : 'JEBAKAN! · SLOW!',
+          color: '#FB7185',
+          bornAt: now,
+        });
+      } else if (txt.includes('menjinakkan jebakan')) {
+        sfx.playDungeonTrap(true);
+        worldPopupsRef.current.push({
+          id: entry.id,
+          x: px,
+          y: py - 0.6,
+          text: '+25G · JINAKKAN!',
+          color: '#A78BFA',
+          bornAt: now,
+        });
+      } else if (txt.includes('LOOT PETI') || txt.includes('LOOT PATROLI')) {
+        sfx.playDungeonChest();
+        worldPopupsRef.current.push({
+          id: entry.id,
+          x: px,
+          y: py - 0.6,
+          text: txt.includes('PETI') ? 'LOOT PETI!' : 'LOOT PATROLI!',
+          color: '#FDE047',
+          bornAt: now,
+        });
+      } else if (txt.includes('MATA AIR SUCI')) {
+        sfx.playDungeonPortal();
+        worldPopupsRef.current.push({
+          id: entry.id,
+          x: px,
+          y: py - 0.6,
+          text: '+HP · PULIH!',
+          color: '#7DD3FC',
+          bornAt: now,
+        });
+      }
+    }
+  }, [roomState.combatLog, roomState.viewerSeatId]);
+
+  // Play alert SFX when encounter pull triggers & portal SFX on floor advance
+  useEffect(() => {
+    if (encounterPull) {
+      sfx.playDungeonAlert(true);
+    }
+  }, [encounterPull]);
+
+  useEffect(() => {
+    if (floor.floorNumber > 1) {
+      sfx.playDungeonPortal();
+    }
+  }, [floor.floorNumber]);
 
   const spriteById = useMemo(() => {
     const map = new Map<string, PixelSpriteAsset>();
@@ -237,6 +319,18 @@ export function DungeonCanvasStage({
     };
   }, [onInteract, onToggleSneak]);
 
+  // Reset all stale movement inputs on mount, unmount, and encounter pull so avatar never keeps walking
+  useEffect(() => {
+    keysRef.current.clear();
+    joystickVecRef.current = { vx: 0, vy: 0 };
+    lastSentVecRef.current = { vx: 0, vy: 0, sentAt: 0 };
+    onMoveInput({ vx: 0, vy: 0 });
+    return () => {
+      keysRef.current.clear();
+      joystickVecRef.current = { vx: 0, vy: 0 };
+    };
+  }, [encounterPull, floor.floorNumber, joystickVecRef, onMoveInput]);
+
   // Input polling loop (15 Hz) combining keyboard + mobile virtual joystick
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -323,6 +417,7 @@ export function DungeonCanvasStage({
             cur.dir = p.dir;
             cur.moving = p.moving;
             cur.sneaking = p.sneaking;
+            cur.slowed = Boolean(p.slowed);
           } else {
             lerpPlayersRef.current.set(sid, {
               x: p.x,
@@ -332,6 +427,7 @@ export function DungeonCanvasStage({
               dir: p.dir,
               moving: p.moving,
               sneaking: p.sneaking,
+              slowed: Boolean(p.slowed),
             });
           }
         }
@@ -656,6 +752,7 @@ export function DungeonCanvasStage({
         const dir = ent?.dir ?? av.dir;
         const moving = ent?.moving ?? av.moving;
         const sneaking = ent?.sneaking ?? av.sneaking;
+        const slowed = ent?.slowed ?? Boolean(av.slowed);
         const isMe = av.seatId === roomState.viewerSeatId;
 
         drawables.push({
@@ -664,10 +761,14 @@ export function DungeonCanvasStage({
             const px = pxTile * TILE_PX;
             const py = pyTile * TILE_PX;
 
-            // Ground shadow / stealth ring
-            ctx.fillStyle = sneaking ? 'rgba(139, 92, 246, 0.35)' : 'rgba(0,0,0,0.5)';
+            // Ground shadow / stealth or slow ring
+            ctx.fillStyle = slowed
+              ? 'rgba(56, 189, 248, 0.45)'
+              : sneaking
+                ? 'rgba(139, 92, 246, 0.35)'
+                : 'rgba(0,0,0,0.5)';
             ctx.beginPath();
-            ctx.ellipse(px, py + 11, sneaking ? 15 : 12, 5, 0, 0, Math.PI * 2);
+            ctx.ellipse(px, py + 11, slowed || sneaking ? 15 : 12, 5, 0, 0, Math.PI * 2);
             ctx.fill();
 
             ctx.save();
@@ -706,12 +807,14 @@ export function DungeonCanvasStage({
             ctx.save();
             ctx.font = 'bold 9px sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillStyle = isMe ? '#F4D98B' : '#E2E8F0';
+            ctx.fillStyle = slowed ? '#7DD3FC' : isMe ? '#F4D98B' : '#E2E8F0';
             const tag = av.activePoiKind
               ? `${av.playerName} (${av.activePoiKind})`
-              : sneaking
-                ? `${av.playerName} · Sneak`
-                : av.playerName;
+              : slowed
+                ? `${av.playerName} · SLOW`
+                : sneaking
+                  ? `${av.playerName} · Sneak`
+                  : av.playerName;
             ctx.fillText(tag, px, py - 26);
             ctx.restore();
           },
@@ -758,9 +861,31 @@ export function DungeonCanvasStage({
         ctx.fill();
       }
 
+      // 6.5 Floating World-Space Event Popups (Trap Slow, Disarm, Loot, Heal)
+      if (worldPopupsRef.current.length > 0) {
+        const activePopups = [];
+        for (const pop of worldPopupsRef.current) {
+          const age = (now - pop.bornAt) / 1000;
+          if (age > 1.65) continue;
+          activePopups.push(pop);
+          const alpha = age < 1.1 ? 1 : Math.max(0, 1 - (age - 1.1) / 0.55);
+          const pyRise = pop.y * TILE_PX - age * 28;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = 'bold 11px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#070607';
+          ctx.fillText(pop.text, pop.x * TILE_PX + 1, pyRise + 1);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, pop.x * TILE_PX, pyRise);
+          ctx.restore();
+        }
+        worldPopupsRef.current = activePopups;
+      }
+
       ctx.restore();
 
-      // 7. Screen-Space Living Atmosphere: Floating Dust/Embers + Gothic Edge Vignette
+      // 7. Screen-Space Living Atmosphere: Floating Dust/Embers + Gothic Edge Vignette + Off-Screen Indicators
       ctx.save();
       ctx.scale(dpr, dpr);
       for (const m of ambientMotes) {
@@ -771,6 +896,61 @@ export function DungeonCanvasStage({
           ? `rgba(251, 146, 60, ${alpha + 0.12})`
           : `rgba(239, 230, 213, ${alpha})`;
         ctx.fillRect(Math.round(mx * viewW), Math.round(my * viewH), m.size, m.size);
+      }
+
+      // Off-screen directional arrows for teammates & discovered Exit Portal / Boss Altar
+      const drawEdgeIndicator = (wx: number, wy: number, color: string, label: string) => {
+        const sx = offsetX + wx * TILE_PX;
+        const sy = offsetY + wy * TILE_PX;
+        const pad = 28;
+        if (sx >= pad && sx <= viewW - pad && sy >= pad && sy <= viewH - pad) return;
+        const ang = Math.atan2(sy - viewH / 2, sx - viewW / 2);
+        const rx = viewW / 2 - pad;
+        const ry = viewH / 2 - pad;
+        const cos = Math.cos(ang);
+        const sin = Math.sin(ang);
+        const t = Math.min(
+          Math.abs(cos) > 0.001 ? rx / Math.abs(cos) : Infinity,
+          Math.abs(sin) > 0.001 ? ry / Math.abs(sin) : Infinity
+        );
+        const ix = viewW / 2 + cos * t;
+        const iy = viewH / 2 + sin * t;
+
+        ctx.save();
+        ctx.translate(ix, iy);
+        ctx.rotate(ang);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(8, 0);
+        ctx.lineTo(-5, -5);
+        ctx.lineTo(-5, 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.font = 'bold 8px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = color;
+        ctx.fillText(label, ix, iy + 14);
+        ctx.restore();
+      };
+
+      for (const av of Object.values(floor.players)) {
+        if (av.seatId === roomState.viewerSeatId) continue;
+        const ent = lerpPlayersRef.current.get(av.seatId);
+        drawEdgeIndicator(ent?.x ?? av.x, ent?.y ?? av.y, '#60A5FA', av.playerName.slice(0, 8));
+      }
+      const exitPoi = floor.pois.find(
+        (p) => p.kind === 'exit_portal' || p.kind === 'boss_altar'
+      );
+      if (exitPoi && isTileRevealed(exitPoi.x, exitPoi.y)) {
+        drawEdgeIndicator(
+          exitPoi.x,
+          exitPoi.y,
+          exitPoi.kind === 'boss_altar' ? '#FB7185' : '#818CF8',
+          exitPoi.kind === 'boss_altar' ? 'BOSS' : 'PORTAL'
+        );
       }
       const vig = ctx.createRadialGradient(
         viewW / 2,

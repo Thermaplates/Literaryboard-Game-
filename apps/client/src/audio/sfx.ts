@@ -989,6 +989,36 @@ class SfxEngine {
         break;
     }
   }
+
+  public playDungeonAlert(chasing = false): void {
+    if (chasing) {
+      this.tone(580, 0.12, 'sawtooth', 0.12, 0, 880);
+      this.tone(880, 0.18, 'square', 0.1, 0.09, 1040);
+    } else {
+      this.tone(440, 0.09, 'triangle', 0.07, 0, 560);
+    }
+  }
+
+  public playDungeonTrap(disarmed = false): void {
+    if (disarmed) {
+      this.tone(660, 0.08, 'sine', 0.08, 0, 880);
+      this.tone(990, 0.12, 'triangle', 0.07, 0.06, 1180);
+    } else {
+      this.tone(240, 0.16, 'sawtooth', 0.14, 0, 95);
+      this.tone(160, 0.22, 'square', 0.09, 0.05, 65);
+    }
+  }
+
+  public playDungeonChest(): void {
+    this.tone(523.25, 0.1, 'triangle', 0.09, 0, 659.25);
+    this.tone(659.25, 0.1, 'triangle', 0.09, 0.07, 783.99);
+    this.tone(1046.5, 0.22, 'sine', 0.1, 0.14, 1046.5);
+  }
+
+  public playDungeonPortal(): void {
+    this.tone(293.66, 0.2, 'sine', 0.09, 0, 440);
+    this.tone(440, 0.26, 'triangle', 0.08, 0.08, 659.25);
+  }
 }
 
 export const sfx = new SfxEngine();

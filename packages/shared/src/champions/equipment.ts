@@ -30,6 +30,16 @@ const mkPassive = (
   description,
 });
 
+const TIER_PRICE_MULT: Record<ChampionEquipmentTier, number> = {
+  common: 3.5,
+  rare: 4.8,
+  epic: 6.8,
+  legendary: 9.5,
+};
+
+const scaleEquipmentPrice = (tier: ChampionEquipmentTier, basePrice: number): number =>
+  Math.round((basePrice * TIER_PRICE_MULT[tier]) / 10) * 10;
+
 const mkItem = (
   id: string,
   name: string,
@@ -44,7 +54,7 @@ const mkItem = (
   name,
   category,
   tier,
-  price,
+  price: scaleEquipmentPrice(tier, price),
   color: TIER_COLORS[tier],
   shortTag,
   stats,
@@ -369,7 +379,7 @@ export const CHAMPION_EQUIPMENT_CATALOG: ChampionEquipmentItem[] =
     const recipe = LEGENDARY_RECIPES[item.id];
     if (!recipe || item.tier !== 'legendary') return item;
     const compSum = recipe.reduce((sum, cid) => sum + (RAW_BY_ID[cid]?.price ?? 0), 0);
-    const combineCost = Math.max(35, item.price - compSum);
+    const combineCost = Math.max(250, Math.round((item.price - compSum) / 10) * 10);
     return {
       ...item,
       recipeIds: recipe,
@@ -417,7 +427,7 @@ export function getEquipmentCraftingPlan(
     if (owned) pool.splice(idx, 1);
     return { item: compItem, owned };
   });
-  const rawCombine = item.combineCost ?? 50;
+  const rawCombine = item.combineCost ?? 250;
   const combineCost = hasDiscount ? Math.round(rawCombine * 0.8) : rawCombine;
   return {
     isCraftOnly: true,
@@ -443,7 +453,7 @@ export function resolveEquipmentItem(id: string): ChampionEquipmentItem {
     name: label ? `Relic ${label}` : 'Unknown Gear',
     category: id.startsWith('eq_mag_') ? 'magic' : id.startsWith('eq_def_') ? 'defense' : 'attack',
     tier: 'common',
-    price: 55,
+    price: 190,
     color: TIER_COLORS.common,
     shortTag: 'GEAR',
     stats: { maxHpFlat: 300 },

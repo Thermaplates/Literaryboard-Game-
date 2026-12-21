@@ -1,6 +1,7 @@
 import {
   buildEmptyDungeonFloor,
   generateDungeonLayout,
+  hasDungeonLineOfSight,
   isPointInVisionCone,
   isWalkableWorldPos,
   normalizeAngleDiff,
@@ -72,6 +73,13 @@ interface EnemyAiBrain {
   investigateX?: number;
   investigateY?: number;
   investigateTimer: number;
+  /** Cached BFS path waypoints for navigating around walls & corridors */
+  path: Array<{ x: number; y: number }>;
+  pathRecomputeTimer: number;
+  /** Seconds since losing sight of chased target */
+  lostSightTimer: number;
+  /** Total chase duration before leashing */
+  chaseTimer: number;
 }
 
 const ENEMY_ARCHETYPE_POOL: DungeonEnemyArchetype[] = [
@@ -86,6 +94,7 @@ export class DungeonManager {
   private revealedChars: string[] = [];
   private inputs = new Map<string, DungeonMoveInput>();
   private enemyBrains = new Map<string, EnemyAiBrain>();
+  private slowUntilBySeat = new Map<string, number>();
   private pullTriggered = false;
 
   public getFloor(): DungeonFloorState | null {
@@ -97,6 +106,7 @@ export class DungeonManager {
     this.revealedChars = [];
     this.inputs.clear();
     this.enemyBrains.clear();
+    this.slowUntilBySeat.clear();
     this.pullTriggered = false;
   }
 
@@ -221,6 +231,10 @@ export class DungeonManager {
         goalY: pack.spawnY,
         patrolDir: Math.random() < 0.5 ? 1 : -1,
         investigateTimer: 0,
+        path: [],
+        pathRecomputeTimer: 0,
+        lostSightTimer: 0,
+        chaseTimer: 0,
       });
     }
 
@@ -336,6 +350,13 @@ export class DungeonManager {
     this.floor.activeAmbushMode = undefined;
     this.floor.encounterPull = undefined;
     this.pullTriggered = false;
+    // Clear all stale movement inputs so characters never keep auto-walking after battle
+    this.inputs.clear();
+    this.slowUntilBySeat.clear();
+    for (const av of Object.values(this.floor.players)) {
+      av.moving = false;
+      av.slowed = false;
+    }
     // Reset other chasing enemies back to patrol so party isn't spawn-camped
     for (const pack of this.floor.enemyPacks) {
       if (pack.state !== 'cleared') {
@@ -467,6 +488,12 @@ export class DungeonManager {
   ): DungeonEncounterPull {
     this.pullTriggered = true;
     this.closeAllPois();
+    this.inputs.clear();
+    if (this.floor) {
+      for (const av of Object.values(this.floor.players)) {
+        av.moving = false;
+      }
+    }
     pack.state = 'chasing';
     pack.alertPct = 100;
     pack.targetSeatId = caughtSeatId;
@@ -531,10 +558,14 @@ export class DungeonManager {
         }
 
         const mag = Math.hypot(vx, vy);
+        const nowMs = Date.now();
+        const isSlowed = (this.slowUntilBySeat.get(avatar.seatId) ?? 0) > nowMs;
+        avatar.slowed = isSlowed;
         if (mag > 0.08 && !avatar.activePoiId) {
           const nx = vx / Math.max(1, mag);
           const ny = vy / Math.max(1, mag);
-          const speed = avatar.sneaking ? PLAYER_SNEAK_SPEED : PLAYER_WALK_SPEED;
+          const baseSpeed = avatar.sneaking ? PLAYER_SNEAK_SPEED : PLAYER_WALK_SPEED;
+          const speed = isSlowed ? baseSpeed * 0.48 : baseSpeed;
           const nextX = avatar.x + nx * speed * dtSec;
           const nextY = avatar.y + ny * speed * dtSec;
 
@@ -579,6 +610,9 @@ export class DungeonManager {
                 trap.disarmed = true;
                 onTrapTriggered?.(trap, avatar.seatId, true);
               } else {
+                // Every triggered trap slows the player for 5.5s so escaping enemies is tense!
+                this.slowUntilBySeat.set(avatar.seatId, Date.now() + 5500);
+                avatar.slowed = true;
                 if (trap.kind === 'alarm') {
                   // Alert nearest patrolling enemy to rush & investigate this spot!
                   let nearest: DungeonEnemyPackState | null = null;
@@ -643,16 +677,39 @@ export class DungeonManager {
 
         if (pack.state === 'chasing' && pack.targetSeatId) {
           const target = floor.players[pack.targetSeatId];
+          const brain = this.ensureBrain(pack);
           if (!target) {
-            pack.state = 'patrol';
-            pack.alertPct = 0;
-            pack.targetSeatId = undefined;
+            this.dropChaseAndRelocate(floor, pack, brain);
           } else {
             const dx = target.x - pack.x;
             const dy = target.y - pack.y;
             const dist = Math.hypot(dx, dy);
-            pack.facingAngle = Math.atan2(dy, dx);
-            if (dist <= CATCH_RADIUS) {
+            const distFromSpawn = Math.hypot(pack.x - pack.spawnX, pack.y - pack.spawnY);
+
+            brain.chaseTimer += dtSec;
+            const seesTarget =
+              dist <= pack.visionRange * 1.35 &&
+              hasDungeonLineOfSight(
+                floor.tiles,
+                floor.width,
+                floor.height,
+                pack.x,
+                pack.y,
+                target.x,
+                target.y
+              );
+            if (seesTarget) {
+              brain.lostSightTimer = 0;
+            } else {
+              brain.lostSightTimer += dtSec;
+            }
+
+            // Leash / Give up chase if target escaped far away or broke LOS long enough, then relocate patrol!
+            const tooFar = dist > 11.5 || distFromSpawn > 14.5 || brain.lostSightTimer > 4.2 || brain.chaseTimer > 12;
+            if (tooFar) {
+              this.dropChaseAndRelocate(floor, pack, brain);
+            } else if (dist <= CATCH_RADIUS) {
+              pack.facingAngle = Math.atan2(dy, dx);
               const pull = this.triggerEncounterPull(
                 pack,
                 target.seatId,
@@ -662,16 +719,8 @@ export class DungeonManager {
               onPullTriggered(pull, pack);
               break;
             } else {
-              const nx = dx / dist;
-              const ny = dy / dist;
-              const nextX = pack.x + nx * ENEMY_CHASE_SPEED * dtSec;
-              const nextY = pack.y + ny * ENEMY_CHASE_SPEED * dtSec;
-              if (isWalkableWorldPos(floor.tiles, floor.width, floor.height, nextX, pack.y, 0.24)) {
-                pack.x = nextX;
-              }
-              if (isWalkableWorldPos(floor.tiles, floor.width, floor.height, pack.x, nextY, 0.24)) {
-                pack.y = nextY;
-              }
+              // Navigate around walls & corridors using BFS pathfinding!
+              this.moveAlongPathToward(floor, pack, brain, target.x, target.y, ENEMY_CHASE_SPEED, dtSec);
             }
           }
         } else if (spottedAvatar) {
@@ -735,6 +784,7 @@ export class DungeonManager {
         dir: av.dir,
         moving: av.moving,
         sneaking: av.sneaking,
+        slowed: Boolean(av.slowed),
         activePoiId: av.activePoiId,
         activePoiKind: av.activePoiKind,
         atPortal: av.atPortal,
@@ -787,21 +837,7 @@ export class DungeonManager {
     pack: DungeonEnemyPackState,
     dtSec: number
   ): void {
-    let brain = this.enemyBrains.get(pack.id);
-    if (!brain) {
-      brain = {
-        archetype: pack.patrolArchetype ?? 'erratic_prowler',
-        decisionTimer: 1.5,
-        pauseTimer: 0,
-        lookTargetAngle: pack.facingAngle,
-        speedMult: 1,
-        goalX: pack.spawnX,
-        goalY: pack.spawnY,
-        patrolDir: 1,
-        investigateTimer: 0,
-      };
-      this.enemyBrains.set(pack.id, brain);
-    }
+    const brain = this.ensureBrain(pack);
 
     // Priority 1: Investigate last spotted position if player ducked behind a wall!
     if (
@@ -810,24 +846,17 @@ export class DungeonManager {
       typeof brain.investigateY === 'number'
     ) {
       brain.investigateTimer -= dtSec;
-      const dx = brain.investigateX - pack.x;
-      const dy = brain.investigateY - pack.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist > 0.35) {
-        const nx = dx / dist;
-        const ny = dy / dist;
-        const spd = ENEMY_PATROL_SPEED * 1.45;
-        const nextX = pack.x + nx * spd * dtSec;
-        const nextY = pack.y + ny * spd * dtSec;
-        const movedX = isWalkableWorldPos(floor.tiles, floor.width, floor.height, nextX, pack.y, 0.22);
-        const movedY = isWalkableWorldPos(floor.tiles, floor.width, floor.height, pack.x, nextY, 0.22);
-        if (movedX) pack.x = nextX;
-        if (movedY) pack.y = nextY;
-        if (!movedX && !movedY) {
-          brain.investigateTimer = 0; // Blocked, abort investigation
-        }
-        const targetAng = Math.atan2(ny, nx);
-        pack.facingAngle += normalizeAngleDiff(targetAng, pack.facingAngle) * Math.min(1, dtSec * 7);
+      const dist = Math.hypot(brain.investigateX - pack.x, brain.investigateY - pack.y);
+      if (dist > 0.45) {
+        this.moveAlongPathToward(
+          floor,
+          pack,
+          brain,
+          brain.investigateX,
+          brain.investigateY,
+          ENEMY_PATROL_SPEED * 1.45,
+          dtSec
+        );
       } else {
         // Reached last-known spot: nervously scan left and right
         brain.lookTargetAngle += Math.sin(Date.now() / 260) * dtSec * 3.8;
@@ -836,6 +865,7 @@ export class DungeonManager {
       if (brain.investigateTimer <= 0) {
         brain.investigateX = undefined;
         brain.investigateY = undefined;
+        brain.path = [];
       }
       return;
     }
@@ -972,25 +1002,218 @@ export class DungeonManager {
       return;
     }
 
+    const spd = ENEMY_PATROL_SPEED * brain.speedMult;
+    this.moveAlongPathToward(floor, pack, brain, brain.goalX, brain.goalY, spd, dtSec);
+  }
+
+  private ensureBrain(pack: DungeonEnemyPackState): EnemyAiBrain {
+    let brain = this.enemyBrains.get(pack.id);
+    if (!brain) {
+      brain = {
+        archetype: pack.patrolArchetype ?? 'erratic_prowler',
+        decisionTimer: 1.5,
+        pauseTimer: 0,
+        lookTargetAngle: pack.facingAngle,
+        speedMult: 1,
+        goalX: pack.spawnX,
+        goalY: pack.spawnY,
+        patrolDir: 1,
+        investigateTimer: 0,
+        path: [],
+        pathRecomputeTimer: 0,
+        lostSightTimer: 0,
+        chaseTimer: 0,
+      };
+      this.enemyBrains.set(pack.id, brain);
+    }
+    return brain;
+  }
+
+  /** Drops chase lock and relocates this enemy's patrol territory to a different room/zone! */
+  private dropChaseAndRelocate(
+    floor: DungeonFloorState,
+    pack: DungeonEnemyPackState,
+    brain: EnemyAiBrain
+  ): void {
+    pack.state = 'patrol';
+    pack.alertPct = 0;
+    pack.targetSeatId = undefined;
+    brain.chaseTimer = 0;
+    brain.lostSightTimer = 0;
+    brain.investigateTimer = 0;
+    brain.investigateX = undefined;
+    brain.investigateY = undefined;
+    brain.path = [];
+    brain.pauseTimer = 0.65;
+
+    // Boss stays near its altar, but regular/elite enemies relocate patrol to a new room!
+    if (!pack.isBoss && floor.rooms.length > 1) {
+      const candidates = floor.rooms.filter(
+        (r) =>
+          r.kind !== 'start' &&
+          Math.hypot(r.cx - pack.spawnX, r.cy - pack.spawnY) > 4.5
+      );
+      const pool = candidates.length > 0 ? candidates : floor.rooms.filter((r) => r.kind !== 'start');
+      const nextRoom = pool[Math.floor(Math.random() * pool.length)];
+      if (nextRoom) {
+        pack.spawnX = nextRoom.cx;
+        pack.spawnY = nextRoom.cy;
+        const pad = 1.2;
+        pack.waypoints = [
+          { x: nextRoom.x + pad, y: nextRoom.y + pad },
+          { x: nextRoom.x + nextRoom.w - pad, y: nextRoom.y + pad },
+          { x: nextRoom.x + nextRoom.w - pad, y: nextRoom.y + nextRoom.h - pad },
+          { x: nextRoom.x + pad, y: nextRoom.y + nextRoom.h - pad },
+        ];
+        pack.waypointIndex = 0;
+        brain.goalX = nextRoom.cx;
+        brain.goalY = nextRoom.cy;
+      }
+    } else {
+      brain.goalX = pack.spawnX;
+      brain.goalY = pack.spawnY;
+    }
+  }
+
+  /** Computes a shortest walkable tile path via fast BFS on the 44x32 dungeon grid. */
+  private computeBfsPath(
+    floor: DungeonFloorState,
+    sx: number,
+    sy: number,
+    gx: number,
+    gy: number,
+    maxVisited = 260
+  ): Array<{ x: number; y: number }> {
+    const startTx = Math.floor(sx);
+    const startTy = Math.floor(sy);
+    const goalTx = Math.floor(gx);
+    const goalTy = Math.floor(gy);
+    if (startTx === goalTx && startTy === goalTy) {
+      return [{ x: gx, y: gy }];
+    }
+    const w = floor.width;
+    const h = floor.height;
+    const startIdx = startTy * w + startTx;
+    const goalIdx = goalTy * w + goalTx;
+    if (startIdx < 0 || startIdx >= w * h || goalIdx < 0 || goalIdx >= w * h) {
+      return [];
+    }
+
+    const visited = new Uint8Array(w * h);
+    const parent = new Int32Array(w * h).fill(-1);
+    const queue: number[] = [startIdx];
+    visited[startIdx] = 1;
+    let head = 0;
+    let found = false;
+    const dirs = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ];
+
+    while (head < queue.length && head < maxVisited) {
+      const cur = queue[head++];
+      if (cur === goalIdx) {
+        found = true;
+        break;
+      }
+      const cx = cur % w;
+      const cy = Math.floor(cur / w);
+      for (const [dx, dy] of dirs) {
+        const nx = cx + dx;
+        const ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const nIdx = ny * w + nx;
+        if (visited[nIdx]) continue;
+        const ch = floor.tiles[nIdx];
+        if (ch !== '.' && ch !== 'C' && ch !== 'D') continue;
+        visited[nIdx] = 1;
+        parent[nIdx] = cur;
+        queue.push(nIdx);
+      }
+    }
+
+    if (!found) return [];
+    const rev: Array<{ x: number; y: number }> = [];
+    let cur = goalIdx;
+    while (cur !== -1 && cur !== startIdx) {
+      const tx = cur % w;
+      const ty = Math.floor(cur / w);
+      rev.push({ x: tx + 0.5, y: ty + 0.5 });
+      cur = parent[cur];
+    }
+    rev.reverse();
+    if (rev.length > 0) {
+      rev[rev.length - 1] = { x: gx, y: gy };
+    }
+    return rev;
+  }
+
+  /** Moves an enemy smoothly toward (targetX, targetY) using cached BFS pathfinding around walls. */
+  private moveAlongPathToward(
+    floor: DungeonFloorState,
+    pack: DungeonEnemyPackState,
+    brain: EnemyAiBrain,
+    targetX: number,
+    targetY: number,
+    speed: number,
+    dtSec: number
+  ): void {
+    // Fast path: direct line-of-sight with no wall in between
+    const directClear = hasDungeonLineOfSight(
+      floor.tiles,
+      floor.width,
+      floor.height,
+      pack.x,
+      pack.y,
+      targetX,
+      targetY
+    );
+
+    let stepTargetX = targetX;
+    let stepTargetY = targetY;
+
+    if (!directClear) {
+      brain.pathRecomputeTimer -= dtSec;
+      if (brain.path.length === 0 || brain.pathRecomputeTimer <= 0) {
+        brain.path = this.computeBfsPath(floor, pack.x, pack.y, targetX, targetY);
+        brain.pathRecomputeTimer = 0.35;
+      }
+      while (
+        brain.path.length > 1 &&
+        Math.hypot(brain.path[0].x - pack.x, brain.path[0].y - pack.y) < 0.32
+      ) {
+        brain.path.shift();
+      }
+      if (brain.path.length > 0) {
+        stepTargetX = brain.path[0].x;
+        stepTargetY = brain.path[0].y;
+      }
+    } else {
+      brain.path = [];
+    }
+
+    const dx = stepTargetX - pack.x;
+    const dy = stepTargetY - pack.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 0.05) return;
+
     const nx = dx / dist;
     const ny = dy / dist;
-    const spd = ENEMY_PATROL_SPEED * brain.speedMult;
-    const nextX = pack.x + nx * spd * dtSec;
-    const nextY = pack.y + ny * spd * dtSec;
+    const nextX = pack.x + nx * speed * dtSec;
+    const nextY = pack.y + ny * speed * dtSec;
     const canX = isWalkableWorldPos(floor.tiles, floor.width, floor.height, nextX, pack.y, 0.22);
     const canY = isWalkableWorldPos(floor.tiles, floor.width, floor.height, pack.x, nextY, 0.22);
     if (canX) pack.x = nextX;
     if (canY) pack.y = nextY;
     if (!canX && !canY) {
-      // Stuck on corner: immediately pick a fresh walkable target
-      const fallback = this.pickRandomWalkableNear(floor, pack.spawnX, pack.spawnY, 0.8, 3.0);
-      if (fallback) {
-        brain.goalX = fallback.x;
-        brain.goalY = fallback.y;
-      }
+      // Force fresh path recompute if corner-clipped
+      brain.path = [];
+      brain.pathRecomputeTimer = 0;
     }
     const targetAngle = Math.atan2(ny, nx);
-    pack.facingAngle += normalizeAngleDiff(targetAngle, pack.facingAngle) * Math.min(1, dtSec * 5.5);
+    pack.facingAngle += normalizeAngleDiff(targetAngle, pack.facingAngle) * Math.min(1, dtSec * 7);
   }
 
   private vectorToDir(vx: number, vy: number): DungeonDirection {

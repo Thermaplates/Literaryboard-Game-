@@ -44,7 +44,11 @@ export interface DungeonExploreStageProps {
   onEquipGear: (equipmentId: string, bagIndex?: number) => void;
   onUnequipGear: (slotIndex: number) => void;
   onSellGear: (source: 'equipped' | 'bag', index: number) => void;
+  onSellItem?: (itemId: ChampionItemId) => void;
+  onSellRune?: (runeId: ChampionRuneId, runeIndex: number) => void;
   onRuneForgeApply: (runeId: ChampionRuneId, targetCardId: string) => void;
+  onRuneForgeUnsocket?: (targetCardId: string, runeIndex: number) => void;
+  onRuneForgeFuseOnCard?: (targetCardId: string, runeId: ChampionRuneId) => void;
   onEventChoice: (choiceId: string) => void;
   onShareGold: (targetSeatId: string, amount: number) => void;
   onShareItem: (targetSeatId: string, itemId: ChampionItemId) => void;
@@ -82,7 +86,11 @@ export function DungeonExploreStage({
   onEquipGear,
   onUnequipGear,
   onSellGear,
+  onSellItem,
+  onSellRune,
   onRuneForgeApply,
+  onRuneForgeUnsocket,
+  onRuneForgeFuseOnCard,
   onEventChoice,
   onShareGold,
   onShareItem,
@@ -182,6 +190,8 @@ export function DungeonExploreStage({
         onUnequipGear={onUnequipGear}
         onSellGear={onSellGear}
         onRuneForgeApply={onRuneForgeApply}
+        onRuneForgeUnsocket={onRuneForgeUnsocket}
+        onRuneForgeFuseOnCard={onRuneForgeFuseOnCard}
         onEventChoice={onEventChoice}
         onShareGold={onShareGold}
         onClaimRewardCard={onClaimRewardCard}
@@ -214,6 +224,8 @@ export function DungeonExploreStage({
           onEquipGear={onEquipGear}
           onUnequipGear={onUnequipGear}
           onSellGear={onSellGear}
+          onSellItem={onSellItem}
+          onSellRune={onSellRune}
         />
       )}
     </div>

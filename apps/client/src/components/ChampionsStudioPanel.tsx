@@ -2229,6 +2229,28 @@ export function ChampionsStudioPanel({
                             onChange={(url) => updateEnemy({ artUrl: url })}
                             onUploadFile={uploadArtImage}
                           />
+
+                          <label className="block space-y-1 text-xs">
+                            <span className="text-[10px] font-display uppercase text-[#C9A66B]">
+                              Pixel Sprite 2D (Dungeon Patrol / Boss)
+                            </span>
+                            <select
+                              value={en.pixelSpriteId ?? ''}
+                              onChange={(e) =>
+                                updateEnemy({ pixelSpriteId: e.target.value || undefined })
+                              }
+                              className="w-full rounded-sm bg-[#161312] border border-[#3C332B] px-2.5 py-1.5 text-xs text-[#FFFDF7]"
+                            >
+                              <option value="">
+                                Default Pixel ({en.isBoss ? 'BOSS' : 'ENEMY'})
+                              </option>
+                              {(config.pixelSprites ?? []).map((sp) => (
+                                <option key={sp.id} value={sp.id}>
+                                  [{sp.kind.toUpperCase()}] {sp.name} ({sp.frameWidth}x{sp.frameHeight} · {sp.cols}x{sp.rows})
+                                </option>
+                              ))}
+                            </select>
+                          </label>
                         </div>
                       );
                     })}

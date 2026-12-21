@@ -37,6 +37,7 @@ import {
   getEquipmentBuildsInto,
   getEquipmentCraftingPlan,
   getEquipmentSellPrice,
+  getUpgradedRuneId,
   inferCardComboColor,
   resolveEquipmentItem,
   resolveExpeditionItemMeta,
@@ -75,6 +76,8 @@ interface ExpeditionNodeOverlayProps {
   ) => void;
   onMerchantBuy: (offerId: string, targetCardId?: string) => void;
   onRuneForgeApply: (runeId: ChampionRuneId, targetCardId: string) => void;
+  onRuneForgeUnsocket?: (targetCardId: string, runeIndex: number) => void;
+  onRuneForgeFuseOnCard?: (targetCardId: string, runeId: ChampionRuneId) => void;
   onEventChoice: (choiceId: string) => void;
   onToggleNodeReady: () => void;
   onOpenInventory: () => void;
@@ -164,6 +167,8 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
   onCampfireAction,
   onMerchantBuy,
   onRuneForgeApply,
+  onRuneForgeUnsocket,
+  onRuneForgeFuseOnCard,
   onEventChoice,
   onToggleNodeReady,
   onOpenInventory,
@@ -367,6 +372,11 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
   );
 
   const renderHostProceedFooter = (label = 'Lanjut Pilih Jalur') => {
+    const effectiveLabel = state.dungeon
+      ? state.dungeon.enemyPacks.some((p) => p.id === state.dungeon?.activeBattlePackId && p.isBoss)
+        ? 'Lanjut Lantai Berikutnya'
+        : 'Kembali ke Dungeon'
+      : label;
     const connectedPlayers = players.filter((p) => p.connected);
     const readySeats = exp.readyToProceedSeats ?? {};
     const isMyReady = Boolean(readySeats[me.seatId]);
@@ -469,8 +479,10 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                   : waitingOthers.length > 0
                     ? `Menunggu Pemain (${readyCount}/${connectedPlayers.length} Siap)`
                     : isMyReady || state.phase === 'merchant'
-                      ? label
-                      : 'Lewati & Lanjut'}
+                      ? effectiveLabel
+                      : state.dungeon
+                        ? effectiveLabel
+                        : 'Lewati & Lanjut'}
               </span>
               {canHostProceed && <ArrowRight className="w-3.5 h-3.5 text-[#F4D98B]" />}
             </button>
@@ -1894,6 +1906,88 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
                 </div>
               </>
             )}
+
+            {/* Kelola Rune pada Kartu Skill: Cabut ke Tas & Gabung/Upgrade Langsung */}
+            {(() => {
+              const seen = new Set<string>();
+              const socketedCards = me.deckCardIds
+                .map((cid) => state.cardCatalog[cid])
+                .filter((c): c is ChampionSkillCard => {
+                  if (!c || seen.has(c.id) || !c.runes || c.runes.length === 0) return false;
+                  seen.add(c.id);
+                  return true;
+                });
+              if (socketedCards.length === 0) return null;
+              const bagRunes = me.runeInventory ?? [];
+              return (
+                <div className="rounded-sm border border-[#A6834B]/45 bg-[#120F10] p-2.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-display uppercase tracking-wider text-[#F4D98B]">
+                      Kelola Rune pada Skill (Cabut &amp; Gabung Langsung)
+                    </span>
+                    <span className="text-[9px] font-mono text-[#EFE6D5]/65">
+                      Tas Rune: {bagRunes.length}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {socketedCards.map((card) => (
+                      <div
+                        key={card.id}
+                        className="rounded-sm border border-[#3C332B] bg-[#181414] p-2 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-gothic text-sm text-[#FFFDF7] truncate">
+                            {card.name}
+                          </span>
+                          <span className="text-[9px] font-mono text-[#C9A66B] shrink-0">
+                            {card.runes?.length ?? 0} Rune
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(card.runes ?? []).map((rid, rIdx) => {
+                            const rm = resolveRuneMeta(rid);
+                            const upgId = getUpgradedRuneId(rid);
+                            const sameOnCard = (card.runes ?? []).filter((x) => x === rid).length >= 2;
+                            const hasInBag = bagRunes.includes(rid);
+                            const canFuse = Boolean(upgId && (sameOnCard || hasInBag));
+                            return (
+                              <div
+                                key={`${card.id}_${rid}_${rIdx}`}
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border border-white/15 bg-[#0F0C0C] text-[9.5px]"
+                              >
+                                <span style={{ color: rm.color }} className="font-display">
+                                  {rm.name}
+                                </span>
+                                {canFuse && onRuneForgeFuseOnCard && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onRuneForgeFuseOnCard(card.id, rid)}
+                                    className="px-1 py-px rounded-sm bg-[#2E1065] border border-[#C084FC]/70 text-[#F3E8FF] text-[8.5px] font-display uppercase cursor-pointer hover:bg-[#4C1D95]"
+                                    title="Gabungkan 2 Rune identik langsung menjadi tier lebih tinggi"
+                                  >
+                                    ⬆ Gabung
+                                  </button>
+                                )}
+                                {onRuneForgeUnsocket && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onRuneForgeUnsocket(card.id, rIdx)}
+                                    className="px-1 py-px rounded-sm bg-[#2C1014] border border-[#F43F5E]/60 text-[#FECACA] text-[8.5px] font-display uppercase cursor-pointer hover:bg-[#451119]"
+                                    title="Cabut Rune ini dan simpan kembali ke Tas Rune"
+                                  >
+                                    Cabut
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {renderHostProceedFooter('Lanjut Pilih Jalur')}
