@@ -2376,6 +2376,7 @@ export function buildChampionFromVaultCard(
     combatPowerScore,
     powerCardId: selectPowerCardId(skillCards),
     artUrl: override?.customArtUrl || card.artImageUrl,
+    pixelSpriteId: override?.pixelSpriteId,
     description: card.description,
     lore: card.lore,
     passiveName:

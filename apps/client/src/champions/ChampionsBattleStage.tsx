@@ -1326,7 +1326,7 @@ export function ChampionsBattleStage({
             <div className="font-gothic text-[10px] sm:text-sm text-[#FFFDF7] leading-none truncate">
               {p.championName}
             </div>
-            <div className="hidden sm:flex items-center justify-between text-[8px] font-display uppercase mt-0.5">
+            <div className="hidden sm:flex champ-ls-hide items-center justify-between text-[8px] font-display uppercase mt-0.5">
               <span style={{ color: elColor }} className="truncate">
                 {p.playerName}
               </span>
@@ -1336,7 +1336,7 @@ export function ChampionsBattleStage({
         </div>
 
         {/* HP Bar */}
-        <div className={`mt-0.5 sm:mt-1 w-full ${compactUnit ? 'max-w-[74px] sm:max-w-[104px]' : 'max-w-[78px] sm:max-w-[116px]'}`}>
+        <div className={`champ-ls-hp-wrap mt-0.5 sm:mt-1 w-full ${compactUnit ? 'max-w-[74px] sm:max-w-[104px]' : 'max-w-[78px] sm:max-w-[116px]'}`}>
           <div
             className={`${compactUnit ? 'h-2.5' : 'h-2.5 sm:h-3'} rounded-sm bg-[#141313] border border-[#C9A66B]/60 overflow-hidden relative`}
           >
@@ -1345,7 +1345,7 @@ export function ChampionsBattleStage({
               className="h-full bg-gradient-to-r from-[#551414] to-[#B91C1C] transition-all"
             />
             <span
-              className={`absolute inset-0 flex items-center justify-center ${compactUnit ? 'text-[7px] sm:text-[8px]' : 'text-[7.5px] sm:text-[9px]'} font-mono text-[#FFFDF7]`}
+              className={`absolute inset-0 flex items-center justify-center ${compactUnit ? 'text-[7px] sm:text-[8px]' : 'text-[7px] sm:text-[8.5px]'} font-mono text-[#FFFDF7] whitespace-nowrap`}
             >
               {p.hp.toLocaleString('id-ID')}/{p.maxHp.toLocaleString('id-ID')}
             </span>
@@ -1497,7 +1497,7 @@ export function ChampionsBattleStage({
               ((en.intent.pierceShieldPct ?? 0) > 0 || Boolean(en.intent.pierceFrontRow));
             return (
               <div
-                className={`mb-1 rounded-sm border bg-[#1B1413]/95 flex flex-col items-center gap-0.5 shadow-lg ${
+                className={`champ-ls-intent mb-1 rounded-sm border bg-[#1B1413]/95 flex flex-col items-center gap-0.5 shadow-lg ${
                   isPierce ? 'border-[#F43F5E]/85' : 'border-[#C9A66B]/70'
                 } ${compactUnit ? 'px-1.5 py-0.5 max-w-[112px]' : 'px-2 py-0.5 max-w-[132px]'}`}
                 title={
@@ -1506,7 +1506,7 @@ export function ChampionsBattleStage({
                     : en.intent.label
                 }
               >
-                <div className="flex items-center gap-0.5 sm:gap-1 w-full min-w-0">
+                <div className="flex items-center gap-0.5 sm:gap-1 min-w-0 max-w-full">
                   {en.intent.kind === 'defend' ? (
                     <Shield className="w-2.5 h-2.5 text-[#8BB4CE] shrink-0" />
                   ) : en.intent.kind === 'buff' ? (
@@ -1517,7 +1517,7 @@ export function ChampionsBattleStage({
                     <Swords className="w-2.5 h-2.5 text-[#E06D6B] shrink-0" />
                   )}
                   <span
-                    className={`hidden sm:inline font-display ${compactUnit ? 'text-[7.5px]' : 'text-[8.5px]'} uppercase tracking-wider text-[#FFFDF7] truncate`}
+                    className={`hidden sm:inline champ-ls-hide font-display ${compactUnit ? 'text-[7.5px]' : 'text-[8.5px]'} uppercase tracking-wider text-[#FFFDF7] truncate`}
                   >
                     {en.intent.label}
                   </span>
@@ -1532,8 +1532,9 @@ export function ChampionsBattleStage({
                   )}
                 </div>
                 {isPierce && (
-                  <span className="text-[7px] font-mono font-bold uppercase tracking-wider px-1 rounded-sm bg-[#3B1018] text-[#FDA4AF] leading-tight">
-                    TEMBUS{(en.intent.pierceShieldPct ?? 0) > 0 ? ` ${Math.round((en.intent.pierceShieldPct ?? 0) * 100)}%` : ''}
+                  <span className="text-[7px] font-mono font-bold uppercase tracking-wider px-1 rounded-sm bg-[#3B1018] text-[#FDA4AF] leading-tight whitespace-nowrap shrink-0">
+                    <span className="champ-ls-hide">TEMBUS</span>
+                    {(en.intent.pierceShieldPct ?? 0) > 0 ? ` ${Math.round((en.intent.pierceShieldPct ?? 0) * 100)}%` : ''}
                   </span>
                 )}
               </div>
@@ -1612,7 +1613,7 @@ export function ChampionsBattleStage({
             <div className="font-gothic text-[10px] sm:text-sm text-[#FFFDF7] leading-none truncate">
               {en.name}
             </div>
-            <div className="hidden sm:flex items-center justify-between text-[8px] font-display uppercase mt-0.5">
+            <div className="hidden sm:flex champ-ls-hide items-center justify-between text-[8px] font-display uppercase mt-0.5">
               <span className="text-[#E06D6B] truncate">
                 {en.isBoss
                   ? `BOSS · P${en.bossPhase ?? 1}/${en.maxBossPhases ?? 2}`
@@ -1631,13 +1632,13 @@ export function ChampionsBattleStage({
           </div>
         )}
 
-        <div className={`mt-0.5 sm:mt-1 w-full ${compactUnit ? 'max-w-[74px] sm:max-w-[104px]' : 'max-w-[78px] sm:max-w-[116px]'}`}>
+        <div className={`champ-ls-hp-wrap mt-0.5 sm:mt-1 w-full ${compactUnit ? 'max-w-[74px] sm:max-w-[104px]' : 'max-w-[78px] sm:max-w-[116px]'}`}>
           <div
             className={`${compactUnit ? 'h-2.5' : 'h-2.5 sm:h-3'} rounded-sm bg-[#141313] border border-[#7E2422]/70 overflow-hidden relative`}
           >
             <div style={{ width: `${hpPct}%` }} className="h-full bg-[#7E2422] transition-all" />
             <span
-              className={`absolute inset-0 flex items-center justify-center ${compactUnit ? 'text-[7px] sm:text-[8px]' : 'text-[7.5px] sm:text-[9px]'} font-mono text-[#FFFDF7]`}
+              className={`absolute inset-0 flex items-center justify-center ${compactUnit ? 'text-[7px] sm:text-[8px]' : 'text-[7px] sm:text-[8.5px]'} font-mono text-[#FFFDF7] whitespace-nowrap`}
             >
               {en.hp.toLocaleString('id-ID')}/{en.maxHp.toLocaleString('id-ID')}
             </span>
@@ -1956,7 +1957,7 @@ export function ChampionsBattleStage({
       ) : (
         <>
           {/* CENTER FORMATION STAGE (Hero Back | Hero Front || Enemy Front | Enemy Back) */}
-          <div className="relative z-10 flex-1 min-h-0 overflow-hidden safe-x-pad px-1.5 sm:px-4 py-1 sm:py-2 flex flex-col">
+          <div className="champ-ls-stage relative z-10 flex-1 min-h-0 overflow-hidden safe-x-pad px-1.5 sm:px-4 py-1 sm:py-2 flex flex-col">
             {selectedCard && (
               <button
                 type="button"
@@ -1991,16 +1992,16 @@ export function ChampionsBattleStage({
                 </div>
               </div>
             )}
-        <div className="champ-arena-grid max-w-[1440px] w-full mx-auto my-auto flex items-stretch gap-1 sm:gap-2.5 xl:gap-4 overflow-x-auto slim-scroll">
+        <div className="champ-arena-grid champ-ls-arena max-w-[1440px] w-full mx-auto my-auto flex items-stretch gap-1 sm:gap-2.5 xl:gap-4 overflow-x-auto slim-scroll">
           {/* Col 1: Hero Back Row */}
           <div
-            className={`champ-lane-hero-back ${laneFlexClass(heroBack.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border border-[#60A5FA]/20 bg-[#0F131A]/55 p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px]`}
+            className={`champ-lane-hero-back champ-ls-lane ${laneFlexClass(heroBack.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border border-[#60A5FA]/20 bg-[#0F131A]/55 p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px]`}
           >
             <div className="text-[7px] sm:text-[9px] font-display uppercase tracking-[0.08em] sm:tracking-[0.18em] text-[#93C5FD]/85 text-center leading-tight">
               <span className="sm:hidden">Ally Back</span>
               <span className="hidden sm:inline">Ally · Back</span>
             </div>
-            <div className="flex flex-wrap justify-center gap-1 sm:gap-2.5 my-auto">
+            <div className="champ-ls-lane-units flex flex-wrap justify-center gap-1 sm:gap-2.5 my-auto">
               {heroBack.length === 0 ? (
                 <span className="font-quill italic text-[10px] sm:text-xs text-[#EFE6D5]/35">—</span>
               ) : (
@@ -2011,13 +2012,13 @@ export function ChampionsBattleStage({
 
           {/* Col 2: Hero Front Row */}
           <div
-            className={`champ-lane-hero-front ${laneFlexClass(heroFront.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border border-[#C9A66B]/25 bg-[#181211]/55 p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px]`}
+            className={`champ-lane-hero-front champ-ls-lane ${laneFlexClass(heroFront.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border border-[#C9A66B]/25 bg-[#181211]/55 p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px]`}
           >
             <div className="text-[7px] sm:text-[9px] font-display uppercase tracking-[0.08em] sm:tracking-[0.18em] text-[#F4D98B]/90 text-center leading-tight">
               <span className="sm:hidden">Ally Front</span>
               <span className="hidden sm:inline">Ally · Frontline</span>
             </div>
-            <div className="flex flex-wrap justify-center gap-1 sm:gap-2.5 my-auto">
+            <div className="champ-ls-lane-units flex flex-wrap justify-center gap-1 sm:gap-2.5 my-auto">
               {heroFront.length === 0 ? (
                 <span className="font-quill italic text-[10px] sm:text-xs text-[#EFE6D5]/35">—</span>
               ) : (
@@ -2034,7 +2035,7 @@ export function ChampionsBattleStage({
             ref={(el) => {
               rowRefs.current.front = el;
             }}
-            className={`champ-lane-enemy-front ${laneFlexClass(enemyFront.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px] transition-all ${
+            className={`champ-lane-enemy-front champ-ls-lane ${laneFlexClass(enemyFront.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px] transition-all ${
               dragResolution?.highlightedEnemyRow === 'front'
                 ? 'border-[#FACC15] bg-[#2D1415]/80 ring-2 ring-[#FACC15]/70 shadow-[0_0_28px_rgba(250,204,21,0.3)]'
                 : 'border-[#E06D6B]/30 bg-[#1B1011]/55'
@@ -2050,7 +2051,7 @@ export function ChampionsBattleStage({
                 </>
               )}
             </div>
-            <div className="flex flex-wrap justify-center gap-1 sm:gap-2.5 my-auto">
+            <div className="champ-ls-lane-units flex flex-wrap justify-center gap-1 sm:gap-2.5 my-auto">
               {enemyFront.length === 0 ? (
                 <span className="font-quill italic text-[10px] sm:text-xs text-[#EFE6D5]/35">—</span>
               ) : (
@@ -2064,7 +2065,7 @@ export function ChampionsBattleStage({
             ref={(el) => {
               rowRefs.current.back = el;
             }}
-            className={`champ-lane-enemy-back ${laneFlexClass(enemyBack.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px] transition-all ${
+            className={`champ-lane-enemy-back champ-ls-lane ${laneFlexClass(enemyBack.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px] transition-all ${
               dragResolution?.highlightedEnemyRow === 'back'
                 ? 'border-[#FACC15] bg-[#261433]/80 ring-2 ring-[#FACC15]/70 shadow-[0_0_28px_rgba(250,204,21,0.3)]'
                 : 'border-[#C084FC]/25 bg-[#15101B]/55'
@@ -2080,7 +2081,7 @@ export function ChampionsBattleStage({
                 </>
               )}
             </div>
-            <div className="flex flex-wrap justify-center gap-1 sm:gap-2.5 my-auto">
+            <div className="champ-ls-lane-units flex flex-wrap justify-center gap-1 sm:gap-2.5 my-auto">
               {enemyBack.length === 0 ? (
                 <span className="font-quill italic text-[10px] sm:text-xs text-[#EFE6D5]/35">—</span>
               ) : (

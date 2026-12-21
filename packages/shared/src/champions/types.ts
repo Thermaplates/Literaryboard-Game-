@@ -399,6 +399,7 @@ export interface ChampionOverride {
   passiveName?: string;
   passiveDesc?: string;
   customArtUrl?: string;
+  pixelSpriteId?: string;
   skillCardArtOverrides?: Record<string, string>;
   skillCardArtFrames?: Record<string, ChampionArtFrame>;
   skillCardVfxOverrides?: Record<string, string>;
@@ -434,6 +435,7 @@ export interface ResolvedChampion {
   combatPowerScore: number;
   powerCardId: string;
   artUrl?: string;
+  pixelSpriteId?: string;
   description: string;
   lore?: string;
   passiveName: string;
@@ -467,6 +469,7 @@ export interface ChampionEnemyTemplate {
   armor: number;
   magicResist?: number;
   artUrl?: string;
+  pixelSpriteId?: string;
   isBoss?: boolean;
   intentPattern: ChampionEnemyIntent[];
   description?: string;
@@ -495,11 +498,29 @@ export interface ChampionEncounter {
   finalBossTemplate?: ChampionEnemyTemplate;
 }
 
+export type PixelSpriteKind = 'hero' | 'enemy' | 'boss' | 'prop' | 'tileset';
+
+export interface PixelSpriteAsset {
+  id: string;
+  name: string;
+  kind: PixelSpriteKind;
+  url: string;
+  frameWidth: number;
+  frameHeight: number;
+  cols: number;
+  rows: number;
+  fps: number;
+  dirRows?: { down: number; left: number; right: number; up: number };
+  scale?: number;
+  offsetY?: number;
+}
+
 export interface ChampionsConfig {
   version: string;
   updatedAt: number;
   defaultBattleBgUrl?: string;
   defaultCategoryArtUrls?: Partial<Record<ChampionCardCategory, string>>;
+  pixelSprites?: PixelSpriteAsset[];
   championOverrides: Record<string, ChampionOverride>;
   customCards: ChampionSkillCard[];
   encounters: ChampionEncounter[];
@@ -523,6 +544,7 @@ export interface ChampionPlayerState {
   subRole?: ChampionRole;
   element: ElementType;
   artUrl?: string;
+  pixelSpriteId?: string;
   row: ChampionRow;
   allowRowSwap: boolean;
   hp: number;
@@ -578,6 +600,7 @@ export interface ChampionEnemyInstance {
   magicResist?: number;
   block: number;
   artUrl?: string;
+  pixelSpriteId?: string;
   isBoss?: boolean;
   defeated: boolean;
   intentIndex: number;
@@ -634,8 +657,172 @@ export interface ChampionCombatVfxEvent {
   createdAt: number;
 }
 
+export type DungeonDirection = 'down' | 'left' | 'right' | 'up';
+
+/** Single-char tile code for ultra-compact network serialization:
+ *  '#' = void/solid rock, 'W' = dungeon wall, '.' = floor, 'C' = corridor, 'D' = doorway
+ */
+export type DungeonTileCode = '#' | 'W' | '.' | 'C' | 'D';
+
+export type DungeonPoiKind =
+  | 'campfire'
+  | 'merchant'
+  | 'rune_forge'
+  | 'event'
+  | 'chest'
+  | 'healing_fountain'
+  | 'exit_portal'
+  | 'boss_altar';
+
+export type DungeonTrapKind = 'spike' | 'alarm' | 'poison_vent';
+
+export interface DungeonTrapState {
+  id: string;
+  kind: DungeonTrapKind;
+  x: number;
+  y: number;
+  triggered: boolean;
+  disarmed?: boolean;
+  triggeredAt?: number;
+}
+
+export interface DungeonRoomRect {
+  id: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  cx: number;
+  cy: number;
+  kind: 'start' | 'combat' | 'poi' | 'exit';
+}
+
+export interface DungeonPoiState {
+  id: string;
+  kind: DungeonPoiKind;
+  x: number;
+  y: number;
+  label: string;
+  pixelSpriteId?: string;
+  openedBySeats?: Record<string, true>;
+  consumed?: boolean;
+}
+
+export type DungeonEnemyArchetype =
+  | 'erratic_prowler'
+  | 'sentry_sweeper'
+  | 'ambush_lurker'
+  | 'flanker_scout'
+  | 'boss_warden';
+
+export interface DungeonEnemyPackState {
+  id: string;
+  name: string;
+  title?: string;
+  artUrl?: string;
+  pixelSpriteId?: string;
+  isElite?: boolean;
+  isBoss?: boolean;
+  patrolArchetype?: DungeonEnemyArchetype;
+  nodeType: ExpeditionNodeType;
+  x: number;
+  y: number;
+  spawnX: number;
+  spawnY: number;
+  facingAngle: number;
+  visionRange: number;
+  visionHalfAngle: number;
+  state: 'patrol' | 'alert' | 'chasing' | 'cleared';
+  alertPct: number;
+  targetSeatId?: string;
+  waypoints: Array<{ x: number; y: number }>;
+  waypointIndex: number;
+}
+
+export interface DungeonPlayerAvatar {
+  seatId: string;
+  playerName: string;
+  championName: string;
+  role: ChampionRole;
+  artUrl?: string;
+  pixelSpriteId?: string;
+  x: number;
+  y: number;
+  dir: DungeonDirection;
+  moving: boolean;
+  sneaking: boolean;
+  activePoiId?: string;
+  activePoiKind?: DungeonPoiKind;
+  atPortal?: boolean;
+}
+
+export interface DungeonEncounterPull {
+  packId: string;
+  enemyName: string;
+  caughtSeatId: string;
+  caughtPlayerName: string;
+  mode: 'caught' | 'ambush' | 'boss';
+  triggeredAt: number;
+}
+
+export interface DungeonFloorState {
+  floorNumber: number;
+  totalFloors: number;
+  nodeType: ExpeditionNodeType;
+  seed: number;
+  width: number;
+  height: number;
+  /** Length = width * height, characters from DungeonTileCode */
+  tiles: string;
+  /** Length = width * height, '0' hidden, '1' revealed */
+  revealed: string;
+  rooms: DungeonRoomRect[];
+  pois: DungeonPoiState[];
+  traps?: DungeonTrapState[];
+  torches?: Array<{ x: number; y: number }>;
+  enemyPacks: DungeonEnemyPackState[];
+  players: Record<string, DungeonPlayerAvatar>;
+  portalReadySeats?: Record<string, true>;
+  encounterPull?: DungeonEncounterPull;
+  activeBattlePackId?: string;
+  activeAmbushMode?: 'caught' | 'ambush' | 'boss';
+}
+
+export interface DungeonTickPayload {
+  floorNumber: number;
+  serverTime: number;
+  players: Record<
+    string,
+    {
+      x: number;
+      y: number;
+      dir: DungeonDirection;
+      moving: boolean;
+      sneaking: boolean;
+      activePoiId?: string;
+      activePoiKind?: DungeonPoiKind;
+      atPortal?: boolean;
+    }
+  >;
+  enemies: Array<{
+    id: string;
+    x: number;
+    y: number;
+    facingAngle: number;
+    state: DungeonEnemyPackState['state'];
+    alertPct: number;
+    targetSeatId?: string;
+  }>;
+  /** Newly revealed tile indices since last tick (incremental Fog of War) */
+  newlyRevealed?: number[];
+  triggeredTrapIds?: string[];
+  portalReadySeats?: Record<string, true>;
+  encounterPull?: DungeonEncounterPull;
+}
+
 export type ChampionRoomPhase =
   | 'lobby'
+  | 'dungeon_explore'
   | 'battle'
   | 'path_select'
   | 'reward'
@@ -663,6 +850,8 @@ export interface ChampionRoomState {
   combatLog: ChampionCombatLogEntry[];
   vfxEvents?: ChampionCombatVfxEvent[];
   expedition?: ChampionExpeditionRunState;
+  dungeon?: DungeonFloorState;
+  pixelSprites?: PixelSpriteAsset[];
   ascensionLevel?: number;
   turnTimerSeconds?: number;
   turnDeadlineAt?: number;

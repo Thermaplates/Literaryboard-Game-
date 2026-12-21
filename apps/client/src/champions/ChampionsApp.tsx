@@ -6,6 +6,9 @@ import type {
   ChampionItemId,
   ChampionRoomState,
   ChampionsSoloSaveSnapshot,
+  DungeonEncounterPull,
+  DungeonTickPayload,
+  PixelSpriteAsset,
   PublicChampionRoomListing,
   ResolvedChampion,
 } from '@aetherboard/shared';
@@ -27,6 +30,7 @@ import {
 } from './championsProfile';
 import { ChampionsLobby } from './ChampionsLobby';
 import { ChampionsBattleStage } from './ChampionsBattleStage';
+import { DungeonExploreStage } from './dungeon/DungeonExploreStage';
 
 interface ChampionsAppProps {
   initialPlayerName?: string;
@@ -44,6 +48,9 @@ export function ChampionsApp({
   );
   const [roster, setRoster] = useState<ResolvedChampion[]>([]);
   const [encounters, setEncounters] = useState<ChampionEncounter[]>([]);
+  const [pixelSprites, setPixelSprites] = useState<PixelSpriteAsset[]>([]);
+  const [dungeonPull, setDungeonPull] = useState<DungeonEncounterPull | null>(null);
+  const latestDungeonTickRef = useRef<DungeonTickPayload | null>(null);
   const [openRooms, setOpenRooms] = useState<PublicChampionRoomListing[]>([]);
   const [roomsLoading, setRoomsLoading] = useState(false);
   const [roomState, setRoomState] = useState<ChampionRoomState | null>(null);
@@ -102,7 +109,19 @@ export function ChampionsApp({
       onState: (next: ChampionRoomState) => {
         setReconnecting(null);
         setRoomState(next);
+        if (next.phase !== 'dungeon_explore') {
+          setDungeonPull(null);
+        }
         setSavedSession(championsClient.getSavedSession());
+      },
+      onDungeonTick: (tick: DungeonTickPayload) => {
+        latestDungeonTickRef.current = tick;
+        if (tick.encounterPull) {
+          setDungeonPull(tick.encounterPull);
+        }
+      },
+      onDungeonEncounterPull: (pull: DungeonEncounterPull) => {
+        setDungeonPull(pull);
       },
       onError: (msg: string) => showError(msg),
       onEmote: (emote: ChampionEmoteBroadcast) => {
@@ -186,6 +205,7 @@ export function ChampionsApp({
         }
       }
     } else if (
+      roomState.phase === 'dungeon_explore' ||
       roomState.phase === 'path_select' ||
       roomState.phase === 'campfire' ||
       roomState.phase === 'merchant' ||
@@ -209,6 +229,7 @@ export function ChampionsApp({
         if (!alive) return;
         setRoster(data.champions);
         setEncounters(data.encounters);
+        setPixelSprites(data.pixelSprites ?? []);
         setOpenRooms(rooms);
         championsClient.setActiveView(true);
 
@@ -442,6 +463,87 @@ export function ChampionsApp({
           Memuat Champion Mythic, Legendary &amp; Epic dari Vault...
         </div>
       </div>
+    );
+  }
+
+  if (roomState && roomState.phase === 'dungeon_explore' && roomState.dungeon) {
+    return (
+      <>
+        <DungeonExploreStage
+          roomState={roomState}
+          pixelSprites={pixelSprites}
+          latestTickRef={latestDungeonTickRef}
+          encounterPull={dungeonPull}
+          error={error}
+          onDismissError={() => showError(null)}
+          onMoveInput={(payload) => championsClient.send('DUNGEON_MOVE', payload)}
+          onToggleSneak={() => championsClient.send('DUNGEON_TOGGLE_SNEAK')}
+          onInteract={() => championsClient.send('DUNGEON_INTERACT')}
+          onClosePoi={() => championsClient.send('DUNGEON_CLOSE_POI')}
+          onLeaveRoom={() => void handleLeaveRoom()}
+          onReturnLobby={() => championsClient.send('RETURN_TO_LOBBY')}
+          onSaveAndExitSolo={() => void handleSaveAndExitSolo()}
+          onSendEmote={(emoteId, text) =>
+            championsClient.send('SEND_EMOTE', { emoteId, text })
+          }
+          latestEmote={latestEmote}
+          onCampfireAction={(action, targetCardId, runeId) =>
+            championsClient.send('CAMPFIRE_ACTION', { action, targetCardId, runeId })
+          }
+          onMerchantBuy={(offerId, targetCardId) =>
+            championsClient.send('MERCHANT_BUY', { offerId, targetCardId })
+          }
+          onBuyEquipment={(equipmentId, autoEquip) =>
+            championsClient.send('BUY_EQUIPMENT', { equipmentId, autoEquip })
+          }
+          onEquipGear={(equipmentId, bagIndex) =>
+            championsClient.send('EQUIP_GEAR', { equipmentId, bagIndex })
+          }
+          onUnequipGear={(slotIndex) =>
+            championsClient.send('UNEQUIP_GEAR', { slotIndex })
+          }
+          onSellGear={(source, index) =>
+            championsClient.send('SELL_GEAR', { source, index })
+          }
+          onRuneForgeApply={(runeId, targetCardId) =>
+            championsClient.send('RUNE_FORGE_APPLY', { runeId, targetCardId })
+          }
+          onEventChoice={(choiceId) =>
+            championsClient.send('EVENT_CHOICE', { choiceId })
+          }
+          onShareGold={(targetSeatId, amount) =>
+            championsClient.send('SHARE_GOLD', { targetSeatId, amount })
+          }
+          onShareItem={(targetSeatId, itemId: ChampionItemId) =>
+            championsClient.send('SHARE_ITEM', { targetSeatId, itemId })
+          }
+          onUseInventoryItem={(itemId) =>
+            championsClient.send('USE_INVENTORY_ITEM', { itemId })
+          }
+          onSocketInventoryRune={(runeId, targetCardId, runeIndex) =>
+            championsClient.send('SOCKET_INVENTORY_RUNE', { runeId, targetCardId, runeIndex })
+          }
+          onFuseRunes={(runeId) => championsClient.send('FUSE_RUNES', { runeId })}
+          onClaimRewardCard={(cardId) =>
+            championsClient.send('CLAIM_REWARD_CARD', { cardId })
+          }
+          onClaimRewardRune={(runeId, targetCardId) =>
+            championsClient.send('CLAIM_REWARD_RUNE', { runeId, targetCardId })
+          }
+          onClaimRewardPassive={(passiveId) =>
+            championsClient.send('CLAIM_REWARD_PASSIVE', { passiveId })
+          }
+          onClaimRewardGear={(equipmentId) =>
+            championsClient.send('CLAIM_REWARD_GEAR', { equipmentId })
+          }
+          onProceedToPaths={() => championsClient.send('DUNGEON_CLOSE_POI')}
+          onChoosePath={(choiceId) =>
+            championsClient.send('CHOOSE_PATH', { choiceId })
+          }
+          onToggleNodeReady={() => championsClient.send('NODE_READY')}
+        />
+        {reconnectOverlay}
+      </>
     );
   }
 

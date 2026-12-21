@@ -52,6 +52,9 @@ import {
   type ChampionStatusKind,
   type ChampionVfxKind,
   type ChampionsSoloSaveSnapshot,
+  type DungeonEncounterPull,
+  type DungeonEnemyPackState,
+  type DungeonPoiKind,
   type ExpeditionBossPreview,
   type ExpeditionMerchantOffer,
   type ExpeditionNodeType,
@@ -67,6 +70,7 @@ import {
   type RoomPasswordHash,
 } from '../rooms/roomPassword.js';
 import { championsConfigStore } from './ChampionsConfigStore.js';
+import { DungeonManager } from './DungeonManager.js';
 
 const { Room, ServerError } = colyseusPkg;
 
@@ -142,6 +146,9 @@ export class ChampionsRoom extends Room {
   private replacedSessions = new Set<string>();
   private spectatorSessions = new Set<string>();
   private turnTimer: Delayed | null = null;
+  private dungeonManager = new DungeonManager();
+  private dungeonTickTimer: Delayed | null = null;
+  private dungeonPullTimer: Delayed | null = null;
   private pendingSoloSave: ChampionsSoloSaveSnapshot | null = null;
   private roomPasswordHash: RoomPasswordHash | null = null;
   private lastEmoteAt = new Map<string, number>();
@@ -166,6 +173,197 @@ export class ChampionsRoom extends Room {
       this.turnTimer = null;
     }
     this.roomState.turnDeadlineAt = undefined;
+  }
+
+  private clearDungeonTimers(): void {
+    if (this.dungeonTickTimer) {
+      this.dungeonTickTimer.clear();
+      this.dungeonTickTimer = null;
+    }
+    if (this.dungeonPullTimer) {
+      this.dungeonPullTimer.clear();
+      this.dungeonPullTimer = null;
+    }
+  }
+
+  private isPlayerAtDungeonPoi(seatId: string | undefined, kind: DungeonPoiKind): boolean {
+    if (!seatId || this.roomState.phase !== 'dungeon_explore') return false;
+    return this.dungeonManager.isPlayerAtPoi(seatId, kind);
+  }
+
+  private startDungeonTickLoop(): void {
+    this.clearDungeonTimers();
+    if (this.roomState.phase !== 'dungeon_explore') return;
+    const TICK_MS = 80;
+    this.dungeonTickTimer = this.clock.setInterval(() => {
+      if (this.roomState.phase !== 'dungeon_explore') {
+        this.clearDungeonTimers();
+        return;
+      }
+      const tick = this.dungeonManager.step(
+        TICK_MS / 1000,
+        this.roomState.players,
+        (pull, pack) => {
+          this.handleDungeonEncounterPull(pull, pack);
+        },
+        (trap, seatId, disarmed) => {
+          const p = this.roomState.players[seatId];
+          if (!p) return;
+          if (disarmed) {
+            p.gold += 25;
+            this.pushLog(
+              `STEALTH · ${p.championName} berhasil menjinakkan jebakan ${trap.kind.toUpperCase()} (+25 Gold)!`,
+              'action'
+            );
+          } else if (trap.kind === 'spike') {
+            const dmg = Math.max(120, Math.round(p.maxHp * 0.06));
+            p.hp = Math.max(1, p.hp - dmg);
+            this.pushLog(
+              `JEBAKAN DURI! ${p.championName} menginjak lantai berduri (-${dmg.toLocaleString('id-ID')} HP)!`,
+              'enemy'
+            );
+          } else if (trap.kind === 'poison_vent') {
+            const dmg = Math.max(90, Math.round(p.maxHp * 0.04));
+            p.hp = Math.max(1, p.hp - dmg);
+            addOrExtendStatus(p.statuses, 'poisoned', 2);
+            this.pushLog(
+              `JEBAKAN GAS RACUN! ${p.championName} menghirup gas beracun (-${dmg.toLocaleString('id-ID')} HP & Poisoned)!`,
+              'enemy'
+            );
+          } else if (trap.kind === 'alarm') {
+            this.pushLog(
+              `JEBAKAN ALARM! Rune berbunyi keras — musuh terdekat bergegas memeriksa lokasi ${p.championName}!`,
+              'enemy'
+            );
+          }
+          this.broadcastState();
+        }
+      );
+      if (tick) {
+        this.broadcast('DUNGEON_TICK', tick);
+      }
+    }, TICK_MS);
+  }
+
+  private enterDungeonFloor(
+    encounter: ChampionEncounter,
+    stageNum: number,
+    nodeType: ExpeditionNodeType
+  ): void {
+    this.clearTurnTimer();
+    this.clearDungeonTimers();
+    const exp = this.roomState.expedition;
+    if (!exp) return;
+
+    exp.currentStage = stageNum;
+    exp.currentNodeType = nodeType;
+    exp.reward = undefined;
+    exp.pathChoices = [];
+    exp.readyToProceedSeats = {};
+    exp.pendingAmbushElite = false;
+    exp.forgeUsedBySeats = {};
+
+    // Pre-populate floor POI contents so players can interact independently (Albion-style)
+    exp.merchantOffers = this.populateMerchantOffers();
+    exp.forgeRunes = this.pickRandomFrom(CHAMPION_RUNES, 3).map((r) => r.id);
+    const evt = EXPEDITION_EVENTS[crypto.randomInt(0, EXPEDITION_EVENTS.length)];
+    exp.activeEvent = {
+      id: evt.id,
+      title: evt.title,
+      description: evt.description,
+      choices: evt.choices.map((c) => ({ id: c.id, label: c.label, hint: c.hint })),
+      resolvedBySeats: {},
+    };
+
+    for (const t of exp.timeline) {
+      if (t.stage < stageNum) t.status = 'cleared';
+      else if (t.stage === stageNum) {
+        t.status = 'current';
+        t.nodeType = nodeType;
+        t.label = NODE_DISPLAY_META[nodeType].title;
+      }
+    }
+
+    for (const sid of this.roomState.playerOrder) {
+      const p = this.roomState.players[sid];
+      if (p) {
+        p.campfireActionDone = false;
+        p.endTurnReady = false;
+      }
+    }
+
+    const cfg = championsConfigStore.getConfig();
+    this.roomState.pixelSprites = cfg.pixelSprites ?? [];
+    this.roomState.enemies = [];
+    this.roomState.dungeon = this.dungeonManager.generateFloor({
+      floorNumber: stageNum,
+      totalFloors: exp.totalStages,
+      nodeType,
+      encounter,
+      players: this.roomState.players,
+      playerOrder: this.roomState.playerOrder,
+    });
+    this.roomState.phase = 'dungeon_explore';
+    this.pushLog(
+      `Lantai ${stageNum}/${exp.totalStages} (${NODE_DISPLAY_META[nodeType].title}) terbuka — jelajahi dungeon, menyelinap, atau temukan Portal!`,
+      'wave'
+    );
+    this.startDungeonTickLoop();
+  }
+
+  private handleDungeonEncounterPull(
+    pull: DungeonEncounterPull,
+    pack: DungeonEnemyPackState
+  ): void {
+    this.clearDungeonTimers();
+    this.broadcast('DUNGEON_ENCOUNTER_PULL', pull);
+    this.broadcastState();
+
+    this.dungeonPullTimer = this.clock.setTimeout(() => {
+      this.dungeonPullTimer = null;
+      const exp = this.roomState.expedition;
+      if (!exp || this.roomState.phase !== 'dungeon_explore') return;
+      const { encounters } = this.getRosterAndEncounters();
+      const enc = encounters.find((e) => e.id === this.roomState.encounterId) ?? encounters[0];
+      if (!enc) return;
+
+      this.setupStageBattle(enc, exp.currentStage, pack.nodeType);
+
+      if (pull.mode === 'ambush') {
+        for (const sid of this.roomState.playerOrder) {
+          const p = this.roomState.players[sid];
+          if (p && !p.downed) {
+            p.energy = Math.min(10, p.energy + 1);
+          }
+        }
+        for (const en of this.roomState.enemies) {
+          if (!en.defeated) {
+            addOrExtendStatus(en.statuses, 'vulnerable', 1);
+          }
+        }
+        this.pushLog(
+          `AMBUSH! ${pull.caughtPlayerName} menyergap ${pull.enemyName} dari belakang — Party mendapat +1 Energy & musuh terkena Vulnerable!`,
+          'wave'
+        );
+      } else if (pull.mode === 'caught') {
+        for (const en of this.roomState.enemies) {
+          if (!en.defeated) {
+            en.damageBuffPct = (en.damageBuffPct ?? 0) + 10;
+          }
+        }
+        this.pushLog(
+          `TERTANGKAP! ${pull.caughtPlayerName} terlihat oleh ${pull.enemyName} — seluruh party ditarik paksa ke pertempuran!`,
+          'enemy'
+        );
+      } else {
+        this.pushLog(
+          `BOSS ENCOUNTER! ${pull.caughtPlayerName} memicu pertarungan melawan ${pull.enemyName}!`,
+          'wave'
+        );
+      }
+
+      this.broadcastState();
+    }, 850);
   }
 
   private scheduleTurnTimer(): void {
@@ -808,6 +1006,7 @@ export class ChampionsRoom extends Room {
     player.subRole = champ.subRole;
     player.element = champ.element;
     player.artUrl = champ.artUrl;
+    player.pixelSpriteId = champ.pixelSpriteId;
     player.row = champ.preferredRow;
     player.allowRowSwap = champ.allowRowSwap;
     player.maxHp = champ.maxHp;
@@ -1286,7 +1485,7 @@ export class ChampionsRoom extends Room {
       player.campfireActionDone = false;
     }
 
-    this.setupStageBattle(encounter, 1, 'battle');
+    this.enterDungeonFloor(encounter, 1, 'battle');
   }
 
   private getPoolOfCrossChampionCards(excludeOwnedIds: Set<string>): ChampionSkillCard[] {
@@ -3061,6 +3260,8 @@ export class ChampionsRoom extends Room {
 
   override async onDispose(): Promise<void> {
     this.clearTurnTimer();
+    this.clearDungeonTimers();
+    this.dungeonManager.clear();
     for (const timer of this.disconnectTimers.values()) {
       timer.clear();
     }
@@ -4371,6 +4572,43 @@ export class ChampionsRoom extends Room {
       }
 
       const nextStage = exp.currentStage + 1;
+      const dungeonFloor = this.roomState.dungeon;
+
+      // If we entered battle from 2D Dungeon Explore, return to the same floor (or advance if floor boss fell)
+      if (dungeonFloor && this.roomState.phase === 'reward') {
+        const defeatedPack = dungeonFloor.enemyPacks.find(
+          (p) => p.id === dungeonFloor.activeBattlePackId
+        );
+        const wasFloorBoss = Boolean(defeatedPack?.isBoss);
+        this.dungeonManager.markActivePackCleared();
+        exp.reward = undefined;
+        exp.readyToProceedSeats = {};
+
+        if (wasFloorBoss) {
+          if (nextStage > exp.totalStages) {
+            this.roomState.phase = 'victory';
+            this.broadcastState();
+            return;
+          }
+          const { encounters } = this.getRosterAndEncounters();
+          const enc = encounters.find((e) => e.id === this.roomState.encounterId) ?? encounters[0];
+          const nextTimeline = exp.timeline.find((t) => t.stage === nextStage);
+          if (enc) {
+            this.enterDungeonFloor(enc, nextStage, nextTimeline?.nodeType ?? 'battle');
+          }
+        } else {
+          this.roomState.enemies = [];
+          this.roomState.phase = 'dungeon_explore';
+          this.startDungeonTickLoop();
+          this.pushLog(
+            `Patroli dikalahkan! Party kembali ke Lantai ${dungeonFloor.floorNumber} untuk melanjutkan eksplorasi.`,
+            'wave'
+          );
+        }
+        this.broadcastState();
+        return;
+      }
+
       if (nextStage > exp.totalStages) {
         exp.readyToProceedSeats = {};
         this.roomState.phase = 'victory';
@@ -4494,8 +4732,13 @@ export class ChampionsRoom extends Room {
           runeId?: ChampionRuneId;
         }
       ) => {
-        if (this.roomState.phase !== 'campfire' || !this.roomState.expedition) return;
         const seatId = this.sessionToSeat.get(client.sessionId);
+        if (
+          (this.roomState.phase !== 'campfire' && !this.isPlayerAtDungeonPoi(seatId, 'campfire')) ||
+          !this.roomState.expedition
+        ) {
+          return;
+        }
         const player = seatId ? this.roomState.players[seatId] : undefined;
         if (!player) return;
 
@@ -4606,8 +4849,13 @@ export class ChampionsRoom extends Room {
     this.onMessage(
       'MERCHANT_BUY',
       (client, payload: { offerId?: string; targetCardId?: string }) => {
-        if (this.roomState.phase !== 'merchant' || !this.roomState.expedition) return;
         const seatId = this.sessionToSeat.get(client.sessionId);
+        if (
+          (this.roomState.phase !== 'merchant' && !this.isPlayerAtDungeonPoi(seatId, 'merchant')) ||
+          !this.roomState.expedition
+        ) {
+          return;
+        }
         const player = seatId ? this.roomState.players[seatId] : undefined;
         if (!player) return;
         if (!this.checkActionRateLimit(seatId!)) return;
@@ -4697,8 +4945,13 @@ export class ChampionsRoom extends Room {
     this.onMessage(
       'RUNE_FORGE_APPLY',
       (client, payload: { runeId?: ChampionRuneId; targetCardId?: string }) => {
-        if (this.roomState.phase !== 'rune_forge' || !this.roomState.expedition) return;
         const seatId = this.sessionToSeat.get(client.sessionId);
+        if (
+          (this.roomState.phase !== 'rune_forge' && !this.isPlayerAtDungeonPoi(seatId, 'rune_forge')) ||
+          !this.roomState.expedition
+        ) {
+          return;
+        }
         const player = seatId ? this.roomState.players[seatId] : undefined;
         const exp = this.roomState.expedition;
         if (!player || exp.forgeUsedBySeats?.[seatId!]) return;
@@ -5135,8 +5388,13 @@ export class ChampionsRoom extends Room {
     });
 
     this.onMessage('EVENT_CHOICE', (client, payload: { choiceId?: string }) => {
-      if (this.roomState.phase !== 'event' || !this.roomState.expedition?.activeEvent) return;
       const seatId = this.sessionToSeat.get(client.sessionId);
+      if (
+        (this.roomState.phase !== 'event' && !this.isPlayerAtDungeonPoi(seatId, 'event')) ||
+        !this.roomState.expedition?.activeEvent
+      ) {
+        return;
+      }
       const player = seatId ? this.roomState.players[seatId] : undefined;
       const exp = this.roomState.expedition;
       const activeEvt = exp.activeEvent;
@@ -5333,6 +5591,9 @@ export class ChampionsRoom extends Room {
     });
 
     this.onMessage('RETURN_TO_LOBBY', (client) => {
+      this.clearDungeonTimers();
+      this.dungeonManager.clear();
+      this.roomState.dungeon = undefined;
       const seatId = this.sessionToSeat.get(client.sessionId);
       if (!seatId || seatId !== this.roomState.hostSeatId) return;
       this.clearTurnTimer();
@@ -5378,6 +5639,170 @@ export class ChampionsRoom extends Room {
         p.burnedPile = [];
         p.statuses = [];
         p.lastActionText = undefined;
+      }
+      this.broadcastState();
+    });
+
+    this.onMessage(
+      'DUNGEON_MOVE',
+      (
+        client,
+        payload: { vx?: number; vy?: number; sneaking?: boolean; targetX?: number; targetY?: number }
+      ) => {
+        if (this.roomState.phase !== 'dungeon_explore') return;
+        const seatId = this.sessionToSeat.get(client.sessionId);
+        if (!seatId) return;
+        this.dungeonManager.setMoveInput(seatId, {
+          vx: Number(payload?.vx ?? 0),
+          vy: Number(payload?.vy ?? 0),
+          sneaking: typeof payload?.sneaking === 'boolean' ? payload.sneaking : undefined,
+          targetX: typeof payload?.targetX === 'number' ? payload.targetX : undefined,
+          targetY: typeof payload?.targetY === 'number' ? payload.targetY : undefined,
+        });
+      }
+    );
+
+    this.onMessage('DUNGEON_TOGGLE_SNEAK', (client) => {
+      if (this.roomState.phase !== 'dungeon_explore') return;
+      const seatId = this.sessionToSeat.get(client.sessionId);
+      if (!seatId) return;
+      this.dungeonManager.toggleSneak(seatId);
+    });
+
+    this.onMessage('DUNGEON_CLOSE_POI', (client) => {
+      if (this.roomState.phase !== 'dungeon_explore') return;
+      const seatId = this.sessionToSeat.get(client.sessionId);
+      if (!seatId) return;
+      this.dungeonManager.closePoiForPlayer(seatId);
+      this.broadcastState();
+    });
+
+    this.onMessage('DUNGEON_INTERACT', (client) => {
+      if (this.roomState.phase !== 'dungeon_explore') return;
+      const seatId = this.sessionToSeat.get(client.sessionId);
+      const player = seatId ? this.roomState.players[seatId] : undefined;
+      if (!seatId || !player || player.downed) return;
+
+      const livingConnected = this.roomState.playerOrder.filter((id) => {
+        const p = this.roomState.players[id];
+        return Boolean(p && p.connected && !p.downed);
+      });
+
+      const res = this.dungeonManager.interact(seatId, livingConnected);
+      if (res.kind === 'none') {
+        if (res.message) this.sendError(client, res.message);
+        return;
+      }
+
+      if (res.kind === 'chest_looted' && res.chestGold) {
+        player.gold += res.chestGold;
+        const rn = this.pickRandomFrom(CHAMPION_RUNES, 1)[0];
+        if (rn) {
+          this.addRuneToPlayerBag(player, rn.id);
+        }
+        const dropPool: ChampionItemId[] = [
+          'potion_crimson',
+          'elixir_mana',
+          'smoke_veil',
+          'talisman_aegis',
+          'scroll_haste',
+        ];
+        const droppedItemId = dropPool[crypto.randomInt(0, dropPool.length)];
+        const itemMeta = getExpeditionItemMeta(droppedItemId);
+        if (!player.items) player.items = [];
+        const existingIt = player.items.find((i) => i.itemId === droppedItemId);
+        if (existingIt) existingIt.quantity += 1;
+        else player.items.push({ itemId: droppedItemId, quantity: 1 });
+        this.pushLog(
+          `LOOT PETI · ${player.championName} mendapat +${res.chestGold} Gold, Item [${itemMeta?.name ?? droppedItemId}]${rn ? `, & Rune [${rn.name}]` : ''}!`,
+          'action'
+        );
+        this.broadcastState();
+        return;
+      }
+
+      if (res.kind === 'fountain_healed') {
+        const healAmt = Math.max(300, Math.round(player.maxHp * 0.22));
+        player.hp = Math.min(player.maxHp, player.hp + healAmt);
+        player.statuses = player.statuses.filter(
+          (s) => s.kind !== 'poisoned' && s.kind !== 'burning' && s.kind !== 'bleeding' && s.kind !== 'cursed'
+        );
+        this.pushLog(
+          `MATA AIR SUCI · ${player.championName} pulih +${healAmt.toLocaleString('id-ID')} HP & status negatif dibersihkan!`,
+          'action'
+        );
+        this.broadcastState();
+        return;
+      }
+
+      if (res.kind === 'poi_opened') {
+        this.broadcastState();
+        return;
+      }
+
+      if ((res.kind === 'ambush' || res.kind === 'boss_pull') && res.pack) {
+        const pull = this.roomState.dungeon?.encounterPull;
+        if (pull) {
+          this.handleDungeonEncounterPull(pull, res.pack);
+        }
+        return;
+      }
+
+      if (res.kind === 'portal_ready') {
+        this.pushLog(
+          `${player.championName} siap masuk Portal Lantai Berikutnya (menunggu anggota party lain).`,
+          'system'
+        );
+        this.broadcastState();
+        return;
+      }
+
+      if (res.kind === 'portal_advance') {
+        const exp = this.roomState.expedition;
+        if (!exp) return;
+        const nextStage = exp.currentStage + 1;
+        if (nextStage > exp.totalStages) {
+          this.clearDungeonTimers();
+          this.roomState.phase = 'victory';
+          this.broadcastState();
+          return;
+        }
+        const { encounters } = this.getRosterAndEncounters();
+        const enc = encounters.find((e) => e.id === this.roomState.encounterId) ?? encounters[0];
+        const nextTimeline = exp.timeline.find((t) => t.stage === nextStage);
+        if (enc) {
+          this.enterDungeonFloor(enc, nextStage, nextTimeline?.nodeType ?? 'battle');
+          this.broadcastState();
+        }
+      }
+    });
+
+    this.onMessage('DUNGEON_ENTER_PORTAL', (client) => {
+      if (this.roomState.phase !== 'dungeon_explore') return;
+      const seatId = this.sessionToSeat.get(client.sessionId);
+      const player = seatId ? this.roomState.players[seatId] : undefined;
+      if (!seatId || !player || player.downed) return;
+      const livingConnected = this.roomState.playerOrder.filter((id) => {
+        const p = this.roomState.players[id];
+        return Boolean(p && p.connected && !p.downed);
+      });
+      const res = this.dungeonManager.markPortalReady(seatId, livingConnected);
+      if (res.kind === 'portal_advance') {
+        const exp = this.roomState.expedition;
+        if (!exp) return;
+        const nextStage = exp.currentStage + 1;
+        if (nextStage > exp.totalStages) {
+          this.clearDungeonTimers();
+          this.roomState.phase = 'victory';
+          this.broadcastState();
+          return;
+        }
+        const { encounters } = this.getRosterAndEncounters();
+        const enc = encounters.find((e) => e.id === this.roomState.encounterId) ?? encounters[0];
+        const nextTimeline = exp.timeline.find((t) => t.stage === nextStage);
+        if (enc) {
+          this.enterDungeonFloor(enc, nextStage, nextTimeline?.nodeType ?? 'battle');
+        }
       }
       this.broadcastState();
     });
@@ -5476,8 +5901,13 @@ export class ChampionsRoom extends Room {
     this.onMessage(
       'BUY_EQUIPMENT',
       (client, payload: { equipmentId?: string; autoEquip?: boolean }) => {
-        if (this.roomState.phase !== 'merchant' || !this.roomState.expedition) return;
         const seatId = this.sessionToSeat.get(client.sessionId);
+        if (
+          (this.roomState.phase !== 'merchant' && !this.isPlayerAtDungeonPoi(seatId, 'merchant')) ||
+          !this.roomState.expedition
+        ) {
+          return;
+        }
         const player = seatId ? this.roomState.players[seatId] : undefined;
         if (!player || !payload?.equipmentId) return;
         if (!this.checkActionRateLimit(seatId!)) return;

@@ -25,6 +25,7 @@ championsRouter.get('/api/champions/roster', (_req, res) => {
     encounters,
     customCards: config.customCards,
     defaultBattleBgUrl: config.defaultBattleBgUrl ?? '',
+    pixelSprites: config.pixelSprites ?? [],
   });
 });
 

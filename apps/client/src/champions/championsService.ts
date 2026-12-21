@@ -5,6 +5,9 @@ import type {
   ChampionRoomState,
   ChampionSkillCard,
   ChampionsSoloSaveSnapshot,
+  DungeonEncounterPull,
+  DungeonTickPayload,
+  PixelSpriteAsset,
   PublicChampionRoomListing,
   ResolvedChampion,
 } from '@aetherboard/shared';
@@ -29,6 +32,7 @@ export interface ChampionsRosterPayload {
   encounters: ChampionEncounter[];
   customCards: ChampionSkillCard[];
   defaultBattleBgUrl: string;
+  pixelSprites?: PixelSpriteAsset[];
 }
 
 export async function fetchChampionsRoster(): Promise<ChampionsRosterPayload> {
@@ -53,6 +57,8 @@ export interface ChampionsRoomHandlers {
   onState: (state: ChampionRoomState) => void;
   onError: (message: string) => void;
   onEmote?: (emote: ChampionEmoteBroadcast) => void;
+  onDungeonTick?: (tick: DungeonTickPayload) => void;
+  onDungeonEncounterPull?: (pull: DungeonEncounterPull) => void;
   onLeave?: (intentional: boolean) => void;
   onReconnecting?: (info: {
     roomCode: string;
@@ -259,6 +265,14 @@ class ChampionsClientService {
 
     room.onMessage('champions:emote', (emote: ChampionEmoteBroadcast) => {
       handlers.onEmote?.(emote);
+    });
+
+    room.onMessage('DUNGEON_TICK', (tick: DungeonTickPayload) => {
+      handlers.onDungeonTick?.(tick);
+    });
+
+    room.onMessage('DUNGEON_ENCOUNTER_PULL', (pull: DungeonEncounterPull) => {
+      handlers.onDungeonEncounterPull?.(pull);
     });
 
     room.onMessage('champions:pong', () => {

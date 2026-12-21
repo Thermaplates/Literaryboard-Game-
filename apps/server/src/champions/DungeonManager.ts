@@ -1,0 +1,1002 @@
+import {
+  buildEmptyDungeonFloor,
+  generateDungeonLayout,
+  isPointInVisionCone,
+  isWalkableWorldPos,
+  normalizeAngleDiff,
+  revealDungeonFogAround,
+  type ChampionEncounter,
+  type ChampionPlayerState,
+  type DungeonDirection,
+  type DungeonEncounterPull,
+  type DungeonEnemyArchetype,
+  type DungeonEnemyPackState,
+  type DungeonFloorState,
+  type DungeonPlayerAvatar,
+  type DungeonPoiKind,
+  type DungeonTickPayload,
+  type DungeonTrapState,
+  type ExpeditionNodeType,
+} from '@aetherboard/shared';
+
+export interface DungeonMoveInput {
+  vx: number;
+  vy: number;
+  sneaking?: boolean;
+  targetX?: number;
+  targetY?: number;
+}
+
+export interface DungeonInteractResult {
+  kind:
+    | 'none'
+    | 'poi_opened'
+    | 'chest_looted'
+    | 'fountain_healed'
+    | 'portal_ready'
+    | 'portal_advance'
+    | 'ambush'
+    | 'boss_pull';
+  poiId?: string;
+  poiKind?: DungeonPoiKind;
+  pack?: DungeonEnemyPackState;
+  chestGold?: number;
+  message?: string;
+}
+
+const PLAYER_WALK_SPEED = 4.2; // tiles/sec
+const PLAYER_SNEAK_SPEED = 2.35; // tiles/sec
+const ENEMY_PATROL_SPEED = 1.65; // tiles/sec
+const ENEMY_CHASE_SPEED = 4.95; // tiles/sec
+const PLAYER_VISION_RADIUS = 6.4; // tiles
+const POI_INTERACT_RADIUS = 1.75; // tiles
+const AMBUSH_RADIUS = 1.55; // tiles
+const CATCH_RADIUS = 0.78; // tiles
+
+interface EnemyAiBrain {
+  archetype: DungeonEnemyArchetype;
+  /** Seconds remaining before picking a new unpredictable maneuver */
+  decisionTimer: number;
+  /** Seconds remaining in current pause / look-around */
+  pauseTimer: number;
+  /** Target gaze angle during pause/sweep */
+  lookTargetAngle: number;
+  /** Dynamic speed multiplier (0.7x..1.65x) */
+  speedMult: number;
+  /** Current dynamic destination point (may deviate from fixed waypoints) */
+  goalX: number;
+  goalY: number;
+  /** Patrol direction (+1 forward, -1 reverse) */
+  patrolDir: 1 | -1;
+  /** Last known player position if player ducked out of sight after raising alert */
+  investigateX?: number;
+  investigateY?: number;
+  investigateTimer: number;
+}
+
+const ENEMY_ARCHETYPE_POOL: DungeonEnemyArchetype[] = [
+  'erratic_prowler',
+  'sentry_sweeper',
+  'ambush_lurker',
+  'flanker_scout',
+];
+
+export class DungeonManager {
+  private floor: DungeonFloorState | null = null;
+  private revealedChars: string[] = [];
+  private inputs = new Map<string, DungeonMoveInput>();
+  private enemyBrains = new Map<string, EnemyAiBrain>();
+  private pullTriggered = false;
+
+  public getFloor(): DungeonFloorState | null {
+    return this.floor;
+  }
+
+  public clear(): void {
+    this.floor = null;
+    this.revealedChars = [];
+    this.inputs.clear();
+    this.enemyBrains.clear();
+    this.pullTriggered = false;
+  }
+
+  public isPullActive(): boolean {
+    return this.pullTriggered;
+  }
+
+  public generateFloor(params: {
+    floorNumber: number;
+    totalFloors: number;
+    nodeType: ExpeditionNodeType;
+    encounter: ChampionEncounter;
+    players: Record<string, ChampionPlayerState>;
+    playerOrder: string[];
+    seed?: number;
+  }): DungeonFloorState {
+    const seed = params.seed ?? ((Date.now() ^ (params.floorNumber * 9973)) >>> 0);
+    const layout = generateDungeonLayout(seed, params.floorNumber, params.nodeType);
+    const floor = buildEmptyDungeonFloor(
+      params.floorNumber,
+      params.totalFloors,
+      params.nodeType,
+      layout
+    );
+
+    const waveIdx = Math.min(
+      Math.max(0, params.encounter.waves.length - 1),
+      Math.floor((params.floorNumber - 1) / Math.max(1, Math.ceil(params.totalFloors / Math.max(1, params.encounter.waves.length))))
+    );
+    const sampleEnemies = params.encounter.waves[waveIdx]?.enemies ?? [];
+    const bossTpl =
+      params.nodeType === 'boss'
+        ? params.encounter.finalBossTemplate ?? sampleEnemies[0]
+        : params.nodeType === 'late_boss'
+          ? params.encounter.lateBossTemplate ?? sampleEnemies[0]
+          : params.nodeType === 'mid_boss'
+            ? params.encounter.midBossTemplate ?? sampleEnemies[0]
+            : undefined;
+
+    const packs: DungeonEnemyPackState[] = layout.patrolZones.map((zone, idx) => {
+      const tpl = sampleEnemies[idx % Math.max(1, sampleEnemies.length)];
+      const isElite = Boolean(zone.preferElite);
+      const archetype =
+        ENEMY_ARCHETYPE_POOL[
+          Math.floor(Math.random() * ENEMY_ARCHETYPE_POOL.length)
+        ] ?? 'erratic_prowler';
+      return {
+        id: `pack_${params.floorNumber}_${idx}`,
+        name: tpl?.name ?? (isElite ? 'Penjaga Elit' : 'Patroli Faksi'),
+        title: tpl?.title,
+        artUrl: tpl?.artUrl,
+        pixelSpriteId: tpl?.pixelSpriteId,
+        isElite,
+        isBoss: false,
+        patrolArchetype: archetype,
+        nodeType: isElite ? 'elite' : 'battle',
+        x: zone.spawnX,
+        y: zone.spawnY,
+        spawnX: zone.spawnX,
+        spawnY: zone.spawnY,
+        facingAngle: Math.random() * Math.PI * 2,
+        visionRange:
+          archetype === 'sentry_sweeper'
+            ? isElite ? 6.1 : 5.4
+            : isElite ? 5.6 : 4.9,
+        visionHalfAngle:
+          archetype === 'ambush_lurker'
+            ? 0.42
+            : isElite ? 0.56 : 0.48,
+        state: 'patrol',
+        alertPct: 0,
+        waypoints: zone.waypoints,
+        waypointIndex: 0,
+      };
+    });
+
+    // If this is a Boss floor, place the Boss Pack guarding the Exit Altar
+    if (
+      params.nodeType === 'mid_boss' ||
+      params.nodeType === 'late_boss' ||
+      params.nodeType === 'boss'
+    ) {
+      packs.push({
+        id: `pack_boss_${params.floorNumber}`,
+        name: bossTpl?.name ?? 'Penjaga Boss',
+        title: bossTpl?.title ?? 'BOSS',
+        artUrl: bossTpl?.artUrl,
+        pixelSpriteId: bossTpl?.pixelSpriteId,
+        isElite: false,
+        isBoss: true,
+        patrolArchetype: 'boss_warden',
+        nodeType: params.nodeType,
+        x: layout.exitPos.x,
+        y: layout.exitPos.y,
+        spawnX: layout.exitPos.x,
+        spawnY: layout.exitPos.y,
+        facingAngle: Math.PI / 2,
+        visionRange: 5.4,
+        visionHalfAngle: 0.65,
+        state: 'patrol',
+        alertPct: 0,
+        waypoints: [
+          { x: layout.exitPos.x - 1.3, y: layout.exitPos.y - 0.8 },
+          { x: layout.exitPos.x + 1.3, y: layout.exitPos.y - 0.8 },
+          { x: layout.exitPos.x + 1.3, y: layout.exitPos.y + 0.9 },
+          { x: layout.exitPos.x - 1.3, y: layout.exitPos.y + 0.9 },
+        ],
+        waypointIndex: 0,
+      });
+    }
+
+    floor.enemyPacks = packs;
+    this.enemyBrains.clear();
+    for (const pack of packs) {
+      this.enemyBrains.set(pack.id, {
+        archetype: pack.patrolArchetype ?? 'erratic_prowler',
+        decisionTimer: 0.8 + Math.random() * 2.2,
+        pauseTimer: Math.random() < 0.35 ? 0.5 + Math.random() * 0.8 : 0,
+        lookTargetAngle: pack.facingAngle,
+        speedMult: 0.9 + Math.random() * 0.45,
+        goalX: pack.spawnX,
+        goalY: pack.spawnY,
+        patrolDir: Math.random() < 0.5 ? 1 : -1,
+        investigateTimer: 0,
+      });
+    }
+
+    // Spawn all party players neatly around start room center
+    const offsets = [
+      { dx: 0, dy: 0 },
+      { dx: -0.9, dy: 0.5 },
+      { dx: 0.9, dy: 0.5 },
+      { dx: -0.9, dy: -0.6 },
+      { dx: 0.9, dy: -0.6 },
+      { dx: 0, dy: 1.0 },
+    ];
+    const avatars: Record<string, DungeonPlayerAvatar> = {};
+    params.playerOrder.forEach((seatId, idx) => {
+      const p = params.players[seatId];
+      if (!p) return;
+      const off = offsets[idx % offsets.length];
+      const sx = layout.spawnPos.x + off.dx;
+      const sy = layout.spawnPos.y + off.dy;
+      const valid = isWalkableWorldPos(floor.tiles, floor.width, floor.height, sx, sy);
+      avatars[seatId] = {
+        seatId,
+        playerName: p.playerName,
+        championName: p.championName,
+        role: p.role,
+        artUrl: p.artUrl,
+        pixelSpriteId: p.pixelSpriteId,
+        x: valid ? sx : layout.spawnPos.x,
+        y: valid ? sy : layout.spawnPos.y,
+        dir: 'down',
+        moving: false,
+        sneaking: false,
+        atPortal: false,
+      };
+    });
+
+    floor.players = avatars;
+    this.floor = floor;
+    this.revealedChars = floor.revealed.split('');
+    this.inputs.clear();
+    this.pullTriggered = false;
+    return floor;
+  }
+
+  public setMoveInput(seatId: string, input: DungeonMoveInput): void {
+    if (!this.floor || this.pullTriggered) return;
+    const avatar = this.floor.players[seatId];
+    if (!avatar) return;
+    // Close active POI drawer automatically if player starts moving
+    const isMovingCmd =
+      Math.hypot(input.vx, input.vy) > 0.1 ||
+      (typeof input.targetX === 'number' && typeof input.targetY === 'number');
+    if (isMovingCmd && avatar.activePoiId) {
+      avatar.activePoiId = undefined;
+      avatar.activePoiKind = undefined;
+    }
+    const prev = this.inputs.get(seatId);
+    this.inputs.set(seatId, {
+      vx: Math.max(-1, Math.min(1, Number(input.vx) || 0)),
+      vy: Math.max(-1, Math.min(1, Number(input.vy) || 0)),
+      sneaking: typeof input.sneaking === 'boolean' ? input.sneaking : prev?.sneaking ?? avatar.sneaking,
+      targetX: typeof input.targetX === 'number' ? input.targetX : undefined,
+      targetY: typeof input.targetY === 'number' ? input.targetY : undefined,
+    });
+    if (typeof input.sneaking === 'boolean') {
+      avatar.sneaking = input.sneaking;
+    }
+  }
+
+  public toggleSneak(seatId: string): boolean {
+    if (!this.floor || this.pullTriggered) return false;
+    const avatar = this.floor.players[seatId];
+    if (!avatar) return false;
+    avatar.sneaking = !avatar.sneaking;
+    const prev = this.inputs.get(seatId) ?? { vx: 0, vy: 0 };
+    prev.sneaking = avatar.sneaking;
+    this.inputs.set(seatId, prev);
+    return avatar.sneaking;
+  }
+
+  public closePoiForPlayer(seatId: string): void {
+    const avatar = this.floor?.players[seatId];
+    if (!avatar) return;
+    avatar.activePoiId = undefined;
+    avatar.activePoiKind = undefined;
+  }
+
+  public closeAllPois(): void {
+    if (!this.floor) return;
+    for (const av of Object.values(this.floor.players)) {
+      av.activePoiId = undefined;
+      av.activePoiKind = undefined;
+    }
+  }
+
+  public isPlayerAtPoi(seatId: string, kind: DungeonPoiKind): boolean {
+    const av = this.floor?.players[seatId];
+    return Boolean(av && av.activePoiId && av.activePoiKind === kind);
+  }
+
+  public markActivePackCleared(): void {
+    if (!this.floor) return;
+    const packId = this.floor.activeBattlePackId;
+    if (packId) {
+      const pack = this.floor.enemyPacks.find((e) => e.id === packId);
+      if (pack) {
+        pack.state = 'cleared';
+        pack.alertPct = 0;
+        pack.targetSeatId = undefined;
+      }
+    }
+    this.floor.activeBattlePackId = undefined;
+    this.floor.activeAmbushMode = undefined;
+    this.floor.encounterPull = undefined;
+    this.pullTriggered = false;
+    // Reset other chasing enemies back to patrol so party isn't spawn-camped
+    for (const pack of this.floor.enemyPacks) {
+      if (pack.state !== 'cleared') {
+        pack.state = 'patrol';
+        pack.alertPct = 0;
+        pack.targetSeatId = undefined;
+      }
+    }
+  }
+
+  public interact(
+    seatId: string,
+    livingConnectedSeatIds: string[]
+  ): DungeonInteractResult {
+    if (!this.floor || this.pullTriggered) return { kind: 'none' };
+    const avatar = this.floor.players[seatId];
+    if (!avatar) return { kind: 'none' };
+
+    // 1. Check Stealth Ambush on nearby patrolling enemy pack (outside its cone or while sneaking behind it)
+    let closestPack: DungeonEnemyPackState | null = null;
+    let closestPackDist = AMBUSH_RADIUS;
+    for (const pack of this.floor.enemyPacks) {
+      if (pack.state === 'cleared') continue;
+      const d = Math.hypot(pack.x - avatar.x, pack.y - avatar.y);
+      if (d < closestPackDist) {
+        closestPackDist = d;
+        closestPack = pack;
+      }
+    }
+    if (closestPack) {
+      this.triggerEncounterPull(
+        closestPack,
+        seatId,
+        avatar.playerName,
+        closestPack.isBoss ? 'boss' : avatar.sneaking ? 'ambush' : 'caught'
+      );
+      return {
+        kind: closestPack.isBoss ? 'boss_pull' : 'ambush',
+        pack: closestPack,
+      };
+    }
+
+    // 2. Check nearby POI
+    let closestPoi = null;
+    let closestPoiDist = POI_INTERACT_RADIUS;
+    for (const poi of this.floor.pois) {
+      const d = Math.hypot(poi.x - avatar.x, poi.y - avatar.y);
+      if (d < closestPoiDist) {
+        closestPoiDist = d;
+        closestPoi = poi;
+      }
+    }
+    if (!closestPoi) return { kind: 'none' };
+
+    if (closestPoi.kind === 'chest') {
+      if (closestPoi.consumed) {
+        return { kind: 'none', message: 'Peti ini sudah kosong.' };
+      }
+      closestPoi.consumed = true;
+      if (!closestPoi.openedBySeats) closestPoi.openedBySeats = {};
+      closestPoi.openedBySeats[seatId] = true;
+      const chestGold = 90 + this.floor.floorNumber * 18;
+      return {
+        kind: 'chest_looted',
+        poiId: closestPoi.id,
+        poiKind: 'chest',
+        chestGold,
+      };
+    }
+
+    if (closestPoi.kind === 'healing_fountain') {
+      if (closestPoi.openedBySeats?.[seatId]) {
+        return { kind: 'none', message: 'Anda sudah minum dari Mata Air Suci ini.' };
+      }
+      if (!closestPoi.openedBySeats) closestPoi.openedBySeats = {};
+      closestPoi.openedBySeats[seatId] = true;
+      return {
+        kind: 'fountain_healed',
+        poiId: closestPoi.id,
+        poiKind: 'healing_fountain',
+      };
+    }
+
+    if (closestPoi.kind === 'boss_altar') {
+      const bossPack = this.floor.enemyPacks.find((e) => e.isBoss && e.state !== 'cleared');
+      if (bossPack) {
+        this.triggerEncounterPull(bossPack, seatId, avatar.playerName, 'boss');
+        return { kind: 'boss_pull', pack: bossPack };
+      }
+      // If boss already defeated, treat altar as exit portal!
+      return this.markPortalReady(seatId, livingConnectedSeatIds);
+    }
+
+    if (closestPoi.kind === 'exit_portal') {
+      return this.markPortalReady(seatId, livingConnectedSeatIds);
+    }
+
+    // Albion-style independent POI drawer (campfire, merchant, rune_forge, event)
+    avatar.activePoiId = closestPoi.id;
+    avatar.activePoiKind = closestPoi.kind;
+    this.inputs.set(seatId, { vx: 0, vy: 0, sneaking: avatar.sneaking });
+    return {
+      kind: 'poi_opened',
+      poiId: closestPoi.id,
+      poiKind: closestPoi.kind,
+    };
+  }
+
+  public markPortalReady(
+    seatId: string,
+    livingConnectedSeatIds: string[]
+  ): DungeonInteractResult {
+    if (!this.floor) return { kind: 'none' };
+    if (!this.floor.portalReadySeats) this.floor.portalReadySeats = {};
+    this.floor.portalReadySeats[seatId] = true;
+    const allReady =
+      livingConnectedSeatIds.length > 0 &&
+      livingConnectedSeatIds.every((id) => Boolean(this.floor?.portalReadySeats?.[id]));
+    return {
+      kind: allReady ? 'portal_advance' : 'portal_ready',
+    };
+  }
+
+  public triggerEncounterPull(
+    pack: DungeonEnemyPackState,
+    caughtSeatId: string,
+    caughtPlayerName: string,
+    mode: 'caught' | 'ambush' | 'boss'
+  ): DungeonEncounterPull {
+    this.pullTriggered = true;
+    this.closeAllPois();
+    pack.state = 'chasing';
+    pack.alertPct = 100;
+    pack.targetSeatId = caughtSeatId;
+    const pull: DungeonEncounterPull = {
+      packId: pack.id,
+      enemyName: pack.name,
+      caughtSeatId,
+      caughtPlayerName,
+      mode,
+      triggeredAt: Date.now(),
+    };
+    if (this.floor) {
+      this.floor.encounterPull = pull;
+      this.floor.activeBattlePackId = pack.id;
+      this.floor.activeAmbushMode = mode;
+    }
+    return pull;
+  }
+
+  /** Steps dungeon simulation forward by dtSec (called every 80ms). */
+  public step(
+    dtSec: number,
+    playersState: Record<string, ChampionPlayerState>,
+    onPullTriggered: (pull: DungeonEncounterPull, pack: DungeonEnemyPackState) => void,
+    onTrapTriggered?: (trap: DungeonTrapState, seatId: string, disarmed: boolean) => void
+  ): DungeonTickPayload | null {
+    const floor = this.floor;
+    if (!floor) return null;
+
+    const newlyRevealedSet = new Set<number>();
+    const newlyTriggeredTrapIds: string[] = [];
+    const exitPoi = floor.pois.find(
+      (p) => p.kind === 'exit_portal' || p.kind === 'boss_altar'
+    );
+
+    // 1. Update player avatars
+    if (!this.pullTriggered) {
+      for (const avatar of Object.values(floor.players)) {
+        const pState = playersState[avatar.seatId];
+        if (!pState || !pState.connected || pState.downed) {
+          avatar.moving = false;
+          continue;
+        }
+        const inp = this.inputs.get(avatar.seatId);
+        let vx = inp?.vx ?? 0;
+        let vy = inp?.vy ?? 0;
+
+        // Click-to-move steering
+        if (inp && typeof inp.targetX === 'number' && typeof inp.targetY === 'number') {
+          const dx = inp.targetX - avatar.x;
+          const dy = inp.targetY - avatar.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 0.22) {
+            inp.targetX = undefined;
+            inp.targetY = undefined;
+            vx = 0;
+            vy = 0;
+          } else {
+            vx = dx / dist;
+            vy = dy / dist;
+          }
+        }
+
+        const mag = Math.hypot(vx, vy);
+        if (mag > 0.08 && !avatar.activePoiId) {
+          const nx = vx / Math.max(1, mag);
+          const ny = vy / Math.max(1, mag);
+          const speed = avatar.sneaking ? PLAYER_SNEAK_SPEED : PLAYER_WALK_SPEED;
+          const nextX = avatar.x + nx * speed * dtSec;
+          const nextY = avatar.y + ny * speed * dtSec;
+
+          // Slide collision (X then Y)
+          if (isWalkableWorldPos(floor.tiles, floor.width, floor.height, nextX, avatar.y)) {
+            avatar.x = nextX;
+          }
+          if (isWalkableWorldPos(floor.tiles, floor.width, floor.height, avatar.x, nextY)) {
+            avatar.y = nextY;
+          }
+
+          avatar.moving = true;
+          avatar.dir = this.vectorToDir(nx, ny);
+
+          const newly = revealDungeonFogAround(
+            floor.tiles,
+            this.revealedChars,
+            floor.width,
+            floor.height,
+            avatar.x,
+            avatar.y,
+            PLAYER_VISION_RADIUS
+          );
+          for (const idx of newly) newlyRevealedSet.add(idx);
+        } else {
+          avatar.moving = false;
+        }
+
+        avatar.atPortal = Boolean(
+          exitPoi && Math.hypot(exitPoi.x - avatar.x, exitPoi.y - avatar.y) <= POI_INTERACT_RADIUS
+        );
+
+        // Check dungeon traps under moving player
+        if (floor.traps && floor.traps.length > 0) {
+          for (const trap of floor.traps) {
+            if (trap.triggered) continue;
+            if (Math.hypot(trap.x - avatar.x, trap.y - avatar.y) <= 0.62) {
+              trap.triggered = true;
+              trap.triggeredAt = Date.now();
+              newlyTriggeredTrapIds.push(trap.id);
+              if (avatar.sneaking) {
+                trap.disarmed = true;
+                onTrapTriggered?.(trap, avatar.seatId, true);
+              } else {
+                if (trap.kind === 'alarm') {
+                  // Alert nearest patrolling enemy to rush & investigate this spot!
+                  let nearest: DungeonEnemyPackState | null = null;
+                  let bestD = Infinity;
+                  for (const pk of floor.enemyPacks) {
+                    if (pk.state === 'cleared') continue;
+                    const d = Math.hypot(pk.x - trap.x, pk.y - trap.y);
+                    if (d < bestD) {
+                      bestD = d;
+                      nearest = pk;
+                    }
+                  }
+                  if (nearest) {
+                    const b = this.enemyBrains.get(nearest.id);
+                    if (b) {
+                      b.investigateX = trap.x;
+                      b.investigateY = trap.y;
+                      b.investigateTimer = 6.5;
+                      b.pauseTimer = 0;
+                    }
+                  }
+                }
+                onTrapTriggered?.(trap, avatar.seatId, false);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // 2. Update enemy patrols & vision cone detection
+    if (!this.pullTriggered) {
+      for (const pack of floor.enemyPacks) {
+        if (pack.state === 'cleared') continue;
+
+        // Check if any living connected player is inside this enemy's vision cone
+        let spottedAvatar: DungeonPlayerAvatar | null = null;
+        let spottedSneaking = false;
+        for (const avatar of Object.values(floor.players)) {
+          const pState = playersState[avatar.seatId];
+          if (!pState || !pState.connected || pState.downed) continue;
+          const effRange = avatar.sneaking ? pack.visionRange * 0.56 : pack.visionRange;
+          const effHalfAngle = avatar.sneaking ? pack.visionHalfAngle * 0.85 : pack.visionHalfAngle;
+          const inCone = isPointInVisionCone(
+            floor.tiles,
+            floor.width,
+            floor.height,
+            pack.x,
+            pack.y,
+            pack.facingAngle,
+            effRange,
+            effHalfAngle,
+            avatar.x,
+            avatar.y
+          );
+          if (inCone) {
+            spottedAvatar = avatar;
+            spottedSneaking = avatar.sneaking;
+            break;
+          }
+        }
+
+        if (pack.state === 'chasing' && pack.targetSeatId) {
+          const target = floor.players[pack.targetSeatId];
+          if (!target) {
+            pack.state = 'patrol';
+            pack.alertPct = 0;
+            pack.targetSeatId = undefined;
+          } else {
+            const dx = target.x - pack.x;
+            const dy = target.y - pack.y;
+            const dist = Math.hypot(dx, dy);
+            pack.facingAngle = Math.atan2(dy, dx);
+            if (dist <= CATCH_RADIUS) {
+              const pull = this.triggerEncounterPull(
+                pack,
+                target.seatId,
+                target.playerName,
+                pack.isBoss ? 'boss' : 'caught'
+              );
+              onPullTriggered(pull, pack);
+              break;
+            } else {
+              const nx = dx / dist;
+              const ny = dy / dist;
+              const nextX = pack.x + nx * ENEMY_CHASE_SPEED * dtSec;
+              const nextY = pack.y + ny * ENEMY_CHASE_SPEED * dtSec;
+              if (isWalkableWorldPos(floor.tiles, floor.width, floor.height, nextX, pack.y, 0.24)) {
+                pack.x = nextX;
+              }
+              if (isWalkableWorldPos(floor.tiles, floor.width, floor.height, pack.x, nextY, 0.24)) {
+                pack.y = nextY;
+              }
+            }
+          }
+        } else if (spottedAvatar) {
+          const dx = spottedAvatar.x - pack.x;
+          const dy = spottedAvatar.y - pack.y;
+          const dist = Math.hypot(dx, dy);
+          // Turn toward spotted player
+          const targetAngle = Math.atan2(dy, dx);
+          pack.facingAngle += normalizeAngleDiff(targetAngle, pack.facingAngle) * Math.min(1, dtSec * 8);
+          // Closer = faster alert; sneaking = much slower alert
+          const closenessBoost = dist < 2.1 ? 1.8 : 1.0;
+          const buildRate = (spottedSneaking ? 65 : 155) * closenessBoost;
+          pack.alertPct = Math.min(100, pack.alertPct + buildRate * dtSec);
+          pack.state = 'alert';
+          pack.targetSeatId = spottedAvatar.seatId;
+          // Remember last spotted location so enemy investigates even if player ducks behind a wall
+          const brain = this.enemyBrains.get(pack.id);
+          if (brain && pack.alertPct >= 28) {
+            brain.investigateX = spottedAvatar.x;
+            brain.investigateY = spottedAvatar.y;
+            brain.investigateTimer = 4.2;
+          }
+
+          if (pack.alertPct >= 100) {
+            pack.state = 'chasing';
+            if (dist <= CATCH_RADIUS * 1.15) {
+              const pull = this.triggerEncounterPull(
+                pack,
+                spottedAvatar.seatId,
+                spottedAvatar.playerName,
+                pack.isBoss ? 'boss' : 'caught'
+              );
+              onPullTriggered(pull, pack);
+              break;
+            }
+          }
+        } else {
+          // Decay alert & execute varied unpredictable AI patrol / investigation
+          pack.alertPct = Math.max(0, pack.alertPct - 42 * dtSec);
+          if (pack.alertPct <= 0) {
+            pack.state = 'patrol';
+            pack.targetSeatId = undefined;
+          }
+          if (pack.state === 'patrol') {
+            this.stepUnpredictablePatrol(floor, pack, dtSec);
+          }
+        }
+      }
+    }
+
+    if (newlyRevealedSet.size > 0) {
+      floor.revealed = this.revealedChars.join('');
+    }
+
+    // Build compact delta payload
+    const playerDeltas: DungeonTickPayload['players'] = {};
+    for (const av of Object.values(floor.players)) {
+      playerDeltas[av.seatId] = {
+        x: Number(av.x.toFixed(2)),
+        y: Number(av.y.toFixed(2)),
+        dir: av.dir,
+        moving: av.moving,
+        sneaking: av.sneaking,
+        activePoiId: av.activePoiId,
+        activePoiKind: av.activePoiKind,
+        atPortal: av.atPortal,
+      };
+    }
+
+    return {
+      floorNumber: floor.floorNumber,
+      serverTime: Date.now(),
+      players: playerDeltas,
+      enemies: floor.enemyPacks.map((e) => ({
+        id: e.id,
+        x: Number(e.x.toFixed(2)),
+        y: Number(e.y.toFixed(2)),
+        facingAngle: Number(e.facingAngle.toFixed(2)),
+        state: e.state,
+        alertPct: Math.round(e.alertPct),
+        targetSeatId: e.targetSeatId,
+      })),
+      newlyRevealed: newlyRevealedSet.size > 0 ? Array.from(newlyRevealedSet) : undefined,
+      triggeredTrapIds: newlyTriggeredTrapIds.length > 0 ? newlyTriggeredTrapIds : undefined,
+      portalReadySeats: floor.portalReadySeats,
+      encounterPull: floor.encounterPull,
+    };
+  }
+
+  /** Picks a random walkable tile within radius around (cx, cy) for unpredictable roaming. */
+  private pickRandomWalkableNear(
+    floor: DungeonFloorState,
+    cx: number,
+    cy: number,
+    minDist: number,
+    maxDist: number
+  ): { x: number; y: number } | null {
+    for (let i = 0; i < 12; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = minDist + Math.random() * Math.max(0.5, maxDist - minDist);
+      const tx = cx + Math.cos(ang) * dist;
+      const ty = cy + Math.sin(ang) * dist;
+      if (isWalkableWorldPos(floor.tiles, floor.width, floor.height, tx, ty, 0.3)) {
+        return { x: tx, y: ty };
+      }
+    }
+    return null;
+  }
+
+  /** Varied, non-robotic NPC patrol behaviors: erratic prowling, radar sweeping, ambush dashes, flanking & last-known investigation. */
+  private stepUnpredictablePatrol(
+    floor: DungeonFloorState,
+    pack: DungeonEnemyPackState,
+    dtSec: number
+  ): void {
+    let brain = this.enemyBrains.get(pack.id);
+    if (!brain) {
+      brain = {
+        archetype: pack.patrolArchetype ?? 'erratic_prowler',
+        decisionTimer: 1.5,
+        pauseTimer: 0,
+        lookTargetAngle: pack.facingAngle,
+        speedMult: 1,
+        goalX: pack.spawnX,
+        goalY: pack.spawnY,
+        patrolDir: 1,
+        investigateTimer: 0,
+      };
+      this.enemyBrains.set(pack.id, brain);
+    }
+
+    // Priority 1: Investigate last spotted position if player ducked behind a wall!
+    if (
+      brain.investigateTimer > 0 &&
+      typeof brain.investigateX === 'number' &&
+      typeof brain.investigateY === 'number'
+    ) {
+      brain.investigateTimer -= dtSec;
+      const dx = brain.investigateX - pack.x;
+      const dy = brain.investigateY - pack.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 0.35) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const spd = ENEMY_PATROL_SPEED * 1.45;
+        const nextX = pack.x + nx * spd * dtSec;
+        const nextY = pack.y + ny * spd * dtSec;
+        const movedX = isWalkableWorldPos(floor.tiles, floor.width, floor.height, nextX, pack.y, 0.22);
+        const movedY = isWalkableWorldPos(floor.tiles, floor.width, floor.height, pack.x, nextY, 0.22);
+        if (movedX) pack.x = nextX;
+        if (movedY) pack.y = nextY;
+        if (!movedX && !movedY) {
+          brain.investigateTimer = 0; // Blocked, abort investigation
+        }
+        const targetAng = Math.atan2(ny, nx);
+        pack.facingAngle += normalizeAngleDiff(targetAng, pack.facingAngle) * Math.min(1, dtSec * 7);
+      } else {
+        // Reached last-known spot: nervously scan left and right
+        brain.lookTargetAngle += Math.sin(Date.now() / 260) * dtSec * 3.8;
+        pack.facingAngle += normalizeAngleDiff(brain.lookTargetAngle, pack.facingAngle) * Math.min(1, dtSec * 6);
+      }
+      if (brain.investigateTimer <= 0) {
+        brain.investigateX = undefined;
+        brain.investigateY = undefined;
+      }
+      return;
+    }
+
+    // Priority 2: Active Pause / Sudden Look-Back / Radar Sweep
+    if (brain.pauseTimer > 0) {
+      brain.pauseTimer -= dtSec;
+      const turnRate =
+        brain.archetype === 'sentry_sweeper'
+          ? 4.2
+          : brain.archetype === 'ambush_lurker'
+            ? 9.5
+            : 6.2;
+      pack.facingAngle += normalizeAngleDiff(brain.lookTargetAngle, pack.facingAngle) * Math.min(1, dtSec * turnRate);
+      // Mid-pause sudden secondary glance (harder to predict!)
+      if (brain.archetype === 'sentry_sweeper' && Math.random() < dtSec * 1.4) {
+        brain.lookTargetAngle += (Math.random() < 0.5 ? 1 : -1) * (1.2 + Math.random() * 1.3);
+      }
+      return;
+    }
+
+    // Priority 3: Unpredictable maneuver timer
+    brain.decisionTimer -= dtSec;
+    if (brain.decisionTimer <= 0) {
+      const r = Math.random();
+      if (brain.archetype === 'sentry_sweeper') {
+        if (r < 0.52) {
+          // Stop and sweep wide unpredictable cone
+          brain.pauseTimer = 1.2 + Math.random() * 1.6;
+          brain.lookTargetAngle = pack.facingAngle + (Math.random() < 0.5 ? 1 : -1) * (1.5 + Math.random() * 1.6);
+        } else {
+          const spot = this.pickRandomWalkableNear(floor, pack.spawnX, pack.spawnY, 1.0, 3.4);
+          if (spot) {
+            brain.goalX = spot.x;
+            brain.goalY = spot.y;
+          }
+          brain.speedMult = 0.8 + Math.random() * 0.45;
+        }
+        brain.decisionTimer = 1.6 + Math.random() * 2.4;
+      } else if (brain.archetype === 'ambush_lurker') {
+        if (r < 0.48) {
+          // Freeze in ambush and snap gaze toward a random angle (including 180° behind!)
+          brain.pauseTimer = 1.0 + Math.random() * 1.8;
+          brain.lookTargetAngle = pack.facingAngle + (Math.random() < 0.45 ? Math.PI : (Math.random() - 0.5) * 2.8);
+        } else {
+          // Sudden fast dart to another corner
+          const spot = this.pickRandomWalkableNear(floor, pack.spawnX, pack.spawnY, 1.5, 4.2);
+          if (spot) {
+            brain.goalX = spot.x;
+            brain.goalY = spot.y;
+          }
+          brain.speedMult = 1.45 + Math.random() * 0.45;
+        }
+        brain.decisionTimer = 1.4 + Math.random() * 2.1;
+      } else if (brain.archetype === 'flanker_scout') {
+        if (r < 0.28) {
+          // Quick over-the-shoulder glance!
+          brain.pauseTimer = 0.55 + Math.random() * 0.65;
+          brain.lookTargetAngle = pack.facingAngle + Math.PI * (0.75 + Math.random() * 0.5);
+        } else if (r < 0.65) {
+          // Roam wider (can step into adjoining corridors!)
+          const spot = this.pickRandomWalkableNear(floor, pack.spawnX, pack.spawnY, 2.0, 5.8);
+          if (spot) {
+            brain.goalX = spot.x;
+            brain.goalY = spot.y;
+          }
+          brain.speedMult = 1.05 + Math.random() * 0.55;
+        } else {
+          // Reverse waypoint direction abruptly
+          brain.patrolDir = brain.patrolDir === 1 ? -1 : 1;
+          brain.speedMult = 1.1 + Math.random() * 0.35;
+        }
+        brain.decisionTimer = 1.8 + Math.random() * 2.6;
+      } else if (brain.archetype === 'boss_warden') {
+        if (r < 0.42) {
+          brain.pauseTimer = 0.9 + Math.random() * 1.1;
+          brain.lookTargetAngle = Math.random() * Math.PI * 2;
+        } else {
+          const spot = this.pickRandomWalkableNear(floor, pack.spawnX, pack.spawnY, 0.8, 2.4);
+          if (spot) {
+            brain.goalX = spot.x;
+            brain.goalY = spot.y;
+          }
+          brain.speedMult = 0.85 + Math.random() * 0.6;
+        }
+        brain.decisionTimer = 1.5 + Math.random() * 2.0;
+      } else {
+        // erratic_prowler: random zig-zag destination + sudden pace changes + occasional 180° check
+        if (r < 0.32) {
+          brain.pauseTimer = 0.5 + Math.random() * 0.9;
+          brain.lookTargetAngle = pack.facingAngle + (Math.random() < 0.5 ? Math.PI : (Math.random() - 0.5) * 3.14);
+        } else {
+          const spot = this.pickRandomWalkableNear(floor, pack.spawnX, pack.spawnY, 1.2, 4.4);
+          if (spot) {
+            brain.goalX = spot.x;
+            brain.goalY = spot.y;
+          }
+          brain.speedMult = 0.75 + Math.random() * 0.85;
+        }
+        brain.decisionTimer = 1.2 + Math.random() * 2.2;
+      }
+    }
+
+    // Move toward current dynamic goal (or pick a new one on arrival / blockage)
+    const dx = brain.goalX - pack.x;
+    const dy = brain.goalY - pack.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < 0.3) {
+      if (pack.waypoints.length > 0 && Math.random() < 0.45) {
+        const len = pack.waypoints.length;
+        pack.waypointIndex = (pack.waypointIndex + brain.patrolDir + len) % len;
+        const wp = pack.waypoints[pack.waypointIndex];
+        brain.goalX = wp.x;
+        brain.goalY = wp.y;
+      } else {
+        const spot = this.pickRandomWalkableNear(
+          floor,
+          pack.spawnX,
+          pack.spawnY,
+          1.0,
+          brain.archetype === 'flanker_scout' ? 5.5 : 3.8
+        );
+        if (spot) {
+          brain.goalX = spot.x;
+          brain.goalY = spot.y;
+        }
+      }
+      // Small random pause on arrival so movement rhythm feels organic
+      if (Math.random() < 0.55) {
+        brain.pauseTimer = 0.35 + Math.random() * 0.75;
+        brain.lookTargetAngle = pack.facingAngle + (Math.random() - 0.5) * 2.4;
+      }
+      return;
+    }
+
+    const nx = dx / dist;
+    const ny = dy / dist;
+    const spd = ENEMY_PATROL_SPEED * brain.speedMult;
+    const nextX = pack.x + nx * spd * dtSec;
+    const nextY = pack.y + ny * spd * dtSec;
+    const canX = isWalkableWorldPos(floor.tiles, floor.width, floor.height, nextX, pack.y, 0.22);
+    const canY = isWalkableWorldPos(floor.tiles, floor.width, floor.height, pack.x, nextY, 0.22);
+    if (canX) pack.x = nextX;
+    if (canY) pack.y = nextY;
+    if (!canX && !canY) {
+      // Stuck on corner: immediately pick a fresh walkable target
+      const fallback = this.pickRandomWalkableNear(floor, pack.spawnX, pack.spawnY, 0.8, 3.0);
+      if (fallback) {
+        brain.goalX = fallback.x;
+        brain.goalY = fallback.y;
+      }
+    }
+    const targetAngle = Math.atan2(ny, nx);
+    pack.facingAngle += normalizeAngleDiff(targetAngle, pack.facingAngle) * Math.min(1, dtSec * 5.5);
+  }
+
+  private vectorToDir(vx: number, vy: number): DungeonDirection {
+    if (Math.abs(vx) > Math.abs(vy)) {
+      return vx < 0 ? 'left' : 'right';
+    }
+    return vy < 0 ? 'up' : 'down';
+  }
+}

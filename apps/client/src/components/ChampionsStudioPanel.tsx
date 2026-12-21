@@ -44,6 +44,8 @@ import {
   type ChampionsConfig,
   type CustomVfxPreset,
   type FactionDefinition,
+  type PixelSpriteAsset,
+  type PixelSpriteKind,
 } from '@aetherboard/shared';
 import { AstraArtPickerField } from './AstraArtPickerField';
 import { SkillCardArtFramer } from './SkillCardArtFramer';
@@ -107,7 +109,7 @@ export function ChampionsStudioPanel({
   onReset,
   uploadArtImage,
 }: ChampionsStudioPanelProps) {
-  const [subTab, setSubTab] = useState<'champions' | 'encounters' | 'settings'>('champions');
+  const [subTab, setSubTab] = useState<'champions' | 'encounters' | 'sprites' | 'settings'>('champions');
   const [search, setSearch] = useState('');
   const [rarityFilter, setRarityFilter] = useState<'all' | ChampionRarity>('all');
   const [customFilter, setCustomFilter] = useState<'all' | 'custom' | 'auto'>('all');
@@ -451,6 +453,7 @@ export function ChampionsStudioPanel({
         {[
           { id: 'champions' as const, label: `Champions & Kartu Skill (${roster.length})` },
           { id: 'encounters' as const, label: `Encounter & Boss Waves (${mergedEncounters.length})` },
+          { id: 'sprites' as const, label: `Pixel Sprites 2D (${(config.pixelSprites ?? []).length})` },
           { id: 'settings' as const, label: 'Latar Arena & Variabel Formula' },
         ].map((t) => (
           <button
@@ -680,6 +683,25 @@ export function ChampionsStudioPanel({
                       >
                         <option value="front">Baris Depan (Garda)</option>
                         <option value="back">Baris Belakang</option>
+                      </select>
+                    </label>
+                    <label className="space-y-1 text-xs col-span-2">
+                      <span className="text-[10px] font-display uppercase text-[#C9A66B]">Pixel Sprite 2D (Dungeon Explore)</span>
+                      <select
+                        value={activeOverride.pixelSpriteId ?? activeChamp.pixelSpriteId ?? ''}
+                        onChange={(e) =>
+                          updateOverride(activeChamp.cardId, {
+                            pixelSpriteId: e.target.value || undefined,
+                          })
+                        }
+                        className="w-full rounded-sm bg-[#121010] border border-[#3C332B] px-2.5 py-1.5 text-xs text-[#FFFDF7]"
+                      >
+                        <option value="">Default Pixel Role ({activeChamp.role.toUpperCase()})</option>
+                        {(config.pixelSprites ?? []).map((sp) => (
+                          <option key={sp.id} value={sp.id}>
+                            [{sp.kind.toUpperCase()}] {sp.name} ({sp.frameWidth}x{sp.frameHeight} · {sp.cols}x{sp.rows})
+                          </option>
+                        ))}
                       </select>
                     </label>
                   </div>
@@ -2274,6 +2296,188 @@ export function ChampionsStudioPanel({
               Default fallback jika konfigurasi kosong memakai preset versi {DEFAULT_CHAMPIONS_CONFIG.version}.
             </p>
           </div>
+        </div>
+      )}
+
+      {/* =========================================
+          SUB-TAB: PIXEL SPRITES 2D LIBRARY
+         ========================================= */}
+      {subTab === 'sprites' && (
+        <div className="grimoire-dialog p-4 border-[#A6834B]/55 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-display uppercase tracking-wider text-[#F4D98B]">
+                Library Multi Pixel Sprite Sheet (Dungeon 2D)
+              </div>
+              <p className="text-[11px] text-[#EFE6D5]/70">
+                Upload sprite sheet PNG pixel art (1 baris otomatis flip kiri/kanan, atau 4 baris arah Down/Left/Right/Up ala RPG Maker). Jangan lupa tekan "Simpan Champions" di kanan atas.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const list = [...(config.pixelSprites ?? [])];
+                const newAsset: PixelSpriteAsset = {
+                  id: `px_${Date.now().toString(36)}`,
+                  name: `Pixel Sprite #${list.length + 1}`,
+                  kind: 'hero',
+                  url: '',
+                  frameWidth: 32,
+                  frameHeight: 32,
+                  cols: 4,
+                  rows: 4,
+                  fps: 7,
+                  scale: 1,
+                };
+                onChange({ ...config, pixelSprites: [newAsset, ...list] });
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-[#F4D98B] bg-[#3B2614] text-xs font-display uppercase text-[#FFFDF7] cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" /> Tambah Sprite Pixel
+            </button>
+          </div>
+
+          {(config.pixelSprites ?? []).length === 0 ? (
+            <div className="rounded-sm border border-dashed border-[#A6834B]/40 p-6 text-center text-xs text-[#EFE6D5]/60">
+              Belum ada sprite pixel kustom. Dungeon otomatis memakai sprite pixel bawaan per role sampai Anda menambahkan sprite kustom di sini.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[62vh] overflow-y-auto slim-scroll pr-1">
+              {(config.pixelSprites ?? []).map((sp, idx) => {
+                const patchSprite = (patch: Partial<PixelSpriteAsset>) => {
+                  const next = [...(config.pixelSprites ?? [])];
+                  next[idx] = { ...sp, ...patch };
+                  onChange({ ...config, pixelSprites: next });
+                };
+                return (
+                  <div
+                    key={sp.id}
+                    className="rounded-sm border border-[#3C332B] bg-[#141110] p-3 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <input
+                        type="text"
+                        value={sp.name}
+                        onChange={(e) => patchSprite({ name: e.target.value })}
+                        className="flex-1 rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-2 py-1 text-xs font-display text-[#FFFDF7]"
+                        placeholder="Nama Sprite"
+                      />
+                      <select
+                        value={sp.kind}
+                        onChange={(e) => patchSprite({ kind: e.target.value as PixelSpriteKind })}
+                        className="rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-2 py-1 text-[11px] text-[#F4D98B]"
+                      >
+                        <option value="hero">Hero</option>
+                        <option value="enemy">Enemy</option>
+                        <option value="boss">Boss</option>
+                        <option value="prop">Prop</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = (config.pixelSprites ?? []).filter((x) => x.id !== sp.id);
+                          onChange({ ...config, pixelSprites: next });
+                        }}
+                        className="p-1.5 rounded-sm border border-[#F43F5E]/40 text-[#FDA4AF] hover:bg-[#3B1018] cursor-pointer"
+                        title="Hapus Sprite"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <AstraArtPickerField
+                      label="Sprite Sheet PNG"
+                      value={sp.url}
+                      onChange={(url) => patchSprite({ url })}
+                      onUploadFile={uploadArtImage}
+                    />
+
+                    {sp.url && (
+                      <div className="flex items-center gap-3 p-2 rounded-sm bg-[#0B0909] border border-white/10">
+                        <img
+                          src={sp.url}
+                          alt={sp.name}
+                          className="max-h-16 w-auto object-contain"
+                          style={{ imageRendering: 'pixelated' }}
+                        />
+                        <div className="text-[10px] font-mono text-[#EFE6D5]/70">
+                          ID: {sp.id}
+                          <br />
+                          Grid: {sp.cols}×{sp.rows} ({sp.frameWidth}×{sp.frameHeight}px)
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-[10px]">
+                      <label className="space-y-0.5">
+                        <span className="text-[#C9A66B]">FW (px)</span>
+                        <input
+                          type="number"
+                          min={8}
+                          value={sp.frameWidth}
+                          onChange={(e) => patchSprite({ frameWidth: Math.max(8, Number(e.target.value) || 32) })}
+                          className="w-full rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-1.5 py-1 text-[#FFFDF7]"
+                        />
+                      </label>
+                      <label className="space-y-0.5">
+                        <span className="text-[#C9A66B]">FH (px)</span>
+                        <input
+                          type="number"
+                          min={8}
+                          value={sp.frameHeight}
+                          onChange={(e) => patchSprite({ frameHeight: Math.max(8, Number(e.target.value) || 32) })}
+                          className="w-full rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-1.5 py-1 text-[#FFFDF7]"
+                        />
+                      </label>
+                      <label className="space-y-0.5">
+                        <span className="text-[#C9A66B]">Cols</span>
+                        <input
+                          type="number"
+                          min={1}
+                          value={sp.cols}
+                          onChange={(e) => patchSprite({ cols: Math.max(1, Number(e.target.value) || 1) })}
+                          className="w-full rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-1.5 py-1 text-[#FFFDF7]"
+                        />
+                      </label>
+                      <label className="space-y-0.5">
+                        <span className="text-[#C9A66B]">Rows</span>
+                        <input
+                          type="number"
+                          min={1}
+                          value={sp.rows}
+                          onChange={(e) => patchSprite({ rows: Math.max(1, Number(e.target.value) || 1) })}
+                          className="w-full rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-1.5 py-1 text-[#FFFDF7]"
+                        />
+                      </label>
+                      <label className="space-y-0.5">
+                        <span className="text-[#C9A66B]">FPS</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={24}
+                          value={sp.fps}
+                          onChange={(e) => patchSprite({ fps: Math.max(1, Math.min(24, Number(e.target.value) || 6)) })}
+                          className="w-full rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-1.5 py-1 text-[#FFFDF7]"
+                        />
+                      </label>
+                      <label className="space-y-0.5">
+                        <span className="text-[#C9A66B]">Scale</span>
+                        <input
+                          type="number"
+                          step={0.1}
+                          min={0.5}
+                          max={3}
+                          value={sp.scale ?? 1}
+                          onChange={(e) => patchSprite({ scale: Math.max(0.5, Math.min(3, Number(e.target.value) || 1)) })}
+                          className="w-full rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-1.5 py-1 text-[#FFFDF7]"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>
