@@ -58,6 +58,7 @@ interface ExpeditionInventoryModalProps {
   onSellGear?: (source: 'equipped' | 'bag', index: number) => void;
   onSellItem?: (itemId: ChampionItemId) => void;
   onSellRune?: (runeId: ChampionRuneId, runeIndex: number) => void;
+  onShareGear?: (targetSeatId: string, bagIndex: number) => void;
   onFuseRunes?: (runeId: ChampionRuneId) => void;
 }
 
@@ -112,6 +113,7 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
   onSellGear,
   onSellItem,
   onSellRune,
+  onShareGear,
   onFuseRunes,
 }) => {
   const [tab, setTab] = useState<'gear' | 'runes' | 'deck'>('gear');
@@ -625,6 +627,32 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                             </button>
                           )}
                         </div>
+                        {activeSelection.source === 'bag' &&
+                          canManageGear &&
+                          onShareGear &&
+                          state.playerOrder.length > 1 && (
+                            <div className="flex flex-wrap items-center gap-1 pt-1 border-t border-white/10">
+                              <span className="text-[8.5px] font-display uppercase text-[#93C5FD]">
+                                Kirim ke Teman:
+                              </span>
+                              {state.playerOrder
+                                .filter((sid) => sid !== me.seatId)
+                                .map((sid) => {
+                                  const ally = state.players[sid];
+                                  if (!ally) return null;
+                                  return (
+                                    <button
+                                      key={sid}
+                                      type="button"
+                                      onClick={() => onShareGear(sid, activeSelection.index)}
+                                      className="px-1.5 py-0.5 rounded-sm border border-[#60A5FA]/50 bg-[#101C2C] hover:border-[#93C5FD] text-[8.5px] font-display text-[#BAE6FD] cursor-pointer"
+                                    >
+                                      → {ally.playerName}
+                                    </button>
+                                  );
+                                })}
+                            </div>
+                          )}
                       </div>
                     );
                   })() : (

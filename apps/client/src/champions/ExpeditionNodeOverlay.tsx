@@ -28,6 +28,7 @@ import {
   CHAMPION_COMBO_META,
   CHAMPION_COST_META,
   CHAMPION_EQUIPMENT_CATALOG,
+  getAllEquipmentCatalog,
   CHAMPION_ROLE_META,
   CHAMPION_RUNES,
   MAX_EQUIPPED_GEAR_SLOTS,
@@ -238,7 +239,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
 
   const filteredArmoryItems = useMemo(() => {
     const q = armorySearch.trim().toLowerCase();
-    return CHAMPION_EQUIPMENT_CATALOG.filter((item) => {
+    return getAllEquipmentCatalog().filter((item) => {
       if (armoryCategory !== 'all' && item.category !== armoryCategory) return false;
       if (armoryTier !== 'all' && item.tier !== armoryTier) return false;
       if (armoryStatFilter !== 'all') {

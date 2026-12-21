@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, WifiOff } from 'lucide-react';
-import type {
-  ChampionEmoteBroadcast,
-  ChampionEncounter,
-  ChampionItemId,
-  ChampionRoomState,
-  ChampionsSoloSaveSnapshot,
-  DungeonEncounterPull,
-  DungeonTickPayload,
-  PixelSpriteAsset,
-  PublicChampionRoomListing,
-  ResolvedChampion,
+import {
+  setCustomEquipmentCatalog,
+  type ChampionEmoteBroadcast,
+  type ChampionEncounter,
+  type ChampionItemId,
+  type ChampionRoomState,
+  type ChampionsSoloSaveSnapshot,
+  type DungeonEncounterPull,
+  type DungeonTickPayload,
+  type PixelSpriteAsset,
+  type PublicChampionRoomListing,
+  type ResolvedChampion,
 } from '@aetherboard/shared';
 import { sfx } from '../audio/sfx';
 import {
@@ -108,6 +109,9 @@ export function ChampionsApp({
     (): ChampionsRoomHandlers => ({
       onState: (next: ChampionRoomState) => {
         setReconnecting(null);
+        if (next.customEquipment) {
+          setCustomEquipmentCatalog(next.customEquipment);
+        }
         setRoomState(next);
         if (next.phase !== 'dungeon_explore') {
           setDungeonPull(null);
@@ -230,6 +234,9 @@ export function ChampionsApp({
         setRoster(data.champions);
         setEncounters(data.encounters);
         setPixelSprites(data.pixelSprites ?? []);
+        if (data.customEquipment) {
+          setCustomEquipmentCatalog(data.customEquipment);
+        }
         setOpenRooms(rooms);
         championsClient.setActiveView(true);
 
@@ -479,6 +486,8 @@ export function ChampionsApp({
           onMoveInput={(payload) => championsClient.send('DUNGEON_MOVE', payload)}
           onToggleSneak={() => championsClient.send('DUNGEON_TOGGLE_SNEAK')}
           onInteract={() => championsClient.send('DUNGEON_INTERACT')}
+          onDash={() => championsClient.send('DUNGEON_DASH')}
+          onDistract={() => championsClient.send('DUNGEON_DISTRACT')}
           onClosePoi={() => championsClient.send('DUNGEON_CLOSE_POI')}
           onLeaveRoom={() => void handleLeaveRoom()}
           onReturnLobby={() => championsClient.send('RETURN_TO_LOBBY')}
@@ -510,6 +519,9 @@ export function ChampionsApp({
           }
           onSellRune={(runeId, runeIndex) =>
             championsClient.send('SELL_RUNE', { runeId, runeIndex })
+          }
+          onShareGear={(targetSeatId, bagIndex) =>
+            championsClient.send('SHARE_GEAR', { targetSeatId, bagIndex })
           }
           onRuneForgeApply={(runeId, targetCardId) =>
             championsClient.send('RUNE_FORGE_APPLY', { runeId, targetCardId })
@@ -617,6 +629,9 @@ export function ChampionsApp({
           }
           onSellRune={(runeId, runeIndex) =>
             championsClient.send('SELL_RUNE', { runeId, runeIndex })
+          }
+          onShareGear={(targetSeatId, bagIndex) =>
+            championsClient.send('SHARE_GEAR', { targetSeatId, bagIndex })
           }
           onProceedToPaths={() => championsClient.send('PROCEED_TO_PATHS')}
           onChoosePath={(choiceId) =>

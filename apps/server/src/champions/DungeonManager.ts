@@ -1,5 +1,6 @@
 import {
   buildEmptyDungeonFloor,
+  castDungeonRay,
   generateDungeonLayout,
   hasDungeonLineOfSight,
   isPointInVisionCone,
@@ -8,7 +9,9 @@ import {
   revealDungeonFogAround,
   type ChampionEncounter,
   type ChampionPlayerState,
+  type DungeonBiome,
   type DungeonDirection,
+  type DungeonDistractionPing,
   type DungeonEncounterPull,
   type DungeonEnemyArchetype,
   type DungeonEnemyPackState,
@@ -33,6 +36,7 @@ export interface DungeonInteractResult {
     | 'none'
     | 'poi_opened'
     | 'chest_looted'
+    | 'secret_vault_open'
     | 'fountain_healed'
     | 'portal_ready'
     | 'portal_advance'
@@ -47,6 +51,10 @@ export interface DungeonInteractResult {
 
 const PLAYER_WALK_SPEED = 4.2; // tiles/sec
 const PLAYER_SNEAK_SPEED = 2.35; // tiles/sec
+const PLAYER_DASH_SPEED = 10.6; // tiles/sec
+const DASH_DURATION_MS = 260;
+const DASH_COOLDOWN_MS = 5000;
+const DISTRACT_COOLDOWN_MS = 12000;
 const ENEMY_PATROL_SPEED = 1.65; // tiles/sec
 const ENEMY_CHASE_SPEED = 4.95; // tiles/sec
 const PLAYER_VISION_RADIUS = 6.4; // tiles
@@ -95,6 +103,11 @@ export class DungeonManager {
   private inputs = new Map<string, DungeonMoveInput>();
   private enemyBrains = new Map<string, EnemyAiBrain>();
   private slowUntilBySeat = new Map<string, number>();
+  private dashActiveUntilBySeat = new Map<string, number>();
+  private dashCooldownUntilBySeat = new Map<string, number>();
+  private dashDirBySeat = new Map<string, { dx: number; dy: number }>();
+  private distractCooldownUntilBySeat = new Map<string, number>();
+  private distractions: DungeonDistractionPing[] = [];
   private pullTriggered = false;
 
   public getFloor(): DungeonFloorState | null {
@@ -107,11 +120,25 @@ export class DungeonManager {
     this.inputs.clear();
     this.enemyBrains.clear();
     this.slowUntilBySeat.clear();
+    this.dashActiveUntilBySeat.clear();
+    this.dashCooldownUntilBySeat.clear();
+    this.dashDirBySeat.clear();
+    this.distractCooldownUntilBySeat.clear();
+    this.distractions = [];
     this.pullTriggered = false;
   }
 
   public isPullActive(): boolean {
     return this.pullTriggered;
+  }
+
+  private inferBiome(encounter: ChampionEncounter): DungeonBiome {
+    const key = `${encounter.factionId ?? ''} ${encounter.name}`.toLowerCase();
+    if (key.includes('lovecraft') || key.includes('cthulhu') || key.includes('lyeh')) return 'lovecraft';
+    if (key.includes('norse') || key.includes('odin') || key.includes('frost') || key.includes('ice')) return 'frost';
+    if (key.includes('cosmic') || key.includes('astra') || key.includes('qu') || key.includes('void')) return 'cosmic';
+    if (key.includes('japan') || key.includes('amaterasu') || key.includes('crimson') || key.includes('shinto') || key.includes('eastern')) return 'crimson';
+    return 'gothic';
   }
 
   public generateFloor(params: {
@@ -121,6 +148,7 @@ export class DungeonManager {
     encounter: ChampionEncounter;
     players: Record<string, ChampionPlayerState>;
     playerOrder: string[];
+    poiSprites?: Partial<Record<DungeonPoiKind, string>>;
     seed?: number;
   }): DungeonFloorState {
     const seed = params.seed ?? ((Date.now() ^ (params.floorNumber * 9973)) >>> 0);
@@ -131,6 +159,13 @@ export class DungeonManager {
       params.nodeType,
       layout
     );
+    floor.biome = this.inferBiome(params.encounter);
+    if (params.poiSprites) {
+      for (const poi of floor.pois) {
+        const sid = params.poiSprites[poi.kind];
+        if (sid) poi.pixelSpriteId = sid;
+      }
+    }
 
     const waveIdx = Math.min(
       Math.max(0, params.encounter.waves.length - 1),
@@ -353,9 +388,13 @@ export class DungeonManager {
     // Clear all stale movement inputs so characters never keep auto-walking after battle
     this.inputs.clear();
     this.slowUntilBySeat.clear();
+    this.dashActiveUntilBySeat.clear();
+    this.dashDirBySeat.clear();
+    this.distractions = [];
     for (const av of Object.values(this.floor.players)) {
       av.moving = false;
       av.slowed = false;
+      av.dashing = false;
     }
     // Reset other chasing enemies back to patrol so party isn't spawn-camped
     for (const pack of this.floor.enemyPacks) {
@@ -367,9 +406,90 @@ export class DungeonManager {
     }
   }
 
+  public triggerDash(seatId: string): boolean {
+    if (!this.floor || this.pullTriggered) return false;
+    const avatar = this.floor.players[seatId];
+    if (!avatar || avatar.activePoiId) return false;
+    const now = Date.now();
+    if ((this.dashCooldownUntilBySeat.get(seatId) ?? 0) > now) return false;
+
+    const inp = this.inputs.get(seatId);
+    let dx = inp?.vx ?? 0;
+    let dy = inp?.vy ?? 0;
+    if (Math.hypot(dx, dy) < 0.1) {
+      dx = avatar.dir === 'left' ? -1 : avatar.dir === 'right' ? 1 : 0;
+      dy = avatar.dir === 'up' ? -1 : avatar.dir === 'down' ? 1 : 0;
+    }
+    const mag = Math.hypot(dx, dy) || 1;
+    this.dashDirBySeat.set(seatId, { dx: dx / mag, dy: dy / mag });
+    this.dashActiveUntilBySeat.set(seatId, now + DASH_DURATION_MS);
+    this.dashCooldownUntilBySeat.set(seatId, now + DASH_COOLDOWN_MS);
+    avatar.dashing = true;
+    avatar.sneaking = false;
+    return true;
+  }
+
+  public triggerDistract(seatId: string): { ok: boolean; luredEnemyName?: string } {
+    if (!this.floor || this.pullTriggered) return { ok: false };
+    const avatar = this.floor.players[seatId];
+    if (!avatar || avatar.activePoiId) return { ok: false };
+    const now = Date.now();
+    if ((this.distractCooldownUntilBySeat.get(seatId) ?? 0) > now) return { ok: false };
+
+    const angle =
+      avatar.dir === 'left'
+        ? Math.PI
+        : avatar.dir === 'right'
+          ? 0
+          : avatar.dir === 'up'
+            ? -Math.PI / 2
+            : Math.PI / 2;
+    const hit = castDungeonRay(
+      this.floor.tiles,
+      this.floor.width,
+      this.floor.height,
+      avatar.x,
+      avatar.y,
+      angle,
+      4.6
+    );
+    const tx = hit.x;
+    const ty = hit.y;
+    this.distractCooldownUntilBySeat.set(seatId, now + DISTRACT_COOLDOWN_MS);
+    this.distractions.push({
+      id: `dist_${now.toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+      x: tx,
+      y: ty,
+      createdAt: now,
+    });
+
+    // Lure nearest patrolling/alert enemy within 10.5 tiles to investigate the thrown pebble!
+    let nearest: DungeonEnemyPackState | null = null;
+    let bestD = 10.5;
+    for (const pk of this.floor.enemyPacks) {
+      if (pk.state === 'cleared' || pk.state === 'chasing') continue;
+      const d = Math.hypot(pk.x - tx, pk.y - ty);
+      if (d < bestD) {
+        bestD = d;
+        nearest = pk;
+      }
+    }
+    if (nearest) {
+      const b = this.ensureBrain(nearest);
+      b.investigateX = tx;
+      b.investigateY = ty;
+      b.investigateTimer = 6.5;
+      b.pauseTimer = 0;
+      b.path = [];
+      return { ok: true, luredEnemyName: nearest.name };
+    }
+    return { ok: true };
+  }
+
   public interact(
     seatId: string,
-    livingConnectedSeatIds: string[]
+    livingConnectedSeatIds: string[],
+    playerVaultKeys = 0
   ): DungeonInteractResult {
     if (!this.floor || this.pullTriggered) return { kind: 'none' };
     const avatar = this.floor.players[seatId];
@@ -423,6 +543,28 @@ export class DungeonManager {
         kind: 'chest_looted',
         poiId: closestPoi.id,
         poiKind: 'chest',
+        chestGold,
+      };
+    }
+
+    if (closestPoi.kind === 'secret_vault') {
+      if (closestPoi.consumed) {
+        return { kind: 'none', message: 'Brankas rahasia ini sudah dikuras.' };
+      }
+      if (playerVaultKeys < 1) {
+        return {
+          kind: 'none',
+          message: 'Brankas terkunci! Butuh 1 Kunci Vault (jinakkan jebakan, buka peti, atau kalahkan Elit).',
+        };
+      }
+      closestPoi.consumed = true;
+      if (!closestPoi.openedBySeats) closestPoi.openedBySeats = {};
+      closestPoi.openedBySeats[seatId] = true;
+      const chestGold = 240 + this.floor.floorNumber * 35;
+      return {
+        kind: 'secret_vault_open',
+        poiId: closestPoi.id,
+        poiKind: 'secret_vault',
         chestGold,
       };
     }
@@ -560,8 +702,35 @@ export class DungeonManager {
         const mag = Math.hypot(vx, vy);
         const nowMs = Date.now();
         const isSlowed = (this.slowUntilBySeat.get(avatar.seatId) ?? 0) > nowMs;
+        const isDashing = (this.dashActiveUntilBySeat.get(avatar.seatId) ?? 0) > nowMs;
         avatar.slowed = isSlowed;
-        if (mag > 0.08 && !avatar.activePoiId) {
+        avatar.dashing = isDashing;
+        avatar.dashCooldownMs = Math.max(0, (this.dashCooldownUntilBySeat.get(avatar.seatId) ?? 0) - nowMs);
+        avatar.distractCooldownMs = Math.max(0, (this.distractCooldownUntilBySeat.get(avatar.seatId) ?? 0) - nowMs);
+
+        if (isDashing && !avatar.activePoiId) {
+          const dd = this.dashDirBySeat.get(avatar.seatId) ?? { dx: 0, dy: 1 };
+          const nextX = avatar.x + dd.dx * PLAYER_DASH_SPEED * dtSec;
+          const nextY = avatar.y + dd.dy * PLAYER_DASH_SPEED * dtSec;
+          if (isWalkableWorldPos(floor.tiles, floor.width, floor.height, nextX, avatar.y)) {
+            avatar.x = nextX;
+          }
+          if (isWalkableWorldPos(floor.tiles, floor.width, floor.height, avatar.x, nextY)) {
+            avatar.y = nextY;
+          }
+          avatar.moving = true;
+          avatar.dir = this.vectorToDir(dd.dx, dd.dy);
+          const newly = revealDungeonFogAround(
+            floor.tiles,
+            this.revealedChars,
+            floor.width,
+            floor.height,
+            avatar.x,
+            avatar.y,
+            PLAYER_VISION_RADIUS
+          );
+          for (const idx of newly) newlyRevealedSet.add(idx);
+        } else if (mag > 0.08 && !avatar.activePoiId) {
           const nx = vx / Math.max(1, mag);
           const ny = vy / Math.max(1, mag);
           const baseSpeed = avatar.sneaking ? PLAYER_SNEAK_SPEED : PLAYER_WALK_SPEED;
@@ -598,8 +767,8 @@ export class DungeonManager {
           exitPoi && Math.hypot(exitPoi.x - avatar.x, exitPoi.y - avatar.y) <= POI_INTERACT_RADIUS
         );
 
-        // Check dungeon traps under moving player
-        if (floor.traps && floor.traps.length > 0) {
+        // Check dungeon traps under moving player (Dashing vaults safely over ground traps!)
+        if (floor.traps && floor.traps.length > 0 && !avatar.dashing) {
           for (const trap of floor.traps) {
             if (trap.triggered) continue;
             if (Math.hypot(trap.x - avatar.x, trap.y - avatar.y) <= 0.62) {
@@ -775,6 +944,11 @@ export class DungeonManager {
       floor.revealed = this.revealedChars.join('');
     }
 
+    // Prune expired distraction pings (keep 2.6s for client ripple animation)
+    const nowClean = Date.now();
+    this.distractions = this.distractions.filter((d) => nowClean - d.createdAt < 2600);
+    floor.distractions = this.distractions;
+
     // Build compact delta payload
     const playerDeltas: DungeonTickPayload['players'] = {};
     for (const av of Object.values(floor.players)) {
@@ -785,6 +959,9 @@ export class DungeonManager {
         moving: av.moving,
         sneaking: av.sneaking,
         slowed: Boolean(av.slowed),
+        dashing: Boolean(av.dashing),
+        dashCooldownMs: av.dashCooldownMs ?? 0,
+        distractCooldownMs: av.distractCooldownMs ?? 0,
         activePoiId: av.activePoiId,
         activePoiKind: av.activePoiKind,
         atPortal: av.atPortal,
@@ -793,7 +970,7 @@ export class DungeonManager {
 
     return {
       floorNumber: floor.floorNumber,
-      serverTime: Date.now(),
+      serverTime: nowClean,
       players: playerDeltas,
       enemies: floor.enemyPacks.map((e) => ({
         id: e.id,
@@ -806,6 +983,7 @@ export class DungeonManager {
       })),
       newlyRevealed: newlyRevealedSet.size > 0 ? Array.from(newlyRevealedSet) : undefined,
       triggeredTrapIds: newlyTriggeredTrapIds.length > 0 ? newlyTriggeredTrapIds : undefined,
+      distractions: this.distractions.length > 0 ? this.distractions : undefined,
       portalReadySeats: floor.portalReadySeats,
       encounterPull: floor.encounterPull,
     };

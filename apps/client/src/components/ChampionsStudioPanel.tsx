@@ -35,6 +35,9 @@ import {
   type ChampionDamageType,
   type ChampionEncounter,
   type ChampionEnemyTemplate,
+  type ChampionEquipmentCategory,
+  type ChampionEquipmentItem,
+  type ChampionEquipmentTier,
   type ChampionExpeditionConfig,
   type ChampionOverride,
   type ChampionRarity,
@@ -43,6 +46,7 @@ import {
   type ChampionStatusKind,
   type ChampionsConfig,
   type CustomVfxPreset,
+  type DungeonPoiKind,
   type FactionDefinition,
   type PixelSpriteAsset,
   type PixelSpriteKind,
@@ -109,7 +113,7 @@ export function ChampionsStudioPanel({
   onReset,
   uploadArtImage,
 }: ChampionsStudioPanelProps) {
-  const [subTab, setSubTab] = useState<'champions' | 'encounters' | 'sprites' | 'settings'>('champions');
+  const [subTab, setSubTab] = useState<'champions' | 'encounters' | 'sprites' | 'items' | 'settings'>('champions');
   const [search, setSearch] = useState('');
   const [rarityFilter, setRarityFilter] = useState<'all' | ChampionRarity>('all');
   const [customFilter, setCustomFilter] = useState<'all' | 'custom' | 'auto'>('all');
@@ -454,6 +458,7 @@ export function ChampionsStudioPanel({
           { id: 'champions' as const, label: `Champions & Kartu Skill (${roster.length})` },
           { id: 'encounters' as const, label: `Encounter & Boss Waves (${mergedEncounters.length})` },
           { id: 'sprites' as const, label: `Pixel Sprites 2D (${(config.pixelSprites ?? []).length})` },
+          { id: 'items' as const, label: `Custom Items (${(config.customEquipment ?? []).length})` },
           { id: 'settings' as const, label: 'Latar Arena & Variabel Formula' },
         ].map((t) => (
           <button
@@ -2359,6 +2364,50 @@ export function ChampionsStudioPanel({
             </button>
           </div>
 
+          <div className="rounded-sm border border-[#A6834B]/40 bg-[#120F0E] p-3 space-y-2">
+            <div className="text-[11px] font-display uppercase tracking-wider text-[#F4D98B]">
+              Mapping Pixel Sprite Properti Dungeon (POI)
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+              {(
+                [
+                  ['campfire', 'Api Unggun (Campfire)'],
+                  ['merchant', 'Pedagang (Merchant)'],
+                  ['chest', 'Peti Harta (Chest)'],
+                  ['secret_vault', 'Brankas Rahasia (Vault)'],
+                  ['rune_forge', 'Altar Rune (Forge)'],
+                  ['event', 'Altar Event Misterius'],
+                  ['healing_fountain', 'Mata Air Suci'],
+                  ['exit_portal', 'Portal Lantai Berikutnya'],
+                  ['boss_altar', 'Altar Boss'],
+                ] as Array<[DungeonPoiKind, string]>
+              ).map(([poiKind, poiLabel]) => (
+                <label key={poiKind} className="space-y-0.5">
+                  <span className="text-[10px] font-display uppercase text-[#C9A66B]">
+                    {poiLabel}
+                  </span>
+                  <select
+                    value={config.dungeonPoiSprites?.[poiKind] ?? ''}
+                    onChange={(e) => {
+                      const nextMap = { ...(config.dungeonPoiSprites ?? {}) };
+                      if (e.target.value) nextMap[poiKind] = e.target.value;
+                      else delete nextMap[poiKind];
+                      onChange({ ...config, dungeonPoiSprites: nextMap });
+                    }}
+                    className="w-full rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-2 py-1 text-[11px] text-[#FFFDF7]"
+                  >
+                    <option value="">Default Pixel Bawaan</option>
+                    {(config.pixelSprites ?? []).map((sp) => (
+                      <option key={sp.id} value={sp.id}>
+                        [{sp.kind.toUpperCase()}] {sp.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          </div>
+
           {(config.pixelSprites ?? []).length === 0 ? (
             <div className="rounded-sm border border-dashed border-[#A6834B]/40 p-6 text-center text-xs text-[#EFE6D5]/60">
               Belum ada sprite pixel kustom. Dungeon otomatis memakai sprite pixel bawaan per role sampai Anda menambahkan sprite kustom di sini.
@@ -2491,6 +2540,241 @@ export function ChampionsStudioPanel({
                           max={3}
                           value={sp.scale ?? 1}
                           onChange={(e) => patchSprite({ scale: Math.max(0.5, Math.min(3, Number(e.target.value) || 1)) })}
+                          className="w-full rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-1.5 py-1 text-[#FFFDF7]"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* =========================================
+          SUB-TAB: CUSTOM EQUIPMENT ITEMS
+         ========================================= */}
+      {subTab === 'items' && (
+        <div className="grimoire-dialog p-4 border-[#A6834B]/55 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-display uppercase tracking-wider text-[#F4D98B]">
+                Custom Equipment &amp; Relic Items (Merchant Armory)
+              </div>
+              <p className="text-[11px] text-[#EFE6D5]/70">
+                Buat item equipment kustom lengkap dengan icon pixel/gambar, harga Gold, tier, dan stats MOBA. Item akan otomatis tersedia di Toko Merchant dan Tas!
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const list = [...(config.customEquipment ?? [])];
+                const newItem: ChampionEquipmentItem = {
+                  id: `eq_custom_${Date.now().toString(36)}`,
+                  name: `Relic Kustom #${list.length + 1}`,
+                  category: 'attack',
+                  tier: 'epic',
+                  price: 1100,
+                  color: '#C084FC',
+                  shortTag: 'CUSTOM',
+                  stats: { attackPct: 20, maxHpFlat: 900, critChancePct: 10 },
+                };
+                onChange({ ...config, customEquipment: [newItem, ...list] });
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-[#F4D98B] bg-[#3B2614] text-xs font-display uppercase text-[#FFFDF7] cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" /> Tambah Item Kustom
+            </button>
+          </div>
+
+          {(config.customEquipment ?? []).length === 0 ? (
+            <div className="rounded-sm border border-dashed border-[#A6834B]/40 p-6 text-center text-xs text-[#EFE6D5]/60">
+              Belum ada Equipment Kustom. Klik &ldquo;Tambah Item Kustom&rdquo; untuk menambahkan item baru dengan icon &amp; stats buatanmu sendiri.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[62vh] overflow-y-auto slim-scroll pr-1">
+              {(config.customEquipment ?? []).map((item, idx) => {
+                const patchItem = (patch: Partial<ChampionEquipmentItem>) => {
+                  const next = [...(config.customEquipment ?? [])];
+                  const merged = { ...item, ...patch };
+                  if (patch.tier) {
+                    merged.color =
+                      patch.tier === 'legendary'
+                        ? '#FACC15'
+                        : patch.tier === 'epic'
+                          ? '#C084FC'
+                          : patch.tier === 'rare'
+                            ? '#60A5FA'
+                            : '#D6D3D1';
+                  }
+                  next[idx] = merged;
+                  onChange({ ...config, customEquipment: next });
+                };
+                const patchStat = (key: keyof ChampionEquipmentItem['stats'], val: number) => {
+                  patchItem({
+                    stats: {
+                      ...item.stats,
+                      [key]: val || undefined,
+                    },
+                  });
+                };
+                return (
+                  <div
+                    key={item.id}
+                    className="rounded-sm border border-[#3C332B] bg-[#141110] p-3 space-y-2.5"
+                  >
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={item.name}
+                        onChange={(e) => patchItem({ name: e.target.value })}
+                        className="flex-1 rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-2 py-1 text-xs font-display text-[#FFFDF7]"
+                        placeholder="Nama Equipment"
+                      />
+                      <select
+                        value={item.category}
+                        onChange={(e) =>
+                          patchItem({ category: e.target.value as ChampionEquipmentCategory })
+                        }
+                        className="rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-2 py-1 text-[11px] text-[#F4D98B]"
+                      >
+                        <option value="attack">Attack</option>
+                        <option value="magic">Magic</option>
+                        <option value="defense">Defense</option>
+                      </select>
+                      <select
+                        value={item.tier}
+                        onChange={(e) =>
+                          patchItem({ tier: e.target.value as ChampionEquipmentTier })
+                        }
+                        className="rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-2 py-1 text-[11px] text-[#C084FC]"
+                      >
+                        <option value="common">Common</option>
+                        <option value="rare">Rare</option>
+                        <option value="epic">Epic</option>
+                        <option value="legendary">Legendary</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = (config.customEquipment ?? []).filter(
+                            (x) => x.id !== item.id
+                          );
+                          onChange({ ...config, customEquipment: next });
+                        }}
+                        className="p-1.5 rounded-sm border border-[#F43F5E]/40 text-[#FDA4AF] hover:bg-[#3B1018] cursor-pointer"
+                        title="Hapus Item"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-[10px]">
+                      <label className="space-y-0.5">
+                        <span className="text-[#C9A66B]">Harga (Gold)</span>
+                        <input
+                          type="number"
+                          min={50}
+                          step={10}
+                          value={item.price}
+                          onChange={(e) =>
+                            patchItem({ price: Math.max(50, Number(e.target.value) || 200) })
+                          }
+                          className="w-full rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-2 py-1 text-[#FDE047] font-mono"
+                        />
+                      </label>
+                      <label className="space-y-0.5">
+                        <span className="text-[#C9A66B]">Short Tag</span>
+                        <input
+                          type="text"
+                          value={item.shortTag}
+                          onChange={(e) => patchItem({ shortTag: e.target.value.slice(0, 10) })}
+                          className="w-full rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-2 py-1 text-[#FFFDF7]"
+                        />
+                      </label>
+                    </div>
+
+                    <AstraArtPickerField
+                      label="Icon Item Kustom (Opsional, PNG/Pixel)"
+                      value={item.iconUrl ?? ''}
+                      onChange={(url) => patchItem({ iconUrl: url || undefined })}
+                      onUploadFile={uploadArtImage}
+                    />
+
+                    <div className="grid grid-cols-4 gap-1.5 text-[10px]">
+                      <label className="space-y-0.5">
+                        <span className="text-[#C9A66B]">ATK %</span>
+                        <input
+                          type="number"
+                          value={item.stats.attackPct ?? 0}
+                          onChange={(e) => patchStat('attackPct', Number(e.target.value) || 0)}
+                          className="w-full rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-1.5 py-1 text-[#FFFDF7]"
+                        />
+                      </label>
+                      <label className="space-y-0.5">
+                        <span className="text-[#C9A66B]">MAG %</span>
+                        <input
+                          type="number"
+                          value={item.stats.magicPct ?? 0}
+                          onChange={(e) => patchStat('magicPct', Number(e.target.value) || 0)}
+                          className="w-full rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-1.5 py-1 text-[#FFFDF7]"
+                        />
+                      </label>
+                      <label className="space-y-0.5">
+                        <span className="text-[#C9A66B]">DEF %</span>
+                        <input
+                          type="number"
+                          value={item.stats.defensePct ?? 0}
+                          onChange={(e) => patchStat('defensePct', Number(e.target.value) || 0)}
+                          className="w-full rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-1.5 py-1 text-[#FFFDF7]"
+                        />
+                      </label>
+                      <label className="space-y-0.5">
+                        <span className="text-[#C9A66B]">+HP</span>
+                        <input
+                          type="number"
+                          step={100}
+                          value={item.stats.maxHpFlat ?? 0}
+                          onChange={(e) => patchStat('maxHpFlat', Number(e.target.value) || 0)}
+                          className="w-full rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-1.5 py-1 text-[#FFFDF7]"
+                        />
+                      </label>
+                      <label className="space-y-0.5">
+                        <span className="text-[#C9A66B]">+ARM</span>
+                        <input
+                          type="number"
+                          value={item.stats.armorFlat ?? 0}
+                          onChange={(e) => patchStat('armorFlat', Number(e.target.value) || 0)}
+                          className="w-full rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-1.5 py-1 text-[#FFFDF7]"
+                        />
+                      </label>
+                      <label className="space-y-0.5">
+                        <span className="text-[#C9A66B]">Crit %</span>
+                        <input
+                          type="number"
+                          value={item.stats.critChancePct ?? 0}
+                          onChange={(e) => patchStat('critChancePct', Number(e.target.value) || 0)}
+                          className="w-full rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-1.5 py-1 text-[#FFFDF7]"
+                        />
+                      </label>
+                      <label className="space-y-0.5">
+                        <span className="text-[#C9A66B]">LS %</span>
+                        <input
+                          type="number"
+                          value={item.stats.lifestealPct ?? 0}
+                          onChange={(e) => patchStat('lifestealPct', Number(e.target.value) || 0)}
+                          className="w-full rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-1.5 py-1 text-[#FFFDF7]"
+                        />
+                      </label>
+                      <label className="space-y-0.5">
+                        <span className="text-[#C9A66B]">+EN</span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={3}
+                          value={item.stats.bonusEnergy ?? 0}
+                          onChange={(e) => patchStat('bonusEnergy', Number(e.target.value) || 0)}
                           className="w-full rounded-sm bg-[#0E0C0C] border border-[#3C332B] px-1.5 py-1 text-[#FFFDF7]"
                         />
                       </label>

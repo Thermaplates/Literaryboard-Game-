@@ -94,6 +94,7 @@ interface ChampionsBattleStageProps {
   onSellGear?: (source: 'equipped' | 'bag', index: number) => void;
   onSellItem?: (itemId: ChampionItemId) => void;
   onSellRune?: (runeId: ChampionRuneId, runeIndex: number) => void;
+  onShareGear?: (targetSeatId: string, bagIndex: number) => void;
   onProceedToPaths: () => void;
   onChoosePath: (choiceId: string) => void;
   onCampfireAction: (
@@ -280,6 +281,7 @@ export function ChampionsBattleStage({
   onSellGear,
   onSellItem,
   onSellRune,
+  onShareGear,
   onProceedToPaths,
   onChoosePath,
   onCampfireAction,
@@ -2458,6 +2460,7 @@ export function ChampionsBattleStage({
           onSellGear={onSellGear}
           onSellItem={onSellItem}
           onSellRune={onSellRune}
+          onShareGear={onShareGear}
         />
       )}
 

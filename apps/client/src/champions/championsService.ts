@@ -2,10 +2,12 @@ import { Client, type Room } from 'colyseus.js';
 import type {
   ChampionEmoteBroadcast,
   ChampionEncounter,
+  ChampionEquipmentItem,
   ChampionRoomState,
   ChampionSkillCard,
   ChampionsSoloSaveSnapshot,
   DungeonEncounterPull,
+  DungeonPoiKind,
   DungeonTickPayload,
   PixelSpriteAsset,
   PublicChampionRoomListing,
@@ -33,6 +35,8 @@ export interface ChampionsRosterPayload {
   customCards: ChampionSkillCard[];
   defaultBattleBgUrl: string;
   pixelSprites?: PixelSpriteAsset[];
+  dungeonPoiSprites?: Partial<Record<DungeonPoiKind, string>>;
+  customEquipment?: ChampionEquipmentItem[];
 }
 
 export async function fetchChampionsRoster(): Promise<ChampionsRosterPayload> {

@@ -3,6 +3,7 @@ import {
   computeVisionConePolygon,
   getDungeonTileAt,
   type ChampionRoomState,
+  type DungeonBiome,
   type DungeonDirection,
   type DungeonEncounterPull,
   type DungeonFloorState,
@@ -29,6 +30,7 @@ interface LerpEntity {
   moving?: boolean;
   sneaking?: boolean;
   slowed?: boolean;
+  dashing?: boolean;
   alertPct?: number;
   state?: 'patrol' | 'alert' | 'chasing' | 'cleared';
 }
@@ -49,8 +51,129 @@ export interface DungeonCanvasStageProps {
   }) => void;
   onToggleSneak: () => void;
   onInteract: () => void;
+  onDash?: () => void;
+  onDistract?: () => void;
   joystickVecRef: React.MutableRefObject<{ vx: number; vy: number }>;
 }
+
+const BIOME_PALETTES: Record<
+  DungeonBiome,
+  {
+    void: string;
+    floor: string;
+    corridor: string;
+    bevelA: string;
+    bevelB: string;
+    grout: string;
+    pebble: string;
+    wallCap: string;
+    wallFace: string;
+    wallBrick: string;
+    wallBack: string;
+    wallBackHi: string;
+    torchGlowA: string;
+    torchGlowB: string;
+    torchFlame: string;
+    motePrimary: string;
+    moteAccent: string;
+  }
+> = {
+  gothic: {
+    void: '#070607',
+    floor: '#231D1B',
+    corridor: '#1C1817',
+    bevelA: '#2A221F',
+    bevelB: '#1A1514',
+    grout: '#14100F',
+    pebble: '#332924',
+    wallCap: '#3A2E2B',
+    wallFace: '#2B2220',
+    wallBrick: '#4B3C35',
+    wallBack: '#221C1B',
+    wallBackHi: '#302725',
+    torchGlowA: 'rgba(251, 146, 60, 0.28)',
+    torchGlowB: 'rgba(234, 88, 12, 0.1)',
+    torchFlame: '#F97316',
+    motePrimary: '239, 230, 213',
+    moteAccent: '251, 146, 60',
+  },
+  lovecraft: {
+    void: '#050809',
+    floor: '#172321',
+    corridor: '#111B1A',
+    bevelA: '#1E2E2B',
+    bevelB: '#121D1B',
+    grout: '#0C1413',
+    pebble: '#2D4A42',
+    wallCap: '#2B3E3B',
+    wallFace: '#1D2C2A',
+    wallBrick: '#3A534E',
+    wallBack: '#152120',
+    wallBackHi: '#223432',
+    torchGlowA: 'rgba(168, 85, 247, 0.3)',
+    torchGlowB: 'rgba(52, 211, 153, 0.1)',
+    torchFlame: '#C084FC',
+    motePrimary: '167, 243, 208',
+    moteAccent: '192, 132, 252',
+  },
+  frost: {
+    void: '#050911',
+    floor: '#1B2736',
+    corridor: '#151F2C',
+    bevelA: '#223244',
+    bevelB: '#15202D',
+    grout: '#0E1621',
+    pebble: '#3B5672',
+    wallCap: '#384F6B',
+    wallFace: '#24364B',
+    wallBrick: '#4E6B8C',
+    wallBack: '#1A2738',
+    wallBackHi: '#2C4159',
+    torchGlowA: 'rgba(56, 189, 248, 0.28)',
+    torchGlowB: 'rgba(14, 165, 233, 0.1)',
+    torchFlame: '#38BDF8',
+    motePrimary: '224, 242, 254',
+    moteAccent: '125, 211, 252',
+  },
+  cosmic: {
+    void: '#06050D',
+    floor: '#1B162C',
+    corridor: '#141022',
+    bevelA: '#241D3A',
+    bevelB: '#151124',
+    grout: '#0D0A18',
+    pebble: '#433878',
+    wallCap: '#3A2E63',
+    wallFace: '#251D42',
+    wallBrick: '#52418A',
+    wallBack: '#1B1530',
+    wallBackHi: '#2E2452',
+    torchGlowA: 'rgba(129, 140, 248, 0.3)',
+    torchGlowB: 'rgba(232, 121, 249, 0.1)',
+    torchFlame: '#818CF8',
+    motePrimary: '224, 231, 255',
+    moteAccent: '232, 121, 249',
+  },
+  crimson: {
+    void: '#0A0406',
+    floor: '#291719',
+    corridor: '#211214',
+    bevelA: '#341D20',
+    bevelB: '#1E1012',
+    grout: '#150B0D',
+    pebble: '#57282D',
+    wallCap: '#4A2428',
+    wallFace: '#33181B',
+    wallBrick: '#663238',
+    wallBack: '#261315',
+    wallBackHi: '#3D1E22',
+    torchGlowA: 'rgba(244, 63, 94, 0.28)',
+    torchGlowB: 'rgba(251, 146, 60, 0.1)',
+    torchFlame: '#FB7185',
+    motePrimary: '254, 205, 211',
+    moteAccent: '251, 146, 60',
+  },
+};
 
 /** Builds an offscreen static canvas of the entire dungeon's floor & wall tiles (painted once per floor). */
 function buildStaticTileCanvas(floor: DungeonFloorState): HTMLCanvasElement {
@@ -60,9 +183,10 @@ function buildStaticTileCanvas(floor: DungeonFloorState): HTMLCanvasElement {
   const ctx = c.getContext('2d');
   if (!ctx) return c;
   ctx.imageSmoothingEnabled = false;
+  const pal = BIOME_PALETTES[floor.biome ?? 'gothic'] ?? BIOME_PALETTES.gothic;
 
   // Void backdrop
-  ctx.fillStyle = '#070607';
+  ctx.fillStyle = pal.void;
   ctx.fillRect(0, 0, c.width, c.height);
 
   for (let ty = 0; ty < floor.height; ty++) {
@@ -73,46 +197,40 @@ function buildStaticTileCanvas(floor: DungeonFloorState): HTMLCanvasElement {
       const hash = ((tx * 73856093) ^ (ty * 19349663)) & 0xff;
 
       if (code === '.' || code === 'C' || code === 'D') {
-        // Gothic stone dungeon floor
-        ctx.fillStyle = code === 'C' ? '#1C1817' : '#231D1B';
+        ctx.fillStyle = code === 'C' ? pal.corridor : pal.floor;
         ctx.fillRect(px, py, TILE_PX, TILE_PX);
 
-        // Subtle pixel stone brick bevels
-        ctx.fillStyle = hash % 3 === 0 ? '#2A221F' : '#1A1514';
+        ctx.fillStyle = hash % 3 === 0 ? pal.bevelA : pal.bevelB;
         ctx.fillRect(px + 2, py + 2, TILE_PX - 4, TILE_PX - 4);
-        ctx.fillStyle = '#14100F';
+        ctx.fillStyle = pal.grout;
         ctx.fillRect(px, py + TILE_PX - 2, TILE_PX, 2);
         ctx.fillRect(px + TILE_PX - 2, py, 2, TILE_PX);
 
-        // Occasional pebble / crack pixel detail
         if (hash % 11 === 0) {
-          ctx.fillStyle = '#332924';
+          ctx.fillStyle = pal.pebble;
           ctx.fillRect(px + 8 + (hash % 12), py + 8 + ((hash >> 3) % 12), 4, 3);
         }
       } else if (code === 'W') {
-        // Top-down gothic dungeon wall with raised stone face
         const below = getDungeonTileAt(floor.tiles, floor.width, floor.height, tx, ty + 1);
         const isFrontWall = below === '.' || below === 'C' || below === 'D';
-        ctx.fillStyle = '#141112';
+        ctx.fillStyle = pal.grout;
         ctx.fillRect(px, py, TILE_PX, TILE_PX);
 
         if (isFrontWall) {
-          // Top cap + front brick face
-          ctx.fillStyle = '#3A2E2B';
+          ctx.fillStyle = pal.wallCap;
           ctx.fillRect(px, py, TILE_PX, 12);
-          ctx.fillStyle = '#2B2220';
+          ctx.fillStyle = pal.wallFace;
           ctx.fillRect(px, py + 12, TILE_PX, TILE_PX - 12);
-          // Gold-weathered mortar highlights
-          ctx.fillStyle = '#4B3C35';
+          ctx.fillStyle = pal.wallBrick;
           ctx.fillRect(px + 2, py + 14, 14, 6);
           ctx.fillRect(px + 20, py + 14, 14, 6);
           ctx.fillRect(px + 10, py + 24, 16, 8);
-          ctx.fillStyle = '#0B0909';
+          ctx.fillStyle = pal.void;
           ctx.fillRect(px, py + TILE_PX - 2, TILE_PX, 2);
         } else {
-          ctx.fillStyle = '#221C1B';
+          ctx.fillStyle = pal.wallBack;
           ctx.fillRect(px + 2, py + 2, TILE_PX - 4, TILE_PX - 4);
-          ctx.fillStyle = '#302725';
+          ctx.fillStyle = pal.wallBackHi;
           ctx.fillRect(px + 4, py + 4, TILE_PX - 8, 6);
         }
       }
@@ -132,6 +250,8 @@ export function DungeonCanvasStage({
   onMoveInput,
   onToggleSneak,
   onInteract,
+  onDash,
+  onDistract,
   joystickVecRef,
 }: DungeonCanvasStageProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -296,6 +416,10 @@ export function DungeonCanvasStage({
         keysRef.current.add(k);
       } else if (k === 'c' || k === 'shift') {
         if (!e.repeat) onToggleSneak();
+      } else if (k === 'q') {
+        if (!e.repeat) onDash?.();
+      } else if (k === 'f') {
+        if (!e.repeat) onDistract?.();
       } else if (k === 'e' || k === ' ') {
         if (!e.repeat) {
           e.preventDefault();
@@ -317,7 +441,7 @@ export function DungeonCanvasStage({
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [onInteract, onToggleSneak]);
+  }, [onDash, onDistract, onInteract, onToggleSneak]);
 
   // Reset all stale movement inputs on mount, unmount, and encounter pull so avatar never keeps walking
   useEffect(() => {
@@ -418,6 +542,7 @@ export function DungeonCanvasStage({
             cur.moving = p.moving;
             cur.sneaking = p.sneaking;
             cur.slowed = Boolean(p.slowed);
+            cur.dashing = Boolean(p.dashing);
           } else {
             lerpPlayersRef.current.set(sid, {
               x: p.x,
@@ -428,6 +553,7 @@ export function DungeonCanvasStage({
               moving: p.moving,
               sneaking: p.sneaking,
               slowed: Boolean(p.slowed),
+              dashing: Boolean(p.dashing),
             });
           }
         }
@@ -575,7 +701,9 @@ export function DungeonCanvasStage({
         ctx.restore();
       }
 
-      // 2.8 Flickering Wall Torches (Warm living gothic dungeon glow)
+      const biomePal = BIOME_PALETTES[floor.biome ?? 'gothic'] ?? BIOME_PALETTES.gothic;
+
+      // 2.8 Flickering Wall Torches (Warm living biome-tinted dungeon glow)
       for (const torch of floor.torches ?? []) {
         if (!isTileRevealed(torch.x, torch.y + 0.6)) continue;
         const px = torch.x * TILE_PX;
@@ -583,8 +711,8 @@ export function DungeonCanvasStage({
         const flicker = 0.85 + Math.sin(timeSec * 11 + px * 0.3) * 0.15;
         const glowR = TILE_PX * 2.1 * flicker;
         const g = ctx.createRadialGradient(px, py, 2, px, py, glowR);
-        g.addColorStop(0, 'rgba(251, 146, 60, 0.28)');
-        g.addColorStop(0.55, 'rgba(234, 88, 12, 0.1)');
+        g.addColorStop(0, biomePal.torchGlowA);
+        g.addColorStop(0.55, biomePal.torchGlowB);
         g.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = g;
         ctx.beginPath();
@@ -594,10 +722,30 @@ export function DungeonCanvasStage({
         // Crisp pixel torch bracket & dancing flame
         ctx.fillStyle = '#573B26';
         ctx.fillRect(px - 2, py - 2, 4, 7);
-        ctx.fillStyle = '#F97316';
+        ctx.fillStyle = biomePal.torchFlame;
         ctx.fillRect(px - 3, py - 7 - (flicker > 0.92 ? 1 : 0), 6, 5);
         ctx.fillStyle = '#FEF08A';
         ctx.fillRect(px - 1, py - 5, 2, 3);
+      }
+
+      // 2.9 Distraction Pebble Sound Ripples
+      const activeDistractions = tick?.distractions ?? floor.distractions ?? [];
+      for (const distPing of activeDistractions) {
+        const ageSec = (Date.now() - distPing.createdAt) / 1000;
+        if (ageSec < 0 || ageSec > 2.6) continue;
+        const px = distPing.x * TILE_PX;
+        const py = distPing.y * TILE_PX;
+        const r1 = 8 + ageSec * 36;
+        const a1 = Math.max(0, 0.85 - ageSec * 0.35);
+        ctx.save();
+        ctx.strokeStyle = `rgba(250, 204, 21, ${a1})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(px, py, r1, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#FDE047';
+        ctx.fillRect(px - 2, py - 2, 4, 4);
+        ctx.restore();
       }
 
       // 3. Draw POIs (Campfire, Merchant, Chest, Forge, Event, Portal)
@@ -753,6 +901,7 @@ export function DungeonCanvasStage({
         const moving = ent?.moving ?? av.moving;
         const sneaking = ent?.sneaking ?? av.sneaking;
         const slowed = ent?.slowed ?? Boolean(av.slowed);
+        const dashing = ent?.dashing ?? Boolean(av.dashing);
         const isMe = av.seatId === roomState.viewerSeatId;
 
         drawables.push({
@@ -761,14 +910,16 @@ export function DungeonCanvasStage({
             const px = pxTile * TILE_PX;
             const py = pyTile * TILE_PX;
 
-            // Ground shadow / stealth or slow ring
-            ctx.fillStyle = slowed
-              ? 'rgba(56, 189, 248, 0.45)'
-              : sneaking
-                ? 'rgba(139, 92, 246, 0.35)'
-                : 'rgba(0,0,0,0.5)';
+            // Ground shadow / dash / stealth / slow ring
+            ctx.fillStyle = dashing
+              ? 'rgba(250, 204, 21, 0.55)'
+              : slowed
+                ? 'rgba(56, 189, 248, 0.45)'
+                : sneaking
+                  ? 'rgba(139, 92, 246, 0.35)'
+                  : 'rgba(0,0,0,0.5)';
             ctx.beginPath();
-            ctx.ellipse(px, py + 11, slowed || sneaking ? 15 : 12, 5, 0, 0, Math.PI * 2);
+            ctx.ellipse(px, py + 11, dashing ? 18 : slowed || sneaking ? 15 : 12, 5, 0, 0, Math.PI * 2);
             ctx.fill();
 
             ctx.save();
@@ -893,8 +1044,8 @@ export function DungeonCanvasStage({
         const my = (((m.y + timeSec * m.vy) % 1) + 1) % 1;
         const alpha = 0.22 + Math.sin(timeSec * 2.2 + m.phase) * 0.16;
         ctx.fillStyle = m.ember
-          ? `rgba(251, 146, 60, ${alpha + 0.12})`
-          : `rgba(239, 230, 213, ${alpha})`;
+          ? `rgba(${biomePal.moteAccent}, ${alpha + 0.12})`
+          : `rgba(${biomePal.motePrimary}, ${alpha})`;
         ctx.fillRect(Math.round(mx * viewW), Math.round(my * viewH), m.size, m.size);
       }
 

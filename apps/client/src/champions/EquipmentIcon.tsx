@@ -80,6 +80,16 @@ export const EquipmentIcon: React.FC<{
   item: ChampionEquipmentItem;
   className?: string;
 }> = ({ item, className = 'w-10 h-10' }) => {
+  if (item.iconUrl) {
+    return (
+      <img
+        src={item.iconUrl}
+        alt={item.name}
+        className={`${className} object-cover`}
+        style={{ imageRendering: 'pixelated' }}
+      />
+    );
+  }
   const shape = inferEquipmentShape(item);
   const pal = getCategoryPalette(item);
   const uid = item.id.replace(/[^a-zA-Z0-9]/g, '');

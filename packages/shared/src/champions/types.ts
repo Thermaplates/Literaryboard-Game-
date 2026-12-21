@@ -247,6 +247,7 @@ export interface ChampionEquipmentItem {
   price: number;
   color: string;
   shortTag: string;
+  iconUrl?: string;
   stats: ChampionEquipmentStats;
   uniquePassive?: ChampionEquipmentPassive;
   recipeIds?: string[];
@@ -521,6 +522,8 @@ export interface ChampionsConfig {
   defaultBattleBgUrl?: string;
   defaultCategoryArtUrls?: Partial<Record<ChampionCardCategory, string>>;
   pixelSprites?: PixelSpriteAsset[];
+  dungeonPoiSprites?: Partial<Record<DungeonPoiKind, string>>;
+  customEquipment?: ChampionEquipmentItem[];
   championOverrides: Record<string, ChampionOverride>;
   customCards: ChampionSkillCard[];
   encounters: ChampionEncounter[];
@@ -582,6 +585,7 @@ export interface ChampionPlayerState {
   items?: ChampionInventoryItem[];
   equippedGearIds?: string[];
   gearInventoryIds?: string[];
+  vaultKeys?: number;
   appliedGearStats?: AppliedGearStatsSnapshot;
   campfireActionDone?: boolean;
   lastActionText?: string;
@@ -664,12 +668,15 @@ export type DungeonDirection = 'down' | 'left' | 'right' | 'up';
  */
 export type DungeonTileCode = '#' | 'W' | '.' | 'C' | 'D';
 
+export type DungeonBiome = 'gothic' | 'lovecraft' | 'frost' | 'cosmic' | 'crimson';
+
 export type DungeonPoiKind =
   | 'campfire'
   | 'merchant'
   | 'rune_forge'
   | 'event'
   | 'chest'
+  | 'secret_vault'
   | 'healing_fountain'
   | 'exit_portal'
   | 'boss_altar';
@@ -752,6 +759,9 @@ export interface DungeonPlayerAvatar {
   moving: boolean;
   sneaking: boolean;
   slowed?: boolean;
+  dashing?: boolean;
+  dashCooldownMs?: number;
+  distractCooldownMs?: number;
   activePoiId?: string;
   activePoiKind?: DungeonPoiKind;
   atPortal?: boolean;
@@ -766,10 +776,18 @@ export interface DungeonEncounterPull {
   triggeredAt: number;
 }
 
+export interface DungeonDistractionPing {
+  id: string;
+  x: number;
+  y: number;
+  createdAt: number;
+}
+
 export interface DungeonFloorState {
   floorNumber: number;
   totalFloors: number;
   nodeType: ExpeditionNodeType;
+  biome?: DungeonBiome;
   seed: number;
   width: number;
   height: number;
@@ -781,6 +799,7 @@ export interface DungeonFloorState {
   pois: DungeonPoiState[];
   traps?: DungeonTrapState[];
   torches?: Array<{ x: number; y: number }>;
+  distractions?: DungeonDistractionPing[];
   enemyPacks: DungeonEnemyPackState[];
   players: Record<string, DungeonPlayerAvatar>;
   portalReadySeats?: Record<string, true>;
@@ -801,6 +820,9 @@ export interface DungeonTickPayload {
       moving: boolean;
       sneaking: boolean;
       slowed?: boolean;
+      dashing?: boolean;
+      dashCooldownMs?: number;
+      distractCooldownMs?: number;
       activePoiId?: string;
       activePoiKind?: DungeonPoiKind;
       atPortal?: boolean;
@@ -818,6 +840,7 @@ export interface DungeonTickPayload {
   /** Newly revealed tile indices since last tick (incremental Fog of War) */
   newlyRevealed?: number[];
   triggeredTrapIds?: string[];
+  distractions?: DungeonDistractionPing[];
   portalReadySeats?: Record<string, true>;
   encounterPull?: DungeonEncounterPull;
 }
@@ -854,6 +877,7 @@ export interface ChampionRoomState {
   expedition?: ChampionExpeditionRunState;
   dungeon?: DungeonFloorState;
   pixelSprites?: PixelSpriteAsset[];
+  customEquipment?: ChampionEquipmentItem[];
   ascensionLevel?: number;
   turnTimerSeconds?: number;
   turnDeadlineAt?: number;

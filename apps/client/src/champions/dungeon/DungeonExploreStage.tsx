@@ -28,6 +28,8 @@ export interface DungeonExploreStageProps {
   }) => void;
   onToggleSneak: () => void;
   onInteract: () => void;
+  onDash?: () => void;
+  onDistract?: () => void;
   onClosePoi: () => void;
   onLeaveRoom: () => void;
   onReturnLobby: () => void;
@@ -46,6 +48,7 @@ export interface DungeonExploreStageProps {
   onSellGear: (source: 'equipped' | 'bag', index: number) => void;
   onSellItem?: (itemId: ChampionItemId) => void;
   onSellRune?: (runeId: ChampionRuneId, runeIndex: number) => void;
+  onShareGear?: (targetSeatId: string, bagIndex: number) => void;
   onRuneForgeApply: (runeId: ChampionRuneId, targetCardId: string) => void;
   onRuneForgeUnsocket?: (targetCardId: string, runeIndex: number) => void;
   onRuneForgeFuseOnCard?: (targetCardId: string, runeId: ChampionRuneId) => void;
@@ -74,6 +77,8 @@ export function DungeonExploreStage({
   onMoveInput,
   onToggleSneak,
   onInteract,
+  onDash,
+  onDistract,
   onClosePoi,
   onLeaveRoom,
   onReturnLobby,
@@ -88,6 +93,7 @@ export function DungeonExploreStage({
   onSellGear,
   onSellItem,
   onSellRune,
+  onShareGear,
   onRuneForgeApply,
   onRuneForgeUnsocket,
   onRuneForgeFuseOnCard,
@@ -165,6 +171,8 @@ export function DungeonExploreStage({
         onMoveInput={onMoveInput}
         onToggleSneak={onToggleSneak}
         onInteract={onInteract}
+        onDash={onDash}
+        onDistract={onDistract}
         joystickVecRef={joystickVecRef}
       />
 
@@ -177,6 +185,8 @@ export function DungeonExploreStage({
         joystickVecRef={joystickVecRef}
         onToggleSneak={onToggleSneak}
         onInteract={onInteract}
+        onDash={onDash}
+        onDistract={onDistract}
         onClosePoi={onClosePoi}
         onOpenInventory={() => setInventoryOpen(true)}
         onLeaveRoom={onLeaveRoom}
@@ -226,6 +236,7 @@ export function DungeonExploreStage({
           onSellGear={onSellGear}
           onSellItem={onSellItem}
           onSellRune={onSellRune}
+          onShareGear={onShareGear}
         />
       )}
     </div>

@@ -450,16 +450,19 @@ export function generateDungeonLayout(
     const r = middleRooms[i];
     if (i < poiRoomCount) {
       r.kind = 'poi';
-      // Guarantee campfire/merchant on matching floors + at least 1 mystery event shrine on most floors
-      const pickIdx =
-        i === 0 && floorNodeType === 'campfire'
-          ? 0
-          : i === 0 && floorNodeType === 'merchant'
-            ? 1
-            : i === 1 && rng() < 0.72
-              ? 4 // Altar Misterius (Random Event)
-              : Math.floor(rng() * poiPool.length);
-      const spec = poiPool[pickIdx];
+      // Guarantee campfire/merchant on matching floors + occasional Locked Secret Vault + Event Shrine
+      let spec: { kind: DungeonPoiKind; label: string };
+      if (i === 0 && floorNodeType === 'campfire') {
+        spec = poiPool[0];
+      } else if (i === 0 && floorNodeType === 'merchant') {
+        spec = poiPool[1];
+      } else if (i === poiRoomCount - 1 && rng() < 0.55) {
+        spec = { kind: 'secret_vault', label: 'Brankas Harta Terkunci (Butuh 1 Kunci)' };
+      } else if (i === 1 && rng() < 0.72) {
+        spec = poiPool[4]; // Altar Misterius
+      } else {
+        spec = poiPool[Math.floor(rng() * poiPool.length)];
+      }
       pois.push({
         id: `poi_${floorNumber}_${r.id}_${spec.kind}`,
         kind: spec.kind,

@@ -30,6 +30,7 @@ import {
   isBossOnlyVaultCard,
   resolveRuneMeta,
   sanitizeExpeditionConfig,
+  setCustomEquipmentCatalog,
   type AppliedGearStatsSnapshot,
   type ChampionComboColor,
   type ChampionCombatLogEntry,
@@ -211,8 +212,10 @@ export class ChampionsRoom extends Room {
           if (!p) return;
           if (disarmed) {
             p.gold += 25;
+            const foundKey = crypto.randomInt(0, 100) < 55;
+            if (foundKey) p.vaultKeys = (p.vaultKeys ?? 0) + 1;
             this.pushLog(
-              `STEALTH · ${p.championName} berhasil menjinakkan jebakan ${trap.kind.toUpperCase()} (+25 Gold)!`,
+              `STEALTH · ${p.championName} berhasil menjinakkan jebakan ${trap.kind.toUpperCase()} (+25 Gold${foundKey ? ' & +1 Kunci Vault!' : ''})!`,
               'action'
             );
           } else if (trap.kind === 'spike') {
@@ -293,7 +296,9 @@ export class ChampionsRoom extends Room {
     }
 
     const cfg = championsConfigStore.getConfig();
+    setCustomEquipmentCatalog(cfg.customEquipment);
     this.roomState.pixelSprites = cfg.pixelSprites ?? [];
+    this.roomState.customEquipment = cfg.customEquipment ?? [];
     this.roomState.enemies = [];
     this.roomState.dungeon = this.dungeonManager.generateFloor({
       floorNumber: stageNum,
@@ -302,6 +307,7 @@ export class ChampionsRoom extends Room {
       encounter,
       players: this.roomState.players,
       playerOrder: this.roomState.playerOrder,
+      poiSprites: cfg.dungeonPoiSprites,
     });
     this.roomState.phase = 'dungeon_explore';
     this.pushLog(
@@ -2120,6 +2126,14 @@ export class ChampionsRoom extends Room {
         items: droppedItemIds.length,
       });
       return;
+    }
+
+    if (exp.currentNodeType === 'elite') {
+      for (const seatId of this.roomState.playerOrder) {
+        const p = this.roomState.players[seatId];
+        if (p) p.vaultKeys = (p.vaultKeys ?? 0) + 1;
+      }
+      this.pushLog('ELITE DROP · Seluruh party memperoleh +1 Kunci Vault Rahasia!', 'action');
     }
 
     exp.reward = {
@@ -5818,6 +5832,30 @@ export class ChampionsRoom extends Room {
       this.dungeonManager.toggleSneak(seatId);
     });
 
+    this.onMessage('DUNGEON_DASH', (client) => {
+      if (this.roomState.phase !== 'dungeon_explore') return;
+      const seatId = this.sessionToSeat.get(client.sessionId);
+      if (!seatId) return;
+      this.dungeonManager.triggerDash(seatId);
+    });
+
+    this.onMessage('DUNGEON_DISTRACT', (client) => {
+      if (this.roomState.phase !== 'dungeon_explore') return;
+      const seatId = this.sessionToSeat.get(client.sessionId);
+      const player = seatId ? this.roomState.players[seatId] : undefined;
+      if (!seatId || !player || player.downed) return;
+      const res = this.dungeonManager.triggerDistract(seatId);
+      if (res.ok) {
+        this.pushLog(
+          res.luredEnemyName
+            ? `DISTRACT · ${player.championName} melempar batu — ${res.luredEnemyName} teralihkan dan datang memeriksa!`
+            : `DISTRACT · ${player.championName} melempar batu ke koridor.`,
+          'action'
+        );
+        this.broadcastState();
+      }
+    });
+
     this.onMessage('DUNGEON_CLOSE_POI', (client) => {
       if (this.roomState.phase !== 'dungeon_explore') return;
       const seatId = this.sessionToSeat.get(client.sessionId);
@@ -5837,9 +5875,31 @@ export class ChampionsRoom extends Room {
         return Boolean(p && p.connected && !p.downed);
       });
 
-      const res = this.dungeonManager.interact(seatId, livingConnected);
+      const res = this.dungeonManager.interact(seatId, livingConnected, player.vaultKeys ?? 0);
       if (res.kind === 'none') {
         if (res.message) this.sendError(client, res.message);
+        return;
+      }
+
+      if (res.kind === 'secret_vault_open' && res.chestGold) {
+        player.vaultKeys = Math.max(0, (player.vaultKeys ?? 0) - 1);
+        player.gold += res.chestGold;
+        const vaultGearId = this.pickEquipmentIdsForStage(
+          Math.min(this.roomState.expedition?.totalStages ?? 22, (this.roomState.expedition?.currentStage ?? 1) + 4),
+          this.roomState.expedition?.totalStages ?? 22,
+          1,
+          ['attack', 'magic', 'defense']
+        )[0];
+        if (vaultGearId) {
+          if (!player.gearInventoryIds) player.gearInventoryIds = [];
+          player.gearInventoryIds.push(vaultGearId);
+        }
+        const gMeta = vaultGearId ? getEquipmentItem(vaultGearId) : undefined;
+        this.pushLog(
+          `BRANKAS RAHASIA · ${player.championName} membuka Brankas Terkunci (+${res.chestGold} Gold${gMeta ? ` & Gear [${gMeta.name}]` : ''})!`,
+          'wave'
+        );
+        this.broadcastState();
         return;
       }
 
@@ -5849,6 +5909,8 @@ export class ChampionsRoom extends Room {
         if (rn) {
           this.addRuneToPlayerBag(player, rn.id);
         }
+        const foundKey = crypto.randomInt(0, 100) < 45;
+        if (foundKey) player.vaultKeys = (player.vaultKeys ?? 0) + 1;
         const dropPool: ChampionItemId[] = [
           'potion_crimson',
           'elixir_mana',
@@ -5863,7 +5925,7 @@ export class ChampionsRoom extends Room {
         if (existingIt) existingIt.quantity += 1;
         else player.items.push({ itemId: droppedItemId, quantity: 1 });
         this.pushLog(
-          `LOOT PETI · ${player.championName} mendapat +${res.chestGold} Gold, Item [${itemMeta?.name ?? droppedItemId}]${rn ? `, & Rune [${rn.name}]` : ''}!`,
+          `LOOT PETI · ${player.championName} mendapat +${res.chestGold} Gold, Item [${itemMeta?.name ?? droppedItemId}]${rn ? `, Rune [${rn.name}]` : ''}${foundKey ? ', & +1 Kunci Vault!' : '!'}`,
           'action'
         );
         this.broadcastState();
@@ -6333,6 +6395,35 @@ export class ChampionsRoom extends Room {
         player.gold += refund;
         this.pushLog(
           `${player.championName} menjual Rune [${rn.name}] (+${refund} Gold).`,
+          'action'
+        );
+        this.broadcastState();
+      }
+    );
+
+    this.onMessage(
+      'SHARE_GEAR',
+      (client, payload: { targetSeatId?: string; bagIndex?: number }) => {
+        if (this.roomState.phase === 'battle' || this.roomState.phase === 'lobby') {
+          this.sendError(client, 'Berbagi equipment hanya bisa dilakukan di luar pertempuran.');
+          return;
+        }
+        const seatId = this.sessionToSeat.get(client.sessionId);
+        const player = seatId ? this.roomState.players[seatId] : undefined;
+        const target =
+          payload?.targetSeatId && payload.targetSeatId !== seatId
+            ? this.roomState.players[payload.targetSeatId]
+            : undefined;
+        if (!player || !target || !player.gearInventoryIds) return;
+        const idx = typeof payload?.bagIndex === 'number' ? payload.bagIndex : -1;
+        if (idx < 0 || idx >= player.gearInventoryIds.length) return;
+
+        const [gearId] = player.gearInventoryIds.splice(idx, 1);
+        if (!target.gearInventoryIds) target.gearInventoryIds = [];
+        target.gearInventoryIds.push(gearId);
+        const meta = getEquipmentItem(gearId);
+        this.pushLog(
+          `SHARE GEAR · ${player.championName} memberikan [${meta?.name ?? gearId}] kepada ${target.championName}!`,
           'action'
         );
         this.broadcastState();

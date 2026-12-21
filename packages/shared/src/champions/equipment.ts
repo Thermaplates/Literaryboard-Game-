@@ -390,8 +390,36 @@ export const CHAMPION_EQUIPMENT_CATALOG: ChampionEquipmentItem[] =
 export const CHAMPION_EQUIPMENT_BY_ID: Record<string, ChampionEquipmentItem> =
   Object.fromEntries(CHAMPION_EQUIPMENT_CATALOG.map((item) => [item.id, item]));
 
+let runtimeCustomEquipment: Record<string, ChampionEquipmentItem> = {};
+
+/** Registers custom admin-created equipment items into the runtime lookup table (server & client). */
+export function setCustomEquipmentCatalog(items?: ChampionEquipmentItem[]): void {
+  const map: Record<string, ChampionEquipmentItem> = {};
+  if (Array.isArray(items)) {
+    for (const it of items) {
+      if (it && typeof it.id === 'string' && it.id.trim()) {
+        map[it.id] = {
+          ...it,
+          color: it.color || TIER_COLORS[it.tier] || TIER_COLORS.rare,
+        };
+      }
+    }
+  }
+  runtimeCustomEquipment = map;
+}
+
+export function getAllEquipmentCatalog(): ChampionEquipmentItem[] {
+  const customList = Object.values(runtimeCustomEquipment);
+  if (customList.length === 0) return CHAMPION_EQUIPMENT_CATALOG;
+  const customIds = new Set(customList.map((c) => c.id));
+  return [
+    ...customList,
+    ...CHAMPION_EQUIPMENT_CATALOG.filter((item) => !customIds.has(item.id)),
+  ];
+}
+
 export function getEquipmentBuildsInto(equipmentId: string): ChampionEquipmentItem[] {
-  return CHAMPION_EQUIPMENT_CATALOG.filter(
+  return getAllEquipmentCatalog().filter(
     (item) => item.recipeIds?.includes(equipmentId)
   );
 }
@@ -406,7 +434,7 @@ export function getEquipmentCraftingPlan(
   allComponentsOwned: boolean;
   combineCost: number;
 } {
-  const item = CHAMPION_EQUIPMENT_BY_ID[equipmentId];
+  const item = getEquipmentItem(equipmentId);
   if (!item || !item.recipeIds || item.recipeIds.length === 0) {
     return {
       isCraftOnly: false,
@@ -438,11 +466,11 @@ export function getEquipmentCraftingPlan(
 }
 
 export function getEquipmentItem(id: string): ChampionEquipmentItem | undefined {
-  return CHAMPION_EQUIPMENT_BY_ID[id];
+  return runtimeCustomEquipment[id] ?? CHAMPION_EQUIPMENT_BY_ID[id];
 }
 
 export function resolveEquipmentItem(id: string): ChampionEquipmentItem {
-  const found = CHAMPION_EQUIPMENT_BY_ID[id];
+  const found = getEquipmentItem(id);
   if (found) return found;
   const label = id
     .replace(/^eq_(atk|mag|def)_/, '')

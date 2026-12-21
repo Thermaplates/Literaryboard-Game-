@@ -6,6 +6,7 @@ import {
   EyeOff,
   Footprints,
   Hand,
+  KeyRound,
   LogOut,
   Menu,
   MessageSquare,
@@ -16,7 +17,9 @@ import {
   Swords,
   Volume2,
   VolumeX,
+  Wind,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   getDungeonTileAt,
@@ -42,6 +45,8 @@ export interface DungeonHudOverlayProps {
   joystickVecRef: React.MutableRefObject<{ vx: number; vy: number }>;
   onToggleSneak: () => void;
   onInteract: () => void;
+  onDash?: () => void;
+  onDistract?: () => void;
   onClosePoi: () => void;
   onOpenInventory: () => void;
   onLeaveRoom: () => void;
@@ -83,6 +88,8 @@ export function DungeonHudOverlay({
   joystickVecRef,
   onToggleSneak,
   onInteract,
+  onDash,
+  onDistract,
   onClosePoi,
   onOpenInventory,
   onLeaveRoom,
@@ -125,9 +132,10 @@ export function DungeonHudOverlay({
 
   const me = roomState.players[roomState.viewerSeatId];
   const myAvatar = floor.players[roomState.viewerSeatId];
-  const isSneaking = Boolean(
-    latestTickRef.current?.players[roomState.viewerSeatId]?.sneaking ?? myAvatar?.sneaking
-  );
+  const myTick = latestTickRef.current?.players[roomState.viewerSeatId];
+  const isSneaking = Boolean(myTick?.sneaking ?? myAvatar?.sneaking);
+  const dashCdSec = Math.ceil((myTick?.dashCooldownMs ?? myAvatar?.dashCooldownMs ?? 0) / 1000);
+  const distractCdSec = Math.ceil((myTick?.distractCooldownMs ?? myAvatar?.distractCooldownMs ?? 0) / 1000);
   const activePoiKind = myAvatar?.activePoiKind;
   const isHost = roomState.viewerSeatId === roomState.hostSeatId;
   const isSolo = roomState.playerOrder.length === 1;
@@ -506,6 +514,18 @@ export function DungeonHudOverlay({
               <Coins className="w-3 h-3" />
               {me.gold}
             </span>
+            {(me.vaultKeys ?? 0) > 0 && (
+              <>
+                <span className="text-[#A6834B]/40">·</span>
+                <span
+                  className="inline-flex items-center gap-0.5 text-[10px] font-mono text-[#E879F9] font-bold"
+                  title="Kunci Brankas Rahasia"
+                >
+                  <KeyRound className="w-3 h-3" />
+                  {me.vaultKeys}
+                </span>
+              </>
+            )}
           </>
         )}
         <button
@@ -518,8 +538,54 @@ export function DungeonHudOverlay({
         </button>
       </div>
 
-      {/* BOTTOM-RIGHT: 3 Tactile Circular Game Buttons (SNEAK, INTERACT, BAG) */}
-      <div className="pointer-events-auto absolute bottom-3 right-3 flex items-end gap-2">
+      {/* BOTTOM-RIGHT: Tactile Circular Game Buttons (BATU, DASH, TAS, SNEAK, AKSI) */}
+      <div className="pointer-events-auto absolute bottom-3 right-3 flex items-end gap-1.5 sm:gap-2">
+        {onDistract && (
+          <button
+            type="button"
+            disabled={distractCdSec > 0}
+            onClick={onDistract}
+            className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full border flex flex-col items-center justify-center shadow-lg active:scale-95 ${
+              distractCdSec > 0
+                ? 'border-[#3C332B] bg-[#141110]/85 text-[#EFE6D5]/40 cursor-not-allowed'
+                : 'border-[#FACC15]/70 bg-[#211A0E]/90 text-[#FEF08A] cursor-pointer'
+            }`}
+            title="Lempar Batu / Pancing Musuh [F]"
+          >
+            {distractCdSec > 0 ? (
+              <span className="text-[10px] font-mono font-bold">{distractCdSec}s</span>
+            ) : (
+              <>
+                <Sparkles className="w-3.5 h-3.5" />
+                <span className="text-[6.5px] font-display uppercase">Batu</span>
+              </>
+            )}
+          </button>
+        )}
+
+        {onDash && (
+          <button
+            type="button"
+            disabled={dashCdSec > 0}
+            onClick={onDash}
+            className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full border flex flex-col items-center justify-center shadow-lg active:scale-95 ${
+              dashCdSec > 0
+                ? 'border-[#3C332B] bg-[#141110]/85 text-[#EFE6D5]/40 cursor-not-allowed'
+                : 'border-[#38BDF8]/75 bg-[#0F1E2E]/90 text-[#BAE6FD] cursor-pointer'
+            }`}
+            title="Dash / Roll [Q]"
+          >
+            {dashCdSec > 0 ? (
+              <span className="text-[10px] font-mono font-bold">{dashCdSec}s</span>
+            ) : (
+              <>
+                {isSneaking ? <Zap className="w-3.5 h-3.5" /> : <Wind className="w-3.5 h-3.5" />}
+                <span className="text-[6.5px] font-display uppercase">Dash</span>
+              </>
+            )}
+          </button>
+        )}
+
         <button
           type="button"
           onClick={onOpenInventory}
@@ -625,7 +691,7 @@ export function DungeonHudOverlay({
             </button>
           </div>
           <div className="text-[9px] text-[#EFE6D5]/75 px-1">
-            PC: WASD / Klik Map · C Sneak · E Aksi
+            PC: WASD · C Sneak · Q Dash · F Batu · E Aksi
           </div>
           {isSolo && onSaveAndExitSolo && (
             <button

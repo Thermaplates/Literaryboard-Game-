@@ -26,6 +26,8 @@ championsRouter.get('/api/champions/roster', (_req, res) => {
     customCards: config.customCards,
     defaultBattleBgUrl: config.defaultBattleBgUrl ?? '',
     pixelSprites: config.pixelSprites ?? [],
+    dungeonPoiSprites: config.dungeonPoiSprites ?? {},
+    customEquipment: config.customEquipment ?? [],
   });
 });
 

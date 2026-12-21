@@ -305,6 +305,18 @@ export function drawProceduralPoiSprite(
       g.fillRect(5, 2, 6, 12);
       g.fillStyle = pulse === 0 ? '#E879F9' : '#C084FC';
       g.fillRect(7, 4, 2, 6);
+    } else if (kind === 'secret_vault') {
+      // Ornate locked purple/gold secret vault chest
+      g.fillStyle = consumed ? '#3F3F46' : '#3B0764';
+      g.fillRect(1, 5, 14, 9);
+      g.fillStyle = consumed ? '#71717A' : '#FACC15';
+      g.fillRect(1, 8, 14, 2);
+      g.fillRect(6, 7, 4, 4);
+      if (!consumed) {
+        g.fillStyle = pulse === 0 ? '#E879F9' : '#FEF08A';
+        g.fillRect(2, 4, 12, 2);
+        g.fillRect(7, 8, 2, 2);
+      }
     } else if (kind === 'healing_fountain') {
       // Glowing cyan sacred basin
       g.fillStyle = '#334155';
