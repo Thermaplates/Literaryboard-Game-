@@ -7,6 +7,7 @@ import type {
   OrderEffectType,
 } from '../types.js';
 import type {
+  BattleArenaConfig,
   ChampionCardCategory,
   ChampionDamageType,
   ChampionEncounter,
@@ -2377,6 +2378,11 @@ export function buildChampionFromVaultCard(
     powerCardId: selectPowerCardId(skillCards),
     artUrl: override?.customArtUrl || card.artImageUrl,
     pixelSpriteId: override?.pixelSpriteId,
+    attackRange:
+      override?.attackRange ??
+      (role === 'tank' || role === 'fighter' || role === 'assassin'
+        ? 'melee'
+        : 'ranged'),
     description: card.description,
     lore: card.lore,
     passiveName:
@@ -3102,10 +3108,120 @@ export function validateChampionsConfig(config: ChampionsConfig): {
 
 export const buildEnemyTemplateFromVaultCard = toEnemyTemplateFromCard;
 
+export const DEFAULT_BATTLE_ARENAS: BattleArenaConfig[] = [
+  {
+    id: 'arena_gothic_cathedral',
+    name: 'Gothic Cathedral (Default)',
+    horizonPct: 46,
+    floorTiltDeg: 58,
+    skyTopColor: '#0A0708',
+    skyBottomColor: '#241415',
+    floorPrimaryColor: '#191313',
+    floorGridColor: '#C9A66B',
+    horizonGlowColor: '#B45309',
+    atmosphere: 'embers',
+    floorPattern: 'runic_circle',
+    vignetteOpacity: 0.65,
+  },
+  {
+    id: 'arena_lovecraft_abyss',
+    name: "R'lyeh Sunken Sanctum",
+    horizonPct: 44,
+    floorTiltDeg: 60,
+    skyTopColor: '#040A0B',
+    skyBottomColor: '#0D2426',
+    floorPrimaryColor: '#0C1718',
+    floorGridColor: '#2DD4BF',
+    horizonGlowColor: '#0F766E',
+    atmosphere: 'mist',
+    floorPattern: 'stone_grid',
+    vignetteOpacity: 0.72,
+  },
+  {
+    id: 'arena_frost_citadel',
+    name: 'Glacial Bastion',
+    horizonPct: 45,
+    floorTiltDeg: 57,
+    skyTopColor: '#060E18',
+    skyBottomColor: '#162D47',
+    floorPrimaryColor: '#101C29',
+    floorGridColor: '#7DD3FC',
+    horizonGlowColor: '#38BDF8',
+    atmosphere: 'snow',
+    floorPattern: 'stone_grid',
+    vignetteOpacity: 0.58,
+  },
+  {
+    id: 'arena_cosmic_void',
+    name: 'Astral Observatory',
+    horizonPct: 47,
+    floorTiltDeg: 59,
+    skyTopColor: '#070512',
+    skyBottomColor: '#1F143B',
+    floorPrimaryColor: '#120D24',
+    floorGridColor: '#C084FC',
+    horizonGlowColor: '#7C3AED',
+    atmosphere: 'void_motes',
+    floorPattern: 'hex_tiles',
+    vignetteOpacity: 0.68,
+  },
+  {
+    id: 'arena_crimson_eclipse',
+    name: 'Bloodmoon Coliseum',
+    horizonPct: 46,
+    floorTiltDeg: 58,
+    skyTopColor: '#0F0507',
+    skyBottomColor: '#380E14',
+    floorPrimaryColor: '#1C0D0E',
+    floorGridColor: '#F43F5E',
+    horizonGlowColor: '#E11D48',
+    atmosphere: 'embers',
+    floorPattern: 'runic_circle',
+    vignetteOpacity: 0.7,
+  },
+];
+
+export function resolveBattleArenaForEncounter(
+  config: ChampionsConfig,
+  encounter?: { battleArenaId?: string; battleBgUrl?: string; name?: string; factionId?: string },
+  biome?: string
+): BattleArenaConfig {
+  const customList = Array.isArray(config.battleArenas) ? config.battleArenas : [];
+  const allArenas = [...customList, ...DEFAULT_BATTLE_ARENAS];
+  const findById = (id?: string) => (id ? allArenas.find((a) => a.id === id) : undefined);
+
+  let chosen =
+    findById(encounter?.battleArenaId) ??
+    findById(config.defaultBattleArenaId);
+
+  if (!chosen) {
+    const hint = `${biome ?? ''} ${encounter?.name ?? ''} ${encounter?.factionId ?? ''}`.toLowerCase();
+    if (hint.includes('lovecraft') || hint.includes('abyss') || hint.includes('cthulhu') || hint.includes('rlyeh')) {
+      chosen = findById('arena_lovecraft_abyss');
+    } else if (hint.includes('frost') || hint.includes('ice') || hint.includes('winter') || hint.includes('nord')) {
+      chosen = findById('arena_frost_citadel');
+    } else if (hint.includes('cosmic') || hint.includes('astral') || hint.includes('star') || hint.includes('qu')) {
+      chosen = findById('arena_cosmic_void');
+    } else if (hint.includes('crimson') || hint.includes('blood') || hint.includes('eclipse') || hint.includes('vampire')) {
+      chosen = findById('arena_crimson_eclipse');
+    } else {
+      chosen = DEFAULT_BATTLE_ARENAS[0];
+    }
+  }
+
+  const base = structuredClone(chosen ?? DEFAULT_BATTLE_ARENAS[0]);
+  if (!base.backdropUrl && (encounter?.battleBgUrl || config.defaultBattleBgUrl)) {
+    base.backdropUrl = encounter?.battleBgUrl || config.defaultBattleBgUrl;
+  }
+  return base;
+}
+
 export const DEFAULT_CHAMPIONS_CONFIG: ChampionsConfig = {
   version: '2.0.0',
   updatedAt: Date.now(),
   defaultBattleBgUrl: '',
+  defaultBattleArenaId: '',
+  battleArenas: [],
   defaultCategoryArtUrls: {},
   championOverrides: {},
   customCards: [],

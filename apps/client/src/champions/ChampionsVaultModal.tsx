@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -26,6 +26,9 @@ import {
   type ChampionRarity,
   type ChampionRole,
   type ChampionSkillCard,
+  type DungeonDirection,
+  type PixelSpriteAnimKey,
+  type PixelSpriteAsset,
   type ResolvedChampion,
 } from '@aetherboard/shared';
 import { ElementGlyph } from '../components/CardView';
@@ -33,10 +36,100 @@ import { useUiSettings } from '../contexts/UiSettingsContext';
 import { FiligreeDivider } from '../components/GothicOrnaments';
 import { getSkillArtImgStyle } from './skillArtStyle';
 import { SkillDescriptionRich } from './SkillDescriptionRich';
+import {
+  drawCustomPixelAnimKey,
+  drawCustomPixelSprite,
+  drawProceduralHeroSprite,
+} from './dungeon/pixelSpriteAtlas';
+
+function VaultPixelHeroCanvas({
+  champion,
+  sprite,
+  mode,
+  dir,
+  moving,
+  battleAnim,
+}: {
+  champion: ResolvedChampion;
+  sprite?: PixelSpriteAsset;
+  mode: 'explore' | 'battle';
+  dir: DungeonDirection;
+  moving: boolean;
+  battleAnim: PixelSpriteAnimKey;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    let raf = 0;
+    const render = (now: number) => {
+      raf = window.requestAnimationFrame(render);
+      const c = canvasRef.current;
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      if (!ctx) return;
+
+      const w = c.width;
+      const h = c.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.imageSmoothingEnabled = false;
+
+      const cx = Math.round(w / 2);
+      const bottomY = Math.round(h * 0.88);
+
+      // Rich golden-obsidian pedestal shadow beneath feet
+      const glow = ctx.createRadialGradient(cx, bottomY, 8, cx, bottomY, 68);
+      glow.addColorStop(0, mode === 'battle' ? 'rgba(244, 63, 94, 0.38)' : 'rgba(250, 204, 21, 0.34)');
+      glow.addColorStop(0.55, 'rgba(0, 0, 0, 0.65)');
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.ellipse(cx, bottomY, 68, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.74)';
+      ctx.beginPath();
+      ctx.ellipse(cx, bottomY, 38, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const tSec = now / 1000;
+      const drew = sprite
+        ? mode === 'battle'
+          ? drawCustomPixelAnimKey(ctx, sprite, battleAnim, cx, bottomY, tSec, 162, true, false)
+          : drawCustomPixelSprite(ctx, sprite, cx, bottomY, dir, moving, tSec, 162, false)
+        : false;
+      if (!drew) {
+        drawProceduralHeroSprite(
+          ctx,
+          champion.role,
+          cx,
+          bottomY,
+          mode === 'battle' ? 'right' : dir,
+          mode === 'battle' ? battleAnim !== 'battle_idle' : moving,
+          tSec,
+          126,
+          false
+        );
+      }
+    };
+    raf = window.requestAnimationFrame(render);
+    return () => window.cancelAnimationFrame(raf);
+  }, [battleAnim, champion.role, dir, mode, moving, sprite]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={240}
+      height={240}
+      className="w-[188px] h-[188px] sm:w-[224px] sm:h-[224px] pointer-events-none drop-shadow-[0_12px_24px_rgba(0,0,0,0.95)]"
+      style={{ imageRendering: 'pixelated' }}
+    />
+  );
+}
 
 interface ChampionsVaultModalProps {
   roster: ResolvedChampion[];
   encounters: ChampionEncounter[];
+  pixelSprites?: PixelSpriteAsset[];
   selectedCardId?: string;
   canSelectChampion?: boolean;
   onSelectChampion?: (cardId: string) => void;
@@ -67,6 +160,7 @@ const RARITY_ORDER: Record<ChampionRarity, number> = {
 export function ChampionsVaultModal({
   roster,
   encounters,
+  pixelSprites = [],
   selectedCardId,
   canSelectChampion = false,
   onSelectChampion,
@@ -77,6 +171,16 @@ export function ChampionsVaultModal({
   const [detailTab, setDetailTab] = useState<DetailTab>('attribute');
   const [artLightboxOpen, setArtLightboxOpen] = useState(false);
   const [skillLightboxCard, setSkillLightboxCard] = useState<ChampionSkillCard | null>(null);
+  const [pixelMode, setPixelMode] = useState<'explore' | 'battle'>('explore');
+  const [pixelDir, setPixelDir] = useState<DungeonDirection>('down');
+  const [pixelMoving, setPixelMoving] = useState<boolean>(false);
+  const [battlePreviewAnim, setBattlePreviewAnim] = useState<PixelSpriteAnimKey>('battle_idle');
+
+  const pixelSpriteById = useMemo(() => {
+    const map = new Map<string, PixelSpriteAsset>();
+    for (const sp of pixelSprites) map.set(sp.id, sp);
+    return map;
+  }, [pixelSprites]);
 
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | ChampionRole>('all');
@@ -681,72 +785,183 @@ export function ChampionsVaultModal({
                   <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
 
-                <div className="flex-1 min-h-0 w-full flex flex-col items-center justify-center px-8">
-                  <div
-                    style={{ borderColor: RARITY_META[selectedChampion.rarity].color }}
-                    className="relative group w-48 sm:w-60 lg:w-68 aspect-[3/4] rounded-lg border-2 bg-[#141617] overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.9)]"
-                  >
-                    {selectedChampion.artUrl ? (
-                      <img
-                        src={selectedChampion.artUrl}
-                        alt={selectedChampion.name}
-                        className="w-full h-full object-cover object-top"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <Swords className="w-16 h-16 text-[#C9A66B]/40" />
-                      </div>
-                    )}
-
+                <div className="flex-1 min-h-0 w-full flex flex-col items-center justify-center px-8 gap-2">
+                  {/* Layered Showcase: Champion Card in the BACK, Live Pixel Sprite standing in FRONT */}
+                  <div className="relative flex flex-col items-center justify-center">
                     <div
-                      className="absolute inset-0 pointer-events-none"
-                      style={{
-                        background:
-                          'linear-gradient(to bottom, rgba(12,14,15,0.45) 0%, transparent 25%, rgba(10,12,13,0.92) 95%)',
-                      }}
-                    />
+                      style={{ borderColor: RARITY_META[selectedChampion.rarity].color }}
+                      className="relative group w-48 sm:w-60 lg:w-68 aspect-[3/4] rounded-lg border-2 bg-[#141617] overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.9)]"
+                    >
+                      {selectedChampion.artUrl ? (
+                        <img
+                          src={selectedChampion.artUrl}
+                          alt={selectedChampion.name}
+                          className="w-full h-full object-cover object-top brightness-90"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <Swords className="w-16 h-16 text-[#C9A66B]/40" />
+                        </div>
+                      )}
 
-                    <div className="absolute top-2.5 left-2.5 flex flex-col gap-1">
-                      <span
-                        className="font-gothic text-xl leading-none"
-                        style={{ color: RARITY_META[selectedChampion.rarity].color }}
-                      >
-                        {rank}
-                      </span>
-                      <span
-                        style={{ borderColor: roleMeta.color, color: roleMeta.color }}
-                        className="px-2 py-0.5 rounded bg-black/85 border text-[9px] font-bold uppercase"
-                      >
-                        {roleMeta.label}
-                      </span>
+                      <div
+                        className="absolute inset-0 pointer-events-none"
+                        style={{
+                          background:
+                            'linear-gradient(to bottom, rgba(12,14,15,0.45) 0%, transparent 28%, rgba(10,12,13,0.94) 94%)',
+                        }}
+                      />
+
+                      <div className="absolute top-2.5 left-2.5 flex flex-col gap-1">
+                        <span
+                          className="font-gothic text-xl leading-none"
+                          style={{ color: RARITY_META[selectedChampion.rarity].color }}
+                        >
+                          {rank}
+                        </span>
+                        <span
+                          style={{ borderColor: roleMeta.color, color: roleMeta.color }}
+                          className="px-2 py-0.5 rounded bg-black/85 border text-[9px] font-bold uppercase"
+                        >
+                          {roleMeta.label}
+                        </span>
+                      </div>
+
+                      {selectedChampion.factionEmblemUrl && (
+                        <div className="absolute top-2.5 right-2.5 w-11 h-11 rounded-full overflow-hidden bg-[#090909] border border-[#D4A351]/75 shadow-lg">
+                          <img
+                            src={selectedChampion.factionEmblemUrl}
+                            alt={selectedChampion.factionName}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      )}
+
+                      {selectedChampion.artUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setArtLightboxOpen(true)}
+                          className="absolute bottom-2 right-2 z-20 inline-flex items-center gap-1 rounded-lg bg-[#0D1010]/85 hover:bg-[#1E2221] border border-[#D4A351]/60 px-2 py-1 text-[10px] font-semibold text-[#FDE68A] cursor-pointer"
+                        >
+                          <Maximize2 className="w-3 h-3" />
+                          Perbesar
+                        </button>
+                      )}
+
+                      <div className="absolute bottom-2 left-2.5 z-20">
+                        <div className="text-xs font-mono text-[#FDE68A]">
+                          CP {selectedChampion.combatPowerScore.toLocaleString('id-ID')}
+                        </div>
+                      </div>
                     </div>
 
-                    {selectedChampion.factionEmblemUrl && (
-                      <div className="absolute top-2.5 right-2.5 w-11 h-11 rounded-full overflow-hidden bg-[#090909] border border-[#D4A351]/75 shadow-lg">
-                        <img
-                          src={selectedChampion.factionEmblemUrl}
-                          alt={selectedChampion.factionName}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    )}
+                    {/* Pixel Character Standing Prominently in Front of the Champion Card */}
+                    <div className="pointer-events-none absolute -bottom-5 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center">
+                      <VaultPixelHeroCanvas
+                        champion={selectedChampion}
+                        sprite={
+                          selectedChampion.pixelSpriteId
+                            ? pixelSpriteById.get(selectedChampion.pixelSpriteId)
+                            : undefined
+                        }
+                        mode={pixelMode}
+                        dir={pixelDir}
+                        moving={pixelMoving}
+                        battleAnim={battlePreviewAnim}
+                      />
+                    </div>
+                  </div>
 
-                    {selectedChampion.artUrl && (
+                  {/* 2-Mode Switcher (Eksplorasi vs Battle) + Preview Controls */}
+                  <div className="mt-4 flex flex-col items-center gap-1.5">
+                    <div className="inline-flex items-center gap-1 p-0.5 rounded-full border border-[#C9A66B]/45 bg-[#120F0E]/95">
                       <button
                         type="button"
-                        onClick={() => setArtLightboxOpen(true)}
-                        className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg bg-[#0D1010]/85 hover:bg-[#1E2221] border border-[#D4A351]/60 px-2 py-1 text-[10px] font-semibold text-[#FDE68A] cursor-pointer"
+                        onClick={() => setPixelMode('explore')}
+                        className={`px-3 py-0.5 rounded-full text-[9.5px] font-display uppercase tracking-wider cursor-pointer transition ${
+                          pixelMode === 'explore'
+                            ? 'bg-[#362614] text-[#FEF08A] border border-[#FACC15]/70'
+                            : 'text-[#EFE6D5]/65 hover:text-white'
+                        }`}
                       >
-                        <Maximize2 className="w-3 h-3" />
-                        Perbesar
+                        Eksplorasi
                       </button>
-                    )}
-
-                    <div className="absolute bottom-2 left-2.5">
-                      <div className="text-xs font-mono text-[#FDE68A]">
-                        CP {selectedChampion.combatPowerScore.toLocaleString('id-ID')}
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPixelMode('battle')}
+                        className={`px-3 py-0.5 rounded-full text-[9.5px] font-display uppercase tracking-wider cursor-pointer transition ${
+                          pixelMode === 'battle'
+                            ? 'bg-[#551414] text-[#FECACA] border border-[#F43F5E]/75'
+                            : 'text-[#EFE6D5]/65 hover:text-white'
+                        }`}
+                      >
+                        Battle
+                      </button>
                     </div>
+
+                    {pixelMode === 'explore' ? (
+                      <div className="flex items-center gap-1 px-2 py-1 rounded-full border border-[#C9A66B]/40 bg-[#120F0E]/90">
+                        {(
+                          [
+                            ['down', '↓'],
+                            ['left', '←'],
+                            ['right', '→'],
+                            ['up', '↑'],
+                          ] as Array<[DungeonDirection, string]>
+                        ).map(([d, glyph]) => (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() => setPixelDir(d)}
+                            className={`w-6 h-6 rounded-full text-[10px] font-mono font-bold cursor-pointer transition ${
+                              pixelDir === d
+                                ? 'bg-[#7E2422] text-[#FFFDF7] border border-[#F4D98B]'
+                                : 'bg-[#1C1716] text-[#EFE6D5]/70 hover:text-white'
+                            }`}
+                            title={`Hadap ${d}`}
+                          >
+                            {glyph}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => setPixelMoving((v) => !v)}
+                          className={`ml-1 px-2 py-0.5 rounded-full text-[9px] font-display uppercase tracking-wider border cursor-pointer ${
+                            pixelMoving
+                              ? 'border-[#4ADE80]/70 bg-[#14291D] text-[#86EFAC]'
+                              : 'border-[#A6834B]/50 bg-[#1C1716] text-[#F4D98B]'
+                          }`}
+                        >
+                          {pixelMoving ? 'Jalan' : 'Diam'}
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center justify-center gap-1 px-2 py-1 rounded-full border border-[#F43F5E]/40 bg-[#160E10]/90">
+                        {(
+                          [
+                            ['battle_idle', 'Idle'],
+                            ['battle_attack', 'Attack'],
+                            ['battle_skill', 'Skill'],
+                            ['battle_buff', 'Buff'],
+                            ['battle_hit', 'Hit'],
+                            ['battle_dead', 'Dead'],
+                          ] as Array<[PixelSpriteAnimKey, string]>
+                        ).map(([k, lbl]) => (
+                          <button
+                            key={k}
+                            type="button"
+                            onClick={() => setBattlePreviewAnim(k)}
+                            className={`px-2 py-0.5 rounded-full text-[9px] font-display uppercase tracking-wider cursor-pointer transition ${
+                              battlePreviewAnim === k
+                                ? 'bg-[#7E2422] text-[#FFFDF7] border border-[#F4D98B]'
+                                : 'bg-[#1C1516] text-[#EFE6D5]/70 hover:text-white'
+                            }`}
+                          >
+                            {lbl}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
 

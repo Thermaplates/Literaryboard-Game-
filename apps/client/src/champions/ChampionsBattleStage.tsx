@@ -51,6 +51,8 @@ import {
   type ChampionRuneId,
   type ChampionSkillCard,
   type ChampionStatusKind,
+  type PixelSpriteAnimKey,
+  type PixelSpriteAsset,
 } from '@aetherboard/shared';
 import { sfx } from '../audio/sfx';
 import { CrimsonStar, FiligreeDivider } from '../components/GothicOrnaments';
@@ -67,9 +69,12 @@ import { ExpeditionInventoryModal } from './ExpeditionInventoryModal';
 import { ExpeditionNodeOverlay } from './ExpeditionNodeOverlay';
 import { ExpeditionTimelineBar } from './ExpeditionTimelineBar';
 import { getSkillArtImgStyle } from './skillArtStyle';
+import { BattlePixelUnitCanvas } from './dungeon/BattlePixelUnitCanvas';
+import { BattleArena25DStage } from './BattleArena25DStage';
 
 interface ChampionsBattleStageProps {
   state: ChampionRoomState;
+  pixelSprites?: PixelSpriteAsset[];
   error: string | null;
   onDismissError?: () => void;
   latestEmote?: ChampionEmoteBroadcast | null;
@@ -258,6 +263,7 @@ interface DragCastState {
 
 export function ChampionsBattleStage({
   state,
+  pixelSprites = [],
   error,
   onDismissError,
   latestEmote,
@@ -302,6 +308,10 @@ export function ChampionsBattleStage({
   const [selectedHandIdx, setSelectedHandIdx] = useState<number | null>(null);
   const [dragState, setDragState] = useState<DragCastState | null>(null);
   const [activeVfx, setActiveVfx] = useState<ActiveChampionVfx[]>([]);
+  const [meleeDashMap, setMeleeDashMap] = useState<
+    Record<string, { phase: 'dash_in' | 'strike' | 'dash_back'; dx: number; dy: number; seq: number }>
+  >({});
+  const [impactHitMap, setImpactHitMap] = useState<Record<string, number>>({});
   const [vfxClearKey, setVfxClearKey] = useState(0);
   const [logOpen, setLogOpen] = useState(false);
   const [inventoryOpen, setInventoryOpen] = useState(false);
@@ -352,6 +362,8 @@ export function ChampionsBattleStage({
     }
     vfxTimersRef.current = [];
     setActiveVfx([]);
+    setMeleeDashMap({});
+    setImpactHitMap({});
     setVfxClearKey((k) => k + 1);
   }, []);
 
@@ -590,19 +602,150 @@ export function ChampionsBattleStage({
       const duration = Math.max(minBase, presetTotalMs + 450);
 
       const startTimer = window.setTimeout(() => {
-        if (ev.kind === 'shield') sfx.playShieldBlock();
-        else if (ev.kind === 'heal' || ev.kind === 'buff' || ev.kind === 'enemy_buff') sfx.playBuff();
-        else if (ev.isUltimate || ev.kind === 'ultimate') sfx.playLeaderSkill();
-        else sfx.playDamage();
-        setActiveVfx((prev) => [...prev, { event: ev, startedAt: Date.now() }]);
-        const endTimer = window.setTimeout(() => {
-          setActiveVfx((prev) => prev.filter((a) => a.event.id !== ev.id));
-        }, duration);
-        vfxTimersRef.current.push(endTimer);
+        const actorKey = `${ev.actorSide}:${ev.actorId}`;
+        const actorPlayer = ev.actorSide === 'hero' ? state.players[ev.actorId] : undefined;
+        const actorEnemy =
+          ev.actorSide === 'enemy'
+            ? state.enemies.find((e) => e.instanceId === ev.actorId)
+            : undefined;
+        const heroRange: 'melee' | 'ranged' = actorPlayer
+          ? actorPlayer.attackRange ??
+            (actorPlayer.role === 'tank' ||
+            actorPlayer.role === 'fighter' ||
+            actorPlayer.role === 'assassin'
+              ? 'melee'
+              : 'ranged')
+          : 'melee';
+        const enemyRange: 'melee' | 'ranged' = actorEnemy
+          ? actorEnemy.attackRange ?? (actorEnemy.row === 'front' ? 'melee' : 'ranged')
+          : 'melee';
+        const isMeleeHero =
+          ev.actorSide === 'hero' &&
+          ev.kind === 'slash' &&
+          ev.targetIds.length > 0 &&
+          heroRange === 'melee';
+        const isMeleeEnemy =
+          ev.actorSide === 'enemy' &&
+          ev.kind === 'enemy_attack' &&
+          ev.targetIds.length > 0 &&
+          enemyRange === 'melee';
+
+        const actorPt = (isMeleeHero || isMeleeEnemy)
+          ? getUnitCenter(ev.actorSide, ev.actorId)
+          : null;
+        const primaryTargetPt =
+          (isMeleeHero || isMeleeEnemy) && ev.targetIds[0]
+            ? getUnitCenter(ev.targetSide, ev.targetIds[0])
+            : null;
+
+        const scheduleImpactHits = (hitDelayMs: number) => {
+          const isOffensive =
+            ev.kind === 'slash' ||
+            ev.kind === 'spell' ||
+            ev.kind === 'ultimate' ||
+            ev.kind === 'enemy_attack' ||
+            ev.kind === 'enemy_aoe';
+          if (!isOffensive || ev.targetIds.length === 0) return;
+          const hitTimer = window.setTimeout(() => {
+            setImpactHitMap((prev) => {
+              const next = { ...prev };
+              for (const tid of ev.targetIds) {
+                next[`${ev.targetSide}:${tid}`] = ev.seq;
+              }
+              return next;
+            });
+            const clearHitTimer = window.setTimeout(() => {
+              setImpactHitMap((prev) => {
+                const next = { ...prev };
+                let changed = false;
+                for (const tid of ev.targetIds) {
+                  const k = `${ev.targetSide}:${tid}`;
+                  if (next[k] === ev.seq) {
+                    delete next[k];
+                    changed = true;
+                  }
+                }
+                return changed ? next : prev;
+              });
+            }, 460);
+            vfxTimersRef.current.push(clearHitTimer);
+          }, hitDelayMs);
+          vfxTimersRef.current.push(hitTimer);
+        };
+
+        if ((isMeleeHero || isMeleeEnemy) && actorPt && primaryTargetPt) {
+          const distX = Math.abs(primaryTargetPt.x - actorPt.x);
+          const stopGap = Math.min(88, Math.max(54, distX * 0.22));
+          const dx =
+            primaryTargetPt.x - actorPt.x + (ev.actorSide === 'hero' ? -stopGap : stopGap);
+          const dy = (primaryTargetPt.y - actorPt.y) * 0.85;
+
+          // Phase 1: Sprint toward target (battle_run)
+          setMeleeDashMap((prev) => ({
+            ...prev,
+            [actorKey]: { phase: 'dash_in', dx, dy, seq: ev.seq },
+          }));
+
+          // Phase 2: Arrive in front of target & swing (battle_attack)
+          const strikeTimer = window.setTimeout(() => {
+            setMeleeDashMap((prev) =>
+              prev[actorKey]?.seq === ev.seq
+                ? { ...prev, [actorKey]: { phase: 'strike', dx, dy, seq: ev.seq } }
+                : prev
+            );
+          }, 250);
+          vfxTimersRef.current.push(strikeTimer);
+
+          // Phase 3: Exact Impact Moment -> VFX + SFX + Enemy battle_hit!
+          const impactTimer = window.setTimeout(() => {
+            sfx.playDamage();
+            setActiveVfx((prev) => [...prev, { event: ev, startedAt: Date.now() }]);
+            const endTimer = window.setTimeout(() => {
+              setActiveVfx((prev) => prev.filter((a) => a.event.id !== ev.id));
+            }, duration);
+            vfxTimersRef.current.push(endTimer);
+          }, 340);
+          vfxTimersRef.current.push(impactTimer);
+          scheduleImpactHits(340);
+
+          // Phase 4: Sprint back to formation (battle_run, flipped)
+          const returnTimer = window.setTimeout(() => {
+            setMeleeDashMap((prev) =>
+              prev[actorKey]?.seq === ev.seq
+                ? { ...prev, [actorKey]: { phase: 'dash_back', dx: 0, dy: 0, seq: ev.seq } }
+                : prev
+            );
+          }, 760);
+          vfxTimersRef.current.push(returnTimer);
+
+          // Phase 5: Back in formation -> battle_idle
+          const finishTimer = window.setTimeout(() => {
+            setMeleeDashMap((prev) => {
+              if (prev[actorKey]?.seq !== ev.seq) return prev;
+              const next = { ...prev };
+              delete next[actorKey];
+              return next;
+            });
+          }, 1020);
+          vfxTimersRef.current.push(finishTimer);
+        } else {
+          // Ranged / Spell / Ultimate / Buff / AoE: cast in place, impact hit synced to VFX travel
+          if (ev.kind === 'shield') sfx.playShieldBlock();
+          else if (ev.kind === 'heal' || ev.kind === 'buff' || ev.kind === 'enemy_buff')
+            sfx.playBuff();
+          else if (ev.isUltimate || ev.kind === 'ultimate') sfx.playLeaderSkill();
+          else sfx.playDamage();
+          setActiveVfx((prev) => [...prev, { event: ev, startedAt: Date.now() }]);
+          scheduleImpactHits(ev.kind === 'spell' || ev.kind === 'ultimate' ? 180 : 120);
+          const endTimer = window.setTimeout(() => {
+            setActiveVfx((prev) => prev.filter((a) => a.event.id !== ev.id));
+          }, duration);
+          vfxTimersRef.current.push(endTimer);
+        }
       }, delay);
       vfxTimersRef.current.push(startTimer);
     }
-  }, [state.vfxEvents, state.phase]);
+  }, [state.vfxEvents, state.phase, state.players, getUnitCenter]);
 
   // Esc key cancels card target selection or drag
   useEffect(() => {
@@ -908,48 +1051,102 @@ export function ChampionsBattleStage({
 
   const dragResolution = dragState ? resolveDragDrop(dragState) : null;
 
+  const pixelSpriteById = useMemo(() => {
+    const map = new Map<string, PixelSpriteAsset>();
+    const list =
+      state.pixelSprites && state.pixelSprites.length > 0
+        ? state.pixelSprites
+        : pixelSprites;
+    for (const sp of list) map.set(sp.id, sp);
+    return map;
+  }, [pixelSprites, state.pixelSprites]);
+
   const {
     lungingHeroIds,
+    skillHeroIds,
     lungingEnemyIds,
-    hitHeroIds,
-    hitEnemyIds,
     buffedHeroIds,
     buffedEnemyIds,
+    heroAnimStateMap,
+    enemyAnimStateMap,
     hasUltimateShake,
   } = useMemo(() => {
     const lHero = new Set<string>();
+    const sHero = new Set<string>();
     const lEnemy = new Set<string>();
     const hHero = new Set<string>();
     const hEnemy = new Set<string>();
     const bHero = new Set<string>();
     const bEnemy = new Set<string>();
+    const heroLatest = new Map<string, { seq: number; anim: PixelSpriteAnimKey }>();
+    const enemyLatest = new Map<string, { seq: number; anim: PixelSpriteAnimKey }>();
+    const setLatest = (
+      map: Map<string, { seq: number; anim: PixelSpriteAnimKey }>,
+      id: string,
+      seq: number,
+      anim: PixelSpriteAnimKey
+    ) => {
+      const prev = map.get(id);
+      if (!prev || seq >= prev.seq) {
+        map.set(id, { seq, anim });
+      }
+    };
     let ultShake = false;
 
     for (const { event: ev } of activeVfx) {
       if (ev.isUltimate || ev.kind === 'ultimate') ultShake = true;
       if (ev.actorSide === 'hero') {
-        if (ev.kind === 'slash' || ev.kind === 'spell' || ev.kind === 'ultimate') {
+        if (ev.kind === 'spell' || ev.kind === 'ultimate') {
+          sHero.add(ev.actorId);
           lHero.add(ev.actorId);
-          for (const id of ev.targetIds) hEnemy.add(id);
+          setLatest(heroLatest, ev.actorId, ev.seq, 'battle_skill');
+          for (const id of ev.targetIds) {
+            hEnemy.add(id);
+            setLatest(enemyLatest, id, ev.seq, 'battle_hit');
+          }
+        } else if (ev.kind === 'slash') {
+          lHero.add(ev.actorId);
+          setLatest(heroLatest, ev.actorId, ev.seq, 'battle_attack');
+          for (const id of ev.targetIds) {
+            hEnemy.add(id);
+            setLatest(enemyLatest, id, ev.seq, 'battle_hit');
+          }
         } else {
-          for (const id of ev.targetIds) bHero.add(id);
+          bHero.add(ev.actorId);
+          setLatest(heroLatest, ev.actorId, ev.seq, 'battle_buff');
+          for (const id of ev.targetIds) {
+            bHero.add(id);
+            setLatest(heroLatest, id, ev.seq, 'battle_buff');
+          }
         }
       } else {
         if (ev.kind === 'enemy_attack' || ev.kind === 'enemy_aoe') {
           lEnemy.add(ev.actorId);
-          for (const id of ev.targetIds) hHero.add(id);
+          setLatest(enemyLatest, ev.actorId, ev.seq, 'battle_attack');
+          for (const id of ev.targetIds) {
+            hHero.add(id);
+            setLatest(heroLatest, id, ev.seq, 'battle_hit');
+          }
         } else {
-          for (const id of ev.targetIds) bEnemy.add(id);
+          bEnemy.add(ev.actorId);
+          setLatest(enemyLatest, ev.actorId, ev.seq, 'battle_buff');
+          for (const id of ev.targetIds) {
+            bEnemy.add(id);
+            setLatest(enemyLatest, id, ev.seq, 'battle_buff');
+          }
         }
       }
     }
     return {
       lungingHeroIds: lHero,
+      skillHeroIds: sHero,
       lungingEnemyIds: lEnemy,
       hitHeroIds: hHero,
       hitEnemyIds: hEnemy,
       buffedHeroIds: bHero,
       buffedEnemyIds: bEnemy,
+      heroAnimStateMap: heroLatest,
+      enemyAnimStateMap: enemyLatest,
       hasUltimateShake: ultShake,
     };
   }, [activeVfx]);
@@ -1206,9 +1403,15 @@ export function ChampionsBattleStage({
 
   const livingConnected = players.filter((p) => !p.downed && p.connected);
   const endTurnReadyCount = livingConnected.filter((p) => p.endTurnReady).length;
+  const characterTiltDeg = state.battleArena?.characterTiltDeg ?? 0;
+  const arenaCharScale = Math.max(0.6, Math.min(2.4, state.battleArena?.characterScale ?? 1));
+  const arenaCharOffsetY = Math.max(-60, Math.min(60, state.battleArena?.characterOffsetY ?? 0));
+  const arenaBackRowOffsetY = Math.max(-45, Math.min(15, state.battleArena?.backRowOffsetY ?? -14));
+  const arenaBackRowScale = Math.max(0.7, Math.min(1.05, state.battleArena?.backRowScale ?? 0.91));
+  const arenaCenterGapPx = Math.max(0, Math.min(120, state.battleArena?.centerGapPx ?? 20));
 
-  const renderHeroUnit = (p: ChampionPlayerState, laneCount: number) => {
-    const compactUnit = laneCount >= 3 || players.length >= 4;
+  const renderHeroUnit = (p: ChampionPlayerState, laneCount: number, laneIdx = 0) => {
+    const compactUnit = laneCount >= 3 || players.length >= 5;
     const isMe = p.seatId === me?.seatId;
     const hpPct = Math.max(0, Math.min(100, (p.hp / Math.max(1, p.maxHp)) * 100));
     const targetableAlly =
@@ -1217,16 +1420,68 @@ export function ChampionsBattleStage({
     const rarityColor = RARITY_META[p.rarity]?.color ?? '#C9A66B';
     const elColor = ELEMENT_META[p.element]?.color ?? '#C9A66B';
 
-    const isLunging = lungingHeroIds.has(p.seatId);
-    const isHit = hitHeroIds.has(p.seatId);
+    const heroDash = meleeDashMap[`hero:${p.seatId}`];
+    const heroImpactSeq = impactHitMap[`hero:${p.seatId}`];
+    const isDashing = Boolean(heroDash);
+    const isLunging = !isDashing && lungingHeroIds.has(p.seatId);
+    const isSkill = skillHeroIds.has(p.seatId);
+    const isHit = Boolean(heroImpactSeq);
     const isBuffed = buffedHeroIds.has(p.seatId);
+    const heroPixelSprite = p.pixelSpriteId ? pixelSpriteById.get(p.pixelSpriteId) : undefined;
+    const hasHeroBattleSheet = Boolean(
+      heroPixelSprite &&
+        (heroPixelSprite.battleUrl?.trim() ||
+          (heroPixelSprite.dirAnims?.battle_idle?.frames?.length ?? 0) > 0 ||
+          (heroPixelSprite.dirAnims?.battle_attack?.frames?.length ?? 0) > 0)
+    );
+    const heroLatestAnim = heroAnimStateMap.get(p.seatId);
+    const heroBattleAnim: PixelSpriteAnimKey = p.downed
+      ? 'battle_dead'
+      : heroDash
+        ? heroDash.phase === 'strike'
+          ? 'battle_attack'
+          : 'battle_run'
+        : isHit
+          ? 'battle_hit'
+          : heroLatestAnim && heroLatestAnim.anim !== 'battle_hit'
+            ? heroLatestAnim.anim
+            : isSkill
+              ? 'battle_skill'
+              : isLunging
+                ? 'battle_attack'
+                : isBuffed
+                  ? 'battle_buff'
+                  : 'battle_idle';
+    const heroBattleTrigger = p.downed
+      ? -1
+      : heroDash
+        ? heroDash.seq * 10 + (heroDash.phase === 'strike' ? 3 : heroDash.phase === 'dash_back' ? 2 : 1)
+        : heroImpactSeq
+          ? heroImpactSeq * 10 + 5
+          : heroLatestAnim?.seq ?? 0;
     const isShieldedStatus = p.statuses.some((s) => s.kind === 'shielded');
     const isBlessedStatus = p.statuses.some((s) => s.kind === 'blessed');
 
     const isHeroReincarnating = reincarnationOverlay?.phase === 'dissolving';
+    // Classic JRPG diagonal stagger (top = deeper/right, bottom = closer/left)
+    const midSlot = (laneCount - 1) / 2;
+    const staggerX = Math.round((midSlot - laneIdx) * 18);
+    const depthScale = 1 + (laneIdx - midSlot) * 0.05;
+    const dashX = heroDash && heroDash.phase !== 'dash_back' ? heroDash.dx : 0;
+    const dashY = heroDash && heroDash.phase !== 'dash_back' ? heroDash.dy : 0;
 
     return (
-      <div key={p.seatId} className={`relative flex flex-col items-center ${isHeroReincarnating ? 'animate-enemy-light-dissolve pointer-events-none' : ''}`}>
+      <div
+        key={p.seatId}
+        style={{
+          transform: `translate3d(${staggerX + dashX}px, ${dashY}px, 0) scale(${(arenaCharScale * depthScale).toFixed(3)}) rotateX(${characterTiltDeg}deg)`,
+          transformOrigin: 'bottom center',
+          zIndex: isDashing ? 40 : 10 + laneIdx,
+        }}
+        className={`relative flex flex-col items-center transition-transform duration-[250ms] ease-out ${
+          isHeroReincarnating ? 'animate-enemy-light-dissolve pointer-events-none' : ''
+        }`}
+      >
       {isHeroReincarnating && (
         <div className="pointer-events-none absolute -inset-4 z-40 flex items-center justify-center overflow-visible">
           <div className="w-16 h-[160%] bg-gradient-to-t from-transparent via-[#E879F9]/75 to-white/95 blur-md animate-light-pillar-burst" />
@@ -1253,6 +1508,52 @@ export function ChampionsBattleStage({
       >
         {renderPopup(p.seatId, p.lastActionText)}
 
+        {hasHeroBattleSheet && heroPixelSprite ? (
+          /* Pure Pixel Battle Character (No Card Frame!) */
+          <div
+            className={`relative ${
+              compactUnit
+                ? 'w-[84px] h-[88px] sm:w-[132px] sm:h-[136px] xl:w-[160px] xl:h-[164px]'
+                : 'w-[100px] h-[104px] sm:w-[152px] sm:h-[156px] xl:w-[184px] xl:h-[188px]'
+            } flex items-end justify-center overflow-visible ${
+              targetableAlly ? 'drop-shadow-[0_0_16px_rgba(52,211,153,0.85)] animate-pulse' : ''
+            }`}
+          >
+            <BattlePixelUnitCanvas
+              sprite={heroPixelSprite}
+              animKey={heroBattleAnim}
+              triggerKey={heroBattleTrigger}
+              facingLeft={heroDash?.phase === 'dash_back'}
+              className="w-full h-full"
+            />
+
+            {p.block > 0 && (
+              <div className="absolute top-0 left-0 px-1.5 py-0.5 rounded-sm bg-[#1A2D3D]/95 border border-[#8BB4CE] text-[#D7E9F7] text-[9px] font-mono flex items-center gap-0.5 z-20">
+                <Shield className="w-2.5 h-2.5" />
+                {p.block.toLocaleString('id-ID')}
+              </div>
+            )}
+
+            {!p.connected && (
+              <div className="absolute top-0 right-0 px-1 py-0.5 rounded-sm bg-[#3A270B]/95 border border-[#F59E0B] text-[#FDE68A] text-[8px] font-display uppercase z-20">
+                Offline
+              </div>
+            )}
+
+            {p.connected && p.endTurnReady && !p.downed && (
+              <div className="absolute top-0 right-0 px-1 py-0.5 rounded-sm bg-[#152D1E]/95 border border-[#86EFAC] text-[#86EFAC] text-[8px] font-display uppercase flex items-center gap-0.5 z-20">
+                <CheckCircle2 className="w-2.5 h-2.5" />
+                Siap
+              </div>
+            )}
+
+            <div className="pointer-events-none absolute -bottom-1 inset-x-0 text-center z-20">
+              <span className="px-1.5 py-px rounded-sm bg-black/75 font-gothic text-[10px] sm:text-xs text-[#FFFDF7] leading-none whitespace-nowrap">
+                {p.championName}
+              </span>
+            </div>
+          </div>
+        ) : (
         <div
           style={{
             borderColor: targetableAlly
@@ -1344,6 +1645,7 @@ export function ChampionsBattleStage({
             </div>
           </div>
         </div>
+        )}
 
         {/* HP Bar */}
         <div className={`champ-ls-hp-wrap mt-0.5 sm:mt-1 w-full ${compactUnit ? 'max-w-[74px] sm:max-w-[104px]' : 'max-w-[78px] sm:max-w-[116px]'}`}>
@@ -1414,7 +1716,7 @@ export function ChampionsBattleStage({
     );
   };
 
-  const renderEnemyUnit = (en: ChampionEnemyInstance, laneCount: number) => {
+  const renderEnemyUnit = (en: ChampionEnemyInstance, laneCount: number, laneIdx = 0) => {
     const compactUnit = laneCount >= 3;
     const hpPct = Math.max(0, Math.min(100, (en.hp / Math.max(1, en.maxHp)) * 100));
     const dragTargeted = Boolean(dragResolution?.highlightedEnemyIds.has(en.instanceId));
@@ -1427,16 +1729,33 @@ export function ChampionsBattleStage({
       !activeCard?.pierceFrontRow &&
       !rolePierce;
 
-    const isLunging = lungingEnemyIds.has(en.instanceId);
-    const isHit = hitEnemyIds.has(en.instanceId);
+    const enemyDash = meleeDashMap[`enemy:${en.instanceId}`];
+    const enemyImpactSeq = impactHitMap[`enemy:${en.instanceId}`];
+    const isEnemyDashing = Boolean(enemyDash);
+    const isLunging = !isEnemyDashing && lungingEnemyIds.has(en.instanceId);
+    const isHit = Boolean(enemyImpactSeq);
     const isBuffed = buffedEnemyIds.has(en.instanceId);
     const isDissolving = Boolean(dissolveSnapshot);
     const hasBurning = en.statuses.some((s) => s.kind === 'burning');
     const hasFrozen = en.statuses.some((s) => s.kind === 'frozen');
     const hasStunned = en.statuses.some((s) => s.kind === 'stunned');
+    // Classic JRPG mirrored diagonal stagger (top = deeper/left, bottom = closer/right)
+    const midSlot = (laneCount - 1) / 2;
+    const enStaggerX = Math.round((laneIdx - midSlot) * 18);
+    const enDepthScale = 1 + (laneIdx - midSlot) * 0.05;
+    const enDashX = enemyDash && enemyDash.phase !== 'dash_back' ? enemyDash.dx : 0;
+    const enDashY = enemyDash && enemyDash.phase !== 'dash_back' ? enemyDash.dy : 0;
 
     return (
-      <div key={en.instanceId} className="relative flex flex-col items-center">
+      <div
+        key={en.instanceId}
+        style={{
+          transform: `translate3d(${enStaggerX + enDashX}px, ${enDashY}px, 0) scale(${(arenaCharScale * enDepthScale).toFixed(3)}) rotateX(${characterTiltDeg}deg)`,
+          transformOrigin: 'bottom center',
+          zIndex: isEnemyDashing ? 40 : 10 + laneIdx,
+        }}
+        className="relative flex flex-col items-center transition-transform duration-[250ms] ease-out"
+      >
       <button
         ref={(el) => {
           unitRefs.current[`enemy:${en.instanceId}`] = el;
@@ -1554,6 +1873,81 @@ export function ChampionsBattleStage({
           <div className="h-4" />
         )}
 
+        {(() => {
+          const enPixelSprite = en.pixelSpriteId ? pixelSpriteById.get(en.pixelSpriteId) : undefined;
+          const hasEnBattleSheet = Boolean(
+            enPixelSprite &&
+              (enPixelSprite.battleUrl?.trim() ||
+                (enPixelSprite.dirAnims?.battle_idle?.frames?.length ?? 0) > 0 ||
+                (enPixelSprite.dirAnims?.battle_attack?.frames?.length ?? 0) > 0)
+          );
+          if (hasEnBattleSheet && enPixelSprite) {
+            const enLatestAnim = enemyAnimStateMap.get(en.instanceId);
+            const enBattleAnim: PixelSpriteAnimKey = en.defeated
+              ? 'battle_dead'
+              : enemyDash
+                ? enemyDash.phase === 'strike'
+                  ? 'battle_attack'
+                  : 'battle_run'
+                : isHit
+                  ? 'battle_hit'
+                  : enLatestAnim && enLatestAnim.anim !== 'battle_hit'
+                    ? enLatestAnim.anim
+                    : isLunging
+                      ? 'battle_attack'
+                      : isBuffed
+                        ? 'battle_buff'
+                        : 'battle_idle';
+            const enBattleTrigger = en.defeated
+              ? -1
+              : enemyDash
+                ? enemyDash.seq * 10 + (enemyDash.phase === 'strike' ? 3 : enemyDash.phase === 'dash_back' ? 2 : 1)
+                : enemyImpactSeq
+                  ? enemyImpactSeq * 10 + 5
+                  : enLatestAnim?.seq ?? 0;
+            return (
+              <div
+                className={`relative ${
+                  en.isBoss
+                    ? 'w-[116px] h-[120px] sm:w-[174px] sm:h-[178px] xl:w-[210px] xl:h-[214px]'
+                    : compactUnit
+                      ? 'w-[84px] h-[88px] sm:w-[132px] sm:h-[136px] xl:w-[160px] xl:h-[164px]'
+                      : 'w-[100px] h-[104px] sm:w-[152px] sm:h-[156px] xl:w-[184px] xl:h-[188px]'
+                } flex items-end justify-center overflow-visible ${
+                  dragTargeted
+                    ? 'drop-shadow-[0_0_20px_rgba(250,204,21,0.9)] animate-pulse'
+                    : canTarget
+                      ? 'drop-shadow-[0_0_16px_rgba(244,63,94,0.85)]'
+                      : ''
+                }`}
+              >
+                <BattlePixelUnitCanvas
+                  sprite={enPixelSprite}
+                  animKey={enBattleAnim}
+                  triggerKey={enBattleTrigger}
+                  facingLeft={enemyDash?.phase !== 'dash_back'}
+                  className="w-full h-full"
+                />
+                {canTarget && (
+                  <span className="absolute top-0 right-0 p-0.5 rounded-full bg-[#7E2422] border border-[#FFFDF7] z-20">
+                    <Crosshair className="w-3 h-3 text-[#FFFDF7]" />
+                  </span>
+                )}
+                {en.block > 0 && (
+                  <div className="absolute top-0 left-0 px-1.5 py-0.5 rounded-sm bg-[#1A2D3D]/95 border border-[#8BB4CE] text-[#D7E9F7] text-[9px] font-mono flex items-center gap-0.5 z-20">
+                    <Shield className="w-2.5 h-2.5" />
+                    {en.block.toLocaleString('id-ID')}
+                  </div>
+                )}
+                <div className="pointer-events-none absolute -bottom-1 inset-x-0 text-center z-20">
+                  <span className="px-1.5 py-px rounded-sm bg-black/75 font-gothic text-[10px] sm:text-xs text-[#FFFDF7] leading-none whitespace-nowrap">
+                    {en.name}
+                  </span>
+                </div>
+              </div>
+            );
+          }
+          return (
         <div
           className={`relative ${getEnemyCardSizeClass(laneCount)} rounded-sm border-2 bg-[#141313] overflow-hidden shadow-[0_14px_30px_rgba(0,0,0,0.85)] ${
             dragTargeted
@@ -1635,6 +2029,8 @@ export function ChampionsBattleStage({
             </div>
           </div>
         </div>
+          );
+        })()}
 
         {en.chargingSkill && (
           <div className="mt-1 px-1.5 py-0.5 rounded-sm bg-[#451119]/95 border border-[#FACC15] text-[8px] font-display uppercase tracking-wider text-[#FEF08A] animate-pulse">
@@ -1694,15 +2090,12 @@ export function ChampionsBattleStage({
         hasUltimateShake && settings.graphicsQuality !== 'low' ? 'animate-champ-stage-shake' : ''
       }`}
     >
-      {/* Arena Background */}
-      {state.battleBgUrl ? (
-        <img
-          src={state.battleBgUrl}
-          alt="Arena"
-          className="absolute inset-0 w-full h-full object-cover opacity-30 pointer-events-none"
-        />
-      ) : null}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#0C0A0A]/90 via-transparent to-[#0A0808]/95 pointer-events-none" />
+      {/* 2.5D Arena Background & Perspective Floor */}
+      <BattleArena25DStage
+        arena={state.battleArena}
+        fallbackBgUrl={state.battleBgUrl}
+        lowQuality={settings.graphicsQuality === 'low'}
+      />
 
       {/* Top HUD */}
       <header className="relative z-20 shrink-0 border-b border-[#C9A66B]/35 bg-[#121010]/95 safe-x-pad safe-top-pad champ-ls-hud px-2 sm:px-4 pb-1 sm:py-1.5 flex items-center justify-between gap-1.5">
@@ -1969,7 +2362,7 @@ export function ChampionsBattleStage({
       ) : (
         <>
           {/* CENTER FORMATION STAGE (Hero Back | Hero Front || Enemy Front | Enemy Back) */}
-          <div className="champ-ls-stage relative z-10 flex-1 min-h-0 overflow-hidden safe-x-pad px-1.5 sm:px-4 py-1 sm:py-2 flex flex-col">
+          <div className="champ-ls-stage relative z-10 flex-1 min-h-0 overflow-visible safe-x-pad px-1.5 sm:px-4 py-1 sm:py-2 flex flex-col">
             {selectedCard && (
               <button
                 type="button"
@@ -2004,56 +2397,68 @@ export function ChampionsBattleStage({
                 </div>
               </div>
             )}
-        <div className="champ-arena-grid champ-ls-arena max-w-[1440px] w-full mx-auto my-auto flex items-stretch gap-1 sm:gap-2.5 xl:gap-4 overflow-x-auto slim-scroll">
-          {/* Col 1: Hero Back Row */}
+        <div
+          className="champ-arena-grid champ-ls-arena max-w-[1440px] w-full mx-auto my-auto flex items-end gap-1 sm:gap-2.5 xl:gap-4 overflow-visible py-2"
+          style={{
+            perspective: '900px',
+            transform: `translateY(${arenaCharOffsetY}px)`,
+          }}
+        >
+          {/* Col 1: Hero Back Row (2.5D Depth) */}
           <div
-            className={`champ-lane-hero-back champ-ls-lane ${laneFlexClass(heroBack.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border border-[#60A5FA]/20 bg-[#0F131A]/55 p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px]`}
+            style={{
+              transform: `translateY(${arenaBackRowOffsetY}px) scale(${arenaBackRowScale})`,
+            }}
+            className={`champ-lane-hero-back champ-ls-lane ${laneFlexClass(heroBack.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm p-1 sm:p-2 min-h-[118px] sm:min-h-[156px] md:min-h-[180px] origin-bottom transition-transform`}
           >
-            <div className="text-[7px] sm:text-[9px] font-display uppercase tracking-[0.08em] sm:tracking-[0.18em] text-[#93C5FD]/85 text-center leading-tight">
+            <div className="px-2 py-0.5 rounded-full bg-black/45 border border-[#60A5FA]/25 text-[7px] sm:text-[9px] font-display uppercase tracking-[0.08em] sm:tracking-[0.18em] text-[#93C5FD]/90 text-center leading-tight">
               <span className="sm:hidden">Ally Back</span>
               <span className="hidden sm:inline">Ally · Back</span>
             </div>
-            <div className="champ-ls-lane-units flex flex-wrap justify-center gap-1 sm:gap-2.5 my-auto">
+            <div className="champ-ls-lane-units flex flex-col items-center justify-center -space-y-3 sm:-space-y-5 my-auto">
               {heroBack.length === 0 ? (
-                <span className="font-quill italic text-[10px] sm:text-xs text-[#EFE6D5]/35">—</span>
+                <span className="font-quill italic text-[10px] sm:text-xs text-[#EFE6D5]/25">—</span>
               ) : (
-                heroBack.map((p) => renderHeroUnit(p, heroBack.length))
+                heroBack.map((p, idx) => renderHeroUnit(p, heroBack.length, idx))
               )}
             </div>
           </div>
 
-          {/* Col 2: Hero Front Row */}
+          {/* Col 2: Hero Front Row (2.5D Foreground: grounded & full scale) */}
           <div
-            className={`champ-lane-hero-front champ-ls-lane ${laneFlexClass(heroFront.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border border-[#C9A66B]/25 bg-[#181211]/55 p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px]`}
+            className={`champ-lane-hero-front champ-ls-lane ${laneFlexClass(heroFront.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm p-1 sm:p-2 min-h-[118px] sm:min-h-[156px] md:min-h-[180px] translate-y-1 sm:translate-y-2 origin-bottom transition-transform`}
           >
-            <div className="text-[7px] sm:text-[9px] font-display uppercase tracking-[0.08em] sm:tracking-[0.18em] text-[#F4D98B]/90 text-center leading-tight">
+            <div className="px-2 py-0.5 rounded-full bg-black/45 border border-[#C9A66B]/30 text-[7px] sm:text-[9px] font-display uppercase tracking-[0.08em] sm:tracking-[0.18em] text-[#F4D98B]/95 text-center leading-tight">
               <span className="sm:hidden">Ally Front</span>
               <span className="hidden sm:inline">Ally · Frontline</span>
             </div>
-            <div className="champ-ls-lane-units flex flex-wrap justify-center gap-1 sm:gap-2.5 my-auto">
+            <div className="champ-ls-lane-units flex flex-col items-center justify-center -space-y-3 sm:-space-y-5 my-auto">
               {heroFront.length === 0 ? (
-                <span className="font-quill italic text-[10px] sm:text-xs text-[#EFE6D5]/35">—</span>
+                <span className="font-quill italic text-[10px] sm:text-xs text-[#EFE6D5]/25">—</span>
               ) : (
-                heroFront.map((p) => renderHeroUnit(p, heroFront.length))
+                heroFront.map((p, idx) => renderHeroUnit(p, heroFront.length, idx))
               )}
             </div>
           </div>
 
-          {/* Center Frontline Divider */}
-          <div className="champ-lane-divider shrink-0 w-px self-stretch bg-gradient-to-b from-transparent via-[#C9A66B]/45 to-transparent" />
+          {/* Center Frontline Space */}
+          <div
+            className="champ-lane-divider shrink-0 self-stretch"
+            style={{ width: `${arenaCenterGapPx}px` }}
+          />
 
-          {/* Col 3: Enemy Front Row */}
+          {/* Col 3: Enemy Front Row (2.5D Foreground: grounded & full scale) */}
           <div
             ref={(el) => {
               rowRefs.current.front = el;
             }}
-            className={`champ-lane-enemy-front champ-ls-lane ${laneFlexClass(enemyFront.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px] transition-all ${
+            className={`champ-lane-enemy-front champ-ls-lane ${laneFlexClass(enemyFront.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm p-1 sm:p-2 min-h-[118px] sm:min-h-[156px] md:min-h-[180px] translate-y-1 sm:translate-y-2 origin-bottom transition-all ${
               dragResolution?.highlightedEnemyRow === 'front'
-                ? 'border-[#FACC15] bg-[#2D1415]/80 ring-2 ring-[#FACC15]/70 shadow-[0_0_28px_rgba(250,204,21,0.3)]'
-                : 'border-[#E06D6B]/30 bg-[#1B1011]/55'
+                ? 'border border-[#FACC15] bg-[#2D1415]/55 ring-2 ring-[#FACC15]/70 shadow-[0_0_28px_rgba(250,204,21,0.3)]'
+                : ''
             }`}
           >
-            <div className="text-[7px] sm:text-[9px] font-display uppercase tracking-[0.08em] sm:tracking-[0.18em] text-[#FCA5A5]/90 text-center leading-tight">
+            <div className="px-2 py-0.5 rounded-full bg-black/45 border border-[#E06D6B]/30 text-[7px] sm:text-[9px] font-display uppercase tracking-[0.08em] sm:tracking-[0.18em] text-[#FCA5A5]/95 text-center leading-tight">
               {dragResolution?.highlightedEnemyRow === 'front' ? (
                 '★ FRONT ROW ★'
               ) : (
@@ -2063,27 +2468,30 @@ export function ChampionsBattleStage({
                 </>
               )}
             </div>
-            <div className="champ-ls-lane-units flex flex-wrap justify-center gap-1 sm:gap-2.5 my-auto">
+            <div className="champ-ls-lane-units flex flex-col items-center justify-center -space-y-3 sm:-space-y-5 my-auto">
               {enemyFront.length === 0 ? (
-                <span className="font-quill italic text-[10px] sm:text-xs text-[#EFE6D5]/35">—</span>
+                <span className="font-quill italic text-[10px] sm:text-xs text-[#EFE6D5]/25">—</span>
               ) : (
-                enemyFront.map((en) => renderEnemyUnit(en, enemyFront.length))
+                enemyFront.map((en, idx) => renderEnemyUnit(en, enemyFront.length, idx))
               )}
             </div>
           </div>
 
-          {/* Col 4: Enemy Back Row */}
+          {/* Col 4: Enemy Back Row (2.5D Depth) */}
           <div
             ref={(el) => {
               rowRefs.current.back = el;
             }}
-            className={`champ-lane-enemy-back champ-ls-lane ${laneFlexClass(enemyBack.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm border p-1 sm:p-2 min-h-[118px] sm:min-h-[148px] md:min-h-[165px] transition-all ${
+            style={{
+              transform: `translateY(${arenaBackRowOffsetY}px) scale(${arenaBackRowScale})`,
+            }}
+            className={`champ-lane-enemy-back champ-ls-lane ${laneFlexClass(enemyBack.length)} flex flex-col items-center gap-0.5 sm:gap-1.5 rounded-sm p-1 sm:p-2 min-h-[118px] sm:min-h-[156px] md:min-h-[180px] origin-bottom transition-all ${
               dragResolution?.highlightedEnemyRow === 'back'
-                ? 'border-[#FACC15] bg-[#261433]/80 ring-2 ring-[#FACC15]/70 shadow-[0_0_28px_rgba(250,204,21,0.3)]'
-                : 'border-[#C084FC]/25 bg-[#15101B]/55'
+                ? 'border border-[#FACC15] bg-[#261433]/55 ring-2 ring-[#FACC15]/70 shadow-[0_0_28px_rgba(250,204,21,0.3)]'
+                : ''
             }`}
           >
-            <div className="text-[7px] sm:text-[9px] font-display uppercase tracking-[0.08em] sm:tracking-[0.18em] text-[#D8B4FE]/90 text-center leading-tight">
+            <div className="px-2 py-0.5 rounded-full bg-black/45 border border-[#C084FC]/30 text-[7px] sm:text-[9px] font-display uppercase tracking-[0.08em] sm:tracking-[0.18em] text-[#D8B4FE]/95 text-center leading-tight">
               {dragResolution?.highlightedEnemyRow === 'back' ? (
                 '★ BACK ROW ★'
               ) : (
@@ -2093,11 +2501,11 @@ export function ChampionsBattleStage({
                 </>
               )}
             </div>
-            <div className="champ-ls-lane-units flex flex-wrap justify-center gap-1 sm:gap-2.5 my-auto">
+            <div className="champ-ls-lane-units flex flex-col items-center justify-center -space-y-3 sm:-space-y-5 my-auto">
               {enemyBack.length === 0 ? (
-                <span className="font-quill italic text-[10px] sm:text-xs text-[#EFE6D5]/35">—</span>
+                <span className="font-quill italic text-[10px] sm:text-xs text-[#EFE6D5]/25">—</span>
               ) : (
-                enemyBack.map((en) => renderEnemyUnit(en, enemyBack.length))
+                enemyBack.map((en, idx) => renderEnemyUnit(en, enemyBack.length, idx))
               )}
             </div>
           </div>

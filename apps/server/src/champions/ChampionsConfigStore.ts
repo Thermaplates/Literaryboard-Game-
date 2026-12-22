@@ -47,6 +47,13 @@ export class ChampionsConfigStore {
           typeof parsed.defaultBattleBgUrl === 'string'
             ? parsed.defaultBattleBgUrl
             : '',
+        defaultBattleArenaId:
+          typeof parsed.defaultBattleArenaId === 'string'
+            ? parsed.defaultBattleArenaId
+            : '',
+        battleArenas: Array.isArray(parsed.battleArenas)
+          ? parsed.battleArenas
+          : [],
         defaultCategoryArtUrls:
           parsed.defaultCategoryArtUrls && typeof parsed.defaultCategoryArtUrls === 'object'
             ? parsed.defaultCategoryArtUrls

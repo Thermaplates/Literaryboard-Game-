@@ -1,10 +1,39 @@
 {
   "version": "1.0.0",
-  "updatedAt": 1797770845070,
+  "updatedAt": 1797955627741,
   "defaultBattleBgUrl": "",
+  "defaultBattleArenaId": "",
+  "battleArenas": [
+    {
+      "id": "arena_custom_mxyii9v1",
+      "name": "Gothic Cathedral (Custom)",
+      "horizonPct": 49,
+      "floorTiltDeg": 74,
+      "skyTopColor": "#1c1c1c",
+      "skyBottomColor": "#0d0d0d",
+      "floorPrimaryColor": "#000000",
+      "floorGridColor": "#3d0000",
+      "horizonGlowColor": "#1c1c1c",
+      "atmosphere": "none",
+      "floorPattern": "clean",
+      "vignetteOpacity": 0.95,
+      "characterTiltDeg": -1,
+      "parallaxStrength": 39,
+      "floorTextureUrl": "/uploads/art/1797932393299_floor.webp",
+      "midgroundUrl": "",
+      "backdropUrl": "/uploads/art/1797932479185_437d83f178a79102af92b10c048a993a.webp",
+      "characterScale": 1.5,
+      "characterOffsetY": -8,
+      "backRowOffsetY": -2,
+      "backRowScale": 0.9,
+      "centerGapPx": 77
+    }
+  ],
   "defaultCategoryArtUrls": {},
   "championOverrides": {
-    "cgd_azathoth_pipers": {},
+    "cgd_azathoth_pipers": {
+      "pixelSpriteId": "px_mxyvi1p7"
+    },
     "card_1795805958708": {
       "skillCards": [
         {
@@ -115,7 +144,8 @@
           "vfxPresetId": "vfx_custom_mxspi5tk"
         }
       ],
-      "role": "fighter"
+      "role": "fighter",
+      "pixelSpriteId": "px_mxyk083p"
     },
     "jpn_amaterasu_avatar": {
       "skillCardArtOverrides": {
@@ -241,7 +271,8 @@
           "artScale": 0.95,
           "vfxPresetId": "vfx_custom_mxsno29d"
         }
-      ]
+      ],
+      "pixelSpriteId": "px_mxxkjzdl"
     },
     "kos_ruinhaunter": {
       "role": "fighter"
@@ -376,7 +407,8 @@
       "maxEnergy": 5,
       "armor": 455,
       "physicalAttack": 631,
-      "magicPower": 380
+      "magicPower": 380,
+      "pixelSpriteId": "px_mxxmt8u0"
     },
     "ron_helena": {
       "skillCards": [
@@ -460,7 +492,9 @@
           "description": "Ultimate Helena Finch: Ledakan kekuatan Chaos sejati (True Damage) menembus seluruh pertahanan musuh.",
           "vfxPresetId": "vfx_custom_mxuelksh"
         }
-      ]
+      ],
+      "customArtUrl": "",
+      "pixelSpriteId": "px_mxxm8ww5"
     },
     "nrs_odin_aspect": {
       "skillCards": [
@@ -554,7 +588,14 @@
           "description": "Ultimate Odin: Lemparan tombak Gungnir tak terelakkan menembus 1 baris pilihan (True Damage) & +2 kartu.",
           "vfxPresetId": "vfx_custom_mxsmqoxx"
         }
-      ]
+      ],
+      "pixelSpriteId": "px_mxykd5h2"
+    },
+    "jpn_susanoo": {
+      "pixelSpriteId": "px_mxyl1rn6"
+    },
+    "lok_aldric": {
+      "pixelSpriteId": "px_mxyvbmtn"
     }
   },
   "customCards": [],
@@ -1014,6 +1055,1303 @@
           ]
         }
       ]
+    }
+  ],
+  "pixelSprites": [
+    {
+      "id": "px_mxyvi1p7",
+      "name": "Azathot",
+      "kind": "hero",
+      "url": "/uploads/art/1797954199566_azato.webp",
+      "frameWidth": 213,
+      "frameHeight": 266,
+      "cols": 5,
+      "rows": 6,
+      "fps": 7,
+      "scale": 1,
+      "dirAnims": {
+        "down": {
+          "frames": [
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "flipX": false
+        },
+        "left": {
+          "frames": [
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": true
+        },
+        "right": {
+          "frames": [
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": false
+        },
+        "up": {
+          "frames": [
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "flipX": false
+        },
+        "idle_down": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "flipX": false
+        },
+        "idle_up": {
+          "frames": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "flipX": false
+        },
+        "idle_left": {
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "flipX": true
+        },
+        "idle_right": {
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "flipX": false
+        }
+      }
+    },
+    {
+      "id": "px_mxyvbmtn",
+      "name": "Aldric",
+      "kind": "hero",
+      "url": "/uploads/art/1797953902543_Aldric.webp",
+      "frameWidth": 180,
+      "frameHeight": 200,
+      "cols": 5,
+      "rows": 8,
+      "fps": 7,
+      "scale": 1.8,
+      "dirAnims": {
+        "down": {
+          "frames": [
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "flipX": false
+        },
+        "left": {
+          "frames": [
+            35,
+            36,
+            37,
+            38,
+            39
+          ],
+          "flipX": false
+        },
+        "right": {
+          "frames": [
+            30,
+            31,
+            32,
+            33,
+            34
+          ],
+          "flipX": false
+        },
+        "up": {
+          "frames": [
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": false
+        },
+        "idle_down": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "flipX": false
+        },
+        "idle_left": {
+          "frames": [
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "flipX": false
+        },
+        "idle_right": {
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "flipX": false
+        },
+        "idle_up": {
+          "frames": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "flipX": false
+        },
+        "battle_idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "flipX": false
+        },
+        "battle_attack": {
+          "frames": [
+            7,
+            8,
+            9
+          ],
+          "flipX": false
+        },
+        "battle_skill": {
+          "frames": [
+            10,
+            11,
+            11,
+            12,
+            13,
+            14
+          ],
+          "flipX": false
+        },
+        "battle_buff": {
+          "frames": [
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "flipX": false
+        },
+        "battle_hit": {
+          "frames": [
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "flipX": false
+        },
+        "battle_dead": {
+          "frames": [
+            25,
+            26,
+            26,
+            27,
+            27,
+            28,
+            28,
+            29,
+            29
+          ],
+          "flipX": false
+        },
+        "battle_run": {
+          "frames": [
+            5,
+            5,
+            6,
+            6
+          ],
+          "flipX": false
+        }
+      },
+      "battleUrl": "/uploads/art/1797953971907_Aldric.webp",
+      "battleCols": 5,
+      "battleRows": 6,
+      "battleFrameWidth": 320,
+      "battleFrameHeight": 266
+    },
+    {
+      "id": "px_mxyl1rn6",
+      "name": "Susanoo",
+      "kind": "hero",
+      "url": "/uploads/art/1797936649320_Susanoo.webp",
+      "frameWidth": 213,
+      "frameHeight": 266,
+      "cols": 5,
+      "rows": 6,
+      "fps": 7,
+      "scale": 1,
+      "dirAnims": {
+        "down": {
+          "frames": [
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "flipX": false
+        },
+        "left": {
+          "frames": [
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": true
+        },
+        "right": {
+          "frames": [
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": false
+        },
+        "up": {
+          "frames": [
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "flipX": false
+        },
+        "idle_down": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "flipX": false
+        },
+        "idle_left": {
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "flipX": true
+        },
+        "idle_right": {
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "flipX": false
+        },
+        "idle_up": {
+          "frames": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "flipX": false
+        },
+        "battle_idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "flipX": false
+        },
+        "battle_attack": {
+          "frames": [
+            7,
+            8,
+            5
+          ],
+          "flipX": false
+        },
+        "battle_skill": {
+          "frames": [
+            5,
+            6,
+            11,
+            12,
+            13,
+            10,
+            5
+          ],
+          "flipX": false
+        },
+        "battle_buff": {
+          "frames": [
+            15,
+            16,
+            16,
+            17,
+            17,
+            18,
+            19
+          ],
+          "flipX": false
+        },
+        "battle_hit": {
+          "frames": [
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "flipX": false
+        },
+        "battle_dead": {
+          "frames": [
+            25,
+            26,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": false
+        },
+        "battle_run": {
+          "frames": [
+            5,
+            5,
+            6,
+            6
+          ],
+          "flipX": false
+        }
+      },
+      "battleUrl": "/uploads/art/1797936810491_Susanoo.webp",
+      "battleCols": 5,
+      "battleRows": 6,
+      "battleFrameWidth": 320,
+      "battleFrameHeight": 266
+    },
+    {
+      "id": "px_mxykd5h2",
+      "name": "Odin",
+      "kind": "hero",
+      "url": "/uploads/art/1797936050159_Odin.webp",
+      "frameWidth": 161,
+      "frameHeight": 200,
+      "cols": 5,
+      "rows": 8,
+      "fps": 7,
+      "scale": 1,
+      "dirAnims": {
+        "down": {
+          "frames": [
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "flipX": false
+        },
+        "left": {
+          "frames": [
+            35,
+            36,
+            37,
+            38,
+            39
+          ],
+          "flipX": false
+        },
+        "right": {
+          "frames": [
+            30,
+            31,
+            32,
+            33,
+            34
+          ],
+          "flipX": false
+        },
+        "up": {
+          "frames": [
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": false
+        },
+        "idle_down": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "flipX": false
+        },
+        "idle_left": {
+          "frames": [
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "flipX": false
+        },
+        "idle_right": {
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "flipX": false
+        },
+        "idle_up": {
+          "frames": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "flipX": false
+        },
+        "battle_idle": {
+          "frames": [
+            0,
+            1,
+            3,
+            4
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "battle_attack": {
+          "frames": [
+            13,
+            13,
+            8,
+            9
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "battle_skill": {
+          "frames": [
+            10,
+            11,
+            13,
+            12,
+            14
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "battle_buff": {
+          "frames": [
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "battle_hit": {
+          "frames": [
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "battle_dead": {
+          "frames": [
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "battle_run": {
+          "frames": [
+            6,
+            6,
+            7,
+            7
+          ],
+          "flipX": false
+        }
+      },
+      "battleUrl": "/uploads/art/1797936134242_Odin.webp",
+      "battleCols": 5,
+      "battleRows": 6,
+      "battleFrameWidth": 320,
+      "battleFrameHeight": 266
+    },
+    {
+      "id": "px_mxyk083p",
+      "name": "Arthur",
+      "kind": "hero",
+      "url": "/uploads/art/1797935308881_Arthur.webp",
+      "frameWidth": 180,
+      "frameHeight": 200,
+      "cols": 5,
+      "rows": 8,
+      "fps": 7,
+      "scale": 1,
+      "dirAnims": {
+        "down": {
+          "frames": [
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "flipX": false
+        },
+        "left": {
+          "frames": [
+            35,
+            36,
+            37,
+            38,
+            39
+          ],
+          "flipX": false
+        },
+        "right": {
+          "frames": [
+            30,
+            31,
+            32,
+            33,
+            34
+          ],
+          "flipX": false
+        },
+        "up": {
+          "frames": [
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": false
+        },
+        "idle_down": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "flipX": false
+        },
+        "idle_left": {
+          "frames": [
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "flipX": false
+        },
+        "idle_right": {
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "flipX": false
+        },
+        "idle_up": {
+          "frames": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "flipX": false
+        },
+        "battle_idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "flipX": false
+        },
+        "battle_attack": {
+          "frames": [
+            8,
+            7,
+            6
+          ],
+          "flipX": false
+        },
+        "battle_skill": {
+          "frames": [
+            14,
+            10,
+            11,
+            13,
+            12
+          ],
+          "flipX": false,
+          "fps": 7
+        },
+        "battle_buff": {
+          "frames": [
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "flipX": false
+        },
+        "battle_hit": {
+          "frames": [
+            20,
+            22,
+            23,
+            24
+          ],
+          "flipX": false
+        },
+        "battle_dead": {
+          "frames": [
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": false
+        },
+        "battle_run": {
+          "frames": [
+            5,
+            6,
+            6
+          ],
+          "flipX": false
+        }
+      },
+      "battleUrl": "/uploads/art/1797935344502_Arthur.webp",
+      "battleCols": 5,
+      "battleRows": 6,
+      "battleFrameWidth": 320,
+      "battleFrameHeight": 266
+    },
+    {
+      "id": "px_mxxmt8u0",
+      "name": "Ruebeu",
+      "kind": "hero",
+      "url": "/uploads/art/1797879525689_Ruebue.webp",
+      "frameWidth": 161,
+      "frameHeight": 200,
+      "cols": 5,
+      "rows": 8,
+      "fps": 7,
+      "scale": 1,
+      "dirAnims": {
+        "down": {
+          "frames": [
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "left": {
+          "frames": [
+            15,
+            36,
+            37,
+            38,
+            39
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "right": {
+          "frames": [
+            30,
+            31,
+            32,
+            33,
+            34
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "up": {
+          "frames": [
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "idle_down": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "flipX": false,
+          "fps": 5
+        },
+        "idle_right": {
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "flipX": false
+        },
+        "idle_up": {
+          "frames": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "flipX": false,
+          "fps": 5
+        },
+        "idle_left": {
+          "frames": [
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "flipX": false,
+          "fps": 5
+        },
+        "battle_idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "flipX": false
+        },
+        "battle_attack": {
+          "frames": [
+            7,
+            8,
+            9
+          ],
+          "flipX": false
+        },
+        "battle_skill": {
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "battle_buff": {
+          "frames": [
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "flipX": false,
+          "fps": 5
+        },
+        "battle_hit": {
+          "frames": [
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "battle_dead": {
+          "frames": [
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": false
+        },
+        "battle_run": {
+          "frames": [
+            5,
+            5,
+            6,
+            6
+          ],
+          "flipX": false
+        }
+      },
+      "offsetY": 4,
+      "offsetX": 0,
+      "battleUrl": "/uploads/art/1797926697671_Ruebue.webp",
+      "battleCols": 5,
+      "battleRows": 6,
+      "battleFrameWidth": 320,
+      "battleFrameHeight": 266
+    },
+    {
+      "id": "px_mxxm8ww5",
+      "name": "Helena",
+      "kind": "hero",
+      "url": "/uploads/art/1797878433453_Helena.webp",
+      "frameWidth": 213,
+      "frameHeight": 266,
+      "cols": 5,
+      "rows": 6,
+      "fps": 7,
+      "scale": 1,
+      "dirAnims": {
+        "down": {
+          "frames": [
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "flipX": false,
+          "fps": 7
+        },
+        "left": {
+          "frames": [
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": true
+        },
+        "right": {
+          "frames": [
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": false
+        },
+        "up": {
+          "frames": [
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "flipX": false
+        },
+        "idle_down": {
+          "frames": [
+            0,
+            1,
+            3,
+            2,
+            4
+          ],
+          "flipX": false
+        },
+        "idle_left": {
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "flipX": true
+        },
+        "idle_right": {
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "flipX": false
+        },
+        "idle_up": {
+          "frames": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "flipX": false
+        },
+        "battle_idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "flipX": false
+        },
+        "battle_attack": {
+          "frames": [
+            7,
+            8,
+            9
+          ],
+          "flipX": false
+        },
+        "battle_skill": {
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "flipX": false
+        },
+        "battle_buff": {
+          "frames": [
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "battle_hit": {
+          "frames": [
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "flipX": false
+        },
+        "battle_dead": {
+          "frames": [
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": false
+        },
+        "battle_run": {
+          "frames": [
+            5,
+            5,
+            6,
+            6
+          ],
+          "flipX": false
+        }
+      },
+      "offsetY": 5,
+      "battleUrl": "/uploads/art/1797933663840_Helena.webp",
+      "battleCols": 5,
+      "battleRows": 6,
+      "battleFrameWidth": 320,
+      "battleFrameHeight": 266
+    },
+    {
+      "id": "px_mxxkjzdl",
+      "name": "Amaterasu",
+      "kind": "hero",
+      "url": "/uploads/art/1797877490730_Ametarasu.webp",
+      "frameWidth": 213,
+      "frameHeight": 266,
+      "cols": 5,
+      "rows": 6,
+      "fps": 7,
+      "scale": 1,
+      "dirAnims": {
+        "idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "flipX": false
+        },
+        "up": {
+          "frames": [
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "flipX": false
+        },
+        "down": {
+          "frames": [
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "flipX": false
+        },
+        "left": {
+          "frames": [
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": true
+        },
+        "right": {
+          "frames": [
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": false
+        },
+        "idle_down": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "flipX": false
+        },
+        "idle_left": {
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "flipX": true
+        },
+        "idle_right": {
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "flipX": false
+        },
+        "idle_up": {
+          "frames": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "flipX": false
+        },
+        "battle_idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "battle_attack": {
+          "frames": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "battle_skill": {
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "battle_buff": {
+          "frames": [
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "battle_hit": {
+          "frames": [
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "flipX": false
+        },
+        "battle_dead": {
+          "frames": [
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": false
+        }
+      },
+      "offsetX": 0,
+      "offsetY": 6,
+      "battleUrl": "/uploads/art/1797934792978_Amaterasu.webp",
+      "battleCols": 5,
+      "battleRows": 6,
+      "battleFrameWidth": 320,
+      "battleFrameHeight": 266
     }
   ]
 }

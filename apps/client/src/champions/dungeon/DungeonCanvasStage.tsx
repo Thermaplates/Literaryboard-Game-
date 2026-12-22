@@ -816,7 +816,7 @@ export function DungeonCanvasStage({
             const py = ey * TILE_PX;
             const facing = ent?.facingAngle ?? pack.facingAngle;
             const alertPct = ent?.alertPct ?? pack.alertPct;
-            const sizePx = pack.isBoss ? 48 : pack.isElite ? 40 : 34;
+            const sizePx = pack.isBoss ? 68 : pack.isElite ? 56 : 46;
 
             // Ground shadow
             ctx.fillStyle = 'rgba(0,0,0,0.52)';
@@ -926,6 +926,7 @@ export function DungeonCanvasStage({
             if (sneaking) ctx.globalAlpha = 0.74;
 
             const customSprite = av.pixelSpriteId ? spriteById.get(av.pixelSpriteId) : undefined;
+            const heroBaseSize = customSprite ? 54 : 38;
             const drewCustom =
               customSprite &&
               drawCustomPixelSprite(
@@ -936,7 +937,7 @@ export function DungeonCanvasStage({
                 dir,
                 moving,
                 timeSec,
-                36,
+                heroBaseSize,
                 sneaking
               );
             if (!drewCustom) {
@@ -948,17 +949,19 @@ export function DungeonCanvasStage({
                 dir,
                 moving,
                 timeSec,
-                36,
+                38,
                 sneaking
               );
             }
             ctx.restore();
 
-            // Compact name label above avatar
+            // Compact name label positioned cleanly ABOVE the sprite's head/crown
+            const effectiveH = Math.round(heroBaseSize * (customSprite?.scale ?? 1));
+            const labelY = py + 12 + (customSprite?.offsetY ?? 0) - effectiveH - 6;
             ctx.save();
-            ctx.font = 'bold 9px sans-serif';
+            ctx.font = 'bold 9.5px sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillStyle = slowed ? '#7DD3FC' : isMe ? '#F4D98B' : '#E2E8F0';
+            ctx.fillStyle = '#070607';
             const tag = av.activePoiKind
               ? `${av.playerName} (${av.activePoiKind})`
               : slowed
@@ -966,7 +969,9 @@ export function DungeonCanvasStage({
                 : sneaking
                   ? `${av.playerName} · Sneak`
                   : av.playerName;
-            ctx.fillText(tag, px, py - 26);
+            ctx.fillText(tag, px + 1, labelY + 1);
+            ctx.fillStyle = slowed ? '#7DD3FC' : isMe ? '#F4D98B' : '#E2E8F0';
+            ctx.fillText(tag, px, labelY);
             ctx.restore();
           },
         });

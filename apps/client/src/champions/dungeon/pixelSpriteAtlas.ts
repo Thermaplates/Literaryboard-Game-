@@ -2,6 +2,7 @@ import type {
   ChampionRole,
   DungeonDirection,
   DungeonPoiKind,
+  PixelSpriteAnimKey,
   PixelSpriteAsset,
 } from '@aetherboard/shared';
 
@@ -15,14 +16,14 @@ interface LoadedSpriteEntry {
 const imageCache = new Map<string, LoadedSpriteEntry>();
 const proceduralCache = new Map<string, HTMLCanvasElement>();
 
-export function preloadPixelSpriteAsset(asset: PixelSpriteAsset): LoadedSpriteEntry {
-  const existing = imageCache.get(asset.url);
+export function preloadPixelSpriteUrl(url: string): LoadedSpriteEntry {
+  const existing = imageCache.get(url);
   if (existing) return existing;
 
   const img = new Image();
   img.crossOrigin = 'anonymous';
   const entry: LoadedSpriteEntry = {
-    url: asset.url,
+    url,
     img,
     loaded: false,
     failed: false,
@@ -33,9 +34,13 @@ export function preloadPixelSpriteAsset(asset: PixelSpriteAsset): LoadedSpriteEn
   img.onerror = () => {
     entry.failed = true;
   };
-  img.src = asset.url;
-  imageCache.set(asset.url, entry);
+  img.src = url;
+  imageCache.set(url, entry);
   return entry;
+}
+
+export function preloadPixelSpriteAsset(asset: PixelSpriteAsset): LoadedSpriteEntry {
+  return preloadPixelSpriteUrl(asset.url);
 }
 
 /** Draws a custom uploaded pixel sprite sheet frame at (cx, bottomY) with crisp pixel rendering. */
@@ -50,39 +55,207 @@ export function drawCustomPixelSprite(
   targetSizePx: number,
   sneaking = false
 ): boolean {
-  const entry = preloadPixelSpriteAsset(asset);
+  const idleDirKey = `idle_${dir}` as 'idle_down' | 'idle_left' | 'idle_right' | 'idle_up';
+  const dirIdleAnim = asset.dirAnims?.[idleDirKey];
+  const fallbackIdleAnim = asset.dirAnims?.idle;
+  const usingIdleAnim =
+    !moving &&
+    Boolean(
+      (dirIdleAnim && dirIdleAnim.frames.length > 0) ||
+        (fallbackIdleAnim && fallbackIdleAnim.frames.length > 0)
+    );
+
+  const customDirAnim = usingIdleAnim
+    ? dirIdleAnim && dirIdleAnim.frames.length > 0
+      ? dirIdleAnim
+      : fallbackIdleAnim
+    : asset.dirAnims?.[dir];
+
+  const effectiveUrl = customDirAnim?.url?.trim() || asset.url;
+  if (!effectiveUrl) return false;
+  const entry = preloadPixelSpriteUrl(effectiveUrl);
   if (!entry.loaded || entry.failed) return false;
 
-  const cols = Math.max(1, asset.cols || 1);
-  const rows = Math.max(1, asset.rows || 1);
-  const fw = asset.frameWidth > 0 ? asset.frameWidth : Math.floor(entry.img.naturalWidth / cols);
-  const fh = asset.frameHeight > 0 ? asset.frameHeight : Math.floor(entry.img.naturalHeight / rows);
+  const cols = Math.max(1, (customDirAnim?.url ? customDirAnim.cols : undefined) || asset.cols || 1);
+  const rows = Math.max(1, (customDirAnim?.url ? customDirAnim.rows : undefined) || asset.rows || 1);
+  const exactCellW = entry.img.naturalWidth / cols;
+  const exactCellH = entry.img.naturalHeight / rows;
+  const configuredFw = customDirAnim?.url ? customDirAnim.frameWidth ?? 0 : asset.frameWidth;
+  const configuredFh = customDirAnim?.url ? customDirAnim.frameHeight ?? 0 : asset.frameHeight;
+  const fw = configuredFw > 0 && Math.abs(configuredFw - exactCellW) > 2 ? configuredFw : exactCellW;
+  const fh = configuredFh > 0 && Math.abs(configuredFh - exactCellH) > 2 ? configuredFh : exactCellH;
   if (fw <= 0 || fh <= 0) return false;
 
-  const fps = Math.max(1, asset.fps || 6);
-  const col = moving ? Math.floor(timeSec * fps) % cols : 0;
-
+  let col = 0;
   let row = 0;
   let flipX = false;
-  if (rows >= 4) {
-    const dirMap = asset.dirRows ?? { down: 0, left: 1, right: 2, up: 3 };
-    row = Math.max(0, Math.min(rows - 1, dirMap[dir] ?? 0));
-  } else if (rows >= 2) {
-    row = dir === 'up' ? 1 : 0;
-    flipX = dir === 'left';
+
+  if (customDirAnim && customDirAnim.frames.length > 0) {
+    const fps = Math.max(1, customDirAnim.fps || asset.fps || 6);
+    const seqIdx =
+      moving || usingIdleAnim
+        ? Math.floor(timeSec * fps) % customDirAnim.frames.length
+        : 0;
+    const cellIdx = Math.max(0, customDirAnim.frames[seqIdx] ?? 0);
+    col = cellIdx % cols;
+    row = Math.min(rows - 1, Math.floor(cellIdx / cols));
+    flipX = Boolean(customDirAnim.flipX);
   } else {
-    row = 0;
-    flipX = dir === 'left';
+    const fps = Math.max(1, asset.fps || 6);
+    col = moving ? Math.floor(timeSec * fps) % cols : 0;
+    if (rows >= 4) {
+      const dirMap = asset.dirRows ?? { down: 0, left: 1, right: 2, up: 3 };
+      row = Math.max(0, Math.min(rows - 1, dirMap[dir] ?? 0));
+    } else if (rows >= 2) {
+      row = dir === 'up' ? 1 : 0;
+      flipX = dir === 'left';
+    } else {
+      row = 0;
+      flipX = dir === 'left';
+    }
   }
 
   const scale = (asset.scale ?? 1) * (targetSizePx / Math.max(fw, fh));
   const dw = Math.round(fw * scale);
   const dh = Math.round(fh * scale * (sneaking ? 0.84 : 1));
-  const oy = asset.offsetY ?? 0;
+  // Scale offsets proportionally to targetSizePx (reference 54px in-game) so Preview & In-Game match 1:1!
+  const offsetFactor = targetSizePx / 54;
+  const ox = Math.round((asset.offsetX ?? 0) * offsetFactor);
+  const oy = Math.round((asset.offsetY ?? 0) * offsetFactor);
 
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  ctx.translate(Math.round(cx), Math.round(bottomY + oy));
+  ctx.translate(Math.round(cx + ox), Math.round(bottomY + oy));
+  if (flipX) ctx.scale(-1, 1);
+  ctx.drawImage(entry.img, col * fw, row * fh, fw, fh, -Math.round(dw / 2), -dh, dw, dh);
+  ctx.restore();
+  return true;
+}
+
+/** Draws a specific animation key (including Battle animations: battle_idle, battle_attack, battle_skill, battle_hit, battle_victory).
+ *  Falls back cleanly to battle_idle -> idle_right -> right if the requested battle key is not configured yet.
+ */
+export function drawCustomPixelAnimKey(
+  ctx: CanvasRenderingContext2D,
+  asset: PixelSpriteAsset,
+  animKey: PixelSpriteAnimKey,
+  cx: number,
+  bottomY: number,
+  timeSec: number,
+  targetSizePx: number,
+  playing = true,
+  sneaking = false,
+  options?: { flipXOverride?: boolean; holdLastFrame?: boolean; elapsedSec?: number }
+): boolean {
+  const isBattleKey = animKey.startsWith('battle_');
+  const direct = asset.dirAnims?.[animKey];
+  let fallback: typeof direct = undefined;
+  let resolvedFromExploreFallback = false;
+  if (direct && direct.frames.length > 0) {
+    fallback = direct;
+  } else if (animKey === 'battle_run') {
+    if (asset.dirAnims?.right && asset.dirAnims.right.frames.length > 0) {
+      fallback = asset.dirAnims.right;
+      resolvedFromExploreFallback = true;
+    } else if (asset.dirAnims?.battle_idle && asset.dirAnims.battle_idle.frames.length > 0) {
+      fallback = asset.dirAnims.battle_idle;
+    }
+  } else if (isBattleKey) {
+    if (asset.dirAnims?.battle_idle && asset.dirAnims.battle_idle.frames.length > 0) {
+      fallback = asset.dirAnims.battle_idle;
+    } else if (asset.dirAnims?.idle_right && asset.dirAnims.idle_right.frames.length > 0) {
+      fallback = asset.dirAnims.idle_right;
+      resolvedFromExploreFallback = true;
+    } else if (asset.dirAnims?.right && asset.dirAnims.right.frames.length > 0) {
+      fallback = asset.dirAnims.right;
+      resolvedFromExploreFallback = true;
+    }
+  }
+
+  if (!fallback || fallback.frames.length === 0) {
+    const dir: DungeonDirection =
+      animKey === 'left' || animKey === 'idle_left'
+        ? 'left'
+        : animKey === 'up' || animKey === 'idle_up'
+          ? 'up'
+          : animKey === 'down' || animKey === 'idle_down' || animKey === 'idle'
+            ? 'down'
+            : 'right';
+    return drawCustomPixelSprite(
+      ctx,
+      asset,
+      cx,
+      bottomY,
+      dir,
+      playing && !animKey.startsWith('idle') && animKey !== 'battle_idle' && animKey !== 'battle_dead',
+      timeSec,
+      targetSizePx,
+      sneaking
+    );
+  }
+
+  const useBattleBase = isBattleKey && !resolvedFromExploreFallback && Boolean(asset.battleUrl?.trim());
+  const effectiveUrl =
+    fallback.url?.trim() || (useBattleBase ? asset.battleUrl!.trim() : asset.url);
+  if (!effectiveUrl) return false;
+  const entry = preloadPixelSpriteUrl(effectiveUrl);
+  if (!entry.loaded || entry.failed) return false;
+
+  const cols = Math.max(
+    1,
+    (fallback.url ? fallback.cols : undefined) ||
+      (useBattleBase ? asset.battleCols : undefined) ||
+      asset.cols ||
+      1
+  );
+  const rows = Math.max(
+    1,
+    (fallback.url ? fallback.rows : undefined) ||
+      (useBattleBase ? asset.battleRows : undefined) ||
+      asset.rows ||
+      1
+  );
+  const exactCellW = entry.img.naturalWidth / cols;
+  const exactCellH = entry.img.naturalHeight / rows;
+  const configuredFw = fallback.url
+    ? fallback.frameWidth ?? 0
+    : useBattleBase
+      ? asset.battleFrameWidth ?? 0
+      : asset.frameWidth;
+  const configuredFh = fallback.url
+    ? fallback.frameHeight ?? 0
+    : useBattleBase
+      ? asset.battleFrameHeight ?? 0
+      : asset.frameHeight;
+  const fw = configuredFw > 0 && Math.abs(configuredFw - exactCellW) > 2 ? configuredFw : exactCellW;
+  const fh = configuredFh > 0 && Math.abs(configuredFh - exactCellH) > 2 ? configuredFh : exactCellH;
+  if (fw <= 0 || fh <= 0) return false;
+
+  const fps = Math.max(1, fallback.fps || asset.fps || 7);
+  const rawStep = Math.floor((options?.elapsedSec ?? timeSec) * fps);
+  const seqIdx = !playing
+    ? 0
+    : options?.holdLastFrame
+      ? Math.min(fallback.frames.length - 1, Math.max(0, rawStep))
+      : rawStep % fallback.frames.length;
+  const cellIdx = Math.max(0, fallback.frames[seqIdx] ?? 0);
+  const col = cellIdx % cols;
+  const row = Math.min(rows - 1, Math.floor(cellIdx / cols));
+  const flipX =
+    typeof options?.flipXOverride === 'boolean'
+      ? options.flipXOverride
+      : Boolean(fallback.flipX);
+
+  const scale = (asset.scale ?? 1) * (targetSizePx / Math.max(fw, fh));
+  const dw = Math.round(fw * scale);
+  const dh = Math.round(fh * scale * (sneaking ? 0.84 : 1));
+  const offsetFactor = targetSizePx / 54;
+  const ox = Math.round((asset.offsetX ?? 0) * offsetFactor);
+  const oy = Math.round((asset.offsetY ?? 0) * offsetFactor);
+
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.translate(Math.round(cx + ox), Math.round(bottomY + oy));
   if (flipX) ctx.scale(-1, 1);
   ctx.drawImage(entry.img, col * fw, row * fh, fw, fh, -Math.round(dw / 2), -dh, dw, dh);
   ctx.restore();

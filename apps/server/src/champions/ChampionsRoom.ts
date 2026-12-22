@@ -28,6 +28,7 @@ import {
   getUpgradedRuneId,
   inferCardComboColor,
   isBossOnlyVaultCard,
+  resolveBattleArenaForEncounter,
   resolveRuneMeta,
   sanitizeExpeditionConfig,
   setCustomEquipmentCatalog,
@@ -1020,6 +1021,7 @@ export class ChampionsRoom extends Room {
     player.element = champ.element;
     player.artUrl = champ.artUrl;
     player.pixelSpriteId = champ.pixelSpriteId;
+    player.attackRange = champ.attackRange;
     player.row = champ.preferredRow;
     player.allowRowSwap = champ.allowRowSwap;
     player.maxHp = champ.maxHp;
@@ -1290,6 +1292,8 @@ export class ChampionsRoom extends Room {
         magicResist: baseEnemyMres + enemyGearTotals.stats.magicResistFlat,
         block: enemyGearTotals.stats.startBlockFlat,
         artUrl: tpl.artUrl,
+        pixelSpriteId: tpl.pixelSpriteId,
+        attackRange: tpl.attackRange ?? (tpl.row === 'front' ? 'melee' : 'ranged'),
         isBoss: isBossFlag ? true : tpl.isBoss,
         ...(isBossFlag ? { bossPhase: 1, maxBossPhases: computedMaxBossPhases } : {}),
         defeated: false,
@@ -1310,6 +1314,11 @@ export class ChampionsRoom extends Room {
 
     const { defaultBattleBgUrl } = this.getRosterAndEncounters();
     this.roomState.battleBgUrl = encounter.battleBgUrl || defaultBattleBgUrl || '';
+    this.roomState.battleArena = resolveBattleArenaForEncounter(
+      championsConfigStore.getConfig(),
+      encounter,
+      this.roomState.dungeon?.biome
+    );
 
     for (const seatId of this.roomState.playerOrder) {
       const player = this.roomState.players[seatId];
@@ -2900,6 +2909,10 @@ export class ChampionsRoom extends Room {
       encounterId: initialEnc?.id ?? 'enc_vilia_gate',
       encounterName: initialEnc?.name ?? 'Ekspedisi Vilia',
       battleBgUrl: initialEnc?.battleBgUrl || defaultBattleBgUrl || '',
+      battleArena: resolveBattleArenaForEncounter(
+        championsConfigStore.getConfig(),
+        initialEnc
+      ),
       waveIndex: 0,
       totalWaves: initialEnc?.waves.length ?? 1,
       round: 1,
@@ -3400,6 +3413,10 @@ export class ChampionsRoom extends Room {
       this.roomState.encounterName = enc.name;
       this.roomState.totalWaves = enc.expeditionConfig?.totalStages ?? enc.waves.length;
       this.roomState.battleBgUrl = enc.battleBgUrl || defaultBattleBgUrl || '';
+      this.roomState.battleArena = resolveBattleArenaForEncounter(
+        championsConfigStore.getConfig(),
+        enc
+      );
       this.broadcastState();
     });
 

@@ -34,6 +34,7 @@ import {
   type ChampionRoomState,
   type ChampionSkillCard,
   type ChampionsSoloSaveSnapshot,
+  type PixelSpriteAsset,
   type PublicChampionRoomListing,
   type ResolvedChampion,
 } from '@aetherboard/shared';
@@ -51,6 +52,7 @@ interface ChampionsLobbyProps {
   initialRoomCode?: string;
   roster: ResolvedChampion[];
   encounters: ChampionEncounter[];
+  pixelSprites?: PixelSpriteAsset[];
   openRooms: PublicChampionRoomListing[];
   roomsLoading: boolean;
   roomState: ChampionRoomState | null;
@@ -96,6 +98,7 @@ export function ChampionsLobby({
   initialRoomCode,
   roster,
   encounters,
+  pixelSprites = [],
   openRooms,
   roomsLoading,
   roomState,
@@ -251,6 +254,7 @@ export function ChampionsLobby({
           <ChampionsVaultModal
             roster={roster}
             encounters={encounters}
+            pixelSprites={pixelSprites}
             onClose={() => setVaultOpen(false)}
           />
         )}
@@ -1293,6 +1297,7 @@ export function ChampionsLobby({
         <ChampionsVaultModal
           roster={roster}
           encounters={encounters}
+          pixelSprites={pixelSprites}
           selectedCardId={me?.championCardId}
           canSelectChampion={true}
           onSelectChampion={onSelectChampion}

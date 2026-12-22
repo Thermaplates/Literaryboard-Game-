@@ -19,6 +19,7 @@ import {
   CHAMPION_COST_META,
   CHAMPION_ROLES,
   CHAMPION_ROLE_META,
+  DEFAULT_BATTLE_ARENAS,
   DEFAULT_CHAMPIONS_CONFIG,
   DEFAULT_EXPEDITION_CONFIG,
   DEFAULT_VFX_PRESETS,
@@ -28,6 +29,9 @@ import {
   sanitizeExpeditionConfig,
   validateChampionsConfig,
   validateFormula,
+  type BattleArenaAtmosphere,
+  type BattleArenaConfig,
+  type BattleArenaFloorPattern,
   type ChampionCardCategory,
   type ChampionCardTarget,
   type ChampionComboColor,
@@ -53,7 +57,10 @@ import {
 } from '@aetherboard/shared';
 import { AstraArtPickerField } from './AstraArtPickerField';
 import { SkillCardArtFramer } from './SkillCardArtFramer';
+import { PixelSpriteStudioEditor } from './PixelSpriteStudioEditor';
 import { getSkillArtImgStyle } from '../champions/skillArtStyle';
+import { BattleArena25DStage } from '../champions/BattleArena25DStage';
+import { BattlePixelUnitCanvas } from '../champions/dungeon/BattlePixelUnitCanvas';
 
 interface ChampionsStudioPanelProps {
   config: ChampionsConfig;
@@ -113,7 +120,17 @@ export function ChampionsStudioPanel({
   onReset,
   uploadArtImage,
 }: ChampionsStudioPanelProps) {
-  const [subTab, setSubTab] = useState<'champions' | 'encounters' | 'sprites' | 'items' | 'settings'>('champions');
+  const [subTab, setSubTab] = useState<'champions' | 'encounters' | 'arenas' | 'sprites' | 'items' | 'settings'>('champions');
+  const [selectedArenaId, setSelectedArenaId] = useState<string>(
+    () => config.battleArenas?.[0]?.id ?? DEFAULT_BATTLE_ARENAS[0].id
+  );
+  const [previewHeroSpriteId, setPreviewHeroSpriteId] = useState<string>('');
+  const [previewEnemySpriteId, setPreviewEnemySpriteId] = useState<string>('');
+  const [previewParallax, setPreviewParallax] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [previewDashPhase, setPreviewDashPhase] = useState<'idle' | 'dash_in' | 'strike' | 'dash_back'>('idle');
+  const [previewEnemyHit, setPreviewEnemyHit] = useState(false);
+  const [previewTriggerSeq, setPreviewTriggerSeq] = useState(0);
+  const [previewPartySize, setPreviewPartySize] = useState<1 | 2 | 4 | 6>(2);
   const [search, setSearch] = useState('');
   const [rarityFilter, setRarityFilter] = useState<'all' | ChampionRarity>('all');
   const [customFilter, setCustomFilter] = useState<'all' | 'custom' | 'auto'>('all');
@@ -121,6 +138,7 @@ export function ChampionsStudioPanel({
   const [selectedEncId, setSelectedEncId] = useState<string>(
     () => config.encounters[0]?.id ?? ''
   );
+  const [editingPixelSpriteId, setEditingPixelSpriteId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const roster = useMemo(() => buildChampionsRoster(factions, config), [factions, config]);
@@ -457,6 +475,7 @@ export function ChampionsStudioPanel({
         {[
           { id: 'champions' as const, label: `Champions & Kartu Skill (${roster.length})` },
           { id: 'encounters' as const, label: `Encounter & Boss Waves (${mergedEncounters.length})` },
+          { id: 'arenas' as const, label: `Arena 2.5D (${(config.battleArenas ?? []).length})` },
           { id: 'sprites' as const, label: `Pixel Sprites 2D (${(config.pixelSprites ?? []).length})` },
           { id: 'items' as const, label: `Custom Items (${(config.customEquipment ?? []).length})` },
           { id: 'settings' as const, label: 'Latar Arena & Variabel Formula' },
@@ -690,8 +709,8 @@ export function ChampionsStudioPanel({
                         <option value="back">Baris Belakang</option>
                       </select>
                     </label>
-                    <label className="space-y-1 text-xs col-span-2">
-                      <span className="text-[10px] font-display uppercase text-[#C9A66B]">Pixel Sprite 2D (Dungeon Explore)</span>
+                    <label className="space-y-1 text-xs">
+                      <span className="text-[10px] font-display uppercase text-[#C9A66B]">Pixel Sprite 2D</span>
                       <select
                         value={activeOverride.pixelSpriteId ?? activeChamp.pixelSpriteId ?? ''}
                         onChange={(e) =>
@@ -707,6 +726,24 @@ export function ChampionsStudioPanel({
                             [{sp.kind.toUpperCase()}] {sp.name} ({sp.frameWidth}x{sp.frameHeight} · {sp.cols}x{sp.rows})
                           </option>
                         ))}
+                      </select>
+                    </label>
+                    <label className="space-y-1 text-xs">
+                      <span className="text-[10px] font-display uppercase text-[#F4D98B]">Jarak Serang (2.5D Battle)</span>
+                      <select
+                        value={activeOverride.attackRange ?? ''}
+                        onChange={(e) =>
+                          updateOverride(activeChamp.cardId, {
+                            attackRange: (e.target.value || undefined) as 'melee' | 'ranged' | undefined,
+                          })
+                        }
+                        className="w-full rounded-sm bg-[#121010] border border-[#3C332B] px-2.5 py-1.5 text-xs text-[#FFFDF7]"
+                      >
+                        <option value="">
+                          Otomatis Role ({activeChamp.attackRange === 'melee' ? 'Jarak Dekat · Dash' : 'Jarak Jauh · Diam'})
+                        </option>
+                        <option value="melee">⚔ Jarak Dekat (Lari ke Musuh &amp; Tebas)</option>
+                        <option value="ranged">🏹 Jarak Jauh (Tetap di Formasi &amp; Tembak/Cast)</option>
                       </select>
                     </label>
                   </div>
@@ -1774,6 +1811,39 @@ export function ChampionsStudioPanel({
                   onUploadFile={uploadArtImage}
                 />
 
+                {/* Pilihan Arena 2.5D Khusus Encounter Ini */}
+                <label className="block space-y-1 text-xs">
+                  <span className="text-[10px] font-display uppercase tracking-wider text-[#F4D98B]">
+                    Arena Battle 2.5D (Khusus Ekspedisi Ini)
+                  </span>
+                  <select
+                    value={activeEncounter.battleArenaId ?? ''}
+                    onChange={(e) =>
+                      updateEncounter(activeEncounter.id, (enc) => ({
+                        ...enc,
+                        battleArenaId: e.target.value || undefined,
+                      }))
+                    }
+                    className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2.5 py-1.5 text-xs text-[#FFFDF7]"
+                  >
+                    <option value="">Otomatis (Ikuti Default Arena / Bioma Faksi)</option>
+                    <optgroup label="Arena Kustom Admin">
+                      {(config.battleArenas ?? []).map((ar) => (
+                        <option key={ar.id} value={ar.id}>
+                          ★ {ar.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Preset Bawaan 2.5D">
+                      {DEFAULT_BATTLE_ARENAS.map((ar) => (
+                        <option key={ar.id} value={ar.id}>
+                          {ar.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  </select>
+                </label>
+
                 {/* Konfigurasi Ekspedisi Roguelike (Ancient Gods) */}
                 {(() => {
                   const expCfg = sanitizeExpeditionConfig(
@@ -2235,27 +2305,49 @@ export function ChampionsStudioPanel({
                             onUploadFile={uploadArtImage}
                           />
 
-                          <label className="block space-y-1 text-xs">
-                            <span className="text-[10px] font-display uppercase text-[#C9A66B]">
-                              Pixel Sprite 2D (Dungeon Patrol / Boss)
-                            </span>
-                            <select
-                              value={en.pixelSpriteId ?? ''}
-                              onChange={(e) =>
-                                updateEnemy({ pixelSpriteId: e.target.value || undefined })
-                              }
-                              className="w-full rounded-sm bg-[#161312] border border-[#3C332B] px-2.5 py-1.5 text-xs text-[#FFFDF7]"
-                            >
-                              <option value="">
-                                Default Pixel ({en.isBoss ? 'BOSS' : 'ENEMY'})
-                              </option>
-                              {(config.pixelSprites ?? []).map((sp) => (
-                                <option key={sp.id} value={sp.id}>
-                                  [{sp.kind.toUpperCase()}] {sp.name} ({sp.frameWidth}x{sp.frameHeight} · {sp.cols}x{sp.rows})
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <label className="block space-y-1 text-xs">
+                              <span className="text-[10px] font-display uppercase text-[#C9A66B]">
+                                Pixel Sprite 2D (Patrol / Battle)
+                              </span>
+                              <select
+                                value={en.pixelSpriteId ?? ''}
+                                onChange={(e) =>
+                                  updateEnemy({ pixelSpriteId: e.target.value || undefined })
+                                }
+                                className="w-full rounded-sm bg-[#161312] border border-[#3C332B] px-2.5 py-1.5 text-xs text-[#FFFDF7]"
+                              >
+                                <option value="">
+                                  Default Pixel ({en.isBoss ? 'BOSS' : 'ENEMY'})
                                 </option>
-                              ))}
-                            </select>
-                          </label>
+                                {(config.pixelSprites ?? []).map((sp) => (
+                                  <option key={sp.id} value={sp.id}>
+                                    [{sp.kind.toUpperCase()}] {sp.name} ({sp.frameWidth}x{sp.frameHeight} · {sp.cols}x{sp.rows})
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label className="block space-y-1 text-xs">
+                              <span className="text-[10px] font-display uppercase text-[#F4D98B]">
+                                Jarak Serang Musuh (2.5D)
+                              </span>
+                              <select
+                                value={en.attackRange ?? ''}
+                                onChange={(e) =>
+                                  updateEnemy({
+                                    attackRange: (e.target.value || undefined) as 'melee' | 'ranged' | undefined,
+                                  })
+                                }
+                                className="w-full rounded-sm bg-[#161312] border border-[#3C332B] px-2.5 py-1.5 text-xs text-[#FFFDF7]"
+                              >
+                                <option value="">
+                                  Otomatis Baris ({en.row === 'front' ? 'Jarak Dekat · Dash' : 'Jarak Jauh · Diam'})
+                                </option>
+                                <option value="melee">⚔ Jarak Dekat (Lari ke Player &amp; Tebas)</option>
+                                <option value="ranged">🏹 Jarak Jauh (Tetap di Formasi &amp; Tembak)</option>
+                              </select>
+                            </label>
+                          </div>
                         </div>
                       );
                     })}
@@ -2464,18 +2556,33 @@ export function ChampionsStudioPanel({
                     />
 
                     {sp.url && (
-                      <div className="flex items-center gap-3 p-2 rounded-sm bg-[#0B0909] border border-white/10">
-                        <img
-                          src={sp.url}
-                          alt={sp.name}
-                          className="max-h-16 w-auto object-contain"
-                          style={{ imageRendering: 'pixelated' }}
-                        />
-                        <div className="text-[10px] font-mono text-[#EFE6D5]/70">
-                          ID: {sp.id}
-                          <br />
-                          Grid: {sp.cols}×{sp.rows} ({sp.frameWidth}×{sp.frameHeight}px)
+                      <div className="flex items-center justify-between gap-3 p-2 rounded-sm bg-[#0B0909] border border-white/10">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <img
+                            src={sp.url}
+                            alt={sp.name}
+                            className="max-h-16 w-auto object-contain"
+                            style={{ imageRendering: 'pixelated' }}
+                          />
+                          <div className="text-[10px] font-mono text-[#EFE6D5]/70">
+                            ID: {sp.id}
+                            <br />
+                            Grid: {sp.cols}×{sp.rows} ({sp.frameWidth}×{sp.frameHeight}px)
+                            {sp.dirAnims && (
+                              <>
+                                <br />
+                                <span className="text-[#86EFAC]">✓ Animasi Arah Kustom Aktif</span>
+                              </>
+                            )}
+                          </div>
                         </div>
+                        <button
+                          type="button"
+                          onClick={() => setEditingPixelSpriteId(sp.id)}
+                          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm border border-[#FACC15]/75 bg-[#362614] hover:bg-[#4B351B] text-[10px] font-display uppercase text-[#FEF08A] cursor-pointer"
+                        >
+                          <Sparkles className="w-3.5 h-3.5" /> Studio Arah &amp; Flip
+                        </button>
                       </div>
                     )}
 
@@ -2786,6 +2893,817 @@ export function ChampionsStudioPanel({
           )}
         </div>
       )}
+
+      {/* SUB-TAB: CUSTOM 2.5D BATTLE ARENAS */}
+      {subTab === 'arenas' && (() => {
+        const customArenas = config.battleArenas ?? [];
+        const allArenas = [...customArenas, ...DEFAULT_BATTLE_ARENAS];
+        const activeArena =
+          allArenas.find((a) => a.id === selectedArenaId) ?? allArenas[0];
+        const customIdx = customArenas.findIndex((a) => a.id === activeArena?.id);
+        const isCustom = customIdx >= 0;
+
+        const updateArena = (patch: Partial<BattleArenaConfig>) => {
+          if (!activeArena) return;
+          if (isCustom) {
+            const next = [...customArenas];
+            next[customIdx] = { ...next[customIdx], ...patch };
+            onChange({ ...config, battleArenas: next });
+          } else {
+            // Auto-clone preset into custom arena on first edit
+            const cloned: BattleArenaConfig = {
+              ...structuredClone(activeArena),
+              ...patch,
+              id: `arena_custom_${Date.now().toString(36)}`,
+              name: `${activeArena.name.replace(' (Default)', '')} (Custom)`,
+            };
+            onChange({ ...config, battleArenas: [cloned, ...customArenas] });
+            setSelectedArenaId(cloned.id);
+          }
+        };
+
+        const createNewArena = (fromPreset?: BattleArenaConfig) => {
+          const base = fromPreset ?? DEFAULT_BATTLE_ARENAS[0];
+          const created: BattleArenaConfig = {
+            ...structuredClone(base),
+            id: `arena_custom_${Date.now().toString(36)}`,
+            name: fromPreset
+              ? `${fromPreset.name.replace(' (Default)', '')} Copy`
+              : `Custom Arena 2.5D #${customArenas.length + 1}`,
+          };
+          onChange({ ...config, battleArenas: [created, ...customArenas] });
+          setSelectedArenaId(created.id);
+        };
+
+        const deleteArena = (id: string) => {
+          const next = customArenas.filter((a) => a.id !== id);
+          const nextDefault =
+            config.defaultBattleArenaId === id ? '' : config.defaultBattleArenaId;
+          onChange({
+            ...config,
+            battleArenas: next,
+            defaultBattleArenaId: nextDefault,
+          });
+          setSelectedArenaId(next[0]?.id ?? DEFAULT_BATTLE_ARENAS[0].id);
+        };
+
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            {/* Left Sidebar: Arena List */}
+            <div className="lg:col-span-4 grimoire-dialog p-3.5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="font-display text-xs uppercase tracking-wider text-[#F4D98B]">
+                    Daftar Arena 2.5D
+                  </div>
+                  <div className="text-[11px] text-zinc-400">
+                    Kustomisasi latar langit, lantai 3D miring, pola rune &amp; partikel.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => createNewArena()}
+                  className="wax-seal-btn px-2.5 py-1.5 rounded-sm text-[10px] font-display uppercase tracking-wider text-[#FFFDF7] inline-flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5 text-[#F4D98B]" />
+                  Arena Baru
+                </button>
+              </div>
+
+              <label className="block space-y-1 text-xs pt-1 border-t border-white/10">
+                <span className="text-[10px] text-[#C9A66B] font-display uppercase">
+                  Arena Default Global
+                </span>
+                <select
+                  value={config.defaultBattleArenaId ?? ''}
+                  onChange={(e) =>
+                    onChange({
+                      ...config,
+                      defaultBattleArenaId: e.target.value || '',
+                    })
+                  }
+                  className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1.5 text-xs text-[#FFFDF7]"
+                >
+                  <option value="">Otomatis (Cocokkan Bioma Faksi)</option>
+                  {allArenas.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {customArenas.some((c) => c.id === a.id) ? '★ ' : ''}
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="space-y-1.5 max-h-[460px] overflow-y-auto slim-scroll pr-1">
+                {customArenas.length > 0 && (
+                  <div className="text-[10px] font-display uppercase tracking-wider text-[#F4D98B] pt-1">
+                    Arena Kustom ({customArenas.length})
+                  </div>
+                )}
+                {customArenas.map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => setSelectedArenaId(a.id)}
+                    className={`w-full text-left px-2.5 py-2 rounded-sm border transition cursor-pointer flex items-center justify-between gap-2 ${
+                      activeArena?.id === a.id
+                        ? 'border-[#F4D98B] bg-[#261C15] text-[#FFFDF7]'
+                        : 'border-[#3C332B] bg-[#141111] text-zinc-300 hover:border-[#C9A66B]/60'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="w-4 h-4 rounded-sm border border-white/25 shrink-0"
+                        style={{
+                          background: `linear-gradient(135deg, ${a.skyBottomColor}, ${a.horizonGlowColor})`,
+                        }}
+                      />
+                      <span className="text-xs font-semibold truncate">{a.name}</span>
+                    </div>
+                    {config.defaultBattleArenaId === a.id && (
+                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-sm bg-[#332614] text-[#F4D98B] shrink-0">
+                        DEFAULT
+                      </span>
+                    )}
+                  </button>
+                ))}
+
+                <div className="text-[10px] font-display uppercase tracking-wider text-zinc-400 pt-2">
+                  Preset Bawaan ({DEFAULT_BATTLE_ARENAS.length})
+                </div>
+                {DEFAULT_BATTLE_ARENAS.map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => setSelectedArenaId(a.id)}
+                    className={`w-full text-left px-2.5 py-2 rounded-sm border transition cursor-pointer flex items-center justify-between gap-2 ${
+                      activeArena?.id === a.id
+                        ? 'border-[#F4D98B] bg-[#261C15] text-[#FFFDF7]'
+                        : 'border-[#3C332B] bg-[#141111] text-zinc-300 hover:border-[#C9A66B]/60'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="w-4 h-4 rounded-sm border border-white/25 shrink-0"
+                        style={{
+                          background: `linear-gradient(135deg, ${a.skyBottomColor}, ${a.horizonGlowColor})`,
+                        }}
+                      />
+                      <span className="text-xs truncate">{a.name}</span>
+                    </div>
+                    <span className="text-[9px] font-mono text-zinc-500 shrink-0">PRESET</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Right Editor + Live 2.5D Preview */}
+            {activeArena && (
+              <div className="lg:col-span-8 grimoire-dialog p-4 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+                  <div>
+                    <div className="font-gothic text-lg text-[#FFFDF7]">
+                      {activeArena.name}
+                    </div>
+                    <div className="text-[11px] text-zinc-400">
+                      {isCustom
+                        ? 'Arena Kustom · perubahan langsung terlihat di Live Preview 2.5D di bawah.'
+                        : 'Preset Bawaan · mengedit slider/warna di bawah akan otomatis meng-clone menjadi Arena Kustom baru.'}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => createNewArena(activeArena)}
+                      className="px-2.5 py-1.5 rounded-sm border border-[#3C332B] bg-[#181414] hover:border-[#C9A66B] text-[11px] text-[#EFE6D5] inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5 text-[#C9A66B]" />
+                      Duplikat
+                    </button>
+                    {isCustom && (
+                      <button
+                        type="button"
+                        onClick={() => deleteArena(activeArena.id)}
+                        className="px-2.5 py-1.5 rounded-sm border border-[#7E2422] bg-[#291314] hover:bg-[#3B181A] text-[11px] text-[#FCA5A5] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Hapus
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Live 2.5D Arena Preview (Interactive Parallax + Real Pixel Sprites + Test Melee Dash) */}
+                {(() => {
+                  const allSprites = config.pixelSprites ?? [];
+                  const heroCandidates = allSprites.filter((s) => s.kind === 'hero' || s.battleUrl);
+                  const enemyCandidates = allSprites.filter(
+                    (s) => s.kind === 'enemy' || s.kind === 'boss' || s.battleUrl
+                  );
+                  const sampleHero =
+                    allSprites.find((s) => s.id === previewHeroSpriteId) ??
+                    heroCandidates[0] ??
+                    allSprites[0];
+                  const sampleEnemy =
+                    allSprites.find((s) => s.id === previewEnemySpriteId) ??
+                    enemyCandidates[0] ??
+                    allSprites[1] ??
+                    allSprites[0];
+                  const charTilt = activeArena.characterTiltDeg ?? 0;
+                  const charScale = activeArena.characterScale ?? 1;
+                  const charOffsetY = activeArena.characterOffsetY ?? 0;
+                  const backRowOffsetY = activeArena.backRowOffsetY ?? -14;
+                  const backRowScale = activeArena.backRowScale ?? 0.9;
+                  const centerGapPx = activeArena.centerGapPx ?? 20;
+
+                  const heroBackCount = previewPartySize === 1 ? 0 : previewPartySize === 2 ? 1 : previewPartySize === 4 ? 2 : 3;
+                  const heroFrontCount = previewPartySize === 1 ? 1 : previewPartySize === 2 ? 1 : previewPartySize === 4 ? 2 : 3;
+                  const enemyFrontCount = heroFrontCount;
+                  const enemyBackCount = heroBackCount;
+                  const previewUnitPx = previewPartySize >= 6 ? 84 : previewPartySize >= 4 ? 94 : 108;
+
+                  const runPreviewMeleeTest = () => {
+                    if (previewDashPhase !== 'idle') return;
+                    setPreviewDashPhase('dash_in');
+                    setPreviewTriggerSeq((v) => v + 1);
+                    window.setTimeout(() => {
+                      setPreviewDashPhase('strike');
+                      setPreviewTriggerSeq((v) => v + 1);
+                    }, 260);
+                    window.setTimeout(() => {
+                      setPreviewEnemyHit(true);
+                      setPreviewTriggerSeq((v) => v + 1);
+                    }, 380);
+                    window.setTimeout(() => {
+                      setPreviewEnemyHit(false);
+                      setPreviewDashPhase('dash_back');
+                      setPreviewTriggerSeq((v) => v + 1);
+                    }, 760);
+                    window.setTimeout(() => {
+                      setPreviewDashPhase('idle');
+                    }, 1020);
+                  };
+
+                  return (
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label className="flex items-center gap-1.5">
+                            <span className="text-[#C9A66B]">Sample Hero:</span>
+                            <select
+                              value={sampleHero?.id ?? ''}
+                              onChange={(e) => setPreviewHeroSpriteId(e.target.value)}
+                              className="rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1 text-[11px] text-[#FFFDF7]"
+                            >
+                              {allSprites.length === 0 && <option value="">(Belum ada sprite)</option>}
+                              {allSprites.map((sp) => (
+                                <option key={sp.id} value={sp.id}>
+                                  {sp.name}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="flex items-center gap-1.5">
+                            <span className="text-[#FCA5A5]">Sample Musuh:</span>
+                            <select
+                              value={sampleEnemy?.id ?? ''}
+                              onChange={(e) => setPreviewEnemySpriteId(e.target.value)}
+                              className="rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1 text-[11px] text-[#FFFDF7]"
+                            >
+                              {allSprites.length === 0 && <option value="">(Belum ada sprite)</option>}
+                              {allSprites.map((sp) => (
+                                <option key={sp.id} value={sp.id}>
+                                  {sp.name}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <div className="flex items-center gap-1 rounded-sm border border-[#3C332B] bg-[#100E0E] p-0.5">
+                            {([1, 2, 4, 6] as const).map((cnt) => (
+                              <button
+                                key={cnt}
+                                type="button"
+                                onClick={() => setPreviewPartySize(cnt)}
+                                className={`px-1.5 py-0.5 rounded-sm text-[10px] font-mono cursor-pointer transition ${
+                                  previewPartySize === cnt
+                                    ? 'bg-[#362614] text-[#F4D98B] border border-[#C9A66B]/60'
+                                    : 'text-zinc-400 hover:text-white'
+                                }`}
+                              >
+                                {cnt}v{cnt}
+                                {cnt === 6 ? ' Maks' : ''}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={runPreviewMeleeTest}
+                          disabled={previewDashPhase !== 'idle'}
+                          className="px-2.5 py-1 rounded-sm border border-[#F4D98B]/70 bg-[#2C2012] hover:bg-[#3D2C18] text-[10px] font-display uppercase tracking-wider text-[#FEF08A] cursor-pointer disabled:opacity-50"
+                        >
+                          ▶ Test Melee Dash &amp; Hit
+                        </button>
+                      </div>
+
+                      <div
+                        onPointerMove={(e) => {
+                          const r = e.currentTarget.getBoundingClientRect();
+                          const nx = ((e.clientX - r.left) / Math.max(1, r.width)) * 2 - 1;
+                          const ny = ((e.clientY - r.top) / Math.max(1, r.height)) * 2 - 1;
+                          setPreviewParallax({ x: nx, y: ny });
+                        }}
+                        onPointerLeave={() => setPreviewParallax({ x: 0, y: 0 })}
+                        className="relative h-[280px] sm:h-[330px] w-full rounded-sm border border-[#C9A66B]/45 overflow-visible bg-[#0A0808] shadow-inner cursor-crosshair"
+                      >
+                        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-sm">
+                          <BattleArena25DStage
+                            arena={activeArena}
+                            previewMode={true}
+                            parallaxInput={previewParallax}
+                          />
+                        </div>
+                        {/* Classic JRPG Staggered Vertical Diagonal Formation (1v1 up to 6v6!) */}
+                        <div
+                          className="relative z-10 h-full w-full flex flex-nowrap items-end justify-center gap-4 sm:gap-8 px-4 sm:px-8 pb-4 overflow-visible"
+                          style={{
+                            perspective: '700px',
+                            transform: `translateY(${Math.round(charOffsetY * 0.65)}px)`,
+                          }}
+                        >
+                          {/* Ally Back (JRPG Diagonal Column /) */}
+                          {heroBackCount > 0 && (
+                            <div
+                              className="flex flex-col items-center justify-end -space-y-8 sm:-space-y-9 origin-bottom shrink-0"
+                              style={{
+                                transform: `translateY(${backRowOffsetY}px) scale(${backRowScale})`,
+                              }}
+                            >
+                              {Array.from({ length: heroBackCount }).map((_, i) => {
+                                const mid = (heroBackCount - 1) / 2;
+                                const sx = Math.round((mid - i) * 18);
+                                const ds = 1 + (i - mid) * 0.06;
+                                return (
+                                  <div
+                                    key={`hb_${i}`}
+                                    className="flex flex-col items-center origin-bottom shrink-0"
+                                    style={{
+                                      transform: `translateX(${sx}px) scale(${(charScale * ds).toFixed(3)}) rotateX(${charTilt}deg)`,
+                                      zIndex: 10 + i,
+                                    }}
+                                  >
+                                    {sampleHero ? (
+                                      <div style={{ width: previewUnitPx, height: previewUnitPx }}>
+                                        <BattlePixelUnitCanvas sprite={sampleHero} animKey="battle_idle" />
+                                      </div>
+                                    ) : (
+                                      <div className="w-8 h-11 rounded-sm border border-[#60A5FA]/70 bg-[#1E3A8A]/45 flex items-center justify-center text-[8px] font-mono text-[#BFDBFE]">
+                                        B{i + 1}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {/* Ally Front (JRPG Diagonal Column / — middle/top unit runs & strikes!) */}
+                          <div className="flex flex-col items-center justify-end -space-y-8 sm:-space-y-9 origin-bottom z-20 shrink-0">
+                            {Array.from({ length: heroFrontCount }).map((_, i) => {
+                              const mid = (heroFrontCount - 1) / 2;
+                              const sx = Math.round((mid - i) * 18);
+                              const ds = 1 + (i - mid) * 0.06;
+                              const isRunner = i === Math.floor(heroFrontCount / 2);
+                              const dashOffset =
+                                isRunner && (previewDashPhase === 'dash_in' || previewDashPhase === 'strike')
+                                  ? Math.min(200, 96 + Math.round(centerGapPx * 0.85))
+                                  : 0;
+                              return (
+                                <div
+                                  key={`hf_${i}`}
+                                  className="flex flex-col items-center transition-transform duration-[260ms] ease-out origin-bottom shrink-0"
+                                  style={{
+                                    transform: `translate3d(${sx + dashOffset}px, 4px, 0) scale(${(charScale * ds).toFixed(3)}) rotateX(${charTilt}deg)`,
+                                    zIndex: isRunner && previewDashPhase !== 'idle' ? 40 : 10 + i,
+                                  }}
+                                >
+                                  {sampleHero ? (
+                                    <div style={{ width: previewUnitPx, height: previewUnitPx }}>
+                                      <BattlePixelUnitCanvas
+                                        sprite={sampleHero}
+                                        animKey={
+                                          isRunner
+                                            ? previewDashPhase === 'dash_in' || previewDashPhase === 'dash_back'
+                                              ? 'battle_run'
+                                              : previewDashPhase === 'strike'
+                                                ? 'battle_attack'
+                                                : 'battle_idle'
+                                            : 'battle_idle'
+                                        }
+                                        facingLeft={isRunner && previewDashPhase === 'dash_back'}
+                                        triggerKey={isRunner ? previewTriggerSeq : 0}
+                                      />
+                                    </div>
+                                  ) : (
+                                    <div className="w-9 h-12 rounded-sm border border-[#F4D98B]/80 bg-[#78350F]/45 flex items-center justify-center text-[8px] font-mono text-[#FEF08A]">
+                                      H{i + 1}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {/* Center Gap */}
+                          <div
+                            className="shrink-0"
+                            style={{ width: `${Math.max(16, Math.round(centerGapPx * 0.85))}px` }}
+                          />
+
+                          {/* Enemy Front (Mirrored JRPG Diagonal Column \ — hit shake on INNER div!) */}
+                          <div className="flex flex-col items-center justify-end -space-y-8 sm:-space-y-9 origin-bottom shrink-0">
+                            {Array.from({ length: enemyFrontCount }).map((_, i) => {
+                              const mid = (enemyFrontCount - 1) / 2;
+                              const sx = Math.round((i - mid) * 18);
+                              const ds = 1 + (i - mid) * 0.06;
+                              const isHitTarget = i === Math.floor(enemyFrontCount / 2) && previewEnemyHit;
+                              return (
+                                <div
+                                  key={`ef_${i}`}
+                                  className="flex flex-col items-center origin-bottom shrink-0"
+                                  style={{
+                                    transform: `translate3d(${sx}px, 4px, 0) scale(${(charScale * ds).toFixed(3)}) rotateX(${charTilt}deg)`,
+                                    zIndex: 10 + i,
+                                  }}
+                                >
+                                  <div className={isHitTarget ? 'animate-champ-hit-shake' : ''}>
+                                    {sampleEnemy ? (
+                                      <div style={{ width: previewUnitPx, height: previewUnitPx }}>
+                                        <BattlePixelUnitCanvas
+                                          sprite={sampleEnemy}
+                                          animKey={isHitTarget ? 'battle_hit' : 'battle_idle'}
+                                          facingLeft={true}
+                                          triggerKey={i === Math.floor(enemyFrontCount / 2) ? previewTriggerSeq : 0}
+                                        />
+                                      </div>
+                                    ) : (
+                                      <div className="w-9 h-12 rounded-sm border border-[#F43F5E]/80 bg-[#881337]/45 flex items-center justify-center text-[8px] font-mono text-[#FECDD3]">
+                                        E{i + 1}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {/* Enemy Back / Boss (Mirrored JRPG Diagonal Column \) */}
+                          {enemyBackCount > 0 && (
+                            <div
+                              className="flex flex-col items-center justify-end -space-y-8 sm:-space-y-9 origin-bottom shrink-0"
+                              style={{
+                                transform: `translateY(${backRowOffsetY}px) scale(${backRowScale})`,
+                              }}
+                            >
+                              {Array.from({ length: enemyBackCount }).map((_, i) => {
+                                const mid = (enemyBackCount - 1) / 2;
+                                const sx = Math.round((i - mid) * 18);
+                                const ds = 1 + (i - mid) * 0.06;
+                                return (
+                                  <div
+                                    key={`eb_${i}`}
+                                    className="flex flex-col items-center origin-bottom shrink-0"
+                                    style={{
+                                      transform: `translateX(${sx}px) scale(${(charScale * ds).toFixed(3)}) rotateX(${charTilt}deg)`,
+                                      zIndex: 10 + i,
+                                    }}
+                                  >
+                                    {sampleEnemy ? (
+                                      <div style={{ width: previewUnitPx, height: previewUnitPx }}>
+                                        <BattlePixelUnitCanvas
+                                          sprite={sampleEnemy}
+                                          animKey="battle_idle"
+                                          facingLeft={true}
+                                        />
+                                      </div>
+                                    ) : (
+                                      <div className="w-8 h-11 rounded-sm border border-[#C084FC]/70 bg-[#581C87]/45 flex items-center justify-center text-[8px] font-mono text-[#E9D5FF]">
+                                        B{i + 1}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                        <div className="absolute top-2 left-2 z-20 px-2 py-0.5 rounded-sm bg-black/75 border border-[#C9A66B]/40 text-[9px] font-mono text-[#F4D98B]">
+                          LIVE 2.5D ({previewPartySize}v{previewPartySize}) · Skala {charScale.toFixed(2)}× · Y {charOffsetY}px · Tilt {charTilt}°
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Controls Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="space-y-1 text-xs">
+                    <span className="text-[10px] text-[#C9A66B] font-display uppercase">Nama Arena</span>
+                    <input
+                      type="text"
+                      value={activeArena.name}
+                      onChange={(e) => updateArena({ name: e.target.value })}
+                      className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2.5 py-1.5 text-xs text-[#FFFDF7]"
+                    />
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="space-y-1 text-xs">
+                      <span className="text-[10px] text-[#C9A66B] font-display uppercase">Pola Lantai 3D</span>
+                      <select
+                        value={activeArena.floorPattern ?? 'runic_circle'}
+                        onChange={(e) =>
+                          updateArena({
+                            floorPattern: e.target.value as BattleArenaFloorPattern,
+                          })
+                        }
+                        className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1.5 text-xs text-[#FFFDF7]"
+                      >
+                        <option value="runic_circle">Runic Circle + Stone</option>
+                        <option value="stone_grid">Stone Tile Grid</option>
+                        <option value="hex_tiles">Astral Hex Lattice</option>
+                        <option value="clean">Clean / Smooth</option>
+                      </select>
+                    </label>
+                    <label className="space-y-1 text-xs">
+                      <span className="text-[10px] text-[#C9A66B] font-display uppercase">Atmosfer Partikel</span>
+                      <select
+                        value={activeArena.atmosphere}
+                        onChange={(e) =>
+                          updateArena({
+                            atmosphere: e.target.value as BattleArenaAtmosphere,
+                          })
+                        }
+                        className="w-full rounded-sm bg-[#100E0E] border border-[#3C332B] px-2 py-1.5 text-xs text-[#FFFDF7]"
+                      >
+                        <option value="embers">Embers (Bara Api)</option>
+                        <option value="snow">Snow (Salju)</option>
+                        <option value="void_motes">Void Motes (Kosmik)</option>
+                        <option value="mist">Mist (Kabut Abyss)</option>
+                        <option value="petals">Petals (Kelopak)</option>
+                        <option value="none">Tanpa Partikel</option>
+                      </select>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Image Uploads: Sky Backdrop, Midground Parallax & 3D Floor Texture */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <AstraArtPickerField
+                    label="Langit / Backdrop Jauh (Opsional)"
+                    value={activeArena.backdropUrl ?? ''}
+                    onChange={(url) => updateArena({ backdropUrl: url })}
+                    onUploadFile={uploadArtImage}
+                  />
+                  <AstraArtPickerField
+                    label="Midground Parallax (Pilar/Reruntuhan PNG)"
+                    value={activeArena.midgroundUrl ?? ''}
+                    onChange={(url) => updateArena({ midgroundUrl: url })}
+                    onUploadFile={uploadArtImage}
+                  />
+                  <AstraArtPickerField
+                    label="Tekstur Lantai 3D Berulang (PNG/JPG)"
+                    value={activeArena.floorTextureUrl ?? ''}
+                    onChange={(url) => updateArena({ floorTextureUrl: url })}
+                    onUploadFile={uploadArtImage}
+                  />
+                </div>
+
+                {/* 2.5D Perspective, Parallax & Character Tilt Sliders */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 rounded-sm border border-white/10 bg-[#131011] p-3">
+                  <label className="space-y-1 text-xs">
+                    <div className="flex justify-between text-[10px] text-[#C9A66B]">
+                      <span>Tinggi Horizon</span>
+                      <span className="font-mono text-[#FFFDF7]">{activeArena.horizonPct ?? 46}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={28}
+                      max={70}
+                      value={activeArena.horizonPct ?? 46}
+                      onChange={(e) => updateArena({ horizonPct: Number(e.target.value) })}
+                      className="w-full accent-[#C9A66B]"
+                    />
+                  </label>
+                  <label className="space-y-1 text-xs">
+                    <div className="flex justify-between text-[10px] text-[#C9A66B]">
+                      <span>Kemiringan Lantai</span>
+                      <span className="font-mono text-[#FFFDF7]">{activeArena.floorTiltDeg ?? 58}°</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={35}
+                      max={74}
+                      value={activeArena.floorTiltDeg ?? 58}
+                      onChange={(e) => updateArena({ floorTiltDeg: Number(e.target.value) })}
+                      className="w-full accent-[#C9A66B]"
+                    />
+                  </label>
+                  <label className="space-y-1 text-xs">
+                    <div className="flex justify-between text-[10px] text-[#C9A66B]">
+                      <span>Kekuatan Parallax</span>
+                      <span className="font-mono text-[#FFFDF7]">{activeArena.parallaxStrength ?? 35}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={activeArena.parallaxStrength ?? 35}
+                      onChange={(e) => updateArena({ parallaxStrength: Number(e.target.value) })}
+                      className="w-full accent-[#C9A66B]"
+                    />
+                  </label>
+                  <label className="space-y-1 text-xs">
+                    <div className="flex justify-between text-[10px] text-[#C9A66B]">
+                      <span>Kemiringan Karakter</span>
+                      <span className="font-mono text-[#FFFDF7]">{activeArena.characterTiltDeg ?? 0}°</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={-18}
+                      max={18}
+                      value={activeArena.characterTiltDeg ?? 0}
+                      onChange={(e) => updateArena({ characterTiltDeg: Number(e.target.value) })}
+                      className="w-full accent-[#C9A66B]"
+                    />
+                  </label>
+                  <label className="space-y-1 text-xs">
+                    <div className="flex justify-between text-[10px] text-[#C9A66B]">
+                      <span>Vignette Gelap</span>
+                      <span className="font-mono text-[#FFFDF7]">
+                        {Math.round((activeArena.vignetteOpacity ?? 0.65) * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={95}
+                      value={Math.round((activeArena.vignetteOpacity ?? 0.65) * 100)}
+                      onChange={(e) =>
+                        updateArena({ vignetteOpacity: Number(e.target.value) / 100 })
+                      }
+                      className="w-full accent-[#C9A66B]"
+                    />
+                  </label>
+                </div>
+
+                {/* Character Size & Formation Placement Sliders */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 rounded-sm border border-[#C9A66B]/25 bg-[#151112] p-3">
+                  <label className="space-y-1 text-xs">
+                    <div className="flex justify-between text-[10px] text-[#F4D98B]">
+                      <span>Ukuran Karakter</span>
+                      <span className="font-mono text-[#FFFDF7]">
+                        {(activeArena.characterScale ?? 1).toFixed(2)}×
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={60}
+                      max={240}
+                      value={Math.round((activeArena.characterScale ?? 1) * 100)}
+                      onChange={(e) =>
+                        updateArena({ characterScale: Number(e.target.value) / 100 })
+                      }
+                      className="w-full accent-[#F4D98B]"
+                    />
+                  </label>
+                  <label className="space-y-1 text-xs">
+                    <div className="flex justify-between text-[10px] text-[#F4D98B]">
+                      <span>Posisi Y Formasi</span>
+                      <span className="font-mono text-[#FFFDF7]">
+                        {activeArena.characterOffsetY ?? 0}px
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={-60}
+                      max={60}
+                      value={activeArena.characterOffsetY ?? 0}
+                      onChange={(e) =>
+                        updateArena({ characterOffsetY: Number(e.target.value) })
+                      }
+                      className="w-full accent-[#F4D98B]"
+                    />
+                  </label>
+                  <label className="space-y-1 text-xs">
+                    <div className="flex justify-between text-[10px] text-[#F4D98B]">
+                      <span>Tinggi Baris Belakang</span>
+                      <span className="font-mono text-[#FFFDF7]">
+                        {activeArena.backRowOffsetY ?? -14}px
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={-45}
+                      max={15}
+                      value={activeArena.backRowOffsetY ?? -14}
+                      onChange={(e) =>
+                        updateArena({ backRowOffsetY: Number(e.target.value) })
+                      }
+                      className="w-full accent-[#F4D98B]"
+                    />
+                  </label>
+                  <label className="space-y-1 text-xs">
+                    <div className="flex justify-between text-[10px] text-[#F4D98B]">
+                      <span>Skala Baris Belakang</span>
+                      <span className="font-mono text-[#FFFDF7]">
+                        {Math.round((activeArena.backRowScale ?? 0.9) * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={70}
+                      max={105}
+                      value={Math.round((activeArena.backRowScale ?? 0.9) * 100)}
+                      onChange={(e) =>
+                        updateArena({ backRowScale: Number(e.target.value) / 100 })
+                      }
+                      className="w-full accent-[#F4D98B]"
+                    />
+                  </label>
+                  <label className="space-y-1 text-xs">
+                    <div className="flex justify-between text-[10px] text-[#F4D98B]">
+                      <span>Jarak Tengah Arena</span>
+                      <span className="font-mono text-[#FFFDF7]">
+                        {activeArena.centerGapPx ?? 20}px
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={120}
+                      value={activeArena.centerGapPx ?? 20}
+                      onChange={(e) =>
+                        updateArena({ centerGapPx: Number(e.target.value) })
+                      }
+                      className="w-full accent-[#F4D98B]"
+                    />
+                  </label>
+                </div>
+
+                {/* Color Palette */}
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
+                  {(
+                    [
+                      ['skyTopColor', 'Langit Atas'],
+                      ['skyBottomColor', 'Langit Bawah'],
+                      ['horizonGlowColor', 'Cahaya Horizon'],
+                      ['floorPrimaryColor', 'Warna Lantai'],
+                      ['floorGridColor', 'Garis / Rune'],
+                    ] as const
+                  ).map(([field, label]) => (
+                    <label
+                      key={field}
+                      className="flex flex-col gap-1 rounded-sm border border-[#3C332B] bg-[#120F0F] p-2"
+                    >
+                      <span className="text-[10px] text-[#C9A66B]">{label}</span>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="color"
+                          value={activeArena[field]}
+                          onChange={(e) => updateArena({ [field]: e.target.value })}
+                          className="w-7 h-6 rounded-sm bg-transparent border border-white/20 cursor-pointer"
+                        />
+                        <span className="font-mono text-[10px] text-zinc-300">
+                          {activeArena[field]}
+                        </span>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* Pixel Sprite Studio Modal (VFX-Studio-Style Dynamic Frame & Flip X Editor) */}
+      {editingPixelSpriteId && (() => {
+        const spIdx = (config.pixelSprites ?? []).findIndex((x) => x.id === editingPixelSpriteId);
+        const target = spIdx >= 0 ? (config.pixelSprites ?? [])[spIdx] : undefined;
+        if (!target) return null;
+        return (
+          <PixelSpriteStudioEditor
+            sprite={target}
+            uploadArtImage={uploadArtImage}
+            onChange={(nextSp) => {
+              const nextList = [...(config.pixelSprites ?? [])];
+              nextList[spIdx] = nextSp;
+              onChange({ ...config, pixelSprites: nextList });
+            }}
+            onClose={() => setEditingPixelSpriteId(null)}
+          />
+        );
+      })()}
     </div>
   );
 }

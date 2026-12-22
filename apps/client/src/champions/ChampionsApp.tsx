@@ -576,6 +576,7 @@ export function ChampionsApp({
       <>
         <ChampionsBattleStage
           state={roomState}
+          pixelSprites={pixelSprites}
           error={error}
           onDismissError={() => showError(null)}
           latestEmote={latestEmote}
@@ -685,6 +686,7 @@ export function ChampionsApp({
         initialRoomCode={initialRoomCode}
         roster={roster}
         encounters={encounters}
+        pixelSprites={pixelSprites}
         openRooms={openRooms}
         roomsLoading={roomsLoading}
         roomState={roomState}
