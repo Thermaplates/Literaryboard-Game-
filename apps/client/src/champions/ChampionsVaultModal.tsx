@@ -74,7 +74,7 @@ function VaultPixelHeroCanvas({
       ctx.imageSmoothingEnabled = false;
 
       const cx = Math.round(w / 2);
-      const bottomY = Math.round(h * 0.88);
+      const bottomY = Math.round(h * 0.94);
 
       // Rich golden-obsidian pedestal shadow beneath feet
       const glow = ctx.createRadialGradient(cx, bottomY, 8, cx, bottomY, 68);
@@ -116,13 +116,16 @@ function VaultPixelHeroCanvas({
   }, [battleAnim, champion.role, dir, mode, moving, sprite]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      width={240}
-      height={240}
-      className="w-[188px] h-[188px] sm:w-[224px] sm:h-[224px] pointer-events-none drop-shadow-[0_12px_24px_rgba(0,0,0,0.95)]"
-      style={{ imageRendering: 'pixelated' }}
-    />
+    <div className="relative w-[188px] h-[188px] sm:w-[224px] sm:h-[224px] overflow-visible pointer-events-none">
+      {/* 2x oversized bleed canvas centered on feet so tall/large-scale champions (e.g. Sir Aldric) never clip */}
+      <canvas
+        ref={canvasRef}
+        width={480}
+        height={480}
+        className="pointer-events-none absolute left-1/2 bottom-0 -translate-x-1/2 w-[200%] h-[200%] max-w-none drop-shadow-[0_12px_24px_rgba(0,0,0,0.95)]"
+        style={{ imageRendering: 'pixelated' }}
+      />
+    </div>
   );
 }
 
@@ -940,6 +943,7 @@ export function ChampionsVaultModal({
                         {(
                           [
                             ['battle_idle', 'Idle'],
+                            ['battle_run', 'Run'],
                             ['battle_attack', 'Attack'],
                             ['battle_skill', 'Skill'],
                             ['battle_buff', 'Buff'],
