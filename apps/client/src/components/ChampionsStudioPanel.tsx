@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type ChangeEvent } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -13,6 +13,7 @@ import {
   Sparkles,
   Swords,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import {
   CHAMPION_COMBO_META,
@@ -140,6 +141,8 @@ export function ChampionsStudioPanel({
   );
   const [editingPixelSpriteId, setEditingPixelSpriteId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [importNotice, setImportNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
 
   const roster = useMemo(() => buildChampionsRoster(factions, config), [factions, config]);
   const mergedEncounters = useMemo(
@@ -412,6 +415,71 @@ export function ChampionsStudioPanel({
     URL.revokeObjectURL(url);
   };
 
+  const handleImportFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setImportNotice(null);
+    try {
+      const text = await file.text();
+      const parsed: unknown = JSON.parse(text);
+      if (
+        !parsed ||
+        typeof parsed !== 'object' ||
+        Array.isArray(parsed) ||
+        'factions' in (parsed as Record<string, unknown>)
+      ) {
+        setImportNotice({
+          kind: 'err',
+          text: 'File ini bukan champions_config.json (terdeteksi format Faksi/Array). Gunakan file export Champions Studio.',
+        });
+        return;
+      }
+      const raw = parsed as Partial<ChampionsConfig>;
+      const hasChampionsShape =
+        typeof raw.championOverrides === 'object' ||
+        Array.isArray(raw.encounters) ||
+        Array.isArray(raw.pixelSprites) ||
+        Array.isArray(raw.battleArenas);
+      if (!hasChampionsShape) {
+        setImportNotice({
+          kind: 'err',
+          text: 'Struktur JSON tidak dikenali sebagai konfigurasi Champions.',
+        });
+        return;
+      }
+
+      const merged: ChampionsConfig = {
+        ...DEFAULT_CHAMPIONS_CONFIG,
+        ...raw,
+        championOverrides: raw.championOverrides ?? {},
+        encounters: Array.isArray(raw.encounters) ? raw.encounters : [],
+        pixelSprites: Array.isArray(raw.pixelSprites) ? raw.pixelSprites : [],
+        battleArenas: Array.isArray(raw.battleArenas)
+          ? raw.battleArenas
+          : DEFAULT_CHAMPIONS_CONFIG.battleArenas,
+        customEquipment: Array.isArray(raw.customEquipment) ? raw.customEquipment : [],
+      };
+
+      onChange(merged);
+      setSaving(true);
+      try {
+        await onSave(merged);
+        setImportNotice({
+          kind: 'ok',
+          text: `Berhasil import & simpan "${file.name}" (${Object.keys(merged.championOverrides).length} override hero, ${(merged.pixelSprites ?? []).length} pixel sprite, ${(merged.customEquipment ?? []).length} item kustom).`,
+        });
+      } finally {
+        setSaving(false);
+      }
+    } catch (err) {
+      setImportNotice({
+        kind: 'err',
+        text: `Gagal membaca JSON: ${err instanceof Error ? err.message : 'Format JSON rusak'}`,
+      });
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* Header Bar */}
@@ -427,6 +495,22 @@ export function ChampionsStudioPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={importInputRef}
+            type="file"
+            accept=".json,application/json"
+            onChange={(e) => void handleImportFile(e)}
+            className="hidden"
+          />
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => importInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-[#4ADE80]/60 bg-[#13241A] hover:border-[#86EFAC] text-xs text-[#DCFCE7] cursor-pointer disabled:opacity-45"
+          >
+            <Upload className="w-3.5 h-3.5 text-[#86EFAC]" />
+            Import JSON
+          </button>
           <button
             type="button"
             onClick={handleExport}
@@ -458,6 +542,25 @@ export function ChampionsStudioPanel({
           </button>
         </div>
       </div>
+
+      {importNotice && (
+        <div
+          className={`rounded-sm border p-3 text-xs flex items-center justify-between gap-2 ${
+            importNotice.kind === 'ok'
+              ? 'border-[#4ADE80]/70 bg-[#12261A] text-[#DCFCE7]'
+              : 'border-[#F43F5E]/80 bg-[#2C1214] text-[#FECACA]'
+          }`}
+        >
+          <span>{importNotice.text}</span>
+          <button
+            type="button"
+            onClick={() => setImportNotice(null)}
+            className="text-[11px] underline opacity-80 hover:opacity-100 cursor-pointer shrink-0"
+          >
+            Tutup
+          </button>
+        </div>
+      )}
 
       {!validation.valid && (
         <div className="rounded-sm border border-[#F43F5E]/80 bg-[#2C1214] p-3 text-xs text-[#FECACA] space-y-1">
