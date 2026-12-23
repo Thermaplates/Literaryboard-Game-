@@ -502,13 +502,13 @@ export function DungeonCanvasStage({
       const prev = lastSentVecRef.current;
       const now = performance.now();
       const changed = Math.abs(rx - prev.vx) > 0.04 || Math.abs(ry - prev.vy) > 0.04;
-      const keepAlive = (Math.abs(rx) > 0.05 || Math.abs(ry) > 0.05) && now - prev.sentAt > 250;
+      const keepAlive = (Math.abs(rx) > 0.05 || Math.abs(ry) > 0.05) && now - prev.sentAt > 900;
 
       if (changed || keepAlive) {
         lastSentVecRef.current = { vx: rx, vy: ry, sentAt: now };
         onMoveInput({ vx: rx, vy: ry });
       }
-    }, 66);
+    }, 85);
     return () => window.clearInterval(timer);
   }, [encounterPull, floor.players, joystickVecRef, onMoveInput, roomState.viewerSeatId]);
 

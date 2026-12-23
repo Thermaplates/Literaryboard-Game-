@@ -113,7 +113,21 @@ export function ChampionsApp({
         if (next.customEquipment) {
           setCustomEquipmentCatalog(next.customEquipment);
         }
-        setRoomState(next);
+        setRoomState((prev) => {
+          const mergedDungeon =
+            next.dungeon && !next.dungeon.tiles &&
+            prev?.dungeon &&
+            prev.dungeon.floorNumber === next.dungeon.floorNumber &&
+            prev.dungeon.seed === next.dungeon.seed
+              ? { ...next.dungeon, tiles: prev.dungeon.tiles }
+              : next.dungeon;
+          return {
+            ...next,
+            pixelSprites: next.pixelSprites ?? prev?.pixelSprites,
+            customEquipment: next.customEquipment ?? prev?.customEquipment,
+            dungeon: mergedDungeon,
+          };
+        });
         if (next.phase !== 'dungeon_explore') {
           setDungeonPull(null);
         }

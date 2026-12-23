@@ -113,6 +113,7 @@ export class DungeonManager {
   private dashDirBySeat = new Map<string, { dx: number; dy: number }>();
   private distractCooldownUntilBySeat = new Map<string, number>();
   private distractions: DungeonDistractionPing[] = [];
+  private lastFogTileBySeat = new Map<string, string>();
   private pullTriggered = false;
 
   public getFloor(): DungeonFloorState | null {
@@ -130,6 +131,7 @@ export class DungeonManager {
     this.dashDirBySeat.clear();
     this.distractCooldownUntilBySeat.clear();
     this.distractions = [];
+    this.lastFogTileBySeat.clear();
     this.pullTriggered = false;
   }
 
@@ -157,6 +159,7 @@ export class DungeonManager {
     seed?: number;
   }): DungeonFloorState {
     const seed = params.seed ?? ((Date.now() ^ (params.floorNumber * 9973)) >>> 0);
+    this.lastFogTileBySeat.clear();
     const layout = generateDungeonLayout(seed, params.floorNumber, params.nodeType);
     const floor = buildEmptyDungeonFloor(
       params.floorNumber,
@@ -771,16 +774,20 @@ export class DungeonManager {
           }
           avatar.moving = true;
           avatar.dir = this.vectorToDir(dd.dx, dd.dy);
-          const newly = revealDungeonFogAround(
-            floor.tiles,
-            this.revealedChars,
-            floor.width,
-            floor.height,
-            avatar.x,
-            avatar.y,
-            PLAYER_VISION_RADIUS
-          );
-          for (const idx of newly) newlyRevealedSet.add(idx);
+          const fogKey = `${Math.floor(avatar.x)},${Math.floor(avatar.y)}`;
+          if (this.lastFogTileBySeat.get(avatar.seatId) !== fogKey) {
+            this.lastFogTileBySeat.set(avatar.seatId, fogKey);
+            const newly = revealDungeonFogAround(
+              floor.tiles,
+              this.revealedChars,
+              floor.width,
+              floor.height,
+              avatar.x,
+              avatar.y,
+              PLAYER_VISION_RADIUS
+            );
+            for (const idx of newly) newlyRevealedSet.add(idx);
+          }
         } else if (mag > 0.08 && !avatar.activePoiId) {
           const nx = vx / Math.max(1, mag);
           const ny = vy / Math.max(1, mag);
@@ -800,16 +807,20 @@ export class DungeonManager {
           avatar.moving = true;
           avatar.dir = this.vectorToDir(nx, ny);
 
-          const newly = revealDungeonFogAround(
-            floor.tiles,
-            this.revealedChars,
-            floor.width,
-            floor.height,
-            avatar.x,
-            avatar.y,
-            PLAYER_VISION_RADIUS
-          );
-          for (const idx of newly) newlyRevealedSet.add(idx);
+          const fogKey = `${Math.floor(avatar.x)},${Math.floor(avatar.y)}`;
+          if (this.lastFogTileBySeat.get(avatar.seatId) !== fogKey) {
+            this.lastFogTileBySeat.set(avatar.seatId, fogKey);
+            const newly = revealDungeonFogAround(
+              floor.tiles,
+              this.revealedChars,
+              floor.width,
+              floor.height,
+              avatar.x,
+              avatar.y,
+              PLAYER_VISION_RADIUS
+            );
+            for (const idx of newly) newlyRevealedSet.add(idx);
+          }
         } else {
           avatar.moving = false;
         }
@@ -1432,7 +1443,7 @@ export class DungeonManager {
       brain.pathRecomputeTimer -= dtSec;
       if (brain.path.length === 0 || brain.pathRecomputeTimer <= 0) {
         brain.path = this.computeBfsPath(floor, pack.x, pack.y, targetX, targetY);
-        brain.pathRecomputeTimer = 0.35;
+        brain.pathRecomputeTimer = 0.6;
       }
       while (
         brain.path.length > 1 &&

@@ -172,6 +172,9 @@ export class ChampionsRoom extends Room {
   };
   private roundResonanceFired = new Set<ChampionComboColor>();
   private seatCounter = 0;
+  private staticCatalogSyncedSessions = new Set<string>();
+  private dungeonTilesSentKeyBySession = new Map<string, string>();
+  private lastMetadataSig = '';
 
   private clearTurnTimer(): void {
     if (this.turnTimer) {
@@ -200,7 +203,7 @@ export class ChampionsRoom extends Room {
   private startDungeonTickLoop(): void {
     this.clearDungeonTimers();
     if (this.roomState.phase !== 'dungeon_explore') return;
-    const TICK_MS = 80;
+    const TICK_MS = 100;
     this.dungeonTickTimer = this.clock.setInterval(() => {
       if (this.roomState.phase !== 'dungeon_explore') {
         this.clearDungeonTimers();
@@ -310,6 +313,9 @@ export class ChampionsRoom extends Room {
     setCustomEquipmentCatalog(cfg.customEquipment);
     this.roomState.pixelSprites = cfg.pixelSprites ?? [];
     this.roomState.customEquipment = cfg.customEquipment ?? [];
+    this.staticCatalogSyncedSessions.clear();
+    this.dungeonTilesSentKeyBySession.clear();
+    this.pruneCardCatalog();
     this.roomState.enemies = [];
     this.roomState.dungeon = this.dungeonManager.generateFloor({
       floorNumber: stageNum,
@@ -986,29 +992,92 @@ export class ChampionsRoom extends Room {
     }
   }
 
+  private pruneCardCatalog(): void {
+    const keepIds = new Set<string>();
+    for (const p of Object.values(this.roomState.players)) {
+      for (const id of p.deckCardIds) keepIds.add(id);
+      for (const id of p.hand) keepIds.add(id);
+      for (const id of p.drawPile) keepIds.add(id);
+      for (const id of p.discardPile) keepIds.add(id);
+      for (const id of p.burnedPile ?? []) keepIds.add(id);
+    }
+    const exp = this.roomState.expedition;
+    if (exp) {
+      for (const offer of exp.merchantOffers ?? []) {
+        if (offer.cardId) keepIds.add(offer.cardId);
+      }
+      for (const cid of exp.reward?.cardChoices ?? []) {
+        keepIds.add(cid);
+      }
+    }
+    for (const key of Object.keys(this.roomState.cardCatalog)) {
+      if (!keepIds.has(key)) {
+        delete this.roomState.cardCatalog[key];
+      }
+    }
+  }
+
   private async syncMetadata(): Promise<void> {
     const host = this.roomState.players[this.roomState.hostSeatId];
+    const hostName = host?.playerName ?? 'Pemain';
+    const playerCount = this.roomState.playerOrder.length;
+    const hasPassword = Boolean(this.roomPasswordHash);
+    const asc = this.getAscensionLevel();
+    const sig = `${this.roomState.roomCode}|${hostName}|${this.roomState.encounterName}|${this.roomState.phase}|${playerCount}|${hasPassword}|${asc}`;
+    if (sig === this.lastMetadataSig) return;
+    this.lastMetadataSig = sig;
     await this.setMetadata({
       roomCode: this.roomState.roomCode,
-      hostName: host?.playerName ?? 'Pemain',
+      hostName,
       encounterName: this.roomState.encounterName,
       phase: this.roomState.phase,
-      playerCount: this.roomState.playerOrder.length,
+      playerCount,
       maxClients: MAX_SEATS,
-      hasPassword: Boolean(this.roomPasswordHash),
-      ascensionLevel: this.getAscensionLevel(),
+      hasPassword,
+      ascensionLevel: asc,
     });
   }
 
   private broadcastState(): void {
     this.roomState.updatedAt = Date.now();
     this.roomState.spectatorCount = this.spectatorSessions.size;
+    const activeSessions = new Set(this.clients.map((c) => c.sessionId));
+    for (const sid of this.staticCatalogSyncedSessions) {
+      if (!activeSessions.has(sid)) this.staticCatalogSyncedSessions.delete(sid);
+    }
+    for (const sid of this.dungeonTilesSentKeyBySession.keys()) {
+      if (!activeSessions.has(sid)) this.dungeonTilesSentKeyBySession.delete(sid);
+    }
+
+    const d = this.roomState.dungeon;
+    const dungeonKey = d ? `${d.floorNumber}_${d.seed}` : '';
+
     for (const client of this.clients) {
       const viewerId = this.spectatorSessions.has(client.sessionId)
         ? 'spectator'
         : this.sessionToSeat.get(client.sessionId) ?? '';
+
+      const alreadyHasStatic = this.staticCatalogSyncedSessions.has(client.sessionId);
+      if (!alreadyHasStatic) {
+        this.staticCatalogSyncedSessions.add(client.sessionId);
+      }
+
+      let dungeonPayload = d;
+      if (d) {
+        const sentKey = this.dungeonTilesSentKeyBySession.get(client.sessionId);
+        if (sentKey === dungeonKey) {
+          // Omit heavy static tilemap string after first send on this floor; client preserves cached tiles
+          dungeonPayload = { ...d, tiles: '' };
+        } else {
+          this.dungeonTilesSentKeyBySession.set(client.sessionId, dungeonKey);
+        }
+      }
+
       client.send('champions:state', {
         ...this.roomState,
+        pixelSprites: alreadyHasStatic ? undefined : this.roomState.pixelSprites,
+        customEquipment: alreadyHasStatic ? undefined : this.roomState.customEquipment,
+        dungeon: dungeonPayload,
         viewerSeatId: viewerId,
       });
     }
