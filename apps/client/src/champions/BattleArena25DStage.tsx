@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import {
   DEFAULT_BATTLE_ARENAS,
   type BattleArenaConfig,
@@ -14,7 +14,7 @@ interface BattleArena25DStageProps {
   parallaxInput?: { x: number; y: number };
 }
 
-const PARTICLE_SEEDS = Array.from({ length: 16 }, (_, i) => ({
+const PARTICLE_SEEDS = Array.from({ length: 12 }, (_, i) => ({
   id: i,
   leftPct: ((i * 37 + 11) % 94) + 3,
   topPct: ((i * 53 + 7) % 82) + 6,
@@ -23,17 +23,14 @@ const PARTICLE_SEEDS = Array.from({ length: 16 }, (_, i) => ({
   durSec: 3.6 + (i % 5) * 0.9,
 }));
 
-export function BattleArena25DStage({
+export const BattleArena25DStage = memo(function BattleArena25DStage({
   arena,
   fallbackBgUrl,
   lowQuality = false,
   previewMode = false,
   parallaxInput,
 }: BattleArena25DStageProps) {
-  const [windowParallax, setWindowParallax] = useState<{ x: number; y: number }>({
-    x: 0,
-    y: 0,
-  });
+  const rootRef = useRef<HTMLDivElement | null>(null);
 
   const cfg: BattleArenaConfig = useMemo(() => {
     const base = arena ?? DEFAULT_BATTLE_ARENAS[0];
@@ -54,26 +51,44 @@ export function BattleArena25DStage({
   }, [arena, fallbackBgUrl]);
 
   const parallaxStrength = lowQuality ? 0 : (cfg.parallaxStrength ?? 35);
+  const pAmp = (parallaxStrength / 100) * (previewMode ? 22 : 30);
 
+  // Update CSS variables directly via rAF (ZERO React re-renders on mouse move!)
   useEffect(() => {
-    if (previewMode || parallaxStrength <= 0 || parallaxInput) return;
+    const el = rootRef.current;
+    if (!el) return;
+    if (parallaxInput) {
+      el.style.setProperty('--px', String(parallaxInput.x));
+      el.style.setProperty('--py', String(parallaxInput.y));
+      return;
+    }
+    if (previewMode || parallaxStrength <= 0) {
+      el.style.setProperty('--px', '0');
+      el.style.setProperty('--py', '0');
+      return;
+    }
+
+    let pendingX = 0;
+    let pendingY = 0;
+    let rafId = 0;
+    const flush = () => {
+      rafId = 0;
+      if (rootRef.current) {
+        rootRef.current.style.setProperty('--px', pendingX.toFixed(3));
+        rootRef.current.style.setProperty('--py', pendingY.toFixed(3));
+      }
+    };
     const onMove = (e: PointerEvent) => {
-      const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
-      const ny = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
-      setWindowParallax({ x: nx, y: ny });
+      pendingX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+      pendingY = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+      if (!rafId) rafId = window.requestAnimationFrame(flush);
     };
     window.addEventListener('pointermove', onMove, { passive: true });
-    return () => window.removeEventListener('pointermove', onMove);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, [previewMode, parallaxStrength, parallaxInput]);
-
-  const px = parallaxInput ? parallaxInput.x : windowParallax.x;
-  const py = parallaxInput ? parallaxInput.y : windowParallax.y;
-  const pAmp = (parallaxStrength / 100) * (previewMode ? 22 : 34);
-  const skyShiftX = -px * pAmp * 0.35;
-  const skyShiftY = -py * pAmp * 0.2;
-  const midShiftX = -px * pAmp * 0.85;
-  const midShiftY = -py * pAmp * 0.35;
-  const floorShiftX = -px * pAmp * 0.3;
 
   const horizonPct = cfg.horizonPct ?? 46;
   const tiltDeg = cfg.floorTiltDeg ?? 58;
@@ -125,25 +140,38 @@ export function BattleArena25DStage({
     };
   }, [cfg.floorPattern, cfg.floorTextureUrl, floorBg, glowColor, gridColor]);
 
+  const skyAmpX = (pAmp * 0.35).toFixed(1);
+  const skyAmpY = (pAmp * 0.2).toFixed(1);
+  const midAmpX = (pAmp * 0.8).toFixed(1);
+  const midAmpY = (pAmp * 0.32).toFixed(1);
+  const floorAmpX = (pAmp * 0.25).toFixed(1);
+
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden select-none">
+    <div
+      ref={rootRef}
+      className="pointer-events-none absolute inset-0 overflow-hidden select-none"
+      style={{ '--px': 0, '--py': 0 } as React.CSSProperties}
+    >
       {/* 1. Far Sky / Panoramic Backdrop (Slow Parallax Layer) */}
       <div
-        className="absolute -inset-x-10 -top-4 transition-transform duration-200 ease-out"
+        className="absolute -inset-x-10 -top-4"
         style={{
           height: `${horizonPct + 14}%`,
           background: `linear-gradient(to bottom, ${cfg.skyTopColor}, ${cfg.skyBottomColor})`,
-          transform: `translate3d(${skyShiftX.toFixed(1)}px, ${skyShiftY.toFixed(1)}px, 0) scale(1.06)`,
+          transform:
+            parallaxStrength > 0
+              ? `translate3d(calc(var(--px) * -${skyAmpX}px), calc(var(--py) * -${skyAmpY}px), 0) scale(1.06)`
+              : undefined,
         }}
       >
         {cfg.backdropUrl ? (
           <img
             src={cfg.backdropUrl}
             alt={cfg.name}
+            decoding="async"
             className="w-full h-full object-cover object-center opacity-60"
           />
         ) : null}
-        {/* Atmospheric mist blending backdrop into horizon */}
         <div
           className="absolute inset-0"
           style={{
@@ -155,16 +183,20 @@ export function BattleArena25DStage({
       {/* 1b. Midground Parallax Layer (Ruins / Pillars / Forest Silhouette) */}
       {cfg.midgroundUrl ? (
         <div
-          className="absolute -inset-x-12 transition-transform duration-150 ease-out"
+          className="absolute -inset-x-12"
           style={{
             top: `${Math.max(0, horizonPct - 36)}%`,
             height: `${previewMode ? 42 : 46}%`,
-            transform: `translate3d(${midShiftX.toFixed(1)}px, ${midShiftY.toFixed(1)}px, 0) scale(1.08)`,
+            transform:
+              parallaxStrength > 0
+                ? `translate3d(calc(var(--px) * -${midAmpX}px), calc(var(--py) * -${midAmpY}px), 0) scale(1.08)`
+                : undefined,
           }}
         >
           <img
             src={cfg.midgroundUrl}
             alt="Midground"
+            decoding="async"
             className="w-full h-full object-cover object-bottom opacity-85"
           />
         </div>
@@ -172,12 +204,11 @@ export function BattleArena25DStage({
 
       {/* 2. Horizon Atmospheric Rim Glow */}
       <div
-        className="absolute inset-x-0 -translate-y-1/2 transition-transform duration-200 ease-out"
+        className="absolute inset-x-0 -translate-y-1/2"
         style={{
           top: `${horizonPct}%`,
-          height: previewMode ? '90px' : '180px',
-          transform: `translate3d(${(midShiftX * 0.5).toFixed(1)}px, -50%, 0)`,
-          background: `radial-gradient(ellipse 72% 55% at 50% 50%, ${glowColor}66 0%, ${glowColor}22 48%, transparent 78%)`,
+          height: previewMode ? '90px' : '160px',
+          background: `radial-gradient(ellipse 72% 55% at 50% 50%, ${glowColor}58 0%, ${glowColor}1a 48%, transparent 78%)`,
         }}
       />
 
@@ -191,11 +222,14 @@ export function BattleArena25DStage({
         }}
       >
         <div
-          className="absolute left-1/2 -top-6 origin-top transition-transform duration-150 ease-out"
+          className="absolute left-1/2 -top-6 origin-top"
           style={{
-            width: '240%',
-            height: '260%',
-            transform: `translateX(calc(-50% + ${floorShiftX.toFixed(1)}px)) rotateX(${tiltDeg}deg)`,
+            width: lowQuality ? '180%' : '230%',
+            height: lowQuality ? '200%' : '250%',
+            transform:
+              parallaxStrength > 0
+                ? `translateX(calc(-50% + var(--px) * -${floorAmpX}px)) rotateX(${tiltDeg}deg)`
+                : `translateX(-50%) rotateX(${tiltDeg}deg)`,
             ...floorBackgroundStyle,
           }}
         >
@@ -207,7 +241,9 @@ export function BattleArena25DStage({
                 width: previewMode ? '160px' : '420px',
                 height: previewMode ? '160px' : '420px',
                 border: `2px solid ${gridColor}55`,
-                boxShadow: `0 0 36px ${glowColor}33, inset 0 0 32px ${glowColor}26`,
+                boxShadow: lowQuality
+                  ? undefined
+                  : `0 0 28px ${glowColor}30, inset 0 0 24px ${glowColor}24`,
               }}
             >
               <div
@@ -224,27 +260,32 @@ export function BattleArena25DStage({
             className="absolute left-1/2 top-0 bottom-0 w-[2px] -translate-x-1/2"
             style={{
               background: `linear-gradient(to bottom, transparent 0%, ${gridColor}66 35%, ${gridColor}20 100%)`,
-              boxShadow: `0 0 18px ${glowColor}55`,
             }}
           />
 
           {/* Symmetrical Ally (Left) & Enemy (Right) Tactical Ground Glows */}
-          <div
-            className="absolute left-[39.5%] top-[26%] -translate-x-1/2 -translate-y-1/2 rounded-full"
-            style={{
-              width: previewMode ? '140px' : '380px',
-              height: previewMode ? '80px' : '220px',
-              background: 'radial-gradient(ellipse, rgba(96,165,250,0.16) 0%, transparent 72%)',
-            }}
-          />
-          <div
-            className="absolute left-[60.5%] top-[26%] -translate-x-1/2 -translate-y-1/2 rounded-full"
-            style={{
-              width: previewMode ? '140px' : '380px',
-              height: previewMode ? '80px' : '220px',
-              background: 'radial-gradient(ellipse, rgba(244,63,94,0.18) 0%, transparent 72%)',
-            }}
-          />
+          {!lowQuality && (
+            <>
+              <div
+                className="absolute left-[39.5%] top-[26%] -translate-x-1/2 -translate-y-1/2 rounded-full"
+                style={{
+                  width: previewMode ? '140px' : '380px',
+                  height: previewMode ? '80px' : '220px',
+                  background:
+                    'radial-gradient(ellipse, rgba(96,165,250,0.16) 0%, transparent 72%)',
+                }}
+              />
+              <div
+                className="absolute left-[60.5%] top-[26%] -translate-x-1/2 -translate-y-1/2 rounded-full"
+                style={{
+                  width: previewMode ? '140px' : '380px',
+                  height: previewMode ? '80px' : '220px',
+                  background:
+                    'radial-gradient(ellipse, rgba(244,63,94,0.18) 0%, transparent 72%)',
+                }}
+              />
+            </>
+          )}
         </div>
 
         {/* Soft Horizon Seam Line */}
@@ -256,7 +297,7 @@ export function BattleArena25DStage({
         />
       </div>
 
-      {/* 4. Lightweight Atmospheric Particles */}
+      {/* 4. Lightweight Atmospheric Particles (auto-disabled on Low Quality) */}
       {!lowQuality && cfg.atmosphere !== 'none' && (
         <div className="absolute inset-0 overflow-hidden">
           {PARTICLE_SEEDS.map((p) => {
@@ -281,10 +322,6 @@ export function BattleArena25DStage({
                   height: `${cfg.atmosphere === 'mist' ? p.size * 2 : p.size}px`,
                   backgroundColor: color,
                   opacity: cfg.atmosphere === 'mist' ? 0.16 : 0.55,
-                  boxShadow:
-                    cfg.atmosphere === 'mist'
-                      ? `0 0 18px ${color}`
-                      : `0 0 8px ${color}`,
                   animationDuration: `${p.durSec}s`,
                   animationDelay: `${p.delaySec}s`,
                 }}
@@ -303,4 +340,4 @@ export function BattleArena25DStage({
       />
     </div>
   );
-}
+});

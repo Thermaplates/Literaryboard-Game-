@@ -46,6 +46,7 @@ import {
   resolveRuneMeta,
   type ChampionEquipmentCategory,
   type ChampionEquipmentTier,
+  type ChampionItemId,
   type ChampionPlayerState,
   type ChampionRoomState,
   type ChampionRuneId,
@@ -57,6 +58,7 @@ import {
 import { CrimsonStar, FiligreeDivider } from '../components/GothicOrnaments';
 import { getSkillArtImgStyle } from './skillArtStyle';
 import { EquipmentIcon } from './EquipmentIcon';
+import { ExpeditionWireframeScreens } from './ExpeditionWireframeScreens';
 
 interface ExpeditionNodeOverlayProps {
   state: ChampionRoomState;
@@ -68,10 +70,12 @@ interface ExpeditionNodeOverlayProps {
   onBuyEquipment?: (equipmentId: string, autoEquip?: boolean) => void;
   onUnequipGear?: (slotIndex: number) => void;
   onSellGear?: (source: 'equipped' | 'bag', index: number) => void;
+  onSellItem?: (itemId: ChampionItemId) => void;
+  onSellRune?: (runeId: ChampionRuneId, runeIndex: number) => void;
   onProceedToPaths: () => void;
   onChoosePath: (choiceId: string) => void;
   onCampfireAction: (
-    action: 'rest' | 'upgrade' | 'socket_rune' | 'swap_row' | 'reincarnation_stone',
+    action: 'rest' | 'upgrade' | 'socket_rune' | 'take_consumable' | 'swap_row' | 'reincarnation_stone',
     targetCardId?: string,
     runeId?: ChampionRuneId
   ) => void;
@@ -84,6 +88,7 @@ interface ExpeditionNodeOverlayProps {
   onOpenInventory: () => void;
   onShareGold?: (targetSeatId: string, amount: number) => void;
   isSpectator?: boolean;
+  isDungeonPoi?: boolean;
   timerRemainingSec?: number | null;
 }
 
@@ -163,6 +168,8 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
   onBuyEquipment,
   onUnequipGear,
   onSellGear,
+  onSellItem,
+  onSellRune,
   onProceedToPaths,
   onChoosePath,
   onCampfireAction,
@@ -175,6 +182,7 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
   onOpenInventory,
   onShareGold,
   isSpectator = false,
+  isDungeonPoi = false,
   timerRemainingSec = null,
 }) => {
   const exp = state.expedition;
@@ -294,6 +302,42 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
   }, [state.phase, exp?.currentStage]);
 
   if (!exp || !me) return null;
+
+  if (
+    state.phase === 'merchant' ||
+    state.phase === 'campfire' ||
+    state.phase === 'rune_forge' ||
+    state.phase === 'event' ||
+    state.phase === 'reward'
+  ) {
+    return (
+      <ExpeditionWireframeScreens
+        state={state}
+        me={me}
+        isHost={isHost}
+        isSpectator={isSpectator}
+        isDungeonPoi={isDungeonPoi}
+        timerRemainingSec={timerRemainingSec}
+        uniqueDeckCards={uniqueDeckCards}
+        onClaimRewardCard={onClaimRewardCard}
+        onClaimRewardRune={onClaimRewardRune}
+        onClaimRewardPassive={onClaimRewardPassive}
+        onClaimRewardGear={onClaimRewardGear}
+        onBuyEquipment={onBuyEquipment}
+        onUnequipGear={onUnequipGear}
+        onSellGear={onSellGear}
+        onSellItem={onSellItem}
+        onSellRune={onSellRune}
+        onProceedToPaths={onProceedToPaths}
+        onCampfireAction={onCampfireAction}
+        onMerchantBuy={onMerchantBuy}
+        onRuneForgeApply={onRuneForgeApply}
+        onRuneForgeUnsocket={onRuneForgeUnsocket}
+        onEventChoice={onEventChoice}
+        onToggleNodeReady={onToggleNodeReady}
+      />
+    );
+  }
 
   const renderCardBadges = (card: ChampionSkillCard) => {
     const costMeta = CHAMPION_COST_META[card.costType ?? 'mana'];
@@ -1050,10 +1094,19 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
       );
     }
 
-    // 3. CAMPFIRE SAFE ZONE
+    // 3. CAMPFIRE SAFE ZONE (MULTI-ACTION PER FLOOR)
     if (state.phase === 'campfire') {
       const forgeRunes =
         exp.forgeRunes.length > 0 ? exp.forgeRunes : CHAMPION_RUNES.slice(0, 3).map((r) => r.id);
+      const usedSet = new Set(me.campfireUsedActions ?? []);
+      const restDone = usedSet.has('rest');
+      const upgradeDone = usedSet.has('upgrade');
+      const runeDone = usedSet.has('socket_rune');
+      const consumableDone = usedSet.has('take_consumable');
+      const allDone = restDone && upgradeDone && runeDone && consumableDone;
+      const safeConsumable = resolveExpeditionItemMeta(
+        exp.campfireConsumableId ?? 'potion_crimson'
+      );
       return (
         <>
           <div className="grimoire-dialog-header px-3.5 py-2 flex items-center justify-between shrink-0">
@@ -1061,156 +1114,176 @@ export const ExpeditionNodeOverlay: React.FC<ExpeditionNodeOverlayProps> = ({
               <Flame className="w-4 h-4 text-[#F59E0B]" />
               <div>
                 <div className="text-[9px] font-display uppercase tracking-[0.2em] text-[#FCD34D]">
-                  Safe Zone · Campfire
+                  Safe Zone · Campfire (Masing-masing 1x per Lantai)
                 </div>
                 <h2 className="font-gothic text-lg sm:text-xl text-[#FFFDF7] leading-none">
-                  Rest or Forge Your Deck
+                  Pulihkan, Ambil Item, Upgrade & Tempa Rune
                 </h2>
               </div>
             </div>
-            {me.campfireActionDone && (
-              <span className="px-2 py-0.5 rounded-sm bg-[#152D1E] border border-[#86EFAC]/55 text-[10px] font-mono text-[#86EFAC]">
-                ✓ Aksi Selesai
-              </span>
-            )}
+            <span className="px-2 py-0.5 rounded-sm bg-[#1A1512] border border-[#C9A66B]/45 text-[10px] font-mono text-[#F4D98B]">
+              {usedSet.size}/4 Selesai
+            </span>
           </div>
 
           <div className="flex-1 min-h-0 p-2 sm:p-3 flex flex-col justify-start gap-1.5 sm:gap-2 overflow-y-auto slim-scroll">
-            {me.campfireActionDone ? (
-              <div className="text-center space-y-2 py-4 my-auto">
-                <Flame className="w-8 h-8 text-[#F4D98B] mx-auto" />
-                <div className="font-gothic text-xl text-[#FFFDF7]">Rest Complete</div>
-                <p className="font-quill italic text-xs text-[#EFE6D5]/75">
-                  Tenaga telah pulih — bersiaplah melanjutkan ekspedisi.
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 shrink-0">
+              <button
+                type="button"
+                disabled={me.downed || isSpectator || restDone}
+                onClick={() => onCampfireAction('rest')}
+                className="text-left rounded-sm border border-[#7E2422] hover:border-[#F4D98B] disabled:opacity-45 disabled:cursor-not-allowed bg-gradient-to-b from-[#251314] to-[#170E0E] p-2 transition-colors cursor-pointer shadow-[inset_0_1px_0_rgba(244,217,139,0.1)]"
+              >
+                <div className="flex items-center justify-between gap-1 text-[#FCA5A5] font-gothic text-sm mb-0.5">
+                  <span className="flex items-center gap-1 truncate">
+                    <Heart className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">Rest +{exp.config.campfireHealPct}%</span>
+                  </span>
+                  {restDone && <span className="text-[9px] font-mono text-[#86EFAC]">✓</span>}
+                </div>
+                <p className="font-quill italic text-[10px] text-[#EFE6D5]/75 line-clamp-1">
+                  {restDone
+                    ? 'Sudah digunakan'
+                    : me.downed
+                      ? 'Need Phoenix Feather'
+                      : `+${Math.round((me.maxHp * exp.config.campfireHealPct) / 100).toLocaleString('id-ID')} HP`}
                 </p>
+              </button>
+
+              <button
+                type="button"
+                disabled={isSpectator || consumableDone}
+                onClick={() => onCampfireAction('take_consumable')}
+                className="text-left rounded-sm border border-[#2F6B4E] hover:border-[#86EFAC] disabled:opacity-45 disabled:cursor-not-allowed bg-gradient-to-b from-[#13241B] to-[#0E1813] p-2 transition-colors cursor-pointer shadow-[inset_0_1px_0_rgba(134,239,172,0.1)]"
+              >
+                <div className="flex items-center justify-between gap-1 text-[#86EFAC] font-gothic text-sm mb-0.5">
+                  <span className="flex items-center gap-1 truncate">
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{safeConsumable.name}</span>
+                  </span>
+                  {consumableDone && <span className="text-[9px] font-mono text-[#86EFAC]">✓</span>}
+                </div>
+                <p className="font-quill italic text-[10px] text-[#EFE6D5]/75 line-clamp-1">
+                  {consumableDone ? 'Sudah diambil' : 'Ambil Consumable gratis'}
+                </p>
+              </button>
+
+              <button
+                type="button"
+                disabled={isSpectator || upgradeDone}
+                onClick={() => onCampfireAction('upgrade', resolvedTargetCardId)}
+                className="text-left rounded-sm border border-[#A6834B]/80 hover:border-[#F4D98B] bg-gradient-to-b from-[#251C14] to-[#17120E] disabled:opacity-45 disabled:cursor-not-allowed p-2 transition-colors cursor-pointer shadow-[inset_0_1px_0_rgba(244,217,139,0.12)]"
+              >
+                <div className="flex items-center justify-between gap-1 text-[#F4D98B] font-gothic text-sm mb-0.5">
+                  <span className="flex items-center gap-1 truncate">
+                    <Hammer className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">Forge +1</span>
+                  </span>
+                  {upgradeDone && <span className="text-[9px] font-mono text-[#86EFAC]">✓</span>}
+                </div>
+                <p className="font-quill italic text-[10px] text-[#EFE6D5]/75 line-clamp-1">
+                  {upgradeDone ? 'Sudah upgrade' : '+25% efek kartu target'}
+                </p>
+              </button>
+
+              <button
+                type="button"
+                disabled={isSpectator}
+                onClick={() => onCampfireAction('swap_row')}
+                className="text-left rounded-sm border border-[#6E5229]/75 hover:border-[#F4D98B] bg-gradient-to-b from-[#1B1816] to-[#12100F] disabled:opacity-45 p-2 transition-colors cursor-pointer shadow-[inset_0_1px_0_rgba(244,217,139,0.08)]"
+              >
+                <div className="flex items-center gap-1.5 text-[#EFE6D5] font-gothic text-sm mb-0.5">
+                  <Shield className="w-3.5 h-3.5 text-[#C9A66B] shrink-0" />
+                  <span className="truncate">Swap Row</span>
+                </div>
+                <p className="font-mono text-[9.5px] text-[#C9A66B] truncate">
+                  Now: {me.row === 'front' ? 'FRONT' : 'BACK'}
+                </p>
+              </button>
+
+              <button
+                type="button"
+                disabled={
+                  isSpectator ||
+                  Boolean(exp.checkpointUsed) ||
+                  (Boolean(exp.checkpointStage) && !exp.checkpointUsed)
+                }
+                onClick={() => onCampfireAction('reincarnation_stone')}
+                className={`text-left rounded-sm border p-2 transition-colors cursor-pointer disabled:cursor-not-allowed shadow-[inset_0_1px_0_rgba(244,217,139,0.1)] ${
+                  exp.checkpointStage && !exp.checkpointUsed
+                    ? 'border-[#4ADE80]/70 bg-gradient-to-b from-[#13241A] to-[#0D1711] text-[#86EFAC]'
+                    : exp.checkpointUsed
+                      ? 'border-[#3C332B] bg-[#151211] text-[#EFE6D5]/45'
+                      : 'border-[#C9A66B]/80 bg-gradient-to-b from-[#2A1B16] to-[#18100E] hover:border-[#F4D98B] text-[#F4D98B]'
+                }`}
+              >
+                <div className="flex items-center gap-1.5 font-gothic text-sm mb-0.5">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Reincarnation</span>
+                </div>
+                <p className="font-mono text-[9.5px] opacity-85 truncate">
+                  {exp.checkpointStage && !exp.checkpointUsed
+                    ? `Active · S${exp.checkpointStage}`
+                    : exp.checkpointUsed
+                      ? 'Used (0 left)'
+                      : 'Set Checkpoint'}
+                </p>
+              </button>
+            </div>
+
+            {(!upgradeDone || !runeDone) && renderDeckTargetSelector('Target Card')}
+
+            <div className="shrink-0">
+              <div className="flex items-center justify-between text-[9px] font-display uppercase tracking-wider text-[#C9A66B] mb-1">
+                <span>Free Rune Forge (1x per Lantai):</span>
+                {runeDone && <span className="text-[#86EFAC] font-mono">✓ Sudah diambil</span>}
               </div>
-            ) : (
-              <>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    disabled={me.downed || isSpectator}
-                    onClick={() => onCampfireAction('rest')}
-                    className="text-left rounded-sm border border-[#7E2422] hover:border-[#F4D98B] disabled:opacity-45 disabled:cursor-not-allowed bg-gradient-to-b from-[#251314] to-[#170E0E] p-2 transition-colors cursor-pointer shadow-[inset_0_1px_0_rgba(244,217,139,0.1)]"
-                  >
-                    <div className="flex items-center gap-1.5 text-[#FCA5A5] font-gothic text-sm mb-0.5">
-                      <Heart className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">Rest +{exp.config.campfireHealPct}%</span>
-                    </div>
-                    <p className="font-quill italic text-[10px] text-[#EFE6D5]/75 line-clamp-1">
-                      {me.downed
-                        ? 'Need Phoenix Feather'
-                        : `+${Math.round((me.maxHp * exp.config.campfireHealPct) / 100).toLocaleString('id-ID')} HP`}
-                    </p>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={isSpectator}
-                    onClick={() => onCampfireAction('upgrade', resolvedTargetCardId)}
-                    className="text-left rounded-sm border border-[#A6834B]/80 hover:border-[#F4D98B] bg-gradient-to-b from-[#251C14] to-[#17120E] disabled:opacity-45 p-2 transition-colors cursor-pointer shadow-[inset_0_1px_0_rgba(244,217,139,0.12)]"
-                  >
-                    <div className="flex items-center gap-1.5 text-[#F4D98B] font-gothic text-sm mb-0.5">
-                      <Hammer className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">Forge +1</span>
-                    </div>
-                    <p className="font-quill italic text-[10px] text-[#EFE6D5]/75 line-clamp-1">
-                      +25% efek kartu target
-                    </p>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={isSpectator}
-                    onClick={() => onCampfireAction('swap_row')}
-                    className="text-left rounded-sm border border-[#6E5229]/75 hover:border-[#F4D98B] bg-gradient-to-b from-[#1B1816] to-[#12100F] disabled:opacity-45 p-2 transition-colors cursor-pointer shadow-[inset_0_1px_0_rgba(244,217,139,0.08)]"
-                  >
-                    <div className="flex items-center gap-1.5 text-[#EFE6D5] font-gothic text-sm mb-0.5">
-                      <Shield className="w-3.5 h-3.5 text-[#C9A66B] shrink-0" />
-                      <span className="truncate">Swap Row</span>
-                    </div>
-                    <p className="font-mono text-[9.5px] text-[#C9A66B] truncate">
-                      Now: {me.row === 'front' ? 'FRONT' : 'BACK'}
-                    </p>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={
-                      isSpectator ||
-                      Boolean(exp.checkpointUsed) ||
-                      (Boolean(exp.checkpointStage) && !exp.checkpointUsed)
-                    }
-                    onClick={() => onCampfireAction('reincarnation_stone')}
-                    className={`text-left rounded-sm border p-2 transition-colors cursor-pointer disabled:cursor-not-allowed shadow-[inset_0_1px_0_rgba(244,217,139,0.1)] ${
-                      exp.checkpointStage && !exp.checkpointUsed
-                        ? 'border-[#4ADE80]/70 bg-gradient-to-b from-[#13241A] to-[#0D1711] text-[#86EFAC]'
-                        : exp.checkpointUsed
-                          ? 'border-[#3C332B] bg-[#151211] text-[#EFE6D5]/45'
-                          : 'border-[#C9A66B]/80 bg-gradient-to-b from-[#2A1B16] to-[#18100E] hover:border-[#F4D98B] text-[#F4D98B]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-1.5 font-gothic text-sm mb-0.5">
-                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">Reincarnation</span>
-                    </div>
-                    <p className="font-mono text-[9.5px] opacity-85 truncate">
-                      {exp.checkpointStage && !exp.checkpointUsed
-                        ? `Active · S${exp.checkpointStage}`
-                        : exp.checkpointUsed
-                          ? 'Used (0 left)'
-                          : 'Set Checkpoint'}
-                    </p>
-                  </button>
-                </div>
-
-                {renderDeckTargetSelector('Target Card')}
-
-                <div className="shrink-0">
-                  <div className="text-[9px] font-display uppercase tracking-wider text-[#C9A66B] mb-1">
-                    Free Rune Forge:
-                  </div>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {forgeRunes.map((runeId) => {
-                      const rune = resolveRuneMeta(runeId);
-                      return (
-                        <div
-                          key={runeId}
-                          className="text-left rounded-sm border border-[#6E5229]/65 bg-gradient-to-b from-[#1A1513] to-[#120F0E] p-1.5 sm:p-2 flex flex-col justify-between gap-1 shadow-[inset_0_1px_0_rgba(244,217,139,0.08)]"
-                        >
-                          <div>
-                            <div className="font-gothic text-xs sm:text-sm truncate" style={{ color: rune.color }}>
-                              {rune.name}
-                            </div>
-                            <p className="font-quill italic text-[9.5px] sm:text-[10.5px] text-[#EFE6D5]/75 line-clamp-1">
-                              {rune.description}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-1 pt-1 border-t border-white/10">
-                            <button
-                              type="button"
-                              disabled={!resolvedTargetCardId}
-                              onClick={() =>
-                                onCampfireAction('socket_rune', resolvedTargetCardId, runeId)
-                              }
-                              className="flex-1 py-0.5 rounded-sm wax-seal-btn text-[8.5px] font-display uppercase text-[#FFFDF7] cursor-pointer disabled:opacity-45"
-                            >
-                              Pasang
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onCampfireAction('socket_rune', '__bag__', runeId)}
-                              className="px-1.5 py-0.5 rounded-sm border border-[#C9A66B]/55 bg-[#201815] text-[8.5px] font-display uppercase text-[#F4D98B] cursor-pointer"
-                            >
-                              Tas
-                            </button>
-                          </div>
+              <div className={`grid grid-cols-3 gap-1.5 ${runeDone ? 'opacity-45 pointer-events-none' : ''}`}>
+                {forgeRunes.map((runeId) => {
+                  const rune = resolveRuneMeta(runeId);
+                  return (
+                    <div
+                      key={runeId}
+                      className="text-left rounded-sm border border-[#6E5229]/65 bg-gradient-to-b from-[#1A1513] to-[#120F0E] p-1.5 sm:p-2 flex flex-col justify-between gap-1 shadow-[inset_0_1px_0_rgba(244,217,139,0.08)]"
+                    >
+                      <div>
+                        <div className="font-gothic text-xs sm:text-sm truncate" style={{ color: rune.color }}>
+                          {rune.name}
                         </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </>
+                        <p className="font-quill italic text-[9.5px] sm:text-[10.5px] text-[#EFE6D5]/75 line-clamp-1">
+                          {rune.description}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1 pt-1 border-t border-white/10">
+                        <button
+                          type="button"
+                          disabled={!resolvedTargetCardId || runeDone || isSpectator}
+                          onClick={() =>
+                            onCampfireAction('socket_rune', resolvedTargetCardId, runeId)
+                          }
+                          className="flex-1 py-0.5 rounded-sm wax-seal-btn text-[8.5px] font-display uppercase text-[#FFFDF7] cursor-pointer disabled:opacity-45"
+                        >
+                          Pasang
+                        </button>
+                        <button
+                          type="button"
+                          disabled={runeDone || isSpectator}
+                          onClick={() => onCampfireAction('socket_rune', '__bag__', runeId)}
+                          className="px-1.5 py-0.5 rounded-sm border border-[#C9A66B]/55 bg-[#201815] text-[8.5px] font-display uppercase text-[#F4D98B] cursor-pointer disabled:opacity-45"
+                        >
+                          Tas
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {allDone && (
+              <div className="text-center text-[11px] font-mono text-[#86EFAC] pt-1">
+                ✓ Semua opsi Safe Zone lantai ini telah selesai digunakan.
+              </div>
             )}
           </div>
 

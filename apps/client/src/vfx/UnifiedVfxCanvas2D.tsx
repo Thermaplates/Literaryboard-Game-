@@ -1215,8 +1215,14 @@ export function UnifiedVfxCanvas2D({
 
             const drawX = clampToView ? clampSpriteCenter2D(cx, drawW, width) : cx;
             const drawY = clampToView ? clampSpriteCenter2D(cy, drawH, height) : cy;
+            const groundSquashY =
+              preset.groundPerspective ||
+              (preset.shape === 'arcane_sigil' && preset.groundPerspective !== false)
+                ? 0.44
+                : 1;
             ctx.save();
             ctx.translate(drawX, drawY);
+            if (groundSquashY !== 1) ctx.scale(1, groundSquashY);
             ctx.rotate(frameRotRad);
             if (frame.flipX) ctx.scale(-1, 1);
             ctx.scale(pathStretchX, pathStretchY);

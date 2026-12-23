@@ -1032,6 +1032,14 @@ export function sanitizeVfxPreset(raw: unknown, index = 0): CustomVfxPreset {
     direction: VALID_DIRECTIONS.has(obj.direction as VfxDirection)
       ? (obj.direction as VfxDirection)
       : fallback.direction,
+    ...(obj.verticalAnchor === 'feet' ||
+    obj.verticalAnchor === 'head' ||
+    obj.verticalAnchor === 'center'
+      ? { verticalAnchor: obj.verticalAnchor }
+      : {}),
+    ...(typeof obj.groundPerspective === 'boolean'
+      ? { groundPerspective: obj.groundPerspective }
+      : {}),
     spriteUrl: sanitizeSpriteUrl(obj.spriteUrl),
     spriteScale:
       obj.spriteScale !== undefined

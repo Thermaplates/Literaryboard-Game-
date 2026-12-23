@@ -191,6 +191,10 @@ export interface CustomVfxPreset {
   sparkCount: number;
   shockwave: boolean;
   direction: VfxDirection;
+  /** Vertical placement anchor on the unit: center (body), feet (on 2.5D floor), or head */
+  verticalAnchor?: 'center' | 'feet' | 'head';
+  /** Flatten vertically (~0.44x Y) so rune circles / ground auras lie flat on the 2.5D floor */
+  groundPerspective?: boolean;
   spriteUrl?: string;
   spriteScale?: number;
   sfxUrl?: string;

@@ -62,7 +62,27 @@ export type ChampionRuneId =
   | 'pierce_rune'
   | 'thorns_rune'
   | 'overcharge_rune'
-  | 'sanctuary_rune';
+  | 'sanctuary_rune'
+  // Exclusive Craft-Only Runes (obtainable ONLY by combining 2 or 3 runes)
+  | 'blood_inferno_rune'
+  | 'glacial_aegis_rune'
+  | 'phantom_pierce_rune'
+  | 'eternal_overcharge_rune'
+  | 'cataclysm_rune'
+  | 'immortal_bastion_rune'
+  | 'arcane_tempest_rune'
+  | 'abyssal_reaper_rune';
+
+export type CampfireFloorAction =
+  | 'rest'
+  | 'upgrade'
+  | 'socket_rune'
+  | 'take_consumable';
+
+export type CampfireActionKind =
+  | CampfireFloorAction
+  | 'swap_row'
+  | 'reincarnation_stone';
 
 export type ExpeditionNodeType =
   | 'battle'
@@ -289,6 +309,7 @@ export interface ChampionExpeditionRunState {
   reward?: ExpeditionRewardState;
   merchantOffers: ExpeditionMerchantOffer[];
   forgeRunes: ChampionRuneId[];
+  campfireConsumableId?: ChampionItemId;
   forgeUsedBySeats?: Record<string, true>;
   activeEvent?: ExpeditionActiveEvent;
   readyToProceedSeats?: Record<string, true>;
@@ -648,6 +669,8 @@ export interface ChampionPlayerState {
   playerName: string;
   isHost: boolean;
   connected: boolean;
+  /** Latest measured network round-trip ping in milliseconds */
+  pingMs?: number;
   championCardId: string;
   championName: string;
   factionName: string;
@@ -698,6 +721,7 @@ export interface ChampionPlayerState {
   vaultKeys?: number;
   appliedGearStats?: AppliedGearStatsSnapshot;
   campfireActionDone?: boolean;
+  campfireUsedActions?: CampfireFloorAction[];
   lastActionText?: string;
 }
 
@@ -883,7 +907,8 @@ export interface DungeonEncounterPull {
   enemyName: string;
   caughtSeatId: string;
   caughtPlayerName: string;
-  mode: 'caught' | 'ambush' | 'boss';
+  mode: 'caught' | 'ambush' | 'normal' | 'boss';
+  caughtReason?: 'behind' | 'lunge' | 'unseen';
   triggeredAt: number;
 }
 
@@ -916,7 +941,7 @@ export interface DungeonFloorState {
   portalReadySeats?: Record<string, true>;
   encounterPull?: DungeonEncounterPull;
   activeBattlePackId?: string;
-  activeAmbushMode?: 'caught' | 'ambush' | 'boss';
+  activeAmbushMode?: 'caught' | 'ambush' | 'normal' | 'boss';
 }
 
 export interface DungeonTickPayload {

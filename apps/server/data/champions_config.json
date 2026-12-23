@@ -1,13 +1,13 @@
 {
   "version": "1.0.0",
-  "updatedAt": 1797955627741,
+  "updatedAt": 1798032561609,
   "defaultBattleBgUrl": "",
-  "defaultBattleArenaId": "",
+  "defaultBattleArenaId": "arena_custom_mxyii9v1",
   "battleArenas": [
     {
       "id": "arena_custom_mxyii9v1",
       "name": "Gothic Cathedral (Custom)",
-      "horizonPct": 49,
+      "horizonPct": 28,
       "floorTiltDeg": 74,
       "skyTopColor": "#1c1c1c",
       "skyBottomColor": "#0d0d0d",
@@ -22,9 +22,9 @@
       "floorTextureUrl": "/uploads/art/1797932393299_floor.webp",
       "midgroundUrl": "",
       "backdropUrl": "/uploads/art/1797932479185_437d83f178a79102af92b10c048a993a.webp",
-      "characterScale": 1.5,
-      "characterOffsetY": -8,
-      "backRowOffsetY": -2,
+      "characterScale": 1.1,
+      "characterOffsetY": 9,
+      "backRowOffsetY": 3,
       "backRowScale": 0.9,
       "centerGapPx": 77
     }
@@ -596,6 +596,106 @@
     },
     "lok_aldric": {
       "pixelSpriteId": "px_mxyvbmtn"
+    },
+    "hun_vrey": {
+      "skillCards": [
+        {
+          "id": "hun_vrey_atk",
+          "name": "Slash",
+          "category": "attack",
+          "energyCost": 1,
+          "target": "single_enemy",
+          "damageFormula": "ATK * 2 + 1d10 * 55",
+          "pierceFrontRow": false,
+          "copiesInDeck": 3,
+          "artUrl": "/uploads/art/1797695103629_Shot.webp",
+          "description": "Serangan langsung ke garis depan musuh berskala Power asli kartu Vault.",
+          "damageType": "physical",
+          "vfxPresetId": "vfx_custom_mxsmqoxx"
+        },
+        {
+          "id": "hun_vrey_def",
+          "name": "Shield",
+          "category": "defend",
+          "energyCost": 1,
+          "target": "self",
+          "blockFormula": "PWR * 2 + ARM * 2 + 1d8 * 45",
+          "applyStatus": "shielded",
+          "statusDuration": 2,
+          "copiesInDeck": 2,
+          "artUrl": "/uploads/art/1797411102466_shield.webp",
+          "description": "Memperkuat Block baris depan memakai nilai Power & Armor Champion.",
+          "vfxPresetId": "vfx_custom_mxubh2dx"
+        },
+        {
+          "id": "hun_vrey_sig",
+          "name": "Judgement",
+          "category": "spell",
+          "energyCost": 2,
+          "target": "all_enemies",
+          "damageFormula": "MAG * 4 + 1040 + 2d8 * 55",
+          "applyStatus": "vulnerable",
+          "statusDuration": 2,
+          "pierceFrontRow": true,
+          "copiesInDeck": 2,
+          "artUrl": "/uploads/art/1797411408615_Ascend.webp",
+          "description": "Adaptasi Judgement (Wilayah): Menghantam semua musuh menembus pertahanan dan membuka Vulnerable.",
+          "damageType": "true",
+          "vfxPresetId": "vfx_custom_mxsmqoxx"
+        },
+        {
+          "id": "hun_vrey_extra",
+          "name": "Scorch",
+          "category": "spell",
+          "energyCost": 2,
+          "target": "single_enemy",
+          "damageFormula": "MAG * 4 + 880 + 2d10 * 55",
+          "applyStatus": "burning",
+          "statusDuration": 3,
+          "pierceFrontRow": true,
+          "copiesInDeck": 1,
+          "artUrl": "/uploads/art/1797411408615_Ascend.webp",
+          "description": "Adaptasi Scorch (Wilayah): Serangan api penghancur tinggi & membakar musuh selama 3 giliran.",
+          "damageType": "magic",
+          "vfxPresetId": "vfx_custom_mxsmqoxx"
+        },
+        {
+          "id": "hun_vrey_order",
+          "name": "Strike Order",
+          "category": "attack",
+          "energyCost": 1,
+          "target": "single_enemy",
+          "damageFormula": "ATK * 3 + 5 + 1d10 * 55",
+          "pierceFrontRow": true,
+          "copiesInDeck": 1,
+          "artUrl": "/uploads/art/1797411629478_Command.webp",
+          "description": "Adaptasi Order (Wilayah): Serangan cepat menembus Garda Depan dengan kerusakan tinggi.",
+          "damageType": "physical",
+          "vfxPresetId": "vfx_custom_mxucnx8z"
+        },
+        {
+          "category": "attack",
+          "energyCost": 2,
+          "isPowerCard": true,
+          "copiesInDeck": 1,
+          "artUrl": "/uploads/art/1797410775024_slash.webp",
+          "id": "hun_vrey_ult",
+          "name": "Bloodveil Judgement",
+          "target": "all_enemies",
+          "damageType": "true",
+          "damageFormula": "ATK * 3 + MAG * 2 + 2d10 * 60",
+          "applyStatus": "burning",
+          "statusDuration": 3,
+          "pierceFrontRow": true,
+          "description": "Ultimate Vrey Bloodveil: Penghakiman mutlak menembus semua armor (True Damage) & membakar musuh.",
+          "vfxPresetId": "vfx_custom_mxsmqoxx",
+          "artPositionX": 50,
+          "artPositionY": 20,
+          "artScale": 1
+        }
+      ],
+      "pixelSpriteId": "px_my05yaw4",
+      "attackRange": "ranged"
     }
   },
   "customCards": [],
@@ -1058,6 +1158,179 @@
     }
   ],
   "pixelSprites": [
+    {
+      "id": "px_my05yaw4",
+      "name": "Vrey",
+      "kind": "hero",
+      "url": "/uploads/art/1798032280819_vrey.webp",
+      "frameWidth": 213,
+      "frameHeight": 266,
+      "cols": 5,
+      "rows": 6,
+      "fps": 7,
+      "scale": 1,
+      "dirAnims": {
+        "down": {
+          "frames": [
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "flipX": false
+        },
+        "left": {
+          "frames": [
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": true
+        },
+        "right": {
+          "frames": [
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": false
+        },
+        "up": {
+          "frames": [
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "flipX": false
+        },
+        "idle_down": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "flipX": false
+        },
+        "idle_left": {
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "flipX": true
+        },
+        "idle_right": {
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "flipX": false
+        },
+        "idle_up": {
+          "frames": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "flipX": false
+        },
+        "battle_idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "battle_attack": {
+          "frames": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "battle_skill": {
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "battle_buff": {
+          "frames": [
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "battle_hit": {
+          "frames": [
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "battle_dead": {
+          "frames": [
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "flipX": false,
+          "fps": 6
+        },
+        "battle_run": {
+          "frames": [
+            5,
+            13,
+            13
+          ],
+          "flipX": false
+        }
+      },
+      "battleUrl": "/uploads/art/1798032366476_vrey.webp",
+      "battleCols": 5,
+      "battleRows": 6,
+      "battleFrameWidth": 320,
+      "battleFrameHeight": 266
+    },
     {
       "id": "px_mxyvi1p7",
       "name": "Azathot",
@@ -2353,5 +2626,6 @@
       "battleFrameWidth": 320,
       "battleFrameHeight": 266
     }
-  ]
+  ],
+  "customEquipment": []
 }

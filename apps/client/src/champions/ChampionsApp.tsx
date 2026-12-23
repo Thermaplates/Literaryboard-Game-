@@ -59,6 +59,7 @@ export function ChampionsApp({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [latestEmote, setLatestEmote] = useState<ChampionEmoteBroadcast | null>(null);
+  const [pingMs, setPingMs] = useState<number | null>(null);
   const [profile, setProfile] = useState<ChampionsProfile>(() => loadChampionsProfile());
   const [soloSave, setSoloSave] = useState<ChampionsSoloSaveSnapshot | null>(() =>
     loadSoloExpedition()
@@ -127,6 +128,7 @@ export function ChampionsApp({
       onDungeonEncounterPull: (pull: DungeonEncounterPull) => {
         setDungeonPull(pull);
       },
+      onPing: (ms: number) => setPingMs(ms),
       onError: (msg: string) => showError(msg),
       onEmote: (emote: ChampionEmoteBroadcast) => {
         sfx.playEmote();
@@ -479,6 +481,7 @@ export function ChampionsApp({
         <DungeonExploreStage
           roomState={roomState}
           pixelSprites={pixelSprites}
+          pingMs={pingMs}
           latestTickRef={latestDungeonTickRef}
           encounterPull={dungeonPull}
           error={error}
@@ -548,6 +551,9 @@ export function ChampionsApp({
             championsClient.send('SOCKET_INVENTORY_RUNE', { runeId, targetCardId, runeIndex })
           }
           onFuseRunes={(runeId) => championsClient.send('FUSE_RUNES', { runeId })}
+          onCombineRunes={(runeIndices) =>
+            championsClient.send('COMBINE_RUNES', { runeIndices })
+          }
           onClaimRewardCard={(cardId) =>
             championsClient.send('CLAIM_REWARD_CARD', { cardId })
           }
@@ -577,6 +583,7 @@ export function ChampionsApp({
         <ChampionsBattleStage
           state={roomState}
           pixelSprites={pixelSprites}
+          pingMs={pingMs}
           error={error}
           onDismissError={() => showError(null)}
           latestEmote={latestEmote}
@@ -672,6 +679,9 @@ export function ChampionsApp({
             })
           }
           onFuseRunes={(runeId) => championsClient.send('FUSE_RUNES', { runeId })}
+          onCombineRunes={(runeIndices) =>
+            championsClient.send('COMBINE_RUNES', { runeIndices })
+          }
         />
         {reconnectOverlay}
       </>

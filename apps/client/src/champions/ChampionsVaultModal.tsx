@@ -122,7 +122,7 @@ function VaultPixelHeroCanvas({
         ref={canvasRef}
         width={480}
         height={480}
-        className="pointer-events-none absolute left-1/2 bottom-0 -translate-x-1/2 w-[200%] h-[200%] max-w-none drop-shadow-[0_12px_24px_rgba(0,0,0,0.95)]"
+        className="pointer-events-none absolute left-1/2 bottom-0 -translate-x-1/2 w-[200%] h-[200%] max-w-none"
         style={{ imageRendering: 'pixelated' }}
       />
     </div>

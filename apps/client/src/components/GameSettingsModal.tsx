@@ -16,6 +16,7 @@ import { sfx, type AudioMixerState } from '../audio/sfx';
 import { enterFullscreenLandscape } from '../utils/fullscreen';
 import {
   useGameSettings,
+  type FpsCap,
   type GraphicsQuality,
 } from '../utils/gameSettings';
 
@@ -189,6 +190,49 @@ export function GameSettingsModal({ onClose }: GameSettingsModalProps) {
                             <p className="font-quill text-xs text-[#D9D2C5]/75 leading-snug mt-1">
                               {tier.desc}
                             </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Frame Rate Cap Selector (Low-End Laptop Friendly) */}
+                <div className="space-y-2 pt-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-display text-xs uppercase tracking-[0.14em] text-[#C9A66B]">
+                      Batas Frame Rate (FPS Cap · Hemat CPU/GPU)
+                    </span>
+                    <span className="font-mono text-xs text-[#F4D98B]">
+                      Aktif: {settings.fpsCap} FPS
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {(
+                      [
+                        { id: 24 as FpsCap, label: '24 FPS', desc: 'Laptop Lawas / Ekstra Hemat' },
+                        { id: 30 as FpsCap, label: '30 FPS', desc: 'Hemat & Stabil (Default)' },
+                        { id: 45 as FpsCap, label: '45 FPS', desc: 'Halus & Seimbang' },
+                        { id: 60 as FpsCap, label: '60 FPS', desc: 'Maksimal (PC Kencang)' },
+                      ]
+                    ).map((opt) => {
+                      const active = settings.fpsCap === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => updateSettings({ fpsCap: opt.id })}
+                          className={`text-left p-2.5 rounded-[2px] border transition cursor-pointer ${
+                            active
+                              ? 'border-[#C9A66B] bg-[#241515] ring-1 ring-[#C9A66B]/45'
+                              : 'border-[#C9A66B]/22 bg-[#161413] hover:border-[#C9A66B]/60'
+                          }`}
+                        >
+                          <div className="font-mono text-xs font-bold text-[#FFFDF7]">
+                            {opt.label}
+                          </div>
+                          <div className="text-[10px] text-[#D9D2C5]/70 mt-0.5 leading-tight">
+                            {opt.desc}
                           </div>
                         </button>
                       );

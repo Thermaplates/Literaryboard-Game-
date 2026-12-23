@@ -17,9 +17,11 @@ import {
   clampVaultPower,
   computePlayerGearTotals,
   evaluateFormula,
+  findRuneCombineRecipe,
   getBaseRuneId,
   getCardRuneSlotTier,
   getCardUpgradeMultiplier,
+  getCraftedRuneMeta,
   getEffectiveCardCost,
   getEquipmentItem,
   getEquipmentSellPrice,
@@ -33,6 +35,8 @@ import {
   sanitizeExpeditionConfig,
   setCustomEquipmentCatalog,
   type AppliedGearStatsSnapshot,
+  type CampfireActionKind,
+  type CampfireFloorAction,
   type ChampionComboColor,
   type ChampionCombatLogEntry,
   type ChampionCombatVfxEvent,
@@ -270,6 +274,11 @@ export class ChampionsRoom extends Room {
     // Pre-populate floor POI contents so players can interact independently (Albion-style)
     exp.merchantOffers = this.populateMerchantOffers();
     exp.forgeRunes = this.pickRandomFrom(CHAMPION_RUNES, 3).map((r) => r.id);
+    const safePool = CHAMPION_EXPEDITION_ITEMS.filter((it) => it.id !== 'phoenix_feather');
+    exp.campfireConsumableId =
+      safePool.length > 0
+        ? safePool[crypto.randomInt(0, safePool.length)].id
+        : 'potion_crimson';
     const evt = EXPEDITION_EVENTS[crypto.randomInt(0, EXPEDITION_EVENTS.length)];
     exp.activeEvent = {
       id: evt.id,
@@ -292,6 +301,7 @@ export class ChampionsRoom extends Room {
       const p = this.roomState.players[sid];
       if (p) {
         p.campfireActionDone = false;
+        p.campfireUsedActions = [];
         p.endTurnReady = false;
       }
     }
@@ -353,22 +363,38 @@ export class ChampionsRoom extends Room {
           'wave'
         );
       } else if (pull.mode === 'caught') {
+        const reasonLabel =
+          pull.caughtReason === 'behind'
+            ? 'dari belakang'
+            : pull.caughtReason === 'lunge'
+              ? 'dengan terjangan mendadak'
+              : 'dari arah tak terlihat';
         this.pushLog(
-          `TERTANGKAP! ${pull.caughtPlayerName} disergap ${pull.enemyName} — musuh menyerang lebih dulu, ${pull.caughtPlayerName} terkena STUN & BLEEDING!`,
+          `DISERGAP! ${pull.enemyName} menyergap ${pull.caughtPlayerName} ${reasonLabel} — ${pull.caughtPlayerName} terkena STUN & BLEEDING, musuh langsung menyerang!`,
           'enemy'
         );
-        // Enemy strikes FIRST immediately!
-        this.runEnemyTurn();
-        // Apply Stun (1t) + Bleeding (2t) to the caught player if still in battle
-        const currentPhase: string = this.roomState.phase;
-        if (currentPhase === 'battle') {
-          const caughtPlayer = this.roomState.players[pull.caughtSeatId];
-          if (caughtPlayer && !caughtPlayer.downed) {
-            addOrExtendStatus(caughtPlayer.statuses, 'stunned', 1);
-            addOrExtendStatus(caughtPlayer.statuses, 'bleeding', 2);
-            caughtPlayer.lastActionText = 'STUN + BLEED!';
-          }
+        // Mark caught player as stunned + bleeding and auto-end their stunned turn
+        const caughtPlayer = this.roomState.players[pull.caughtSeatId];
+        if (caughtPlayer && !caughtPlayer.downed) {
+          addOrExtendStatus(caughtPlayer.statuses, 'stunned', 1);
+          addOrExtendStatus(caughtPlayer.statuses, 'bleeding', 2);
+          caughtPlayer.endTurnReady = true;
+          caughtPlayer.lastActionText = 'DISERGAP! STUN + BLEED';
         }
+        // Broadcast battle state FIRST so client mounts BattleStage cleanly,
+        // then fire the enemy ambush attack after 600ms so animations play visibly and auto-end the stunned turn!
+        this.broadcastState();
+        this.clock.setTimeout(() => {
+          if (this.roomState.phase !== 'battle') return;
+          this.runEnemyTurn();
+          this.broadcastState();
+        }, 600);
+        return;
+      } else if (pull.mode === 'normal') {
+        this.pushLog(
+          `PERTEMPURAN! ${pull.caughtPlayerName} berhadapan langsung dengan ${pull.enemyName} — giliran Party dimulai!`,
+          'wave'
+        );
       } else {
         this.pushLog(
           `BOSS ENCOUNTER! ${pull.caughtPlayerName} memicu pertarungan melawan ${pull.enemyName}!`,
@@ -899,6 +925,16 @@ export class ChampionsRoom extends Room {
     }
   }
 
+  private dungeonInteractCooldowns = new Map<string, number>();
+
+  private isDungeonInteractThrottled(seatId: string, cooldownMs = 450): boolean {
+    const now = Date.now();
+    const prev = this.dungeonInteractCooldowns.get(seatId) ?? 0;
+    if (now - prev < cooldownMs) return true;
+    this.dungeonInteractCooldowns.set(seatId, now);
+    return false;
+  }
+
   private getRosterAndEncounters(): {
     roster: ResolvedChampion[];
     encounters: ChampionEncounter[];
@@ -1049,6 +1085,7 @@ export class ChampionsRoom extends Room {
     player.passiveDesc = champ.passiveDesc;
     player.burnedPile = [];
     player.campfireActionDone = false;
+    player.campfireUsedActions = [];
   }
 
   private drawPlayerCards(
@@ -1505,6 +1542,7 @@ export class ChampionsRoom extends Room {
       player.gearInventoryIds = [];
       player.appliedGearStats = this.emptyAppliedGearSnapshot();
       player.campfireActionDone = false;
+      player.campfireUsedActions = [];
     }
 
     this.enterDungeonFloor(encounter, 1, 'battle');
@@ -3141,6 +3179,7 @@ export class ChampionsRoom extends Room {
       gearInventoryIds: [],
       appliedGearStats: this.emptyAppliedGearSnapshot(),
       campfireActionDone: false,
+      campfireUsedActions: [],
     };
     this.applyChampionToPlayer(playerState, defaultChamp);
 
@@ -3460,6 +3499,13 @@ export class ChampionsRoom extends Room {
         const seatId = this.sessionToSeat.get(client.sessionId);
         const player = seatId ? this.roomState.players[seatId] : undefined;
         if (!player || player.downed) return;
+        if (hasStatus(player.statuses, 'stunned')) {
+          this.sendError(
+            client,
+            'Anda sedang terkena Stun dan tidak dapat menyerang giliran ini! Tekan Akhiri Giliran.'
+          );
+          return;
+        }
         if (!this.checkActionRateLimit(seatId!)) return;
         if (player.endTurnReady) {
           this.sendError(client, 'Anda sudah mengakhiri giliran pada ronde ini.');
@@ -3493,10 +3539,19 @@ export class ChampionsRoom extends Room {
         const runes = new Set<ChampionRuneId>();
         const runeTiers = new Map<ChampionRuneId, number>();
         for (const rawRid of card.runes ?? []) {
-          const baseRid = getBaseRuneId(rawRid);
-          const rTier = getRuneTier(rawRid);
-          runes.add(baseRid);
-          runeTiers.set(baseRid, Math.max(runeTiers.get(baseRid) ?? 0, rTier));
+          const crafted = getCraftedRuneMeta(rawRid);
+          if (crafted?.recipeIngredients?.length) {
+            const cTier = crafted.craftTier ?? 2;
+            for (const ingId of crafted.recipeIngredients) {
+              runes.add(ingId);
+              runeTiers.set(ingId, Math.max(runeTiers.get(ingId) ?? 0, cTier));
+            }
+          } else {
+            const baseRid = getBaseRuneId(rawRid);
+            const rTier = getRuneTier(rawRid);
+            runes.add(baseRid);
+            runeTiers.set(baseRid, Math.max(runeTiers.get(baseRid) ?? 0, rTier));
+          }
         }
         const runeScale = (rid: ChampionRuneId, baseBonus: number): number => {
           const t = runeTiers.get(rid) ?? 0;
@@ -4743,6 +4798,7 @@ export class ChampionsRoom extends Room {
         const p = this.roomState.players[id];
         if (p) {
           p.campfireActionDone = false;
+          p.campfireUsedActions = [];
           p.endTurnReady = false;
         }
       }
@@ -4762,6 +4818,11 @@ export class ChampionsRoom extends Room {
         }
       } else if (chosen.nodeType === 'campfire') {
         exp.forgeRunes = this.pickRandomFrom(CHAMPION_RUNES, 3).map((r) => r.id);
+        const safePool = CHAMPION_EXPEDITION_ITEMS.filter((it) => it.id !== 'phoenix_feather');
+        exp.campfireConsumableId =
+          safePool.length > 0
+            ? safePool[crypto.randomInt(0, safePool.length)].id
+            : 'potion_crimson';
         exp.readyToProceedSeats = {};
         exp.pendingAmbushElite = false;
         this.roomState.enemies = [];
@@ -4810,7 +4871,7 @@ export class ChampionsRoom extends Room {
       (
         client,
         payload: {
-          action?: 'rest' | 'upgrade' | 'socket_rune' | 'swap_row' | 'reincarnation_stone';
+          action?: CampfireActionKind;
           targetCardId?: string;
           runeId?: ChampionRuneId;
         }
@@ -4856,10 +4917,27 @@ export class ChampionsRoom extends Room {
           return;
         }
 
-        if (player.campfireActionDone) return;
+        if (!player.campfireUsedActions) player.campfireUsedActions = [];
+        const usedActions = player.campfireUsedActions;
+        const markUsed = (act: CampfireFloorAction) => {
+          if (!usedActions.includes(act)) {
+            usedActions.push(act);
+          }
+          const allFloorActions: CampfireFloorAction[] = [
+            'rest',
+            'upgrade',
+            'socket_rune',
+            'take_consumable',
+          ];
+          player.campfireActionDone = allFloorActions.every((a) => usedActions.includes(a));
+        };
 
         const cfg = this.roomState.expedition.config;
         if (payload?.action === 'rest') {
+          if (usedActions.includes('rest')) {
+            this.sendError(client, 'Heal di Safe Zone lantai ini sudah digunakan.');
+            return;
+          }
           if (player.downed) {
             this.sendError(
               client,
@@ -4869,9 +4947,13 @@ export class ChampionsRoom extends Room {
           }
           const healAmt = Math.max(500, Math.round((player.maxHp * cfg.campfireHealPct) / 100));
           player.hp = Math.min(player.maxHp, player.hp + healAmt);
-          player.campfireActionDone = true;
+          markUsed('rest');
           this.pushLog(`${player.championName} beristirahat di Api Unggun (+${cfg.campfireHealPct}% HP).`, 'action');
         } else if (payload?.action === 'upgrade') {
+          if (usedActions.includes('upgrade')) {
+            this.sendError(client, 'Upgrade kartu di Safe Zone lantai ini sudah digunakan.');
+            return;
+          }
           const cid = payload?.targetCardId;
           const card = cid && player.deckCardIds.includes(cid) ? this.roomState.cardCatalog[cid] : undefined;
           if (!card) {
@@ -4884,12 +4966,16 @@ export class ChampionsRoom extends Room {
             return;
           }
           card.upgradeLevel = curLvl + 1;
-          player.campfireActionDone = true;
+          markUsed('upgrade');
           this.pushLog(
             `${player.championName} meng-upgrade [${card.name}] ke +${card.upgradeLevel}!`,
             'action'
           );
         } else if (payload?.action === 'socket_rune') {
+          if (usedActions.includes('socket_rune')) {
+            this.sendError(client, 'Ambil/Pasang Rune di Safe Zone lantai ini sudah digunakan.');
+            return;
+          }
           const cid = payload?.targetCardId;
           const rid = payload?.runeId;
           if (!rid || !this.roomState.expedition.forgeRunes.includes(rid)) {
@@ -4899,7 +4985,7 @@ export class ChampionsRoom extends Room {
           const rn = CHAMPION_RUNES.find((r) => r.id === rid);
           if (cid === '__bag__') {
             this.addRuneToPlayerBag(player, rid);
-            player.campfireActionDone = true;
+            markUsed('socket_rune');
             this.pushLog(
               `${player.championName} menyimpan [${rn?.name ?? rid}] ke Tas dari Api Unggun.`,
               'action'
@@ -4915,12 +5001,25 @@ export class ChampionsRoom extends Room {
               this.sendError(client, sockRes.error);
               return;
             }
-            player.campfireActionDone = true;
+            markUsed('socket_rune');
             this.pushLog(
               `${player.championName} menempa [${rn?.name ?? rid}] pada [${card.name}].`,
               'action'
             );
           }
+        } else if (payload?.action === 'take_consumable') {
+          if (usedActions.includes('take_consumable')) {
+            this.sendError(client, 'Item consumable Safe Zone lantai ini sudah diambil.');
+            return;
+          }
+          const itemId = this.roomState.expedition.campfireConsumableId ?? 'potion_crimson';
+          this.addItemToPlayer(player, itemId, 1);
+          markUsed('take_consumable');
+          const meta = getExpeditionItemMeta(itemId);
+          this.pushLog(
+            `${player.championName} mengambil item [${meta?.name ?? itemId}] dari Safe Zone.`,
+            'action'
+          );
         }
         if (player.campfireActionDone) {
           this.markSeatNodeReady(seatId!);
@@ -5567,6 +5666,57 @@ export class ChampionsRoom extends Room {
       this.broadcastState();
     });
 
+    this.onMessage('COMBINE_RUNES', (client, payload: { runeIndices?: number[] }) => {
+      const seatId = this.sessionToSeat.get(client.sessionId);
+      const player = seatId ? this.roomState.players[seatId] : undefined;
+      if (!player || !Array.isArray(payload?.runeIndices)) return;
+      if (!player.runeInventory) player.runeInventory = [];
+
+      const uniqueIndices = Array.from(
+        new Set(
+          payload.runeIndices.filter(
+            (idx) =>
+              typeof idx === 'number' &&
+              Number.isInteger(idx) &&
+              idx >= 0 &&
+              idx < player.runeInventory!.length
+          )
+        )
+      );
+
+      if (uniqueIndices.length < 2 || uniqueIndices.length > 3) {
+        this.sendError(client, 'Pilih 2 atau 3 Rune dari Tas untuk digabungkan (Combine).');
+        return;
+      }
+
+      const selectedIds = uniqueIndices.map((idx) => player.runeInventory![idx]);
+      if (selectedIds.some((id) => Boolean(getCraftedRuneMeta(id)))) {
+        this.sendError(client, 'Rune Craft-Only tidak dapat digabungkan kembali.');
+        return;
+      }
+
+      const recipe = findRuneCombineRecipe(selectedIds);
+      if (!recipe) {
+        this.sendError(
+          client,
+          'Kombinasi Rune tidak cocok dengan resep Craft-Only manapun. Cek Buku Resep!'
+        );
+        return;
+      }
+
+      const descIndices = [...uniqueIndices].sort((a, b) => b - a);
+      for (const idx of descIndices) {
+        player.runeInventory.splice(idx, 1);
+      }
+      player.runeInventory.push(recipe.resultRuneId);
+      const craftedMeta = resolveRuneMeta(recipe.resultRuneId);
+      this.pushLog(
+        `${player.championName} menempa Craft-Only Rune [${craftedMeta.name}] dari ${recipe.ingredients.length} Rune!`,
+        'wave'
+      );
+      this.broadcastState();
+    });
+
     this.onMessage('EVENT_CHOICE', (client, payload: { choiceId?: string }) => {
       const seatId = this.sessionToSeat.get(client.sessionId);
       if (
@@ -5877,6 +6027,8 @@ export class ChampionsRoom extends Room {
       if (this.roomState.phase !== 'dungeon_explore') return;
       const seatId = this.sessionToSeat.get(client.sessionId);
       if (!seatId) return;
+      if (!this.roomState.dungeon?.players[seatId]?.activePoiId) return;
+      if (this.isDungeonInteractThrottled(seatId, 280)) return;
       this.dungeonManager.closePoiForPlayer(seatId);
       this.broadcastState();
     });
@@ -5886,6 +6038,10 @@ export class ChampionsRoom extends Room {
       const seatId = this.sessionToSeat.get(client.sessionId);
       const player = seatId ? this.roomState.players[seatId] : undefined;
       if (!seatId || !player || player.downed) return;
+      if (this.isDungeonInteractThrottled(seatId, 450)) return;
+
+      const wasPortalReady = Boolean(this.roomState.dungeon?.portalReadySeats?.[seatId]);
+      const prevActivePoiId = this.roomState.dungeon?.players[seatId]?.activePoiId;
 
       const livingConnected = this.roomState.playerOrder.filter((id) => {
         const p = this.roomState.players[id];
@@ -5964,6 +6120,8 @@ export class ChampionsRoom extends Room {
       }
 
       if (res.kind === 'poi_opened') {
+        const curPoiId = this.roomState.dungeon?.players[seatId]?.activePoiId;
+        if (prevActivePoiId && curPoiId === prevActivePoiId) return;
         this.broadcastState();
         return;
       }
@@ -5977,6 +6135,7 @@ export class ChampionsRoom extends Room {
       }
 
       if (res.kind === 'portal_ready') {
+        if (wasPortalReady) return;
         this.pushLog(
           `${player.championName} siap masuk Portal Lantai Berikutnya (menunggu anggota party lain).`,
           'system'
@@ -6035,8 +6194,24 @@ export class ChampionsRoom extends Room {
       this.broadcastState();
     });
 
-    this.onMessage('PING', (client) => {
-      client.send('champions:pong', { t: Date.now() });
+    this.onMessage('PING', (client, payload?: { c?: number; lastPingMs?: number }) => {
+      client.send('champions:pong', { t: Date.now(), c: payload?.c });
+      if (typeof payload?.lastPingMs === 'number' && Number.isFinite(payload.lastPingMs)) {
+        const seatId = this.sessionToSeat.get(client.sessionId);
+        const player = seatId ? this.roomState.players[seatId] : undefined;
+        if (player) {
+          const cleanPing = Math.max(1, Math.min(9999, Math.round(payload.lastPingMs)));
+          const prevPing = player.pingMs;
+          player.pingMs = cleanPing;
+          // In lobby (low activity), broadcast ping updates gently so teammates see latency
+          if (
+            this.roomState.phase === 'lobby' &&
+            (prevPing === undefined || Math.abs(cleanPing - prevPing) >= 20)
+          ) {
+            this.broadcastState();
+          }
+        }
+      }
     });
 
     this.onMessage('SET_ASCENSION', (client, payload: { level?: number }) => {

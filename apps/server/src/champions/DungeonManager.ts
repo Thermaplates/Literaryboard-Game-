@@ -57,6 +57,7 @@ const DASH_COOLDOWN_MS = 5000;
 const DISTRACT_COOLDOWN_MS = 12000;
 const ENEMY_PATROL_SPEED = 1.65; // tiles/sec
 const ENEMY_CHASE_SPEED = 4.95; // tiles/sec
+const ENEMY_LUNGE_SPEED = 8.4; // tiles/sec burst charge/lunge!
 const PLAYER_VISION_RADIUS = 6.4; // tiles
 const POI_INTERACT_RADIUS = 1.75; // tiles
 const AMBUSH_RADIUS = 1.55; // tiles
@@ -88,6 +89,10 @@ interface EnemyAiBrain {
   lostSightTimer: number;
   /** Total chase duration before leashing */
   chaseTimer: number;
+  /** Active burst-lunge remaining seconds (if catching player during lunge => enemy ambush!) */
+  lungeTimer: number;
+  /** Cooldown before next lunge attempt */
+  lungeCooldown: number;
 }
 
 const ENEMY_ARCHETYPE_POOL: DungeonEnemyArchetype[] = [
@@ -270,6 +275,8 @@ export class DungeonManager {
         pathRecomputeTimer: 0,
         lostSightTimer: 0,
         chaseTimer: 0,
+        lungeTimer: 0,
+        lungeCooldown: 1.2,
       });
     }
 
@@ -511,7 +518,7 @@ export class DungeonManager {
         closestPack,
         seatId,
         avatar.playerName,
-        closestPack.isBoss ? 'boss' : avatar.sneaking ? 'ambush' : 'caught'
+        closestPack.isBoss ? 'boss' : avatar.sneaking ? 'ambush' : 'normal'
       );
       return {
         kind: closestPack.isBoss ? 'boss_pull' : 'ambush',
@@ -622,11 +629,54 @@ export class DungeonManager {
     };
   }
 
+  private evaluateEnemyEncounterMode(
+    floor: DungeonFloorState,
+    pack: DungeonEnemyPackState,
+    target: DungeonPlayerAvatar,
+    brain: EnemyAiBrain
+  ): { mode: 'caught' | 'normal' | 'boss'; reason?: 'behind' | 'lunge' | 'unseen' } {
+    if (pack.isBoss) return { mode: 'boss' };
+
+    // 1. Enemy lunged / charged directly into the player
+    if (brain.lungeTimer > 0) {
+      return { mode: 'caught', reason: 'lunge' };
+    }
+
+    // 2. Enemy came from an unrevealed tile / player never saw them
+    const ex = Math.max(0, Math.min(floor.width - 1, Math.floor(pack.x)));
+    const ey = Math.max(0, Math.min(floor.height - 1, Math.floor(pack.y)));
+    const tileRevealed = this.revealedChars[ey * floor.width + ex] === '1';
+    if (!tileRevealed) {
+      return { mode: 'caught', reason: 'unseen' };
+    }
+
+    // 3. Enemy struck from behind the player (facing away from enemy)
+    const dirVec =
+      target.dir === 'up'
+        ? { x: 0, y: -1 }
+        : target.dir === 'down'
+          ? { x: 0, y: 1 }
+          : target.dir === 'left'
+            ? { x: -1, y: 0 }
+            : { x: 1, y: 0 };
+    const toEnemyX = pack.x - target.x;
+    const toEnemyY = pack.y - target.y;
+    const dist = Math.hypot(toEnemyX, toEnemyY) || 1;
+    const dot = (toEnemyX / dist) * dirVec.x + (toEnemyY / dist) * dirVec.y;
+    if (dot < -0.25) {
+      return { mode: 'caught', reason: 'behind' };
+    }
+
+    // Face-to-face and already spotted -> Fair normal encounter (NO stun!)
+    return { mode: 'normal' };
+  }
+
   public triggerEncounterPull(
     pack: DungeonEnemyPackState,
     caughtSeatId: string,
     caughtPlayerName: string,
-    mode: 'caught' | 'ambush' | 'boss'
+    mode: 'caught' | 'ambush' | 'normal' | 'boss',
+    caughtReason?: 'behind' | 'lunge' | 'unseen'
   ): DungeonEncounterPull {
     this.pullTriggered = true;
     this.closeAllPois();
@@ -645,6 +695,7 @@ export class DungeonManager {
       caughtSeatId,
       caughtPlayerName,
       mode,
+      caughtReason,
       triggeredAt: Date.now(),
     };
     if (this.floor) {
@@ -856,6 +907,12 @@ export class DungeonManager {
             const distFromSpawn = Math.hypot(pack.x - pack.spawnX, pack.y - pack.spawnY);
 
             brain.chaseTimer += dtSec;
+            if (brain.lungeTimer > 0) {
+              brain.lungeTimer = Math.max(0, brain.lungeTimer - dtSec);
+            }
+            if (brain.lungeCooldown > 0) {
+              brain.lungeCooldown = Math.max(0, brain.lungeCooldown - dtSec);
+            }
             const seesTarget =
               dist <= pack.visionRange * 1.35 &&
               hasDungeonLineOfSight(
@@ -869,6 +926,17 @@ export class DungeonManager {
               );
             if (seesTarget) {
               brain.lostSightTimer = 0;
+              // Trigger burst lunge (menerjang!) when closing in with clear LOS
+              if (
+                !pack.isBoss &&
+                brain.lungeTimer <= 0 &&
+                brain.lungeCooldown <= 0 &&
+                dist >= 1.4 &&
+                dist <= 3.35
+              ) {
+                brain.lungeTimer = 0.5;
+                brain.lungeCooldown = 4.6;
+              }
             } else {
               brain.lostSightTimer += dtSec;
             }
@@ -879,17 +947,20 @@ export class DungeonManager {
               this.dropChaseAndRelocate(floor, pack, brain);
             } else if (dist <= CATCH_RADIUS) {
               pack.facingAngle = Math.atan2(dy, dx);
+              const evalRes = this.evaluateEnemyEncounterMode(floor, pack, target, brain);
               const pull = this.triggerEncounterPull(
                 pack,
                 target.seatId,
                 target.playerName,
-                pack.isBoss ? 'boss' : 'caught'
+                evalRes.mode,
+                evalRes.reason
               );
               onPullTriggered(pull, pack);
               break;
             } else {
+              const chaseSpeed = brain.lungeTimer > 0 ? ENEMY_LUNGE_SPEED : ENEMY_CHASE_SPEED;
               // Navigate around walls & corridors using BFS pathfinding!
-              this.moveAlongPathToward(floor, pack, brain, target.x, target.y, ENEMY_CHASE_SPEED, dtSec);
+              this.moveAlongPathToward(floor, pack, brain, target.x, target.y, chaseSpeed, dtSec);
             }
           }
         } else if (spottedAvatar) {
@@ -916,11 +987,14 @@ export class DungeonManager {
           if (pack.alertPct >= 100) {
             pack.state = 'chasing';
             if (dist <= CATCH_RADIUS * 1.15) {
+              const brainNow = this.ensureBrain(pack);
+              const evalRes = this.evaluateEnemyEncounterMode(floor, pack, spottedAvatar, brainNow);
               const pull = this.triggerEncounterPull(
                 pack,
                 spottedAvatar.seatId,
                 spottedAvatar.playerName,
-                pack.isBoss ? 'boss' : 'caught'
+                evalRes.mode,
+                evalRes.reason
               );
               onPullTriggered(pull, pack);
               break;
@@ -1201,6 +1275,8 @@ export class DungeonManager {
         pathRecomputeTimer: 0,
         lostSightTimer: 0,
         chaseTimer: 0,
+        lungeTimer: 0,
+        lungeCooldown: 1.2,
       };
       this.enemyBrains.set(pack.id, brain);
     }

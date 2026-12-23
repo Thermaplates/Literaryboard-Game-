@@ -17,6 +17,7 @@ import {
   drawProceduralPoiSprite,
 } from './pixelSpriteAtlas';
 import { sfx } from '../../audio/sfx';
+import { useGameSettings } from '../../utils/gameSettings';
 
 const TILE_PX = 36;
 
@@ -254,6 +255,13 @@ export function DungeonCanvasStage({
   onDistract,
   joystickVecRef,
 }: DungeonCanvasStageProps) {
+  const { settings } = useGameSettings();
+  const isLowGfx = settings.graphicsQuality === 'low';
+  const lowGfxRef = useRef(isLowGfx);
+  lowGfxRef.current = isLowGfx;
+  const fpsCapRef = useRef(settings.fpsCap);
+  fpsCapRef.current = settings.fpsCap;
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const keysRef = useRef<Set<string>>(new Set());
   const lerpPlayersRef = useRef<Map<string, LerpEntity>>(new Map());
@@ -370,6 +378,17 @@ export function DungeonCanvasStage({
 
   const staticTilesCanvas = useMemo(() => buildStaticTileCanvas(floor), [floor.floorNumber, floor.seed, floor.tiles]);
 
+  // Keep dynamic props in refs so the main canvas rAF loop NEVER tears down/restarts on teammate state broadcasts!
+  const floorRef = useRef(floor);
+  floorRef.current = floor;
+  const viewerSeatIdRef = useRef(roomState.viewerSeatId);
+  viewerSeatIdRef.current = roomState.viewerSeatId;
+  const spriteByIdRef = useRef(spriteById);
+  spriteByIdRef.current = spriteById;
+  const staticTilesCanvasRef = useRef(staticTilesCanvas);
+  staticTilesCanvasRef.current = staticTilesCanvas;
+  const lastInteractAtRef = useRef(0);
+
   // Seed initial lerp positions when floor changes
   useEffect(() => {
     const pMap = new Map<string, LerpEntity>();
@@ -423,7 +442,11 @@ export function DungeonCanvasStage({
       } else if (k === 'e' || k === ' ') {
         if (!e.repeat) {
           e.preventDefault();
-          onInteract();
+          const now = performance.now();
+          if (now - lastInteractAtRef.current >= 320) {
+            lastInteractAtRef.current = now;
+            onInteract();
+          }
         }
       }
     };
@@ -508,16 +531,25 @@ export function DungeonCanvasStage({
   useEffect(() => {
     let rafId = 0;
     let lastTs = performance.now();
+    let lastDrawTs = 0;
 
     const render = (now: number) => {
       rafId = window.requestAnimationFrame(render);
+      if (document.hidden) return;
+      const lowQ = lowGfxRef.current;
+      const targetFps = Math.max(20, Math.min(60, fpsCapRef.current || 30));
+      const minIntervalMs = targetFps >= 60 ? 0 : Math.floor(1000 / targetFps) - 1;
+      if (minIntervalMs > 0 && now - lastDrawTs < minIntervalMs) return;
+      lastDrawTs = now;
+
       const dt = Math.min(0.05, (now - lastTs) / 1000);
       lastTs = now;
       const timeSec = now / 1000;
 
       const canvas = canvasRef.current;
       if (!canvas) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const maxDpr = lowQ ? 1 : (navigator.hardwareConcurrency || 4) <= 4 ? 1.25 : 1.75;
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
       const viewW = canvas.clientWidth;
       const viewH = canvas.clientHeight;
       if (viewW <= 0 || viewH <= 0) return;
@@ -530,9 +562,15 @@ export function DungeonCanvasStage({
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
+      const floor = floorRef.current;
+      const curFloor = floor;
+      const curViewerSeatId = viewerSeatIdRef.current;
+      const spriteById = spriteByIdRef.current;
+      const curStaticTiles = staticTilesCanvasRef.current;
+
       // Ingest latest server tick targets
       const tick = latestTickRef.current;
-      if (tick && tick.floorNumber === floor.floorNumber) {
+      if (tick && tick.floorNumber === curFloor.floorNumber) {
         for (const [sid, p] of Object.entries(tick.players)) {
           const cur = lerpPlayersRef.current.get(sid);
           if (cur) {
@@ -569,26 +607,34 @@ export function DungeonCanvasStage({
         }
       }
 
-      // Smooth lerp all entities
-      const lerpAlpha = Math.min(1, dt * 14);
+      // Frame-rate-independent smooth exponential lerp (butter smooth at 24/30/45/60 FPS!)
+      const lerpAlpha = 1 - Math.exp(-16 * dt);
       for (const ent of lerpPlayersRef.current.values()) {
-        ent.x += (ent.tx - ent.x) * lerpAlpha;
-        ent.y += (ent.ty - ent.y) * lerpAlpha;
+        const ddx = ent.tx - ent.x;
+        const ddy = ent.ty - ent.y;
+        if (ddx * ddx + ddy * ddy > 36) {
+          ent.x = ent.tx;
+          ent.y = ent.ty;
+        } else {
+          ent.x += ddx * lerpAlpha;
+          ent.y += ddy * lerpAlpha;
+        }
       }
       for (const ent of lerpEnemiesRef.current.values()) {
         ent.x += (ent.tx - ent.x) * lerpAlpha;
         ent.y += (ent.ty - ent.y) * lerpAlpha;
       }
 
-      // Camera follows local player smoothly
+      // Camera follows local player smoothly (frame-rate independent)
       const myLerp =
-        lerpPlayersRef.current.get(roomState.viewerSeatId) ??
+        lerpPlayersRef.current.get(curViewerSeatId) ??
         lerpPlayersRef.current.values().next().value;
       if (myLerp) {
         const targetCamX = myLerp.x * TILE_PX;
         const targetCamY = myLerp.y * TILE_PX;
-        camRef.current.x += (targetCamX - camRef.current.x) * Math.min(1, dt * 10);
-        camRef.current.y += (targetCamY - camRef.current.y) * Math.min(1, dt * 10);
+        const camAlpha = 1 - Math.exp(-12 * dt);
+        camRef.current.x += (targetCamX - camRef.current.x) * camAlpha;
+        camRef.current.y += (targetCamY - camRef.current.y) * camAlpha;
       }
 
       ctx.save();
@@ -602,7 +648,7 @@ export function DungeonCanvasStage({
       ctx.translate(offsetX, offsetY);
 
       // 1. Static pre-rendered dungeon tiles
-      ctx.drawImage(staticTilesCanvas, 0, 0);
+      ctx.drawImage(curStaticTiles, 0, 0);
 
       const revealed = revealedSetRef.current;
       const isTileRevealed = (wx: number, wy: number): boolean => {
@@ -902,7 +948,7 @@ export function DungeonCanvasStage({
         const sneaking = ent?.sneaking ?? av.sneaking;
         const slowed = ent?.slowed ?? Boolean(av.slowed);
         const dashing = ent?.dashing ?? Boolean(av.dashing);
-        const isMe = av.seatId === roomState.viewerSeatId;
+        const isMe = av.seatId === curViewerSeatId;
 
         drawables.push({
           sortY: pyTile,
@@ -1092,12 +1138,12 @@ export function DungeonCanvasStage({
         ctx.restore();
       };
 
-      for (const av of Object.values(floor.players)) {
-        if (av.seatId === roomState.viewerSeatId) continue;
+      for (const av of Object.values(curFloor.players)) {
+        if (av.seatId === curViewerSeatId) continue;
         const ent = lerpPlayersRef.current.get(av.seatId);
         drawEdgeIndicator(ent?.x ?? av.x, ent?.y ?? av.y, '#60A5FA', av.playerName.slice(0, 8));
       }
-      const exitPoi = floor.pois.find(
+      const exitPoi = curFloor.pois.find(
         (p) => p.kind === 'exit_portal' || p.kind === 'boss_altar'
       );
       if (exitPoi && isTileRevealed(exitPoi.x, exitPoi.y)) {
@@ -1108,24 +1154,26 @@ export function DungeonCanvasStage({
           exitPoi.kind === 'boss_altar' ? 'BOSS' : 'PORTAL'
         );
       }
-      const vig = ctx.createRadialGradient(
-        viewW / 2,
-        viewH / 2,
-        Math.min(viewW, viewH) * 0.34,
-        viewW / 2,
-        viewH / 2,
-        Math.max(viewW, viewH) * 0.72
-      );
-      vig.addColorStop(0, 'rgba(0,0,0,0)');
-      vig.addColorStop(1, 'rgba(5,3,4,0.62)');
-      ctx.fillStyle = vig;
-      ctx.fillRect(0, 0, viewW, viewH);
+      if (!lowQ) {
+        const vig = ctx.createRadialGradient(
+          viewW / 2,
+          viewH / 2,
+          Math.min(viewW, viewH) * 0.34,
+          viewW / 2,
+          viewH / 2,
+          Math.max(viewW, viewH) * 0.72
+        );
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, 'rgba(5,3,4,0.62)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, viewW, viewH);
+      }
       ctx.restore();
     };
 
     rafId = window.requestAnimationFrame(render);
     return () => window.cancelAnimationFrame(rafId);
-  }, [floor, latestTickRef, revealedSetRef, roomState.viewerSeatId, spriteById, staticTilesCanvas]);
+  }, [latestTickRef, revealedSetRef]);
 
   return (
     <canvas

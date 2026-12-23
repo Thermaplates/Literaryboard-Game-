@@ -921,6 +921,49 @@ export function VfxStudioPanel({
                   </label>
                 </div>
 
+                {/* Posisi Vertikal (Bawah Kaki / Lantai 2.5D) & Pipihkan Rune */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <label className="space-y-1">
+                    <span className="text-[10px] uppercase tracking-wider text-[#F4D98B]">
+                      Posisi Vertikal Efek di Karakter
+                    </span>
+                    <select
+                      value={activePreset.verticalAnchor ?? ''}
+                      onChange={(e) =>
+                        updateActivePreset({
+                          verticalAnchor: (e.target.value || undefined) as
+                            | 'center'
+                            | 'feet'
+                            | 'head'
+                            | undefined,
+                        })
+                      }
+                      className="w-full rounded bg-[#FFFDF7] text-[#141313] px-2.5 py-1.5 text-xs"
+                    >
+                      <option value="">Otomatis (Rune/Ring → Bawah Kaki · Lainnya → Tubuh)</option>
+                      <option value="feet">Bawah Kaki / Lantai 2.5D (Rune Circle / Aura)</option>
+                      <option value="center">Tengah Tubuh (Tebasan / Ledakan)</option>
+                      <option value="head">Atas Kepala (Buff / Debuff)</option>
+                    </select>
+                  </label>
+                  <label className="flex items-center gap-2 rounded border border-[#C9A66B]/35 bg-[#191412] px-3 py-2 cursor-pointer self-end">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(activePreset.groundPerspective)}
+                      onChange={(e) =>
+                        updateActivePreset({ groundPerspective: e.target.checked })
+                      }
+                      className="accent-[#C9A66B] w-4 h-4"
+                    />
+                    <span className="text-[11px] text-[#EFE6D5] leading-tight">
+                      <strong className="text-[#F4D98B]">Pipihkan ke Lantai 2.5D</strong>
+                      <span className="block text-[10px] text-zinc-400">
+                        Membuat lingkaran rune/siihir rebah rata di bawah kaki karakter
+                      </span>
+                    </span>
+                  </label>
+                </div>
+
                 <label className="block space-y-1 text-xs">
                   <span className="text-[10px] uppercase tracking-wider text-[#C9A66B]">
                     Deskripsi Singkat

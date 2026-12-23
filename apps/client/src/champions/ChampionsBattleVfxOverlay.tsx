@@ -176,7 +176,11 @@ export function ChampionsDragArrowOverlay({
 
 interface ChampionsActiveVfxOverlayProps {
   activeEvents: ActiveChampionVfx[];
-  getUnitCenter: (side: 'hero' | 'enemy', id: string) => Point | null;
+  getUnitCenter: (
+    side: 'hero' | 'enemy',
+    id: string,
+    verticalAnchor?: 'center' | 'feet' | 'head'
+  ) => Point | null;
   graphicsQuality: 'low' | 'medium' | 'full';
   clearKey?: number;
 }
@@ -193,16 +197,6 @@ export function ChampionsActiveVfxOverlay({
     const out: VfxBurstRequest[] = [];
     for (const active of activeEvents) {
       const ev = active.event;
-      const targets: Point[] = [];
-      for (const tid of ev.targetIds) {
-        const pt = getUnitCenter(ev.targetSide, tid);
-        if (pt) targets.push(pt);
-      }
-      const actorPt = getUnitCenter(ev.actorSide, ev.actorId);
-      const from = actorPt ?? targets[0];
-      if (!from) continue;
-
-      const resolvedTargets = targets.length > 0 ? targets : [from];
       const preset = resolveVfxPresetFromLibrary(vfxLibrary, {
         presetId: ev.vfxPresetId,
         effectKey: ev.kind,
@@ -215,6 +209,25 @@ export function ChampionsActiveVfxOverlay({
                 ? 'vfx_enemy_rend'
                 : 'vfx_golden_slash',
       });
+
+      const verticalAnchor: 'center' | 'feet' | 'head' =
+        preset.verticalAnchor ??
+        (preset.shape === 'arcane_sigil' ||
+        preset.shape === 'shockwave_ring' ||
+        preset.shape === 'void_vortex'
+          ? 'feet'
+          : 'center');
+
+      const targets: Point[] = [];
+      for (const tid of ev.targetIds) {
+        const pt = getUnitCenter(ev.targetSide, tid, verticalAnchor);
+        if (pt) targets.push(pt);
+      }
+      const actorPt = getUnitCenter(ev.actorSide, ev.actorId, verticalAnchor);
+      const from = actorPt ?? targets[0];
+      if (!from) continue;
+
+      const resolvedTargets = targets.length > 0 ? targets : [from];
 
       out.push({
         id: ev.id,

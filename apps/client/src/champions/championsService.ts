@@ -21,7 +21,7 @@ const CHAMP_ROOM_CODE_KEY = 'aether_champions_room_code';
 export const CHAMP_ACTIVE_VIEW_KEY = 'aether_champions_active_view';
 
 const RETRY_DELAYS_MS = [600, 1200, 2000, 3500, 5000, 7000];
-const KEEPALIVE_INTERVAL_MS = 15_000;
+const KEEPALIVE_INTERVAL_MS = 5_000;
 const PONG_TIMEOUT_MS = 7_500;
 
 export interface SavedChampionsSession {
@@ -61,6 +61,7 @@ export interface ChampionsRoomHandlers {
   onState: (state: ChampionRoomState) => void;
   onError: (message: string) => void;
   onEmote?: (emote: ChampionEmoteBroadcast) => void;
+  onPing?: (pingMs: number) => void;
   onDungeonTick?: (tick: DungeonTickPayload) => void;
   onDungeonEncounterPull?: (pull: DungeonEncounterPull) => void;
   onLeave?: (intentional: boolean) => void;
@@ -103,6 +104,8 @@ class ChampionsClientService {
   private activeHandlers: ChampionsRoomHandlers | null = null;
   private keepaliveTimer: ReturnType<typeof setInterval> | null = null;
   private pongTimeout: ReturnType<typeof setTimeout> | null = null;
+  private pingSentAt = 0;
+  private lastPingMs: number | null = null;
   private reconnectLoopActive = false;
   private reconnectAborted = false;
   private kickedReason: string | null = null;
@@ -144,7 +147,12 @@ class ChampionsClientService {
   private probeActiveConnection(): void {
     if (!this.room) return;
     try {
-      this.room.send('PING');
+      const now = Date.now();
+      this.pingSentAt = now;
+      this.room.send('PING', {
+        c: now,
+        lastPingMs: this.lastPingMs ?? undefined,
+      });
       if (this.pongTimeout) clearTimeout(this.pongTimeout);
       this.pongTimeout = setTimeout(() => {
         this.pongTimeout = null;
@@ -255,8 +263,13 @@ class ChampionsClientService {
     this.keepingSessionOnLeave = false;
     this.reconnectAborted = false;
     this.kickedReason = null;
+    this.lastPingMs = null;
     this.persistRoomSession(room);
     this.startKeepalive();
+    // Measure initial ping right after connecting
+    setTimeout(() => {
+      if (this.room === room) this.probeActiveConnection();
+    }, 350);
 
     room.onMessage('champions:state', (state: ChampionRoomState) => {
       this.persistRoomSession(room);
@@ -279,10 +292,17 @@ class ChampionsClientService {
       handlers.onDungeonEncounterPull?.(pull);
     });
 
-    room.onMessage('champions:pong', () => {
+    room.onMessage('champions:pong', (payload?: { t?: number; c?: number }) => {
       if (this.pongTimeout) {
         clearTimeout(this.pongTimeout);
         this.pongTimeout = null;
+      }
+      const sentAt =
+        typeof payload?.c === 'number' && payload.c > 0 ? payload.c : this.pingSentAt;
+      if (sentAt > 0) {
+        const rtt = Math.max(1, Math.min(9999, Math.round(Date.now() - sentAt)));
+        this.lastPingMs = rtt;
+        handlers.onPing?.(rtt);
       }
     });
 

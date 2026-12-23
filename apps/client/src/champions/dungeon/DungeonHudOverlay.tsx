@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Backpack,
+  BookOpen,
   Coins,
   DoorOpen,
   EyeOff,
@@ -17,6 +18,7 @@ import {
   Swords,
   Volume2,
   VolumeX,
+  Wifi,
   Wind,
   X,
   Zap,
@@ -39,6 +41,7 @@ import { ExpeditionNodeOverlay } from '../ExpeditionNodeOverlay';
 export interface DungeonHudOverlayProps {
   roomState: ChampionRoomState;
   floor: DungeonFloorState;
+  pingMs?: number | null;
   latestTickRef: React.MutableRefObject<DungeonTickPayload | null>;
   revealedSetRef: React.MutableRefObject<Uint8Array>;
   encounterPull: DungeonEncounterPull | null;
@@ -48,7 +51,7 @@ export interface DungeonHudOverlayProps {
   onDash?: () => void;
   onDistract?: () => void;
   onClosePoi: () => void;
-  onOpenInventory: () => void;
+  onOpenInventory: (tab?: 'gear' | 'runes' | 'deck') => void;
   onLeaveRoom: () => void;
   onReturnLobby: () => void;
   onSaveAndExitSolo?: () => void;
@@ -56,7 +59,7 @@ export interface DungeonHudOverlayProps {
   latestEmote?: ChampionEmoteBroadcast | null;
   // Albion-style personal POI callbacks
   onCampfireAction: (
-    action: 'rest' | 'upgrade' | 'socket_rune' | 'swap_row' | 'reincarnation_stone',
+    action: 'rest' | 'upgrade' | 'socket_rune' | 'take_consumable' | 'swap_row' | 'reincarnation_stone',
     targetCardId?: string,
     runeId?: ChampionRuneId
   ) => void;
@@ -64,6 +67,8 @@ export interface DungeonHudOverlayProps {
   onBuyEquipment: (equipmentId: string, autoEquip?: boolean) => void;
   onUnequipGear: (slotIndex: number) => void;
   onSellGear: (source: 'equipped' | 'bag', index: number) => void;
+  onSellItem?: (itemId: ChampionItemId) => void;
+  onSellRune?: (runeId: ChampionRuneId, runeIndex: number) => void;
   onRuneForgeApply: (runeId: ChampionRuneId, targetCardId: string) => void;
   onRuneForgeUnsocket?: (targetCardId: string, runeIndex: number) => void;
   onRuneForgeFuseOnCard?: (targetCardId: string, runeId: ChampionRuneId) => void;
@@ -82,6 +87,7 @@ export interface DungeonHudOverlayProps {
 export function DungeonHudOverlay({
   roomState,
   floor,
+  pingMs = null,
   latestTickRef,
   revealedSetRef,
   encounterPull,
@@ -102,6 +108,8 @@ export function DungeonHudOverlay({
   onBuyEquipment,
   onUnequipGear,
   onSellGear,
+  onSellItem,
+  onSellRune,
   onRuneForgeApply,
   onRuneForgeUnsocket,
   onRuneForgeFuseOnCard,
@@ -333,9 +341,30 @@ export function DungeonHudOverlay({
                   </span>
                 )}
               </div>
-              <div className="w-16 sm:w-20 min-w-0">
-                <div className="text-[9px] font-display text-[#FFFDF7] truncate leading-tight">
-                  {p.playerName}
+              <div className="w-20 sm:w-24 min-w-0">
+                <div className="flex items-center justify-between gap-1 leading-tight">
+                  <span className="text-[9px] font-display text-[#FFFDF7] truncate">
+                    {p.playerName}
+                  </span>
+                  {(() => {
+                    const shownPing = isMe ? (pingMs ?? p.pingMs) : p.pingMs;
+                    if (typeof shownPing !== 'number') return null;
+                    const pCls =
+                      shownPing < 80
+                        ? 'text-[#86EFAC]'
+                        : shownPing < 160
+                          ? 'text-[#FDE047]'
+                          : 'text-[#FCA5A5]';
+                    return (
+                      <span
+                        className={`inline-flex items-center gap-0.5 text-[8px] font-mono shrink-0 ${pCls}`}
+                        title={`Ping ${p.playerName}: ${shownPing}ms`}
+                      >
+                        <Wifi className="w-2 h-2" />
+                        {shownPing}ms
+                      </span>
+                    );
+                  })()}
                 </div>
                 <div className="h-1.5 w-full rounded-full bg-[#1C1615] border border-[#7E2422]/60 overflow-hidden mt-0.5">
                   <div
@@ -588,9 +617,34 @@ export function DungeonHudOverlay({
 
         <button
           type="button"
-          onClick={onOpenInventory}
+          onClick={() => onOpenInventory('deck')}
+          className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-[#C084FC]/70 bg-[#1B1322]/90 text-[#E9D5FF] flex flex-col items-center justify-center shadow-lg active:scale-95 cursor-pointer"
+          title="Deck & Passive"
+        >
+          <BookOpen className="w-3.5 h-3.5" />
+          <span className="text-[6.5px] font-display uppercase">Deck</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onOpenInventory('runes')}
+          className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-[#60A5FA]/70 bg-[#121D29]/90 text-[#BAE6FD] flex flex-col items-center justify-center shadow-lg active:scale-95 cursor-pointer"
+          title="Koleksi & Tree Rune"
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          <span className="text-[6.5px] font-display uppercase">Rune</span>
+          {(me?.runeInventory?.length ?? 0) > 0 && (
+            <span className="absolute -top-1 -right-1 px-1 rounded-full bg-[#1D4ED8] border border-[#BAE6FD] text-[8px] font-mono text-white">
+              {me!.runeInventory!.length}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onOpenInventory('gear')}
           className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-[#C9A66B]/70 bg-[#161211]/90 text-[#F4D98B] flex flex-col items-center justify-center shadow-lg active:scale-95 cursor-pointer"
-          title="Tas & Build"
+          title="Backpack & Equipment"
         >
           <Backpack className="w-4 h-4" />
           <span className="text-[7px] font-display uppercase">Tas</span>
@@ -756,6 +810,9 @@ export function DungeonHudOverlay({
               onBuyEquipment={onBuyEquipment}
               onUnequipGear={onUnequipGear}
               onSellGear={onSellGear}
+              onSellItem={onSellItem}
+              onSellRune={onSellRune}
+              isDungeonPoi
               onProceedToPaths={onClosePoi}
               onChoosePath={onChoosePath}
               onCampfireAction={onCampfireAction}
@@ -765,7 +822,7 @@ export function DungeonHudOverlay({
               onRuneForgeFuseOnCard={onRuneForgeFuseOnCard}
               onEventChoice={onEventChoice}
               onToggleNodeReady={onToggleNodeReady}
-              onOpenInventory={onOpenInventory}
+              onOpenInventory={() => onOpenInventory('gear')}
               onShareGold={onShareGold}
             />
           </div>

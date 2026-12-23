@@ -203,6 +203,19 @@ export interface ChampionRuneMeta {
   color: string;
   price: number;
   description: string;
+  /** True for exclusive high-tier runes obtainable ONLY via Combine Craft (never sold or dropped). */
+  craftOnly?: boolean;
+  /** Tier of crafted rune: 2 = 2-Rune Synergy, 3 = 3-Rune Mythic Craft */
+  craftTier?: 2 | 3;
+  /** Ingredient base rune IDs required to craft this rune */
+  recipeIngredients?: ChampionRuneId[];
+}
+
+export interface ChampionRuneRecipe {
+  id: string;
+  resultRuneId: ChampionRuneId;
+  ingredients: ChampionRuneId[];
+  tier: 2 | 3;
 }
 
 export const CHAMPION_RUNES: ChampionRuneMeta[] = [
@@ -335,6 +348,139 @@ export const CHAMPION_RUNES: ChampionRuneMeta[] = [
     description: 'Memulihkan +8% Max HP pemakai dan memberi status Regen (2 giliran).',
   },
 ];
+
+/**
+ * Exclusive Craft-Only Runes — NEVER sold in Merchant and NEVER dropped as rewards.
+ * Obtainable ONLY by combining 2 or 3 base runes via Rune Combine.
+ */
+export const CHAMPION_CRAFTED_RUNES: ChampionRuneMeta[] = [
+  {
+    id: 'blood_inferno_rune',
+    name: 'Blood Inferno Rune',
+    shortTag: 'BLD+BRN',
+    color: '#FB7185',
+    price: 260,
+    craftOnly: true,
+    craftTier: 2,
+    recipeIngredients: ['crimson_rune', 'inferno_rune'],
+    description:
+      '[CRAFT ONLY · 2 RUNE] +52% DMG & +30% Fire DMG, menerapkan Bleeding + Burning secara bersamaan.',
+  },
+  {
+    id: 'glacial_aegis_rune',
+    name: 'Glacial Aegis Rune',
+    shortTag: 'ICE+BLK',
+    color: '#38BDF8',
+    price: 250,
+    craftOnly: true,
+    craftTier: 2,
+    recipeIngredients: ['aegis_rune', 'frost_rune'],
+    description:
+      '[CRAFT ONLY · 2 RUNE] +52% Block (atau +350 Block dasar) & membekukan target dengan Frozen.',
+  },
+  {
+    id: 'phantom_pierce_rune',
+    name: 'Phantom Pierce Rune',
+    shortTag: 'CRT+PRC',
+    color: '#F59E0B',
+    price: 280,
+    craftOnly: true,
+    craftTier: 2,
+    recipeIngredients: ['precision_rune', 'pierce_rune'],
+    description:
+      '[CRAFT ONLY · 2 RUNE] +35% Crit Chance, menembus Garda Depan, mengabaikan 40% Armor & menerapkan Marked.',
+  },
+  {
+    id: 'eternal_overcharge_rune',
+    name: 'Eternal Overcharge Rune',
+    shortTag: 'ETR+OVR',
+    color: '#D946EF',
+    price: 290,
+    craftOnly: true,
+    craftTier: 2,
+    recipeIngredients: ['eternal_rune', 'overcharge_rune'],
+    description:
+      '[CRAFT ONLY · 2 RUNE] +75% Damage kartu tanpa pernah terbakar (Burn) — selalu kembali ke deck!',
+  },
+  {
+    id: 'cataclysm_rune',
+    name: 'Cataclysm Apex Rune',
+    shortTag: 'CATACLYSM',
+    color: '#F43F5E',
+    price: 450,
+    craftOnly: true,
+    craftTier: 3,
+    recipeIngredients: ['crimson_rune', 'inferno_rune', 'echo_rune'],
+    description:
+      '[CRAFT ONLY · 3 RUNE] Sinergi Awakened 2x: +70% Crimson, +40% Inferno, Bleeding + Burning & 100% Echo!',
+  },
+  {
+    id: 'immortal_bastion_rune',
+    name: 'Immortal Bastion Rune',
+    shortTag: 'BASTION',
+    color: '#34D399',
+    price: 440,
+    craftOnly: true,
+    craftTier: 3,
+    recipeIngredients: ['aegis_rune', 'sanctuary_rune', 'thorns_rune'],
+    description:
+      '[CRAFT ONLY · 3 RUNE] Sinergi Awakened 2x: +70% Block, pulih +16% Max HP, Regen & Thorns sekaligus!',
+  },
+  {
+    id: 'arcane_tempest_rune',
+    name: 'Arcane Tempest Rune',
+    shortTag: 'TEMPEST',
+    color: '#60A5FA',
+    price: 460,
+    craftOnly: true,
+    craftTier: 3,
+    recipeIngredients: ['surge_rune', 'swift_rune', 'echo_rune'],
+    description:
+      '[CRAFT ONLY · 3 RUNE] Sinergi Awakened 2x: +2 Mana, +1 Kombo, Draw +2 kartu & 100% Echo otomatis!',
+  },
+  {
+    id: 'abyssal_reaper_rune',
+    name: 'Abyssal Reaper Rune',
+    shortTag: 'REAPER',
+    color: '#A3E635',
+    price: 450,
+    craftOnly: true,
+    craftTier: 3,
+    recipeIngredients: ['vampiric_rune', 'venom_rune', 'pierce_rune'],
+    description:
+      '[CRAFT ONLY · 3 RUNE] Sinergi Awakened 2x: 40% Lifesteal, Poisoned +3, menembus Garda Depan & 40% Armor!',
+  },
+];
+
+export const CHAMPION_RUNE_RECIPES: ChampionRuneRecipe[] = CHAMPION_CRAFTED_RUNES.map((r) => ({
+  id: `recipe_${r.id}`,
+  resultRuneId: r.id,
+  ingredients: r.recipeIngredients ?? [],
+  tier: r.craftTier ?? 2,
+}));
+
+export function findRuneCombineRecipe(runeIds: string[]): ChampionRuneRecipe | null {
+  if (runeIds.length < 2 || runeIds.length > 3) return null;
+  const normalized = runeIds.map((id) => getBaseRuneId(id)).sort();
+  for (const recipe of CHAMPION_RUNE_RECIPES) {
+    if (recipe.ingredients.length !== normalized.length) continue;
+    const req = [...recipe.ingredients].sort();
+    let match = true;
+    for (let i = 0; i < req.length; i++) {
+      if (req[i] !== normalized[i]) {
+        match = false;
+        break;
+      }
+    }
+    if (match) return recipe;
+  }
+  return null;
+}
+
+export function getCraftedRuneMeta(id: string): ChampionRuneMeta | undefined {
+  const baseId = getBaseRuneId(id);
+  return CHAMPION_CRAFTED_RUNES.find((r) => r.id === baseId);
+}
 
 export interface ChampionRunPassiveMeta {
   id: string;
@@ -1389,12 +1535,15 @@ export function getBaseRuneId(id: string): ChampionRuneId {
 }
 
 export function getRuneTier(id: string): 1 | 2 | 3 {
+  const crafted = CHAMPION_CRAFTED_RUNES.find((r) => r.id === id);
+  if (crafted) return crafted.craftTier ?? 2;
   if (id.endsWith('__3')) return 3;
   if (id.endsWith('__2')) return 2;
   return 1;
 }
 
 export function getUpgradedRuneId(id: string): ChampionRuneId | null {
+  if (CHAMPION_CRAFTED_RUNES.some((r) => r.id === id)) return null;
   const tier = getRuneTier(id);
   if (tier >= 3) return null;
   const base = getBaseRuneId(id);
@@ -1425,6 +1574,8 @@ export function getCardRuneSlotTier(
 }
 
 export function resolveRuneMeta(id: string): ChampionRuneMeta {
+  const crafted = CHAMPION_CRAFTED_RUNES.find((r) => r.id === id);
+  if (crafted) return crafted;
   const baseId = getBaseRuneId(id);
   const tier = getRuneTier(id);
   const found = CHAMPION_RUNES.find((r) => r.id === baseId);

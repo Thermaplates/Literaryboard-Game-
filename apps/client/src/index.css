@@ -25,6 +25,68 @@
   letter-spacing: 0.06em;
 }
 
+.font-condensed {
+  font-family: 'Barlow Condensed', 'Inter', system-ui, sans-serif;
+  letter-spacing: 0.05em;
+}
+
+.portrait-ink-inactive {
+  filter: grayscale(75%) sepia(25%) contrast(1.15) brightness(0.6);
+  transition: filter 150ms ease, border-color 150ms ease;
+}
+
+.group:hover .portrait-ink-inactive {
+  filter: grayscale(18%) sepia(8%) contrast(1.08) brightness(0.95);
+}
+
+@keyframes party-fire-print {
+  0% {
+    clip-path: inset(0 0 100% 0);
+    opacity: 0.15;
+    filter: brightness(1.65) saturate(1.35);
+  }
+  8% {
+    opacity: 1;
+  }
+  84% {
+    clip-path: inset(0 0 0% 0);
+    filter: brightness(1.18) saturate(1.15);
+  }
+  100% {
+    clip-path: inset(0 0 0% 0);
+    opacity: 1;
+    filter: brightness(1) saturate(1);
+  }
+}
+
+@keyframes party-fire-line {
+  0% {
+    top: -4%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  82% {
+    top: 100%;
+    opacity: 1;
+  }
+  100% {
+    top: 106%;
+    opacity: 0;
+  }
+}
+
+.animate-party-fire-print {
+  animation: party-fire-print 0.78s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: clip-path, filter, opacity;
+}
+
+.animate-party-fire-line {
+  animation: party-fire-line 0.78s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: top, opacity;
+}
+
 .bg-obsidian-grain {
   background-color: #141313;
   background-image:

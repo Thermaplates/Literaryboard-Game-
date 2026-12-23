@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 
 export type GraphicsQuality = 'low' | 'medium' | 'full';
+export type FpsCap = 24 | 30 | 45 | 60;
 
 export interface GameSettings {
   graphicsQuality: GraphicsQuality;
+  /** Frame-rate cap for smooth, cool gameplay on low-end laptops (default 30 FPS) */
+  fpsCap: FpsCap;
   cutInEnabled: boolean;
   hapticsEnabled: boolean;
   reducedMotion: boolean;
@@ -14,6 +17,7 @@ const CHANGE_EVENT = 'lb-game-settings-change';
 
 export const DEFAULT_GAME_SETTINGS: GameSettings = {
   graphicsQuality: 'low',
+  fpsCap: 30,
   cutInEnabled: true,
   hapticsEnabled: true,
   reducedMotion: false,
@@ -28,8 +32,13 @@ function sanitizeSettings(raw: unknown): GameSettings {
     r.graphicsQuality === 'full'
       ? r.graphicsQuality
       : 'low';
+  const fpsCap: FpsCap =
+    r.fpsCap === 24 || r.fpsCap === 30 || r.fpsCap === 45 || r.fpsCap === 60
+      ? r.fpsCap
+      : DEFAULT_GAME_SETTINGS.fpsCap;
   return {
     graphicsQuality,
+    fpsCap,
     cutInEnabled:
       typeof r.cutInEnabled === 'boolean'
         ? r.cutInEnabled
@@ -59,6 +68,7 @@ export function loadGameSettings(): GameSettings {
 export function applyGameSettingsToDom(settings: GameSettings): void {
   if (typeof document === 'undefined') return;
   document.documentElement.dataset.gfx = settings.graphicsQuality;
+  document.documentElement.dataset.fpsCap = String(settings.fpsCap);
   document.documentElement.dataset.reducedMotion = settings.reducedMotion
     ? '1'
     : '0';

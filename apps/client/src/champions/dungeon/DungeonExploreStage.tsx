@@ -15,6 +15,7 @@ import { DungeonHudOverlay } from './DungeonHudOverlay';
 export interface DungeonExploreStageProps {
   roomState: ChampionRoomState;
   pixelSprites: PixelSpriteAsset[];
+  pingMs?: number | null;
   latestTickRef: React.MutableRefObject<DungeonTickPayload | null>;
   encounterPull: DungeonEncounterPull | null;
   error: string | null;
@@ -37,7 +38,7 @@ export interface DungeonExploreStageProps {
   onSendEmote?: (emoteId: string, text: string) => void;
   latestEmote?: ChampionEmoteBroadcast | null;
   onCampfireAction: (
-    action: 'rest' | 'upgrade' | 'socket_rune' | 'swap_row' | 'reincarnation_stone',
+    action: 'rest' | 'upgrade' | 'socket_rune' | 'take_consumable' | 'swap_row' | 'reincarnation_stone',
     targetCardId?: string,
     runeId?: ChampionRuneId
   ) => void;
@@ -58,6 +59,7 @@ export interface DungeonExploreStageProps {
   onUseInventoryItem: (itemId: ChampionItemId) => void;
   onSocketInventoryRune: (runeId: ChampionRuneId, targetCardId: string, runeIndex?: number) => void;
   onFuseRunes: (runeId: ChampionRuneId) => void;
+  onCombineRunes?: (runeIndices: number[]) => void;
   onClaimRewardCard: (cardId: string) => void;
   onClaimRewardRune: (runeId: ChampionRuneId, targetCardId?: string) => void;
   onClaimRewardPassive: (passiveId: string) => void;
@@ -70,6 +72,7 @@ export interface DungeonExploreStageProps {
 export function DungeonExploreStage({
   roomState,
   pixelSprites,
+  pingMs = null,
   latestTickRef,
   encounterPull,
   error,
@@ -103,6 +106,7 @@ export function DungeonExploreStage({
   onUseInventoryItem,
   onSocketInventoryRune,
   onFuseRunes,
+  onCombineRunes,
   onClaimRewardCard,
   onClaimRewardRune,
   onClaimRewardPassive,
@@ -113,6 +117,7 @@ export function DungeonExploreStage({
 }: DungeonExploreStageProps) {
   const floor = roomState.dungeon;
   const [inventoryOpen, setInventoryOpen] = useState(false);
+  const [inventoryTab, setInventoryTab] = useState<'gear' | 'runes' | 'deck'>('gear');
   const joystickVecRef = useRef<{ vx: number; vy: number }>({ vx: 0, vy: 0 });
   const revealedSetRef = useRef<Uint8Array>(new Uint8Array(0));
   const lastFloorKeyRef = useRef<string>('');
@@ -179,6 +184,7 @@ export function DungeonExploreStage({
       <DungeonHudOverlay
         roomState={roomState}
         floor={floor}
+        pingMs={pingMs}
         latestTickRef={latestTickRef}
         revealedSetRef={revealedSetRef}
         encounterPull={encounterPull}
@@ -188,7 +194,10 @@ export function DungeonExploreStage({
         onDash={onDash}
         onDistract={onDistract}
         onClosePoi={onClosePoi}
-        onOpenInventory={() => setInventoryOpen(true)}
+        onOpenInventory={(tab = 'gear') => {
+          setInventoryTab(tab);
+          setInventoryOpen(true);
+        }}
         onLeaveRoom={onLeaveRoom}
         onReturnLobby={onReturnLobby}
         onSaveAndExitSolo={onSaveAndExitSolo}
@@ -199,6 +208,8 @@ export function DungeonExploreStage({
         onBuyEquipment={onBuyEquipment}
         onUnequipGear={onUnequipGear}
         onSellGear={onSellGear}
+        onSellItem={onSellItem}
+        onSellRune={onSellRune}
         onRuneForgeApply={onRuneForgeApply}
         onRuneForgeUnsocket={onRuneForgeUnsocket}
         onRuneForgeFuseOnCard={onRuneForgeFuseOnCard}
@@ -227,16 +238,20 @@ export function DungeonExploreStage({
         <ExpeditionInventoryModal
           state={roomState}
           me={me}
+          initialTab={inventoryTab}
+          lockedTab={inventoryTab}
           onClose={() => setInventoryOpen(false)}
           onUseItem={onUseInventoryItem}
           onSocketInventoryRune={onSocketInventoryRune}
           onFuseRunes={onFuseRunes}
+          onCombineRunes={onCombineRunes}
           onEquipGear={onEquipGear}
           onUnequipGear={onUnequipGear}
           onSellGear={onSellGear}
           onSellItem={onSellItem}
           onSellRune={onSellRune}
           onShareGear={onShareGear}
+          onUnsocketRune={onRuneForgeUnsocket}
         />
       )}
     </div>

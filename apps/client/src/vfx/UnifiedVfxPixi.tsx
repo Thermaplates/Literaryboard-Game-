@@ -1388,10 +1388,15 @@ export default function UnifiedVfxPixi({
                 const clampToView = containerMode === 'fixed' && frame.anchor !== 'path';
                 const drawX = clampToView ? clampSpriteCenter(cx, drawW, app.screen.width) : cx;
                 const drawY = clampToView ? clampSpriteCenter(cy, drawH, app.screen.height) : cy;
+                const groundSquashY =
+                  preset.groundPerspective ||
+                  (preset.shape === 'arcane_sigil' && preset.groundPerspective !== false)
+                    ? 0.44
+                    : 1;
                 item.sprite.position.set(drawX, drawY);
                 item.sprite.scale.set(
                   (frame.flipX ? -unitScale : unitScale) * pathStretchX,
-                  unitScale * pathStretchY
+                  unitScale * pathStretchY * groundSquashY
                 );
                 item.sprite.rotation = (frame.rotationDeg * Math.PI) / 180 + pathRotRad;
                 item.sprite.alpha = frameAlpha;

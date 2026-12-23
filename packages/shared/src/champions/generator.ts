@@ -393,7 +393,6 @@ export function estimateFormulaRange(
 }
 
 export const CHAMPION_ELIGIBLE_RARITIES: readonly ChampionRarity[] = [
-  'epic',
   'legendary',
   'mythic',
 ];
@@ -423,11 +422,7 @@ export function isBossOnlyVaultCard(card: CardDefinition): boolean {
 export function isEligibleChampionCard(card: CardDefinition): boolean {
   if (card.type !== 'unit') return false;
   if (isBossOnlyVaultCard(card)) return false;
-  return (
-    card.rarity === 'epic' ||
-    card.rarity === 'legendary' ||
-    card.rarity === 'mythic'
-  );
+  return card.rarity === 'legendary' || card.rarity === 'mythic';
 }
 
 export function clampVaultPower(rawPower: number | undefined): number {
