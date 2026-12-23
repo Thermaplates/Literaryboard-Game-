@@ -6,6 +6,7 @@ dist
 .DS_Store
 *.bak
 apps/server/data/*.tmp
+apps/server/data/telemetry.json
 
 Card/
 Ending/

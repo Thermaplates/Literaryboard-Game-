@@ -149,6 +149,7 @@ app.get('/uploads/*', (req, res) => {
       console.error(
         `[Uploads 404] url=${req.originalUrl} target=${targetPath} code=${err?.code ?? 'not_file'}`
       );
+      res.setHeader('Cache-Control', 'no-store');
       res.status(404).send(`Cannot GET ${req.originalUrl}`);
       return;
     }
