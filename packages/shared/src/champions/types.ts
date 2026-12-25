@@ -402,6 +402,61 @@ export interface ChampionArtFrame {
   scale?: number;
 }
 
+export interface ChampionRageUltimate {
+  /** Toggle whether this champion can use Rage Ultimate in battle (default true) */
+  enabled?: boolean;
+  name: string;
+  tagline?: string;
+  description: string;
+  rageCost: number;
+  cooldownRounds: number;
+  damageType: ChampionDamageType;
+  powerMultiplier: number;
+  target: 'all_enemies' | 'single_enemy' | 'all_allies';
+  applyStatus?: ChampionStatusKind;
+  statusDuration?: number;
+  healPct?: number;
+  shieldPct?: number;
+  vfxPresetId?: string;
+  cutinArtUrl?: string;
+}
+
+export interface ChampionUltimateCinematicEvent {
+  seq: number;
+  seatId: string;
+  championName: string;
+  artUrl?: string;
+  element?: ElementType;
+  ultimateName: string;
+  tagline: string;
+  damageType: ChampionDamageType;
+  /** True when 2 heroes combine full Rage into a Team Synthesis Duet Ultimate */
+  isSynthesis?: boolean;
+  partnerName?: string;
+  partnerArtUrl?: string;
+  createdAt: number;
+}
+
+export interface ChampionBossPhaseEvent {
+  seq: number;
+  bossName: string;
+  phase: number;
+  maxPhases: number;
+  createdAt: number;
+}
+
+export type ChampionBattlePingKind = 'focus_boss' | 'need_heal' | 'hold_ult';
+
+export interface ChampionBattlePingEvent {
+  seq: number;
+  seatId: string;
+  playerName: string;
+  championName: string;
+  kind: ChampionBattlePingKind;
+  label: string;
+  createdAt: number;
+}
+
 export interface ChampionOverride {
   enabled?: boolean;
   role?: ChampionRole;
@@ -428,6 +483,8 @@ export interface ChampionOverride {
   skillCardArtFrames?: Record<string, ChampionArtFrame>;
   skillCardVfxOverrides?: Record<string, string>;
   skillCards?: ChampionSkillCard[];
+  /** Dedicated Rage Ultimate (separate from Power Card: uses Rage points + Cooldown + Cinematic Cut-in) */
+  rageUltimate?: ChampionRageUltimate;
 }
   
 
@@ -466,6 +523,7 @@ export interface ResolvedChampion {
   passiveName: string;
   passiveDesc: string;
   skillCards: ChampionSkillCard[];
+  rageUltimate: ChampionRageUltimate;
   isCustomized: boolean;
   enabled: boolean;
 }
@@ -642,12 +700,26 @@ export interface BattleArenaConfig {
   floorPattern?: BattleArenaFloorPattern;
   /** Vignette strength 0..1 */
   vignetteOpacity?: number;
+  /** Camera angle preset: classic side 2.5D vs Over-the-Shoulder behind-player Boss camera */
+  cameraMode?: 'side_25d' | 'boss_ots';
+  /** Automatically switch to Boss OTS behind-player camera during Boss fights (default true) */
+  bossOtsAuto?: boolean;
+  /** Enable cinematic letterbox + camera pull-back intro on Boss fights (default true) */
+  bossOtsCameraPullback?: boolean;
+  /** Boss cutscene presentation style: Dark Souls fog gate, Octopath HD-2D spotlight, or Metaphor slash */
+  bossCutsceneStyle?: 'dark_souls' | 'octopath' | 'metaphor';
+  /** Boss scale multiplier in OTS Boss camera mode (1.15..2.2, default 1.65) */
+  bossOtsBossScale?: number;
+  /** Foreground hero scale multiplier in OTS Boss camera mode (0.9..1.7, default 1.28) */
+  bossOtsHeroScale?: number;
 }
 
 export interface ChampionsConfig {
   version: string;
   updatedAt: number;
   defaultBattleBgUrl?: string;
+  /** Global toggle to enable or disable Rage Ultimate across Champions mode (default true) */
+  enableRageUltimate?: boolean;
   defaultBattleArenaId?: string;
   battleArenas?: BattleArenaConfig[];
   defaultCategoryArtUrls?: Partial<Record<ChampionCardCategory, string>>;
@@ -709,6 +781,12 @@ export interface ChampionPlayerState {
   gold: number;
   essence: number;
   poisonStacks: number;
+  /** Rage gauge (0..maxRage) for dedicated Rage Ultimate (separate from Power Card) */
+  rage?: number;
+  maxRage?: number;
+  /** Remaining rounds before Rage Ultimate can be cast again */
+  ultimateCooldown?: number;
+  rageUltimate?: ChampionRageUltimate;
   comboColor: ChampionComboColor | null;
   comboPoints: number;
   runPassiveIds: string[];
@@ -749,6 +827,11 @@ export interface ChampionEnemyInstance {
   damageBuffPct?: number;
   bossPhase?: number;
   maxBossPhases?: number;
+  /** Octopath-style Break Shield Points (0 => BROKEN: Stunned +50% DMG taken) */
+  breakShield?: number;
+  maxBreakShield?: number;
+  breakWeaknesses?: ChampionDamageType[];
+  brokenRounds?: number;
   equippedGearIds?: string[];
   chargingSkill?: {
     name: string;

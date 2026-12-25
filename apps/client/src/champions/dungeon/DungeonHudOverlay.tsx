@@ -317,7 +317,7 @@ export function DungeonHudOverlay({
           return (
             <div
               key={sid}
-              className={`flex items-center gap-1.5 pr-2 pl-1 py-0.5 rounded-full border backdrop-blur-sm ${
+              className={`flex items-center gap-1.5 pr-2 pl-1 py-0.5 rounded-full border ${
                 isMe
                   ? 'border-[#F4D98B]/80 bg-[#14100E]/85'
                   : 'border-[#A6834B]/40 bg-[#0F0C0B]/75'
@@ -428,7 +428,7 @@ export function DungeonHudOverlay({
               setChatOpen(false);
               setMenuOpen(false);
             }}
-            className={`p-1.5 rounded-sm border backdrop-blur-sm cursor-pointer ${
+            className={`p-1.5 rounded-sm border cursor-pointer ${
               logOpen
                 ? 'border-[#F4D98B] bg-[#362614]/90 text-[#F4D98B]'
                 : 'border-[#A6834B]/45 bg-[#120E0D]/85 text-[#EFE6D5]/85 hover:border-[#F4D98B]'
@@ -444,7 +444,7 @@ export function DungeonHudOverlay({
               setLogOpen(false);
               setMenuOpen(false);
             }}
-            className={`p-1.5 rounded-sm border backdrop-blur-sm cursor-pointer ${
+            className={`p-1.5 rounded-sm border cursor-pointer ${
               chatOpen
                 ? 'border-[#F4D98B] bg-[#362614]/90 text-[#F4D98B]'
                 : 'border-[#A6834B]/45 bg-[#120E0D]/85 text-[#EFE6D5]/85 hover:border-[#F4D98B]'
@@ -459,7 +459,7 @@ export function DungeonHudOverlay({
               const next = sfx.toggleMuted();
               setMuted(next);
             }}
-            className="p-1.5 rounded-sm border border-[#A6834B]/45 bg-[#120E0D]/85 text-[#EFE6D5]/85 hover:border-[#F4D98B] backdrop-blur-sm cursor-pointer"
+            className="p-1.5 rounded-sm border border-[#A6834B]/45 bg-[#120E0D]/92 text-[#EFE6D5]/85 hover:border-[#F4D98B] cursor-pointer"
             title={muted ? 'Nyalakan Audio' : 'Bisukan Audio'}
           >
             {muted ? <VolumeX className="w-3.5 h-3.5 text-[#FCA5A5]" /> : <Volume2 className="w-3.5 h-3.5" />}
@@ -472,7 +472,7 @@ export function DungeonHudOverlay({
       {(lootToasts.length > 0 || latestEmote) && !activePoiKind && !encounterPull && (
         <div className="pointer-events-none absolute bottom-14 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1 max-w-[82vw] sm:max-w-[460px]">
           {latestEmote && (
-            <div className="px-2.5 py-1 rounded-sm border border-[#60A5FA]/70 bg-[#0F172A]/90 text-[10px] text-[#E0F2FE] shadow-lg backdrop-blur-sm truncate max-w-full">
+            <div className="px-2.5 py-1 rounded-sm border border-[#60A5FA]/70 bg-[#0F172A]/95 text-[10px] text-[#E0F2FE] shadow-lg truncate max-w-full">
               <span className="font-display text-[#93C5FD] mr-1">{latestEmote.senderName}:</span>
               {latestEmote.text}
             </div>
@@ -487,7 +487,7 @@ export function DungeonHudOverlay({
             return (
               <div
                 key={t.id}
-                className={`px-2.5 py-1 rounded-sm border text-[10px] shadow-lg backdrop-blur-sm flex items-center gap-1.5 max-w-full ${
+                className={`px-2.5 py-1 rounded-sm border text-[10px] shadow-lg flex items-center gap-1.5 max-w-full ${
                   isLoot
                     ? 'border-[#F4D98B]/80 bg-[#23190E]/92 text-[#FEF3C7]'
                     : 'border-[#A6834B]/50 bg-[#14100E]/88 text-[#EFE6D5]'
@@ -786,7 +786,7 @@ export function DungeonHudOverlay({
 
       {/* ALBION-STYLE PERSONAL POI DRAWER (Only opens for THIS player while others keep walking!) */}
       {personalPoiRoomState && !encounterPull && (
-        <div className="pointer-events-auto fixed inset-0 z-40 bg-black/65 backdrop-blur-[2px] flex flex-col">
+        <div className="pointer-events-auto fixed inset-0 z-40 bg-black/80 flex flex-col">
           <div className="shrink-0 flex items-center justify-between px-3 py-1.5 bg-[#120E0D] border-b border-[#C9A66B]/60">
             <span className="text-[10px] font-display uppercase tracking-wider text-[#F4D98B]">
               Interaksi Mandiri · Pemain lain tetap bergerak di Dungeon
@@ -831,7 +831,7 @@ export function DungeonHudOverlay({
 
       {/* GLOBAL ENCOUNTER PULL OVERLAY (Any 1 player caught -> pulls ENTIRE party into Battle!) */}
       {encounterPull && (
-        <div className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-[#1A0508]/75 backdrop-blur-[2px] animate-pulse">
+        <div className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-[#1A0508]/88">
           <div className="px-6 py-4 rounded-sm border-2 border-[#F43F5E] bg-[#140B0C]/95 text-center shadow-[0_0_50px_rgba(244,63,94,0.65)] max-w-[90vw]">
             <div className="inline-flex items-center gap-1.5 text-xs font-display uppercase tracking-[0.22em] text-[#FDA4AF]">
               <ShieldAlert className="w-4 h-4" />

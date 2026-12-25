@@ -37,6 +37,9 @@ import {
   type AppliedGearStatsSnapshot,
   type CampfireActionKind,
   type CampfireFloorAction,
+  type ChampionBattlePingEvent,
+  type ChampionBattlePingKind,
+  type ChampionBossPhaseEvent,
   type ChampionComboColor,
   type ChampionCombatLogEntry,
   type ChampionCombatVfxEvent,
@@ -56,6 +59,7 @@ import {
   type ChampionSkillCard,
   type ChampionStatusInstance,
   type ChampionStatusKind,
+  type ChampionUltimateCinematicEvent,
   type ChampionVfxKind,
   type ChampionsSoloSaveSnapshot,
   type DungeonEncounterPull,
@@ -172,6 +176,7 @@ export class ChampionsRoom extends Room {
   };
   private roundResonanceFired = new Set<ChampionComboColor>();
   private seatCounter = 0;
+  private ultimateSeq = 0;
   private staticCatalogSyncedSessions = new Set<string>();
   private dungeonTilesSentKeyBySession = new Map<string, string>();
   private lastMetadataSig = '';
@@ -1147,6 +1152,13 @@ export class ChampionsRoom extends Room {
     player.gold = DEFAULT_EXPEDITION_CONFIG.startingGold;
     player.essence = 1;
     player.poisonStacks = 0;
+    const cfgNow = championsConfigStore.getConfig();
+    const ultAllowed =
+      cfgNow.enableRageUltimate !== false && champ.rageUltimate?.enabled !== false;
+    player.rage = 0;
+    player.maxRage = ultAllowed ? (champ.rageUltimate?.rageCost ?? 100) : 100;
+    player.ultimateCooldown = 0;
+    player.rageUltimate = ultAllowed ? champ.rageUltimate : undefined;
     player.comboColor = null;
     player.comboPoints = 0;
     player.runPassiveIds = [];
@@ -1385,6 +1397,22 @@ export class ChampionsRoom extends Room {
             : 2
         : undefined;
 
+      const computedMaxBreak = isBossFlag
+        ? nodeType === 'boss'
+          ? 8
+          : nodeType === 'late_boss'
+            ? 6
+            : 5
+        : undefined;
+      const breakWeakPool: ChampionDamageType[][] = [
+        ['physical', 'magic'],
+        ['magic', 'true'],
+        ['physical', 'true'],
+      ];
+      const computedWeaknesses = isBossFlag
+        ? breakWeakPool[stage % breakWeakPool.length]
+        : undefined;
+
       return {
         instanceId: `en_s${stage}_${idx}_${tpl.id}`,
         templateId: tpl.id,
@@ -1401,7 +1429,16 @@ export class ChampionsRoom extends Room {
         pixelSpriteId: tpl.pixelSpriteId,
         attackRange: tpl.attackRange ?? (tpl.row === 'front' ? 'melee' : 'ranged'),
         isBoss: isBossFlag ? true : tpl.isBoss,
-        ...(isBossFlag ? { bossPhase: 1, maxBossPhases: computedMaxBossPhases } : {}),
+        ...(isBossFlag
+          ? {
+              bossPhase: 1,
+              maxBossPhases: computedMaxBossPhases,
+              breakShield: computedMaxBreak,
+              maxBreakShield: computedMaxBreak,
+              breakWeaknesses: computedWeaknesses,
+              brokenRounds: 0,
+            }
+          : {}),
         defeated: false,
         intentIndex: initIdx,
         intent: pattern[initIdx],
@@ -1604,6 +1641,9 @@ export class ChampionsRoom extends Room {
       player.hp = player.maxHp;
       player.downed = false;
       player.gold = cfg.startingGold;
+      player.rage = 25;
+      player.maxRage = player.rageUltimate?.rageCost ?? 100;
+      player.ultimateCooldown = 0;
       player.runPassiveIds = [];
       player.runeInventory = [];
       player.items = [{ itemId: 'potion_crimson', quantity: 1 }];
@@ -1909,6 +1949,10 @@ export class ChampionsRoom extends Room {
     if (hasStatus(enemy.statuses, 'enraged')) {
       dmg = Math.round(dmg * 1.2);
     }
+    // Octopath Break Bonus: BROKEN enemies take +50% amplified damage!
+    if ((enemy.brokenRounds ?? 0) > 0) {
+      dmg = Math.round(dmg * 1.5);
+    }
 
     const ignoreClamped = Math.max(0, Math.min(1, ignoreArmorBlockPct));
     const pierceBlockPart = ignoreClamped > 0 ? Math.round(dmg * ignoreClamped) : 0;
@@ -1936,6 +1980,34 @@ export class ChampionsRoom extends Room {
         this.roomState.playerOrder[0] ?? '',
         'Perisai Charge Hancur'
       );
+    }
+
+    // Octopath Break Shield Point decrement on matching weakness or True damage
+    if (
+      enemy.hp > 0 &&
+      (enemy.maxBreakShield ?? 0) > 0 &&
+      (enemy.brokenRounds ?? 0) <= 0 &&
+      (enemy.breakShield ?? 0) > 0 &&
+      dmg > 0 &&
+      (damageType === 'true' || enemy.breakWeaknesses?.includes(damageType))
+    ) {
+      enemy.breakShield = Math.max(0, (enemy.breakShield ?? 0) - 1);
+      if (enemy.breakShield === 0) {
+        enemy.brokenRounds = 1;
+        addOrExtendStatus(enemy.statuses, 'stunned', 1);
+        addOrExtendStatus(enemy.statuses, 'vulnerable', 2);
+        if (enemy.chargingSkill) {
+          this.tryInterruptBossCharge(
+            enemy,
+            this.roomState.playerOrder[0] ?? '',
+            'BREAK! Perisai Hancur'
+          );
+        }
+        this.pushLog(
+          `✦ BREAK! Perisai ${enemy.name} hancur — Stun 1 giliran & +50% Damage masuk!`,
+          'wave'
+        );
+      }
     }
 
     const typeTag =
@@ -2040,6 +2112,10 @@ export class ChampionsRoom extends Room {
     const piercePart = clampedPierce > 0 ? Math.round(dmg * clampedPierce) : 0;
     const normalPart = Math.max(0, dmg - piercePart);
 
+    if (rawDamage > 0 && !player.downed) {
+      const maxR = player.maxRage ?? player.rageUltimate?.rageCost ?? 100;
+      player.rage = Math.min(maxR, (player.rage ?? 0) + 18);
+    }
     const blockAbsorbed = Math.min(player.block, normalPart);
     player.block -= blockAbsorbed;
     const hpPool = Math.max(0, normalPart - blockAbsorbed) + piercePart;
@@ -2484,6 +2560,15 @@ export class ChampionsRoom extends Room {
             `BOSS PHASE ${targetPhase}/${maxPhases}! ${enemy.name} unleashed its fury (+${phaseAtkFloor}% ATK, +12% ARM/MR, bonus Block${targetPhase >= 3 ? ' & Enraged' : ''})!`,
             'enemy'
           );
+          this.ultimateSeq += 1;
+          const phaseEv: ChampionBossPhaseEvent = {
+            seq: this.ultimateSeq,
+            bossName: enemy.name,
+            phase: targetPhase,
+            maxPhases,
+            createdAt: Date.now(),
+          };
+          this.broadcast('BOSS_PHASE_CHANGE', phaseEv);
 
           // Summon sturdy scaled faction minion so summons are threatening and not one-shot
           const livingEnemiesNow = this.roomState.enemies.filter((e) => !e.defeated);
@@ -2749,6 +2834,16 @@ export class ChampionsRoom extends Room {
 
     // 3. Start next round for players
     this.roomState.round += 1;
+    // Recover broken Boss shield after its stunned break round finishes
+    for (const en of this.roomState.enemies) {
+      if (en.defeated) continue;
+      if ((en.brokenRounds ?? 0) > 0) {
+        en.brokenRounds = Math.max(0, (en.brokenRounds ?? 0) - 1);
+        if (en.brokenRounds === 0 && (en.maxBreakShield ?? 0) > 0) {
+          en.breakShield = en.maxBreakShield;
+        }
+      }
+    }
     this.roundCardsPlayedBySeat = {};
     this.resetRoundFlameTracking();
     for (const seatId of this.roomState.playerOrder) {
@@ -2774,6 +2869,10 @@ export class ChampionsRoom extends Room {
       );
 
       if (p.downed) continue;
+
+      if ((p.ultimateCooldown ?? 0) > 0) {
+        p.ultimateCooldown = Math.max(0, (p.ultimateCooldown ?? 0) - 1);
+      }
 
       const pGear = computePlayerGearTotals(p.equippedGearIds);
       const pAura = this.getPartyAuraBonus();
@@ -3239,6 +3338,9 @@ export class ChampionsRoom extends Room {
       gold: DEFAULT_EXPEDITION_CONFIG.startingGold,
       essence: 1,
       poisonStacks: 0,
+      rage: 0,
+      maxRage: 100,
+      ultimateCooldown: 0,
       comboColor: null,
       comboPoints: 0,
       runPassiveIds: [],
@@ -4515,6 +4617,10 @@ export class ChampionsRoom extends Room {
               ? [targetEnemy.instanceId]
               : [];
 
+        // Build Rage Gauge when playing cards (+16 Rage per card played)
+        const maxR = player.maxRage ?? player.rageUltimate?.rageCost ?? 100;
+        player.rage = Math.min(maxR, (player.rage ?? 0) + 16);
+
         let pushedVfx = false;
 
         if (hitEnemyIds.length > 0 && (physPart + magPart > 0 || card.applyStatus)) {
@@ -4613,6 +4719,357 @@ export class ChampionsRoom extends Room {
         this.broadcastState();
       }
     );
+
+    this.onMessage('CAST_RAGE_ULTIMATE', (client, payload?: { targetId?: string }) => {
+      if (this.roomState.phase !== 'battle') return;
+      const seatId = this.sessionToSeat.get(client.sessionId);
+      const player = seatId ? this.roomState.players[seatId] : undefined;
+      if (!player || player.downed) return;
+      if (!this.checkActionRateLimit(seatId!)) return;
+
+      if (hasStatus(player.statuses, 'stunned')) {
+        this.sendError(client, 'Terkena Stun! Tidak dapat mengeluarkan Ultimate.');
+        return;
+      }
+      if (hasStatus(player.statuses, 'silenced')) {
+        this.sendError(client, 'Terkena Silenced! Tidak dapat mengeluarkan Ultimate.');
+        return;
+      }
+
+      const ult = player.rageUltimate;
+      const cfgNow = championsConfigStore.getConfig();
+      if (cfgNow.enableRageUltimate === false || !ult || ult.enabled === false) {
+        this.sendError(client, 'Rage Ultimate sedang dinonaktifkan untuk Champion ini.');
+        return;
+      }
+      if ((player.ultimateCooldown ?? 0) > 0) {
+        this.sendError(
+          client,
+          `Ultimate masih Cooldown (${player.ultimateCooldown} ronde tersisa).`
+        );
+        return;
+      }
+      const curRage = player.rage ?? 0;
+      if (curRage < ult.rageCost) {
+        this.sendError(
+          client,
+          `Poin Rage belum penuh (${curRage}/${ult.rageCost}).`
+        );
+        return;
+      }
+
+      const livingEnemies = this.roomState.enemies.filter((e) => !e.defeated);
+      if (livingEnemies.length === 0) return;
+
+      // Consume Rage & start Cooldown immediately
+      player.rage = 0;
+      player.ultimateCooldown = Math.max(1, ult.cooldownRounds);
+      player.lastActionText = `ULTIMATE: ${ult.name}`;
+
+      // 1. Broadcast Cinematic Cut-in FIRST to all teammates
+      this.ultimateSeq += 1;
+      const cinEvent: ChampionUltimateCinematicEvent = {
+        seq: this.ultimateSeq,
+        seatId: player.seatId,
+        championName: player.championName,
+        artUrl: ult.cutinArtUrl || player.artUrl,
+        element: player.element,
+        ultimateName: ult.name,
+        tagline: ult.tagline || 'RAGE UNLEASHED!',
+        damageType: ult.damageType,
+        createdAt: Date.now(),
+      };
+      this.broadcast('ULTIMATE_CINEMATIC', cinEvent);
+      this.broadcastState();
+
+      // 2. Execute the actual Ultimate impact & VFX AFTER the cinematic cut-in peaks (~1150ms)
+      this.clock.setTimeout(() => {
+        if (this.roomState.phase !== 'battle') return;
+        const freshPlayer = this.roomState.players[seatId!];
+        if (!freshPlayer || freshPlayer.downed) return;
+
+        const targetsNow = this.roomState.enemies.filter((e) => !e.defeated);
+        const livingHeroes = this.roomState.playerOrder
+          .map((id) => this.roomState.players[id])
+          .filter((p): p is ChampionPlayerState => Boolean(p && !p.downed));
+
+        const chosenEnemies =
+          ult.target === 'single_enemy'
+            ? [
+                targetsNow.find((e) => e.instanceId === payload?.targetId) ??
+                  targetsNow[0],
+              ].filter((e): e is ChampionEnemyInstance => Boolean(e))
+            : targetsNow;
+
+        const baseStat =
+          ult.damageType === 'magic'
+            ? Math.max(freshPlayer.magicPower, freshPlayer.physicalAttack)
+            : Math.max(freshPlayer.physicalAttack, freshPlayer.magicPower);
+        const pGear = computePlayerGearTotals(freshPlayer.equippedGearIds);
+        const partyAura = this.getPartyAuraBonus();
+        const rawUltDmg = Math.round(
+          baseStat *
+            ult.powerMultiplier *
+            (1 +
+              ((freshPlayer.attackBonusPct || 0) +
+                (ult.damageType === 'magic'
+                  ? pGear.stats.magicPct
+                  : pGear.stats.attackPct) +
+                partyAura.pct) /
+                100)
+        );
+
+        let totalDealt = 0;
+        const hitEnemyIds: string[] = [];
+        for (const en of chosenEnemies) {
+          if (en.defeated) continue;
+          const dealt = this.applyDamageToEnemy(
+            en,
+            rawUltDmg,
+            true,
+            ult.damageType,
+            ult.damageType === 'true' ? 1 : 0.45
+          );
+          totalDealt += dealt;
+          hitEnemyIds.push(en.instanceId);
+          if (!en.defeated && ult.applyStatus && ult.applyStatus !== 'blessed') {
+            addOrExtendStatus(en.statuses, ult.applyStatus, ult.statusDuration ?? 2);
+          }
+        }
+
+        if (totalDealt > 0) {
+          this.currentStageStats.totalDamageDealt += totalDealt;
+          if (totalDealt > this.currentStageStats.highestHit) {
+            this.currentStageStats.highestHit = totalDealt;
+          }
+          this.recordSeatStat(
+            this.currentStageStats.damageBySeats,
+            freshPlayer.seatId,
+            totalDealt
+          );
+        }
+
+        // Optional party heal / shield / bless
+        const summaryParts: string[] = [];
+        if (totalDealt > 0) {
+          summaryParts.push(`${totalDealt.toLocaleString('id-ID')} DMG`);
+        }
+        if (ult.healPct && ult.healPct > 0) {
+          let totalHeal = 0;
+          for (const h of livingHeroes) {
+            const healAmt = Math.round((h.maxHp * ult.healPct) / 100);
+            h.hp = Math.min(h.maxHp, h.hp + healAmt);
+            totalHeal += healAmt;
+          }
+          this.currentStageStats.totalHealingDone += totalHeal;
+          this.recordSeatStat(
+            this.currentStageStats.healBySeats,
+            freshPlayer.seatId,
+            totalHeal
+          );
+          summaryParts.push(`+${ult.healPct}% Party HP`);
+        }
+        if (ult.shieldPct && ult.shieldPct > 0) {
+          for (const h of livingHeroes) {
+            this.addPlayerBlock(h, Math.round((h.maxHp * ult.shieldPct) / 100));
+          }
+          summaryParts.push(`+${ult.shieldPct}% Party Shield`);
+        }
+        if (ult.applyStatus === 'blessed') {
+          for (const h of livingHeroes) {
+            addOrExtendStatus(h.statuses, 'blessed', ult.statusDuration ?? 2);
+          }
+          summaryParts.push('Party Blessed');
+        }
+        if (freshPlayer.role === 'tank') {
+          addOrExtendStatus(freshPlayer.statuses, 'taunt', 2);
+        }
+
+        if (hitEnemyIds.length > 0) {
+          this.pushVfx({
+            actorSide: 'hero',
+            actorId: freshPlayer.seatId,
+            targetSide: 'enemy',
+            targetIds: hitEnemyIds,
+            kind: 'ultimate',
+            vfxPresetId: ult.vfxPresetId,
+            label: ult.name,
+            isUltimate: true,
+            isCrit: true,
+            damageType: ult.damageType,
+            element: freshPlayer.element,
+            value: totalDealt,
+            statusApplied: ult.applyStatus,
+          });
+        }
+
+        this.pushLog(
+          `RAGE ULTIMATE! ${freshPlayer.championName} melepaskan [${ult.name}] (${summaryParts.join(', ')})!`,
+          'wave'
+        );
+
+        const { encounters } = this.getRosterAndEncounters();
+        const encounter =
+          encounters.find((e) => e.id === this.roomState.encounterId) ?? encounters[0];
+        if (encounter) {
+          this.checkWaveOrVictory(encounter);
+        }
+        this.broadcastState();
+      }, 1150);
+    });
+
+    this.onMessage('CAST_TEAM_SYNTHESIS', (client) => {
+      if (this.roomState.phase !== 'battle') return;
+      const seatId = this.sessionToSeat.get(client.sessionId);
+      const player = seatId ? this.roomState.players[seatId] : undefined;
+      if (!player || player.downed) return;
+      if (!this.checkActionRateLimit(seatId!)) return;
+
+      const cfgNow = championsConfigStore.getConfig();
+      const ultA = player.rageUltimate;
+      if (cfgNow.enableRageUltimate === false || !ultA || ultA.enabled === false) {
+        this.sendError(client, 'Rage Ultimate sedang dinonaktifkan.');
+        return;
+      }
+      if ((player.rage ?? 0) < ultA.rageCost || (player.ultimateCooldown ?? 0) > 0) {
+        this.sendError(client, 'Rage Anda belum siap untuk Team Synthesis.');
+        return;
+      }
+
+      const partner = this.roomState.playerOrder
+        .map((id) => this.roomState.players[id])
+        .find(
+          (p): p is ChampionPlayerState =>
+            Boolean(
+              p &&
+                p.seatId !== player.seatId &&
+                !p.downed &&
+                p.rageUltimate &&
+                p.rageUltimate.enabled !== false &&
+                (p.rage ?? 0) >= p.rageUltimate.rageCost &&
+                (p.ultimateCooldown ?? 0) <= 0
+            )
+        );
+      if (!partner || !partner.rageUltimate) {
+        this.sendError(client, 'Butuh minimal 1 rekan tim lain dengan Rage 100% siap!');
+        return;
+      }
+
+      const ultB = partner.rageUltimate;
+      player.rage = 0;
+      player.ultimateCooldown = Math.max(1, ultA.cooldownRounds);
+      partner.rage = 0;
+      partner.ultimateCooldown = Math.max(1, ultB.cooldownRounds);
+
+      const synName = `SYNTHESIS: ${player.championName.split(',')[0]} × ${partner.championName.split(',')[0]}`;
+      this.ultimateSeq += 1;
+      const cinEvent: ChampionUltimateCinematicEvent = {
+        seq: this.ultimateSeq,
+        seatId: player.seatId,
+        championName: player.championName,
+        artUrl: ultA.cutinArtUrl || player.artUrl,
+        element: player.element,
+        ultimateName: synName,
+        tagline: 'DUET RESONANSI RAGE · SERANGAN GABUNGAN!',
+        damageType: 'true',
+        isSynthesis: true,
+        partnerName: partner.championName,
+        partnerArtUrl: ultB.cutinArtUrl || partner.artUrl,
+        createdAt: Date.now(),
+      };
+      this.broadcast('ULTIMATE_CINEMATIC', cinEvent);
+      this.broadcastState();
+
+      this.clock.setTimeout(() => {
+        if (this.roomState.phase !== 'battle') return;
+        const targetsNow = this.roomState.enemies.filter((e) => !e.defeated);
+        const livingHeroes = this.roomState.playerOrder
+          .map((id) => this.roomState.players[id])
+          .filter((p): p is ChampionPlayerState => Boolean(p && !p.downed));
+
+        const statA = Math.max(player.physicalAttack, player.magicPower);
+        const statB = Math.max(partner.physicalAttack, partner.magicPower);
+        const combinedDmg = Math.round((statA * ultA.powerMultiplier + statB * ultB.powerMultiplier) * 0.92);
+
+        let totalDealt = 0;
+        const hitIds: string[] = [];
+        for (const en of targetsNow) {
+          if (en.defeated) continue;
+          if ((en.breakShield ?? 0) > 1 && (en.brokenRounds ?? 0) <= 0) {
+            en.breakShield = Math.max(1, (en.breakShield ?? 0) - 2);
+          }
+          totalDealt += this.applyDamageToEnemy(en, combinedDmg, true, 'true', 1);
+          hitIds.push(en.instanceId);
+          if (!en.defeated) {
+            addOrExtendStatus(en.statuses, 'vulnerable', 2);
+          }
+        }
+        for (const h of livingHeroes) {
+          h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * 0.25));
+          this.addPlayerBlock(h, Math.round(h.maxHp * 0.2));
+          addOrExtendStatus(h.statuses, 'blessed', 2);
+        }
+        if (hitIds.length > 0) {
+          this.pushVfx({
+            actorSide: 'hero',
+            actorId: player.seatId,
+            targetSide: 'enemy',
+            targetIds: hitIds,
+            kind: 'ultimate',
+            vfxPresetId: ultA.vfxPresetId,
+            label: synName,
+            isUltimate: true,
+            isCrit: true,
+            damageType: 'true',
+            element: player.element,
+            value: totalDealt,
+          });
+        }
+        this.pushLog(
+          `✦ TEAM SYNTHESIS! ${player.championName} × ${partner.championName} menghantam ${totalDealt.toLocaleString('id-ID')} True DMG & memulihkan seluruh party!`,
+          'wave'
+        );
+        const { encounters } = this.getRosterAndEncounters();
+        const encounter =
+          encounters.find((e) => e.id === this.roomState.encounterId) ?? encounters[0];
+        if (encounter) {
+          this.checkWaveOrVictory(encounter);
+        }
+        this.broadcastState();
+      }, 1150);
+    });
+
+    this.onMessage('BATTLE_PING', (client, payload?: { kind?: ChampionBattlePingKind }) => {
+      if (this.roomState.phase !== 'battle') return;
+      const seatId = this.sessionToSeat.get(client.sessionId);
+      const player = seatId ? this.roomState.players[seatId] : undefined;
+      if (!player) return;
+      const now = Date.now();
+      if (now - (this.lastEmoteAt.get(seatId!) ?? 0) < 1200) return;
+      this.lastEmoteAt.set(seatId!, now);
+
+      const kind: ChampionBattlePingKind =
+        payload?.kind === 'need_heal' || payload?.kind === 'hold_ult'
+          ? payload.kind
+          : 'focus_boss';
+      const label =
+        kind === 'need_heal'
+          ? 'Butuh Heal!'
+          : kind === 'hold_ult'
+            ? 'Tahan Ult / Synthesis!'
+            : 'Fokus Boss!';
+      this.ultimateSeq += 1;
+      const pingEv: ChampionBattlePingEvent = {
+        seq: this.ultimateSeq,
+        seatId: player.seatId,
+        playerName: player.playerName,
+        championName: player.championName.split(',')[0],
+        kind,
+        label,
+        createdAt: now,
+      };
+      this.broadcast('BATTLE_PING', pingEv);
+    });
 
     this.onMessage('END_TURN', (client) => {
       if (this.roomState.phase !== 'battle') return;

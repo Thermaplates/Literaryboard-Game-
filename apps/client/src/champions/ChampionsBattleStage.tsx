@@ -43,6 +43,9 @@ import {
   resolveExpeditionItemMeta,
   resolveRuneMeta,
   resolveVfxPresetFromLibrary,
+  type ChampionBattlePingEvent,
+  type ChampionBattlePingKind,
+  type ChampionBossPhaseEvent,
   type ChampionCardCategory,
   type ChampionCombatVfxEvent,
   type ChampionEmoteBroadcast,
@@ -55,6 +58,7 @@ import {
   type ChampionSkillCard,
   type ChampionStatusInstance,
   type ChampionStatusKind,
+  type ChampionUltimateCinematicEvent,
   type PixelSpriteAnimKey,
   type PixelSpriteAsset,
 } from '@aetherboard/shared';
@@ -75,6 +79,11 @@ import { ExpeditionTimelineBar } from './ExpeditionTimelineBar';
 import { getSkillArtImgStyle } from './skillArtStyle';
 import { BattlePixelUnitCanvas } from './dungeon/BattlePixelUnitCanvas';
 import { BattleArena25DStage } from './BattleArena25DStage';
+import {
+  BossCinematicIntroOverlay,
+  type BossCutscenePhase,
+} from './BossCinematicIntroOverlay';
+import { UltimateCinematicOverlay } from './UltimateCinematicOverlay';
 
 interface ChampionsBattleStageProps {
   state: ChampionRoomState;
@@ -85,6 +94,13 @@ interface ChampionsBattleStageProps {
   latestEmote?: ChampionEmoteBroadcast | null;
   onSendEmote?: (emoteId: string, text: string) => void;
   onPlayCard: (handIndex: number, targetId?: string) => void;
+  onCastRageUltimate?: (targetId?: string) => void;
+  onCastTeamSynthesis?: () => void;
+  onSendBattlePing?: (kind: ChampionBattlePingKind) => void;
+  bossPhaseEvent?: ChampionBossPhaseEvent | null;
+  battlePing?: ChampionBattlePingEvent | null;
+  ultimateCinematic?: ChampionUltimateCinematicEvent | null;
+  onDismissUltimateCinematic?: () => void;
   onEndTurn: () => void;
   onRestartBattle: () => void;
   onReturnToLobby: () => void;
@@ -280,6 +296,13 @@ export function ChampionsBattleStage({
   latestEmote,
   onSendEmote,
   onPlayCard,
+  onCastRageUltimate,
+  onCastTeamSynthesis,
+  onSendBattlePing,
+  bossPhaseEvent,
+  battlePing,
+  ultimateCinematic,
+  onDismissUltimateCinematic,
   onEndTurn,
   onRestartBattle,
   onReturnToLobby,
@@ -1613,6 +1636,71 @@ export function ChampionsBattleStage({
   const arenaBackRowScale = Math.max(0.7, Math.min(1.05, state.battleArena?.backRowScale ?? 0.91));
   const arenaCenterGapPx = Math.max(0, Math.min(120, state.battleArena?.centerGapPx ?? 20));
 
+  const primaryBossEnemy = useMemo(
+    () => state.enemies.find((e) => e.isBoss) ?? state.enemies[0],
+    [state.enemies]
+  );
+  const isBossBattleNow =
+    state.phase === 'battle' &&
+    (state.enemies.some((e) => e.isBoss) ||
+      state.expedition?.currentNodeType === 'mid_boss' ||
+      state.expedition?.currentNodeType === 'late_boss' ||
+      state.expedition?.currentNodeType === 'boss');
+  // Boss OTS behind-player camera activates STRICTLY for Boss Battles only
+  const isBossOtsMode = isBossBattleNow && (state.battleArena?.bossOtsAuto ?? true);
+  const bossOtsBossScale = Math.max(
+    1.1,
+    Math.min(2.2, state.battleArena?.bossOtsBossScale ?? 1.6)
+  );
+  const bossOtsHeroScale = Math.max(
+    0.9,
+    Math.min(1.7, state.battleArena?.bossOtsHeroScale ?? 1.24)
+  );
+
+  // Delayed White/Gold Damage Drain Bar % for Dark Souls Wide Boss HP Bar
+  const primaryBossHpPct = primaryBossEnemy
+    ? Math.max(0, Math.min(100, (primaryBossEnemy.hp / Math.max(1, primaryBossEnemy.maxHp)) * 100))
+    : 0;
+  const [bossDelayedHpPct, setBossDelayedHpPct] = useState<number>(100);
+  useEffect(() => {
+    if (!primaryBossEnemy) return;
+    if (primaryBossHpPct > bossDelayedHpPct) {
+      setBossDelayedHpPct(primaryBossHpPct);
+      return;
+    }
+    const tid = window.setTimeout(() => {
+      setBossDelayedHpPct(primaryBossHpPct);
+    }, 340);
+    return () => window.clearTimeout(tid);
+  }, [primaryBossHpPct, primaryBossEnemy?.instanceId]);
+
+  // Cinematic Boss Intro + 3D Camera Choreography state (triggers strictly once per boss encounter!)
+  const [bossIntroOpen, setBossIntroOpen] = useState(false);
+  const [bossCamPhase, setBossCamPhase] = useState<'settled' | BossCutscenePhase>('settled');
+  const bossIntroPlayedKeyRef = useRef<string>('');
+  const bossInstanceKey = primaryBossEnemy?.instanceId ?? '';
+
+  useEffect(() => {
+    if (
+      isBossBattleNow &&
+      bossInstanceKey &&
+      (state.battleArena?.bossOtsCameraPullback ?? true) &&
+      bossIntroPlayedKeyRef.current !== bossInstanceKey
+    ) {
+      bossIntroPlayedKeyRef.current = bossInstanceKey;
+      setBossCamPhase('enter');
+      setBossIntroOpen(true);
+    } else if (!isBossBattleNow) {
+      setBossIntroOpen(false);
+      setBossCamPhase('settled');
+    }
+  }, [isBossBattleNow, bossInstanceKey, state.battleArena?.bossOtsCameraPullback]);
+
+  const bossCameraTransform =
+    bossCamPhase === 'enter' || bossCamPhase === 'focus'
+      ? 'scale(1.28) translate3d(3%, 4%, 0)'
+      : `translateY(${Math.round(arenaCharOffsetY * arenaFitScale)}px) scale(${arenaFitScale})`;
+
   // Auto-fit formation grid inside available center stage height/width so units NEVER get covered by the bottom dock
   // (works at 100% browser zoom, 768p laptops, mobile portrait & mobile landscape, even with 6v6!)
   const maxLaneCount = Math.max(
@@ -1706,6 +1794,17 @@ export function ChampionsBattleStage({
           (heroPixelSprite.dirAnims?.battle_attack?.frames?.length ?? 0) > 0)
     );
     const heroLatestAnim = heroAnimStateMap.get(p.seatId);
+    const heroHasBackIdle = Boolean(
+      heroPixelSprite &&
+        ((heroPixelSprite.dirAnims?.idle_up?.frames?.length ?? 0) > 0 ||
+          (heroPixelSprite.dirAnims?.up?.frames?.length ?? 0) > 0)
+    );
+    const heroOtsIdleKey: PixelSpriteAnimKey =
+      isBossOtsMode && heroHasBackIdle
+        ? (heroPixelSprite?.dirAnims?.idle_up?.frames?.length ?? 0) > 0
+          ? 'idle_up'
+          : 'up'
+        : 'battle_idle';
     const heroBattleAnim: PixelSpriteAnimKey = p.downed
       ? 'battle_dead'
       : heroDash
@@ -1722,7 +1821,7 @@ export function ChampionsBattleStage({
                 ? 'battle_attack'
                 : isBuffed
                   ? 'battle_buff'
-                  : 'battle_idle';
+                  : heroOtsIdleKey;
     const heroBattleTrigger = p.downed
       ? -1
       : heroDash
@@ -1759,18 +1858,19 @@ export function ChampionsBattleStage({
         </div>
       )}
       {renderPopup(p.seatId, p.lastActionText)}
-      {/* MOBA Overhead HP + Shield Bar & Statuses ABOVE Target Button so (i) Detail is ALWAYS clickable! */}
-      {renderMobaOverheadBar({
-        side: 'hero',
-        name: p.championName,
-        hp: p.hp,
-        maxHp: p.maxHp,
-        block: p.block,
-        statuses: p.statuses,
-        compact: compactUnit,
-        ping: isMe ? (pingMs ?? p.pingMs) : p.pingMs,
-        onInspect: () => setInspectTarget({ side: 'hero', unit: p }),
-      })}
+      {/* MOBA Overhead HP + Shield Bar (hidden in Boss OTS since Metaphor Party Strip shows clean HUD) */}
+      {!isBossOtsMode &&
+        renderMobaOverheadBar({
+          side: 'hero',
+          name: p.championName,
+          hp: p.hp,
+          maxHp: p.maxHp,
+          block: p.block,
+          statuses: p.statuses,
+          compact: compactUnit,
+          ping: isMe ? (pingMs ?? p.pingMs) : p.pingMs,
+          onInspect: () => setInspectTarget({ side: 'hero', unit: p }),
+        })}
       <button
         ref={(el) => {
           unitRefs.current[`hero:${p.seatId}`] = el;
@@ -1966,8 +2066,9 @@ export function ChampionsBattleStage({
         className="relative flex flex-col items-center transition-transform duration-[250ms] ease-out"
       >
       {renderPopup(en.instanceId, en.lastActionText)}
-      {/* MOBA Overhead HP + Shield Bar ABOVE Enemy Target Button so (i) Detail is ALWAYS clickable! */}
+      {/* MOBA Overhead HP + Shield Bar (hidden for Primary Boss in OTS mode since Wide Boss HP Bar sits top-center!) */}
       {!isDissolving &&
+        !(isBossOtsMode && en.instanceId === primaryBossEnemy?.instanceId) &&
         renderMobaOverheadBar({
           side: 'enemy',
           name: en.name,
@@ -2483,11 +2584,59 @@ export function ChampionsBattleStage({
         />
       ) : (
         <>
-          {/* CENTER FORMATION STAGE (Hero Back | Hero Front || Enemy Front | Enemy Back) */}
+          {/* CENTER FORMATION STAGE (Side 2.5D OR Boss Over-the-Shoulder Behind-Player Camera) */}
           <div
             ref={stageRef}
             className="champ-ls-stage relative z-10 flex-1 min-h-0 overflow-visible safe-x-pad px-1.5 sm:px-4 pt-12 sm:pt-16 [@media(max-height:540px)]:pt-10 pb-1 sm:pb-2 flex flex-col items-center justify-center"
           >
+            {ultimateCinematic && onDismissUltimateCinematic && (
+              <UltimateCinematicOverlay
+                event={ultimateCinematic}
+                onComplete={onDismissUltimateCinematic}
+              />
+            )}
+            {/* Boss Phase Transition Banner */}
+            {bossPhaseEvent && (
+              <div className="pointer-events-none fixed inset-x-0 top-1/3 z-[65] flex items-center justify-center px-4">
+                <div className="px-6 py-2.5 rounded-[2px] border-y-2 border-[#F4D98B] bg-[#2D080D]/95 shadow-[0_0_32px_rgba(220,38,38,0.65)] -skew-x-6 text-center">
+                  <div className="font-condensed font-black text-[10px] sm:text-xs uppercase tracking-[0.28em] text-[#FDE047]">
+                    FASE {bossPhaseEvent.phase}/{bossPhaseEvent.maxPhases} · MURKA BANGKIT
+                  </div>
+                  <div className="font-gothic text-lg sm:text-2xl text-[#FFFDF7] uppercase tracking-wider">
+                    {bossPhaseEvent.bossName}
+                  </div>
+                </div>
+              </div>
+            )}
+            {/* Co-op Quick-Ping Toast */}
+            {battlePing && (
+              <div className="pointer-events-none fixed top-14 right-3 z-[55] px-3 py-1.5 rounded-[2px] border border-[#F4D98B] bg-[#1D1311]/95 shadow-lg text-xs font-condensed font-bold uppercase tracking-wider text-[#FFFDF7] flex items-center gap-1.5">
+                <span className="text-[#FACC15]">{battlePing.championName}:</span>
+                <span className="text-[#86EFAC]">{battlePing.label}</span>
+              </div>
+            )}
+            {bossIntroOpen && primaryBossEnemy && (
+              <BossCinematicIntroOverlay
+                bossName={primaryBossEnemy.name}
+                bossTitle={primaryBossEnemy.title}
+                bossArtUrl={primaryBossEnemy.artUrl}
+                bossMaxHp={primaryBossEnemy.maxHp}
+                style={state.battleArena?.bossCutsceneStyle ?? 'dark_souls'}
+                stageLabel={
+                  state.expedition?.currentNodeType === 'boss'
+                    ? 'FINAL REALM BOSS'
+                    : state.expedition?.currentNodeType === 'late_boss'
+                      ? 'LATE REALM BOSS'
+                      : 'REALM BOSS ENCOUNTER'
+                }
+                onPhaseChange={(ph) => setBossCamPhase(ph)}
+                onPullbackStart={() => setBossCamPhase('pullback')}
+                onComplete={() => {
+                  setBossCamPhase('settled');
+                  setBossIntroOpen(false);
+                }}
+              />
+            )}
             {me &&
               !me.downed &&
               state.phase === 'battle' &&
@@ -2530,6 +2679,262 @@ export function ChampionsBattleStage({
                 </div>
               </div>
             )}
+        {isBossOtsMode ? (
+          /* OVER-THE-SHOULDER (BEHIND-PLAYER) BOSS CAMERA — Boss Only! */
+          <div className="relative max-w-[1440px] w-full h-full min-h-[260px] mx-auto overflow-visible">
+            {/* 1. WIDE DARK SOULS / ELDEN RING BOSS HP BAR (Pinned Top-Center) */}
+            {primaryBossEnemy && !primaryBossEnemy.defeated && (() => {
+              const b = primaryBossEnemy;
+              const shieldPct = Math.min(100, (b.block / Math.max(1, b.maxHp)) * 100);
+              const maxPh = b.maxBossPhases ?? 1;
+              const curPh = b.bossPhase ?? 1;
+              return (
+                <div className="pointer-events-auto absolute top-0 left-1/2 -translate-x-1/2 z-40 w-[92%] sm:w-[560px] max-w-[620px]">
+                  <div className="flex items-end justify-between gap-2 mb-0.5 px-0.5">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => setInspectTarget({ side: 'enemy', unit: b })}
+                        className="font-gothic text-sm sm:text-lg text-[#F7E7C4] tracking-wider uppercase truncate hover:text-[#FACC15] cursor-pointer drop-shadow-[0_2px_4px_#000]"
+                      >
+                        {b.name}
+                      </button>
+                      {maxPh > 1 && (
+                        <div className="flex items-center gap-0.5 shrink-0" title={`Fase ${curPh}/${maxPh}`}>
+                          {Array.from({ length: maxPh }, (_, i) => (
+                            <span
+                              key={i}
+                              className={`w-2 h-2 rotate-45 border ${
+                                i < maxPh - curPh + 1
+                                  ? 'bg-[#F43F5E] border-[#FACC15]'
+                                  : 'bg-[#1F1516] border-[#5C3A3E]'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div className="font-mono text-[10px] sm:text-xs font-bold text-[#FECDD3] shrink-0 drop-shadow-[0_1px_2px_#000]">
+                      {b.hp.toLocaleString('id-ID')} / {b.maxHp.toLocaleString('id-ID')}
+                      {b.block > 0 && (
+                        <span className="ml-1.5 text-[#7DD3FC]">
+                          +{b.block.toLocaleString('id-ID')}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Crimson HP + Delayed Gold Damage Drain + MOBA Shield Overlay */}
+                  <div className="relative h-3 sm:h-3.5 w-full rounded-[1px] bg-[#14080A]/95 border border-[#C9A66B]/85 overflow-hidden shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
+                    {/* Delayed Gold/White Damage Drain Bar */}
+                    <div
+                      className="absolute inset-y-0 left-0 bg-[#FDE047]/85 transition-all duration-700 ease-out"
+                      style={{ width: `${bossDelayedHpPct.toFixed(1)}%` }}
+                    />
+                    {/* Actual Crimson HP Bar */}
+                    <div
+                      className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#7F1D1D] via-[#B91C1C] to-[#EF4444] transition-all duration-200"
+                      style={{ width: `${primaryBossHpPct.toFixed(1)}%` }}
+                    />
+                    {/* Shield Overlay */}
+                    {b.block > 0 && (
+                      <div
+                        className="absolute inset-y-0 left-0 bg-sky-400/65 border-r-2 border-sky-200 transition-all duration-200"
+                        style={{ width: `${shieldPct.toFixed(1)}%` }}
+                      />
+                    )}
+                  </div>
+
+                  {/* Status Chips + Break Shield + Charging Warning + Next Intent */}
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[9px] sm:text-[10px]">
+                    <div className="flex flex-wrap items-center gap-1">
+                      {(b.maxBreakShield ?? 0) > 0 && (
+                        (b.brokenRounds ?? 0) > 0 ? (
+                          <span className="px-1.5 py-0.5 rounded-[2px] bg-[#422006] border border-[#FACC15] font-condensed font-black uppercase text-[#FEF08A]">
+                            ✦ BROKEN! +50% DMG
+                          </span>
+                        ) : (
+                          <span
+                            title={`Hancurkan Break Shield (${b.breakShield}/${b.maxBreakShield}) dengan serangan ${(b.breakWeaknesses ?? []).map((w) => w.toUpperCase()).join('/')}`}
+                            className="px-1.5 py-0.5 rounded-[2px] bg-[#1E1B2E] border border-[#818CF8]/75 font-mono text-[8.5px] font-bold uppercase text-[#C7D2FE]"
+                          >
+                            🛡 BP {b.breakShield}/{b.maxBreakShield} ({(b.breakWeaknesses ?? []).map((w) => w.slice(0, 3)).join('/')})
+                          </span>
+                        )
+                      )}
+                      {b.chargingSkill && (
+                        <span className="px-1.5 py-0.5 rounded-[2px] bg-[#5C0D12] border border-[#FACC15] font-condensed font-extrabold uppercase text-[#FEF08A]">
+                          ⚠ CHARGING: {b.chargingSkill.name}
+                        </span>
+                      )}
+                      {b.statuses.slice(0, 6).map((st, idx) => (
+                        <span
+                          key={`${st.kind}-${idx}`}
+                          className="px-1.5 py-0.5 rounded-[2px] bg-[#1A1315]/90 border border-[#C9A66B]/45 font-mono text-[8.5px] uppercase text-[#EFE6D5]"
+                        >
+                          {st.kind.slice(0, 4)} {st.duration}
+                        </span>
+                      ))}
+                    </div>
+                    <span className="px-2 py-0.5 rounded-[2px] bg-[#240B0E]/90 border border-[#F43F5E]/65 font-condensed font-bold uppercase text-[#FECDD3] shrink-0">
+                      {b.intent.kind === 'defend' ? '🛡' : '⚔'} {b.intent.label}{' '}
+                      {b.intent.value > 0 ? b.intent.value.toLocaleString('id-ID') : ''}
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* 2. SCALED STAGE: Colossal Boss + Ground Aura + Diagonal Pointer + Foreground Heroes */}
+            <div
+              ref={arenaGridRef}
+              className="relative w-full h-full overflow-visible transition-transform duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{
+                transform: bossCameraTransform,
+              }}
+            >
+              {/* Colossal Boss & Adds — Center-Upper Horizon */}
+              <div className="absolute inset-x-0 top-[14%] sm:top-[16%] flex items-end justify-center gap-6 sm:gap-12 z-10">
+                {/* Ground Boss Aura */}
+                <div
+                  className="pointer-events-none absolute -bottom-4 left-1/2 -translate-x-1/2 w-56 sm:w-80 h-14 sm:h-16 rounded-full"
+                  style={{
+                    background:
+                      'radial-gradient(ellipse, rgba(220,38,38,0.32) 0%, rgba(180,83,9,0.12) 55%, transparent 78%)',
+                  }}
+                />
+                {enemyFront.length > 0 && (
+                  <div
+                    ref={(el) => {
+                      rowRefs.current.front = el;
+                    }}
+                    className="relative flex items-end justify-center gap-5 sm:gap-8 origin-bottom"
+                    style={{
+                      transform: `scale(${bossOtsBossScale.toFixed(2)})`,
+                    }}
+                  >
+                    {enemyFront.map((en, idx) => renderEnemyUnit(en, enemyFront.length, idx))}
+                  </div>
+                )}
+                {enemyBack.length > 0 && (
+                  <div
+                    ref={(el) => {
+                      rowRefs.current.back = el;
+                    }}
+                    className="flex items-end justify-center gap-4 origin-bottom"
+                    style={{
+                      transform: `translateY(-14px) scale(${(bossOtsBossScale * 0.85).toFixed(2)})`,
+                    }}
+                  >
+                    {enemyBack.map((en, idx) => renderEnemyUnit(en, enemyBack.length, idx))}
+                  </div>
+                )}
+
+                {/* Metaphor-Style Diagonal Target Pointer Callout */}
+                {primaryBossEnemy && !primaryBossEnemy.defeated && (
+                  <div className="pointer-events-none hidden sm:flex items-center gap-0 absolute right-[8%] top-[28%] z-20">
+                    <div className="w-14 h-[2px] bg-[#F43F5E] -rotate-24 origin-left" />
+                    <div className="px-2.5 py-0.5 bg-[#9F1239]/95 border border-[#F4D98B] -skew-x-12 shadow-[3px_3px_0_#000]">
+                      <span className="font-condensed font-black text-xs uppercase tracking-wider text-[#FFFDF7]">
+                        {primaryBossEnemy.name}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Foreground Bottom-Left Arc — Heroes viewed from behind facing the Boss */}
+              <div
+                className="absolute left-2 sm:left-8 bottom-1 sm:bottom-3 z-30 flex items-end gap-1 sm:gap-3 origin-bottom-left"
+                style={{
+                  transform: `scale(${bossOtsHeroScale.toFixed(2)})`,
+                }}
+              >
+                {[...heroFront, ...heroBack].map((p, idx, arr) => (
+                  <div
+                    key={`ots-hero-${p.seatId}`}
+                    style={{
+                      transform: `translateY(${idx % 2 === 0 ? 0 : -10}px)`,
+                      zIndex: 30 + idx,
+                    }}
+                  >
+                    {renderHeroUnit(p, arr.length, idx)}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 3. METAPHOR-STYLE COMPACT PARTY HP STRIP (Right-Bottom above hand dock) */}
+            <div className="pointer-events-auto absolute right-1.5 sm:right-3 bottom-1 sm:bottom-2 z-40 flex flex-col gap-1 w-[158px] sm:w-[215px]">
+              {players.map((p) => {
+                const hpPct = Math.max(0, Math.min(100, (p.hp / Math.max(1, p.maxHp)) * 100));
+                const blkPct = Math.min(100, (p.block / Math.max(1, p.maxHp)) * 100);
+                const isMeHero = p.seatId === me?.seatId;
+                const allyCanTarget = needsAllyTarget && !p.downed;
+                return (
+                  <button
+                    key={`ots-strip-${p.seatId}`}
+                    type="button"
+                    onClick={() =>
+                      allyCanTarget
+                        ? handleHeroClick(p)
+                        : setInspectTarget({ side: 'hero', unit: p })
+                    }
+                    className={`w-full text-left flex items-center gap-1.5 px-1.5 py-1 rounded-[2px] border -skew-x-6 transition cursor-pointer ${
+                      p.downed
+                        ? 'border-[#3A2828] bg-[#120A0A]/85 opacity-55 grayscale'
+                        : allyCanTarget
+                          ? 'border-[#4ADE80] bg-[#132C1E]/95'
+                          : isMeHero
+                            ? 'border-[#F4D98B] bg-[#1B1312]/95'
+                            : 'border-[#5A4837]/80 bg-[#140F0E]/92 hover:border-[#C9A66B]'
+                    }`}
+                  >
+                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-[1px] border border-[#C9A66B]/60 overflow-hidden bg-[#0D0909] shrink-0 skew-x-6">
+                      {p.artUrl ? (
+                        <img
+                          src={p.artUrl}
+                          alt={p.championName}
+                          className="w-full h-full object-cover object-top"
+                        />
+                      ) : null}
+                    </div>
+                    <div className="min-w-0 flex-1 skew-x-6">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-condensed font-bold text-[10px] sm:text-[11px] uppercase text-[#FFFDF7] truncate leading-none">
+                          {p.championName.split(',')[0]}
+                        </span>
+                        <span className="font-mono text-[9px] sm:text-[10px] font-bold text-[#86EFAC] shrink-0 leading-none">
+                          {p.hp.toLocaleString('id-ID')}
+                        </span>
+                      </div>
+                      <div className="relative h-1.5 w-full bg-[#1C1212] border border-white/15 mt-1 overflow-hidden">
+                        <div
+                          className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#15803D] to-[#4ADE80]"
+                          style={{ width: `${hpPct.toFixed(1)}%` }}
+                        />
+                        {p.block > 0 && (
+                          <div
+                            className="absolute inset-y-0 left-0 bg-sky-400/75"
+                            style={{ width: `${blkPct.toFixed(1)}%` }}
+                          />
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between text-[8px] font-mono text-[#C9A66B] mt-0.5 leading-none">
+                        <span>EN {p.energy}/{p.maxEnergy}</span>
+                        {p.rageUltimate && p.rageUltimate.enabled !== false && (
+                          <span className="text-[#FCA5A5]">
+                            RAGE {p.rage ?? 0}%
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
         <div
           ref={arenaGridRef}
           className="champ-arena-grid champ-ls-arena max-w-[1440px] w-full mx-auto flex items-end justify-center gap-3 sm:gap-6 xl:gap-10 overflow-visible py-1 origin-center transition-transform duration-150"
@@ -2642,6 +3047,7 @@ export function ChampionsBattleStage({
             </div>
           )}
         </div>
+        )}
       </div>
 
       {/* ============================================================
@@ -2675,8 +3081,28 @@ export function ChampionsBattleStage({
                 </button>
               </div>
 
-              {/* Gold & Essence Mini Badges */}
+              {/* Gold, Essence & Co-op Quick-Ping Mini Buttons */}
               <div className="flex items-center gap-1">
+                {players.length >= 2 && onSendBattlePing && state.phase === 'battle' && (
+                  <div className="hidden sm:flex items-center gap-0.5 mr-0.5">
+                    {(
+                      [
+                        ['focus_boss', 'Fokus'],
+                        ['need_heal', 'Heal'],
+                        ['hold_ult', 'Ult'],
+                      ] as const
+                    ).map(([k, lbl]) => (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => onSendBattlePing(k)}
+                        className="px-1.5 py-0.5 rounded-t-[2px] border border-b-0 border-[#5A4837] bg-[#161110] hover:border-[#F4D98B] font-condensed font-bold text-[9px] uppercase text-[#E6D5B8] cursor-pointer"
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div
                   title="Gold Ekspedisi"
                   className="px-2 py-0.5 bg-[#1B1510]/95 border border-b-0 border-[#C9A66B]/65 rounded-t-[2px] font-mono text-[9.5px] sm:text-[10.5px] [@media(max-height:540px)]:text-[9px] font-bold text-[#FACC15]"
@@ -2694,14 +3120,94 @@ export function ChampionsBattleStage({
 
             {/* Main Left Console Box */}
             <div className="bg-[#14100E]/95 border border-[#C9A66B]/70 rounded-[2px] rounded-tl-none p-1.5 sm:p-2.5 [@media(max-height:540px)]:p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.85)] grid grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-3 [@media(max-height:540px)]:gap-1.5">
-              {/* 1. Circular Mana / Energy Orb */}
-              <div className="w-12 h-12 sm:w-16 sm:h-16 [@media(max-height:540px)]:w-11 [@media(max-height:540px)]:h-11 rounded-full border-2 border-[#C9A66B] bg-gradient-to-br from-[#8F2422] via-[#5E1413] to-[#2B0909] flex flex-col items-center justify-center shadow-[0_0_18px_rgba(201,166,107,0.3)] shrink-0">
-                <span className="font-condensed font-extrabold text-base sm:text-xl [@media(max-height:540px)]:text-sm text-[#FFFDF7] leading-none">
-                  {me?.energy ?? 0}/{me?.maxEnergy ?? 3}
-                </span>
-                <span className="font-condensed font-bold text-[8px] sm:text-[9px] uppercase tracking-[0.16em] text-[#F4D98B] leading-none mt-0.5">
-                  Mana
-                </span>
+              {/* 1. Circular Mana Orb + Rage Ultimate Orb */}
+              <div className="flex items-center gap-1.5 shrink-0">
+                <div className="w-11 h-11 sm:w-14 sm:h-14 [@media(max-height:540px)]:w-10 [@media(max-height:540px)]:h-10 rounded-full border-2 border-[#C9A66B] bg-gradient-to-br from-[#8F2422] via-[#5E1413] to-[#2B0909] flex flex-col items-center justify-center shadow-[0_0_16px_rgba(201,166,107,0.3)] shrink-0">
+                  <span className="font-condensed font-extrabold text-sm sm:text-lg [@media(max-height:540px)]:text-xs text-[#FFFDF7] leading-none">
+                    {me?.energy ?? 0}/{me?.maxEnergy ?? 3}
+                  </span>
+                  <span className="font-condensed font-bold text-[7.5px] sm:text-[8.5px] uppercase tracking-[0.14em] text-[#F4D98B] leading-none mt-0.5">
+                    Mana
+                  </span>
+                </div>
+
+                {me?.rageUltimate && me.rageUltimate.enabled !== false && (() => {
+                  const ult = me.rageUltimate;
+                  const rageVal = me.rage ?? 0;
+                  const maxR = me.maxRage ?? ult.rageCost ?? 100;
+                  const ragePct = Math.max(0, Math.min(100, Math.round((rageVal / Math.max(1, maxR)) * 100)));
+                  const cd = me.ultimateCooldown ?? 0;
+                  const isStunOrSilenced = me.statuses.some(
+                    (s) => (s.kind === 'stunned' || s.kind === 'silenced') && s.duration > 0
+                  );
+                  const ultReady =
+                    state.phase === 'battle' &&
+                    !me.downed &&
+                    !isSpectator &&
+                    !isStunOrSilenced &&
+                    rageVal >= maxR &&
+                    cd <= 0 &&
+                    Boolean(onCastRageUltimate);
+
+                  return (
+                    <button
+                      type="button"
+                      disabled={!ultReady}
+                      onClick={() => onCastRageUltimate?.()}
+                      title={`${ult.name}\n${ult.description}\nRage: ${rageVal}/${maxR} · Cooldown: ${ult.cooldownRounds} ronde${cd > 0 ? ` (Sisa ${cd} ronde)` : ''}`}
+                      className={`relative w-11 h-11 sm:w-14 sm:h-14 [@media(max-height:540px)]:w-10 [@media(max-height:540px)]:h-10 rounded-full border-2 overflow-hidden flex flex-col items-center justify-center shrink-0 transition ${
+                        ultReady
+                          ? 'border-[#FACC15] bg-[#3A0C12] ring-2 ring-[#FACC15]/55 cursor-pointer hover:scale-105'
+                          : 'border-[#5C4430] bg-[#16100F] opacity-85 cursor-not-allowed'
+                      }`}
+                    >
+                      {/* Bottom-up Rage Fill Meter */}
+                      <div
+                        className="pointer-events-none absolute inset-x-0 bottom-0 transition-all duration-300"
+                        style={{
+                          height: `${ragePct}%`,
+                          background: ultReady
+                            ? 'linear-gradient(180deg, rgba(250,204,21,0.55) 0%, rgba(220,38,38,0.85) 100%)'
+                            : 'linear-gradient(180deg, rgba(244,63,94,0.35) 0%, rgba(153,27,27,0.75) 100%)',
+                        }}
+                      />
+                      <span className="relative z-10 font-condensed font-black text-[10px] sm:text-xs [@media(max-height:540px)]:text-[9px] uppercase text-[#FFFDF7] leading-none drop-shadow-[0_1px_2px_#000]">
+                        {cd > 0 ? `CD ${cd}` : ultReady ? 'ULT!' : `${ragePct}%`}
+                      </span>
+                      <span className="relative z-10 font-condensed font-bold text-[7px] sm:text-[8px] uppercase tracking-[0.12em] text-[#FDE047] leading-none mt-0.5 drop-shadow-[0_1px_2px_#000]">
+                        Rage
+                      </span>
+                    </button>
+                  );
+                })()}
+
+                {/* Team Synthesis Duet Button (appears when 2+ living heroes both have full Rage!) */}
+                {me?.rageUltimate &&
+                  me.rageUltimate.enabled !== false &&
+                  onCastTeamSynthesis &&
+                  state.phase === 'battle' &&
+                  !me.downed &&
+                  !isSpectator &&
+                  (me.rage ?? 0) >= (me.maxRage ?? me.rageUltimate.rageCost ?? 100) &&
+                  (me.ultimateCooldown ?? 0) <= 0 &&
+                  players.some(
+                    (p) =>
+                      p.seatId !== me.seatId &&
+                      !p.downed &&
+                      p.rageUltimate &&
+                      p.rageUltimate.enabled !== false &&
+                      (p.rage ?? 0) >= (p.maxRage ?? p.rageUltimate.rageCost ?? 100) &&
+                      (p.ultimateCooldown ?? 0) <= 0
+                  ) && (
+                    <button
+                      type="button"
+                      onClick={onCastTeamSynthesis}
+                      title="TEAM SYNTHESIS! Gabungkan Rage 100% dengan 1 rekan tim untuk Serangan True DMG Raksasa + Heal & Shield Party!"
+                      className="px-2 py-1.5 rounded-[2px] border-2 border-[#FACC15] bg-gradient-to-b from-[#7E1E1C] to-[#3B0A12] text-[#FEF08A] font-condensed font-black text-[9.5px] sm:text-[10.5px] uppercase tracking-wider cursor-pointer hover:brightness-125 shrink-0"
+                    >
+                      SYNTH!
+                    </button>
+                  )}
               </div>
 
               {/* 2. Stacked Tas / Rune / Deck Buttons */}
@@ -3260,7 +3766,7 @@ export function ChampionsBattleStage({
       {/* UNIFIED BATTLE SETTINGS MODAL (GFX, FPS, ORIENTATION, LOG, KELUAR — NO CHAT/LOBI) */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-[72] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[72] bg-black/85 flex items-center justify-center p-4"
           onClick={() => setMobileMenuOpen(false)}
         >
           <div
@@ -3374,7 +3880,7 @@ export function ChampionsBattleStage({
 
       {/* EXIT CONFIRMATION MODAL (Mode Wilayah Reconnect Pattern) */}
       {exitModalOpen && (
-        <div className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-black/85 flex items-center justify-center p-4">
           <div className="grimoire-dialog w-full max-w-sm border-[#A6834B] p-5 space-y-3 shadow-2xl">
             <div className="flex items-center justify-between gap-2 border-b border-[#C9A66B]/25 pb-2">
               <span className="font-gothic text-2xl text-[#FFFDF7]">
@@ -3482,7 +3988,7 @@ export function ChampionsBattleStage({
 
         return (
           <div
-            className="fixed inset-0 z-[65] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+            className="fixed inset-0 z-[65] bg-black/85 flex items-center justify-center p-3 sm:p-4"
             onClick={() => setInspectTarget(null)}
           >
             <div
@@ -3683,8 +4189,8 @@ export function ChampionsBattleStage({
         <div
           className={`fixed inset-0 z-[75] flex items-center justify-center p-4 transition-all duration-500 cursor-pointer ${
             reincarnationOverlay.phase === 'dissolving'
-              ? 'bg-black/65 backdrop-blur-[2px]'
-              : 'bg-black/90 backdrop-blur-md'
+              ? 'bg-black/80'
+              : 'bg-black/92'
           }`}
           onClick={() => {
             if (reincarnationOverlay.phase === 'dissolving') {

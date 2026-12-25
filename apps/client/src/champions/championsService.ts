@@ -1,10 +1,13 @@
 import { Client, type Room } from 'colyseus.js';
 import type {
+  ChampionBattlePingEvent,
+  ChampionBossPhaseEvent,
   ChampionEmoteBroadcast,
   ChampionEncounter,
   ChampionEquipmentItem,
   ChampionRoomState,
   ChampionSkillCard,
+  ChampionUltimateCinematicEvent,
   ChampionsSoloSaveSnapshot,
   DungeonEncounterPull,
   DungeonPoiKind,
@@ -64,6 +67,9 @@ export interface ChampionsRoomHandlers {
   onPing?: (pingMs: number) => void;
   onDungeonTick?: (tick: DungeonTickPayload) => void;
   onDungeonEncounterPull?: (pull: DungeonEncounterPull) => void;
+  onUltimateCinematic?: (event: ChampionUltimateCinematicEvent) => void;
+  onBossPhaseChange?: (event: ChampionBossPhaseEvent) => void;
+  onBattlePing?: (event: ChampionBattlePingEvent) => void;
   onLeave?: (intentional: boolean) => void;
   onReconnecting?: (info: {
     roomCode: string;
@@ -290,6 +296,18 @@ class ChampionsClientService {
 
     room.onMessage('DUNGEON_ENCOUNTER_PULL', (pull: DungeonEncounterPull) => {
       handlers.onDungeonEncounterPull?.(pull);
+    });
+
+    room.onMessage('ULTIMATE_CINEMATIC', (ev: ChampionUltimateCinematicEvent) => {
+      handlers.onUltimateCinematic?.(ev);
+    });
+
+    room.onMessage('BOSS_PHASE_CHANGE', (ev: ChampionBossPhaseEvent) => {
+      handlers.onBossPhaseChange?.(ev);
+    });
+
+    room.onMessage('BATTLE_PING', (ev: ChampionBattlePingEvent) => {
+      handlers.onBattlePing?.(ev);
     });
 
     room.onMessage('champions:pong', (payload?: { t?: number; c?: number }) => {

@@ -15,6 +15,7 @@ import type {
   ChampionEnemyTemplate,
   ChampionExpeditionConfig,
   ChampionOverride,
+  ChampionRageUltimate,
   ChampionRarity,
   ChampionRole,
   ChampionRoleMeta,
@@ -2384,9 +2385,110 @@ export function buildChampionFromVaultCard(
       override?.passiveName?.trim() || `${roleMeta.label} · ${rowTraitName}`,
     passiveDesc: override?.passiveDesc?.trim() || defaultPassiveDesc,
     skillCards,
+    rageUltimate:
+      override?.rageUltimate ??
+      buildDefaultRageUltimate(card.name, role, card.element),
     isCustomized: Boolean(override),
     enabled: override?.enabled !== false,
   };
+}
+
+function buildDefaultRageUltimate(
+  champName: string,
+  role: ChampionRole,
+  _element?: ElementType
+): ChampionRageUltimate {
+  const shortName = champName.split(',')[0].trim();
+  switch (role) {
+    case 'tank':
+      return {
+        name: `${shortName}: Sovereign Bastion`,
+        tagline: 'PERISAI ABADI TAK TERGOYAHKAN!',
+        description:
+          'Menghantam semua musuh dengan gelombang kejut (4.2× ATK), memberi +25% Max HP Shield ke seluruh tim & Taunt (2 giliran).',
+        rageCost: 100,
+        cooldownRounds: 3,
+        damageType: 'physical',
+        powerMultiplier: 4.2,
+        target: 'all_enemies',
+        applyStatus: 'weakened',
+        statusDuration: 2,
+        shieldPct: 25,
+      };
+    case 'support':
+      return {
+        name: `${shortName}: Sanctuary of Dawn`,
+        tagline: 'CAHAYA PEMULIHAN & PENGHAKIMAN!',
+        description:
+          'Memulihkan +32% Max HP & memberi +20% Shield ke seluruh party, sekaligus menyapu semua musuh dengan 3.8× MAG.',
+        rageCost: 100,
+        cooldownRounds: 3,
+        damageType: 'magic',
+        powerMultiplier: 3.8,
+        target: 'all_enemies',
+        applyStatus: 'blessed',
+        statusDuration: 2,
+        healPct: 32,
+        shieldPct: 20,
+      };
+    case 'mage':
+      return {
+        name: `${shortName}: Astral Cataclysm`,
+        tagline: 'LEDURKAN LANGIT DENGAN SIHIR TERLARANG!',
+        description:
+          'Melepaskan ledakan sihir raksasa (6.0× MAG) ke seluruh musuh dan membakar mereka dengan 4 stack Burning.',
+        rageCost: 100,
+        cooldownRounds: 3,
+        damageType: 'magic',
+        powerMultiplier: 6.0,
+        target: 'all_enemies',
+        applyStatus: 'burning',
+        statusDuration: 4,
+      };
+    case 'assassin':
+      return {
+        name: `${shortName}: Phantom Guillotine`,
+        tagline: 'EKSEKUSI BAYANGAN TANPA AMPUN!',
+        description:
+          'Tebasan True Damage menembus seluruh pertahanan (6.2× ATK) ke semua musuh dan menerapkan 3 stack Bleeding.',
+        rageCost: 100,
+        cooldownRounds: 3,
+        damageType: 'true',
+        powerMultiplier: 6.2,
+        target: 'all_enemies',
+        applyStatus: 'bleeding',
+        statusDuration: 3,
+      };
+    case 'marksman':
+      return {
+        name: `${shortName}: Heavenfall Barrage`,
+        tagline: 'HUJAN PANAH PEMUSNAH GARDA!',
+        description:
+          'Hujan tembakan menembus barisan depan (5.6× ATK) ke seluruh musuh dan menerapkan Marked (3 giliran).',
+        rageCost: 100,
+        cooldownRounds: 3,
+        damageType: 'physical',
+        powerMultiplier: 5.6,
+        target: 'all_enemies',
+        applyStatus: 'marked',
+        statusDuration: 3,
+      };
+    default:
+      return {
+        name: `${shortName}: Crimson Breaker`,
+        tagline: 'HANCURKAN SEMUANYA DALAM SATU TEBASAN!',
+        description:
+          'Amukan petarung (5.8× ATK) menyapu seluruh musuh, menerapkan Vulnerable (2 giliran) & memulihkan 15% HP diri.',
+        rageCost: 100,
+        cooldownRounds: 3,
+        damageType: 'physical',
+        powerMultiplier: 5.8,
+        target: 'all_enemies',
+        applyStatus: 'vulnerable',
+        statusDuration: 2,
+        healPct: 15,
+      };
+  }
 }
 
 export function buildChampionsRoster(

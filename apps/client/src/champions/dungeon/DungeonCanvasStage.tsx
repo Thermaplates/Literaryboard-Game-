@@ -548,11 +548,20 @@ export function DungeonCanvasStage({
 
       const canvas = canvasRef.current;
       if (!canvas) return;
-      const maxDpr = lowQ ? 1 : (navigator.hardwareConcurrency || 4) <= 4 ? 1.25 : 1.75;
-      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
       const viewW = canvas.clientWidth;
       const viewH = canvas.clientHeight;
       if (viewW <= 0 || viewH <= 0) return;
+      const isMobile =
+        viewW <= 900 ||
+        (typeof window !== 'undefined' &&
+          window.matchMedia?.('(pointer: coarse)').matches);
+      const slimFx = lowQ || isMobile;
+      const maxDpr = slimFx
+        ? 1
+        : (navigator.hardwareConcurrency || 4) <= 4
+          ? 1.25
+          : 1.5;
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
 
       if (canvas.width !== Math.round(viewW * dpr) || canvas.height !== Math.round(viewH * dpr)) {
         canvas.width = Math.round(viewW * dpr);
@@ -678,7 +687,7 @@ export function DungeonCanvasStage({
           facing,
           pack.visionRange,
           pack.visionHalfAngle,
-          16
+          slimFx ? 10 : 16
         );
 
         ctx.save();
@@ -749,21 +758,33 @@ export function DungeonCanvasStage({
 
       const biomePal = BIOME_PALETTES[floor.biome ?? 'gothic'] ?? BIOME_PALETTES.gothic;
 
-      // 2.8 Flickering Wall Torches (Warm living biome-tinted dungeon glow)
+      // 2.8 Flickering Wall Torches (Frustum-culled; lightweight flat glow on mobile/lowQ)
+      const camLeft = camRef.current.x - viewW / 2 - 96;
+      const camRight = camRef.current.x + viewW / 2 + 96;
+      const camTop = camRef.current.y - viewH / 2 - 96;
+      const camBottom = camRef.current.y + viewH / 2 + 96;
       for (const torch of floor.torches ?? []) {
-        if (!isTileRevealed(torch.x, torch.y + 0.6)) continue;
         const px = torch.x * TILE_PX;
         const py = torch.y * TILE_PX;
+        if (px < camLeft || px > camRight || py < camTop || py > camBottom) continue;
+        if (!isTileRevealed(torch.x, torch.y + 0.6)) continue;
         const flicker = 0.85 + Math.sin(timeSec * 11 + px * 0.3) * 0.15;
         const glowR = TILE_PX * 2.1 * flicker;
-        const g = ctx.createRadialGradient(px, py, 2, px, py, glowR);
-        g.addColorStop(0, biomePal.torchGlowA);
-        g.addColorStop(0.55, biomePal.torchGlowB);
-        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(px, py, glowR, 0, Math.PI * 2);
-        ctx.fill();
+        if (slimFx) {
+          ctx.fillStyle = biomePal.torchGlowB;
+          ctx.beginPath();
+          ctx.arc(px, py, glowR * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const g = ctx.createRadialGradient(px, py, 2, px, py, glowR);
+          g.addColorStop(0, biomePal.torchGlowA);
+          g.addColorStop(0.55, biomePal.torchGlowB);
+          g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(px, py, glowR, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         // Crisp pixel torch bracket & dancing flame
         ctx.fillStyle = '#573B26';
@@ -796,9 +817,10 @@ export function DungeonCanvasStage({
 
       // 3. Draw POIs (Campfire, Merchant, Chest, Forge, Event, Portal)
       for (const poi of floor.pois) {
-        if (!isTileRevealed(poi.x, poi.y)) continue;
         const px = poi.x * TILE_PX;
         const py = poi.y * TILE_PX;
+        if (px < camLeft || px > camRight || py < camTop || py > camBottom) continue;
+        if (!isTileRevealed(poi.x, poi.y)) continue;
 
         // Warm ambient glow under POI
         const glowColor =
@@ -809,13 +831,20 @@ export function DungeonCanvasStage({
               : poi.kind === 'boss_altar'
                 ? 'rgba(244, 63, 94, 0.32)'
                 : 'rgba(234, 179, 8, 0.2)';
-        const grad = ctx.createRadialGradient(px, py, 2, px, py, TILE_PX * 1.15);
-        grad.addColorStop(0, glowColor);
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(px, py, TILE_PX * 1.15, 0, Math.PI * 2);
-        ctx.fill();
+        if (slimFx) {
+          ctx.fillStyle = glowColor;
+          ctx.beginPath();
+          ctx.arc(px, py, TILE_PX * 0.78, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const grad = ctx.createRadialGradient(px, py, 2, px, py, TILE_PX * 1.15);
+          grad.addColorStop(0, glowColor);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(px, py, TILE_PX * 1.15, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         const customPoiSprite = poi.pixelSpriteId ? spriteById.get(poi.pixelSpriteId) : undefined;
         const drewCustom =
@@ -1049,8 +1078,8 @@ export function DungeonCanvasStage({
         }
       }
 
-      // 6. Subtle Dynamic Lantern Warmth around Local Player (World Space)
-      if (myLerp) {
+      // 6. Subtle Dynamic Lantern Warmth around Local Player (Desktop High-GFX only)
+      if (myLerp && !slimFx) {
         const lx = myLerp.x * TILE_PX;
         const ly = myLerp.y * TILE_PX;
         const lPulse = 0.95 + Math.sin(timeSec * 4.5) * 0.05;
@@ -1154,7 +1183,7 @@ export function DungeonCanvasStage({
           exitPoi.kind === 'boss_altar' ? 'BOSS' : 'PORTAL'
         );
       }
-      if (!lowQ) {
+      if (!slimFx) {
         const vig = ctx.createRadialGradient(
           viewW / 2,
           viewH / 2,

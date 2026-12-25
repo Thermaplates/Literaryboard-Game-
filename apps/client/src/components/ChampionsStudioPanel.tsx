@@ -45,10 +45,12 @@ import {
   type ChampionEquipmentTier,
   type ChampionExpeditionConfig,
   type ChampionOverride,
+  type ChampionRageUltimate,
   type ChampionRarity,
   type ChampionRole,
   type ChampionSkillCard,
   type ChampionStatusKind,
+  type ChampionUltimateCinematicEvent,
   type ChampionsConfig,
   type CustomVfxPreset,
   type DungeonPoiKind,
@@ -61,6 +63,11 @@ import { SkillCardArtFramer } from './SkillCardArtFramer';
 import { PixelSpriteStudioEditor } from './PixelSpriteStudioEditor';
 import { getSkillArtImgStyle } from '../champions/skillArtStyle';
 import { BattleArena25DStage } from '../champions/BattleArena25DStage';
+import {
+  BossCinematicIntroOverlay,
+  type BossCutscenePhase,
+} from '../champions/BossCinematicIntroOverlay';
+import { UltimateCinematicOverlay } from '../champions/UltimateCinematicOverlay';
 import { BattlePixelUnitCanvas } from '../champions/dungeon/BattlePixelUnitCanvas';
 
 interface ChampionsStudioPanelProps {
@@ -132,6 +139,10 @@ export function ChampionsStudioPanel({
   const [previewEnemyHit, setPreviewEnemyHit] = useState(false);
   const [previewTriggerSeq, setPreviewTriggerSeq] = useState(0);
   const [previewPartySize, setPreviewPartySize] = useState<1 | 2 | 4 | 6>(2);
+  const [previewBossIntroOpen, setPreviewBossIntroOpen] = useState(false);
+  const [previewBossCamPhase, setPreviewBossCamPhase] = useState<'settled' | BossCutscenePhase>('settled');
+  const [previewUltEvent, setPreviewUltEvent] =
+    useState<ChampionUltimateCinematicEvent | null>(null);
   const [search, setSearch] = useState('');
   const [rarityFilter, setRarityFilter] = useState<'all' | ChampionRarity>('all');
   const [customFilter, setCustomFilter] = useState<'all' | 'custom' | 'auto'>('all');
@@ -482,6 +493,13 @@ export function ChampionsStudioPanel({
 
   return (
     <div className="space-y-4">
+      {previewUltEvent && (
+        <UltimateCinematicOverlay
+          event={previewUltEvent}
+          onComplete={() => setPreviewUltEvent(null)}
+        />
+      )}
+
       {/* Header Bar */}
       <div className="grimoire-dialog p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -1008,6 +1026,319 @@ export function ChampionsStudioPanel({
                     onUploadFile={uploadArtImage}
                   />
                 </div>
+
+                {/* Rage Ultimate Editor (Separate from Power Card — Rage + Cooldown + Cinematic Cut-in) */}
+                {(() => {
+                  const activeUlt: ChampionRageUltimate =
+                    activeOverride.rageUltimate ?? activeChamp.rageUltimate;
+                  const globalUltEnabled = config.enableRageUltimate !== false;
+                  const heroUltEnabled = activeUlt.enabled !== false;
+                  const patchUlt = (patch: Partial<ChampionRageUltimate>) => {
+                    updateOverride(activeChamp.cardId, {
+                      rageUltimate: {
+                        ...activeUlt,
+                        ...patch,
+                      },
+                    });
+                  };
+                  return (
+                    <div className="grimoire-dialog p-4 space-y-3 border-[#F43F5E]/45">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h4 className="font-display text-sm uppercase tracking-wider text-[#FECDD3] flex items-center gap-1.5">
+                            <Sparkles className="w-4 h-4 text-[#FACC15]" />
+                            Rage Ultimate Khusus (Cinematic Cut-in + Cooldown)
+                          </h4>
+                          <p className="text-[11px] text-[#EFE6D5]/70">
+                            {!globalUltEnabled
+                              ? 'Dinonaktifkan secara global untuk seluruh mode Champions.'
+                              : !heroUltEnabled
+                                ? 'Dinonaktifkan khusus untuk Champion ini (Orb Rage tidak muncul di battle).'
+                                : activeOverride.rageUltimate
+                                  ? 'Mode Kustom Aktif — terpisah dari Kartu Power, memakai Poin Rage & Cooldown.'
+                                  : 'Memakai bawaan role otomatis. Ubah kolom di bawah untuk mengkustomisasi.'}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-[#C9A66B]/50 bg-[#151110] text-[11px] text-[#EFE6D5] cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={globalUltEnabled}
+                              onChange={(e) =>
+                                onChange({ ...config, enableRageUltimate: e.target.checked })
+                              }
+                              className="accent-[#FACC15]"
+                            />
+                            <span>Global Aktif</span>
+                          </label>
+                          <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-[#F43F5E]/55 bg-[#201014] text-[11px] text-[#FECDD3] cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={heroUltEnabled}
+                              onChange={(e) => patchUlt({ enabled: e.target.checked })}
+                              className="accent-[#F43F5E]"
+                            />
+                            <span>Pakai di Hero Ini</span>
+                          </label>
+                          <button
+                            type="button"
+                            disabled={!globalUltEnabled || !heroUltEnabled}
+                            onClick={() =>
+                              setPreviewUltEvent({
+                                seq: Date.now(),
+                                seatId: 'preview',
+                                championName: activeChamp.name,
+                                artUrl:
+                                  activeUlt.cutinArtUrl ||
+                                  activeOverride.customArtUrl ||
+                                  activeChamp.artUrl,
+                                element: activeChamp.element,
+                                ultimateName: activeUlt.name,
+                                tagline: activeUlt.tagline || 'RAGE UNLEASHED!',
+                                damageType: activeUlt.damageType,
+                                createdAt: Date.now(),
+                              })
+                            }
+                            className="px-3 py-1.5 rounded-sm border border-[#FACC15]/80 bg-[#3B1016] hover:bg-[#52151E] disabled:opacity-40 text-xs font-display uppercase tracking-wider text-[#FEF08A] cursor-pointer"
+                          >
+                            ▶ Preview Cut-in
+                          </button>
+                          {activeOverride.rageUltimate && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateOverride(activeChamp.cardId, { rageUltimate: undefined })
+                              }
+                              className="px-2.5 py-1.5 rounded-sm border border-[#551414] bg-[#221213] text-xs font-display uppercase text-[#FCA5A5] cursor-pointer"
+                            >
+                              Reset Default
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                        <label className="space-y-1">
+                          <span className="text-[10px] font-display uppercase text-[#C9A66B]">
+                            Nama Ultimate
+                          </span>
+                          <input
+                            type="text"
+                            value={activeUlt.name}
+                            onChange={(e) => patchUlt({ name: e.target.value })}
+                            className="w-full rounded-sm bg-[#121010] border border-[#3C332B] px-2.5 py-1.5 text-xs text-[#FFFDF7]"
+                          />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="text-[10px] font-display uppercase text-[#C9A66B]">
+                            Tagline Cinematic (Teriakan Ultimate)
+                          </span>
+                          <input
+                            type="text"
+                            value={activeUlt.tagline ?? ''}
+                            onChange={(e) => patchUlt({ tagline: e.target.value })}
+                            placeholder="Contoh: HANCURKAN SEMUANYA!"
+                            className="w-full rounded-sm bg-[#121010] border border-[#3C332B] px-2.5 py-1.5 text-xs text-[#FFFDF7]"
+                          />
+                        </label>
+                      </div>
+
+                      <label className="block space-y-1 text-xs">
+                        <span className="text-[10px] font-display uppercase text-[#C9A66B]">
+                          Deskripsi Efek Ultimate
+                        </span>
+                        <input
+                          type="text"
+                          value={activeUlt.description}
+                          onChange={(e) => patchUlt({ description: e.target.value })}
+                          className="w-full rounded-sm bg-[#121010] border border-[#3C332B] px-2.5 py-1.5 text-xs text-[#FFFDF7]"
+                        />
+                      </label>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+                        <label className="space-y-1">
+                          <span className="text-[10px] font-display uppercase text-[#F4D98B]">
+                            Rage Cost
+                          </span>
+                          <input
+                            type="number"
+                            min={20}
+                            max={300}
+                            value={activeUlt.rageCost}
+                            onChange={(e) =>
+                              patchUlt({
+                                rageCost: Math.max(20, Math.min(300, Number(e.target.value) || 100)),
+                              })
+                            }
+                            className="w-full rounded-sm bg-[#121010] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7] font-mono"
+                          />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="text-[10px] font-display uppercase text-[#F4D98B]">
+                            Cooldown (Ronde)
+                          </span>
+                          <input
+                            type="number"
+                            min={1}
+                            max={10}
+                            value={activeUlt.cooldownRounds}
+                            onChange={(e) =>
+                              patchUlt({
+                                cooldownRounds: Math.max(
+                                  1,
+                                  Math.min(10, Number(e.target.value) || 3)
+                                ),
+                              })
+                            }
+                            className="w-full rounded-sm bg-[#121010] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7] font-mono"
+                          />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="text-[10px] font-display uppercase text-[#FCA5A5]">
+                            Skala DMG (×)
+                          </span>
+                          <input
+                            type="number"
+                            step={0.2}
+                            min={0}
+                            max={20}
+                            value={activeUlt.powerMultiplier}
+                            onChange={(e) =>
+                              patchUlt({
+                                powerMultiplier: Math.max(
+                                  0,
+                                  Math.min(20, Number(e.target.value) || 0)
+                                ),
+                              })
+                            }
+                            className="w-full rounded-sm bg-[#121010] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7] font-mono"
+                          />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="text-[10px] font-display uppercase text-[#86EFAC]">
+                            Heal Party %
+                          </span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={activeUlt.healPct ?? 0}
+                            onChange={(e) =>
+                              patchUlt({
+                                healPct: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
+                              })
+                            }
+                            className="w-full rounded-sm bg-[#121010] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7] font-mono"
+                          />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="text-[10px] font-display uppercase text-[#93C5FD]">
+                            Shield Party %
+                          </span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={activeUlt.shieldPct ?? 0}
+                            onChange={(e) =>
+                              patchUlt({
+                                shieldPct: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
+                              })
+                            }
+                            className="w-full rounded-sm bg-[#121010] border border-[#3C332B] px-2 py-1 text-xs text-[#FFFDF7] font-mono"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+                        <label className="space-y-1">
+                          <span className="text-[10px] font-display uppercase text-[#C9A66B]">
+                            Tipe Damage
+                          </span>
+                          <select
+                            value={activeUlt.damageType}
+                            onChange={(e) =>
+                              patchUlt({ damageType: e.target.value as ChampionDamageType })
+                            }
+                            className="w-full rounded-sm bg-[#121010] border border-[#3C332B] px-2 py-1.5 text-xs text-[#FFFDF7]"
+                          >
+                            {DAMAGE_TYPES.map((dt) => (
+                              <option key={dt.value} value={dt.value}>
+                                {dt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="space-y-1">
+                          <span className="text-[10px] font-display uppercase text-[#C9A66B]">
+                            Target
+                          </span>
+                          <select
+                            value={activeUlt.target}
+                            onChange={(e) =>
+                              patchUlt({
+                                target: e.target.value as ChampionRageUltimate['target'],
+                              })
+                            }
+                            className="w-full rounded-sm bg-[#121010] border border-[#3C332B] px-2 py-1.5 text-xs text-[#FFFDF7]"
+                          >
+                            <option value="all_enemies">Semua Musuh (AoE)</option>
+                            <option value="single_enemy">1 Musuh Target</option>
+                            <option value="all_allies">Semua Sekutu (Buff/Heal)</option>
+                          </select>
+                        </label>
+                        <label className="space-y-1">
+                          <span className="text-[10px] font-display uppercase text-[#C9A66B]">
+                            Status Efek
+                          </span>
+                          <select
+                            value={activeUlt.applyStatus ?? ''}
+                            onChange={(e) =>
+                              patchUlt({
+                                applyStatus: (e.target.value || undefined) as
+                                  | ChampionStatusKind
+                                  | undefined,
+                              })
+                            }
+                            className="w-full rounded-sm bg-[#121010] border border-[#3C332B] px-2 py-1.5 text-xs text-[#FFFDF7]"
+                          >
+                            {STATUSES.map((st) => (
+                              <option key={st.value} value={st.value}>
+                                {st.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="space-y-1">
+                          <span className="text-[10px] font-display uppercase text-[#C9A66B]">
+                            Preset VFX Ultimate
+                          </span>
+                          <select
+                            value={activeUlt.vfxPresetId ?? ''}
+                            onChange={(e) =>
+                              patchUlt({ vfxPresetId: e.target.value || undefined })
+                            }
+                            className="w-full rounded-sm bg-[#121010] border border-[#3C332B] px-2 py-1.5 text-xs text-[#FFFDF7]"
+                          >
+                            <option value="">Default Ultimate VFX</option>
+                            {vfxPresets.map((vp) => (
+                              <option key={vp.id} value={vp.id}>
+                                {vp.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      </div>
+
+                      <AstraArtPickerField
+                        label="Artwork Cut-in Cinematic Khusus (opsional, default memakai artwork Champion)"
+                        value={activeUlt.cutinArtUrl ?? ''}
+                        onChange={(url) => patchUlt({ cutinArtUrl: url || undefined })}
+                        onUploadFile={uploadArtImage}
+                      />
+                    </div>
+                  );
+                })()}
 
                 {/* Skill Deck Editor */}
                 <div className="grimoire-dialog p-4 space-y-3">
@@ -3224,6 +3555,30 @@ export function ChampionsStudioPanel({
                   const enemyFrontCount = heroFrontCount;
                   const enemyBackCount = heroBackCount;
                   const previewUnitPx = previewPartySize >= 6 ? 84 : previewPartySize >= 4 ? 94 : 108;
+                  const isPreviewOts = activeArena.cameraMode === 'boss_ots';
+                  const previewOtsBossScale = activeArena.bossOtsBossScale ?? 1.6;
+                  const previewOtsHeroScale = activeArena.bossOtsHeroScale ?? 1.24;
+                  const heroHasBackIdle = Boolean(
+                    sampleHero &&
+                      ((sampleHero.dirAnims?.idle_up?.frames?.length ?? 0) > 0 ||
+                        (sampleHero.dirAnims?.up?.frames?.length ?? 0) > 0)
+                  );
+                  const previewHeroOtsAnim = heroHasBackIdle
+                    ? (sampleHero?.dirAnims?.idle_up?.frames?.length ?? 0) > 0
+                      ? 'idle_up'
+                      : 'up'
+                    : 'battle_idle';
+
+                  const runPreviewBossCinematic = () => {
+                    updateArena({ cameraMode: 'boss_ots' });
+                    setPreviewBossCamPhase('enter');
+                    setPreviewBossIntroOpen(true);
+                  };
+
+                  const previewRigTransform =
+                    previewBossCamPhase === 'enter' || previewBossCamPhase === 'focus'
+                      ? 'scale(1.28) translate3d(3%, 4%, 0)'
+                      : `translateY(${Math.round(charOffsetY * 0.5)}px) scale(1)`;
 
                   const runPreviewMeleeTest = () => {
                     if (previewDashPhase !== 'idle') return;
@@ -3299,14 +3654,48 @@ export function ChampionsStudioPanel({
                             ))}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={runPreviewMeleeTest}
-                          disabled={previewDashPhase !== 'idle'}
-                          className="px-2.5 py-1 rounded-sm border border-[#F4D98B]/70 bg-[#2C2012] hover:bg-[#3D2C18] text-[10px] font-display uppercase tracking-wider text-[#FEF08A] cursor-pointer disabled:opacity-50"
-                        >
-                          ▶ Test Melee Dash &amp; Hit
-                        </button>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="flex items-center gap-0.5 rounded-sm border border-[#3C332B] bg-[#100E0E] p-0.5">
+                            <button
+                              type="button"
+                              onClick={() => updateArena({ cameraMode: 'side_25d' })}
+                              className={`px-2 py-0.5 rounded-sm text-[10px] font-display uppercase cursor-pointer transition ${
+                                !isPreviewOts
+                                  ? 'bg-[#362614] text-[#F4D98B] border border-[#C9A66B]/60'
+                                  : 'text-zinc-400 hover:text-white'
+                              }`}
+                            >
+                              Side 2.5D
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => updateArena({ cameraMode: 'boss_ots' })}
+                              className={`px-2 py-0.5 rounded-sm text-[10px] font-display uppercase cursor-pointer transition ${
+                                isPreviewOts
+                                  ? 'bg-[#551414] text-[#FECDD3] border border-[#F43F5E]/70'
+                                  : 'text-zinc-400 hover:text-white'
+                              }`}
+                            >
+                              Boss OTS (Belakang)
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={runPreviewBossCinematic}
+                            disabled={previewBossIntroOpen}
+                            className="px-2.5 py-1 rounded-sm border border-[#F43F5E]/80 bg-[#3B1016] hover:bg-[#52151E] text-[10px] font-display uppercase tracking-wider text-[#FECDD3] cursor-pointer disabled:opacity-50"
+                          >
+                            ▶ Cinematic Boss Intro
+                          </button>
+                          <button
+                            type="button"
+                            onClick={runPreviewMeleeTest}
+                            disabled={previewDashPhase !== 'idle'}
+                            className="px-2.5 py-1 rounded-sm border border-[#F4D98B]/70 bg-[#2C2012] hover:bg-[#3D2C18] text-[10px] font-display uppercase tracking-wider text-[#FEF08A] cursor-pointer disabled:opacity-50"
+                          >
+                            ▶ Test Melee Dash &amp; Hit
+                          </button>
+                        </div>
                       </div>
 
                       <div
@@ -3326,7 +3715,94 @@ export function ChampionsStudioPanel({
                             parallaxInput={previewParallax}
                           />
                         </div>
-                        {/* Classic JRPG Staggered Vertical Diagonal Formation (1v1 up to 6v6!) */}
+                        {previewBossIntroOpen && (
+                          <BossCinematicIntroOverlay
+                            bossName={sampleEnemy?.name ?? 'Colossal Realm Boss'}
+                            bossTitle="Lord of the Abyssal Sanctum"
+                            bossMaxHp={185000}
+                            style={activeArena.bossCutsceneStyle ?? 'dark_souls'}
+                            stageLabel="REALM BOSS ENCOUNTER"
+                            contained={true}
+                            onPhaseChange={(ph) => setPreviewBossCamPhase(ph)}
+                            onPullbackStart={() => setPreviewBossCamPhase('pullback')}
+                            onComplete={() => {
+                              setPreviewBossCamPhase('settled');
+                              setPreviewBossIntroOpen(false);
+                            }}
+                          />
+                        )}
+                        {isPreviewOts ? (
+                          /* LIVE PREVIEW: OVER-THE-SHOULDER BOSS CAMERA */
+                          <div
+                            className="relative z-10 h-full w-full overflow-hidden rounded-sm transition-transform duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+                            style={{
+                              transform: previewRigTransform,
+                            }}
+                          >
+                            {/* Colossal Boss Center-Far */}
+                            <div
+                              className="absolute top-[10%] left-1/2 -translate-x-1/2 flex flex-col items-center origin-bottom z-10"
+                              style={{
+                                transform: `translateX(-45%) scale(${(previewOtsBossScale * 0.92).toFixed(2)})`,
+                              }}
+                            >
+                              <div className="mb-1 px-2.5 py-0.5 rounded-[2px] border border-[#F43F5E]/80 bg-[#1B090C]/90 text-[9px] font-condensed font-extrabold uppercase tracking-widest text-[#FECDD3] -skew-x-6 shadow-[2px_2px_0_#000]">
+                                {sampleEnemy?.name ?? 'REALM BOSS'}
+                              </div>
+                              {sampleEnemy ? (
+                                <div style={{ width: 120, height: 120 }}>
+                                  <BattlePixelUnitCanvas
+                                    sprite={sampleEnemy}
+                                    animKey={previewEnemyHit ? 'battle_hit' : 'battle_idle'}
+                                    triggerKey={previewTriggerSeq}
+                                    facingLeft={true}
+                                  />
+                                </div>
+                              ) : (
+                                <div className="w-24 h-28 rounded-sm border-2 border-[#F43F5E] bg-[#3B0D14]/75 flex items-center justify-center text-xs font-display text-[#FECDD3]">
+                                  BOSS
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Foreground Bottom-Left Heroes (Behind-Player View) */}
+                            <div
+                              className="absolute left-3 sm:left-8 bottom-2 z-20 flex items-end gap-1 sm:gap-2 origin-bottom-left"
+                              style={{
+                                transform: `scale(${(previewOtsHeroScale * 0.85).toFixed(2)})`,
+                              }}
+                            >
+                              {Array.from({ length: previewPartySize }).map((_, idx) => (
+                                <div
+                                  key={`ots_prev_h_${idx}`}
+                                  style={{
+                                    transform: `translateY(${idx % 2 === 0 ? 0 : -10}px)`,
+                                    zIndex: 20 + idx,
+                                  }}
+                                >
+                                  {sampleHero ? (
+                                    <div style={{ width: previewUnitPx, height: previewUnitPx }}>
+                                      <BattlePixelUnitCanvas
+                                        sprite={sampleHero}
+                                        animKey={
+                                          idx === 0 && previewDashPhase === 'strike'
+                                            ? 'battle_attack'
+                                            : previewHeroOtsAnim
+                                        }
+                                        triggerKey={previewTriggerSeq}
+                                      />
+                                    </div>
+                                  ) : (
+                                    <div className="w-10 h-14 rounded-sm border border-[#F4D98B] bg-[#2D1C12]/80 flex items-center justify-center text-[9px] font-mono text-[#F4D98B]">
+                                      P{idx + 1}
+                                    </div>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ) : (
+                        /* Classic JRPG Staggered Vertical Diagonal Formation (1v1 up to 6v6!) */
                         <div
                           className="relative z-10 h-full w-full flex flex-nowrap items-end justify-center gap-4 sm:gap-8 px-4 sm:px-8 pb-4 overflow-visible"
                           style={{
@@ -3500,13 +3976,107 @@ export function ChampionsStudioPanel({
                             </div>
                           )}
                         </div>
+                        )}
                         <div className="absolute top-2 left-2 z-20 px-2 py-0.5 rounded-sm bg-black/75 border border-[#C9A66B]/40 text-[9px] font-mono text-[#F4D98B]">
-                          LIVE 2.5D ({previewPartySize}v{previewPartySize}) · Skala {charScale.toFixed(2)}× · Y {charOffsetY}px · Tilt {charTilt}°
+                          {isPreviewOts
+                            ? `BOSS OTS (${previewPartySize} Hero) · Boss ${previewOtsBossScale.toFixed(2)}× · Hero ${previewOtsHeroScale.toFixed(2)}×`
+                            : `LIVE 2.5D (${previewPartySize}v${previewPartySize}) · Skala ${charScale.toFixed(2)}× · Y ${charOffsetY}px · Tilt ${charTilt}°`}
                         </div>
                       </div>
                     </div>
                   );
                 })()}
+
+                {/* Boss OTS Camera & Cinematic Intro Controls */}
+                <div className="rounded-sm border border-[#F43F5E]/40 bg-[#1B0E11]/85 p-3 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[10px] font-display uppercase tracking-widest text-[#FECDD3]">
+                      Kamera Boss OTS (Belakang Player) &amp; Transisi Cinematic
+                    </span>
+                    <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#EFE6D5]">
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={activeArena.bossOtsAuto ?? true}
+                          onChange={(e) => updateArena({ bossOtsAuto: e.target.checked })}
+                          className="accent-[#F43F5E]"
+                        />
+                        <span>Auto OTS di Boss Battle</span>
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={activeArena.bossOtsCameraPullback ?? true}
+                          onChange={(e) => updateArena({ bossOtsCameraPullback: e.target.checked })}
+                          className="accent-[#F43F5E]"
+                        />
+                        <span>Animasi Letterbox &amp; Kamera Mundur</span>
+                      </label>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+                    <span className="text-[#C9A66B] font-display uppercase mr-1">Gaya Cutscene Boss:</span>
+                    {(
+                      [
+                        ['dark_souls', 'Dark Souls (Fog Gate & HP Bar)'],
+                        ['octopath', 'Octopath HD-2D (Spotlight & Plaque)'],
+                        ['metaphor', 'Metaphor (Crimson Slash)'],
+                      ] as const
+                    ).map(([styleId, label]) => {
+                      const active = (activeArena.bossCutsceneStyle ?? 'dark_souls') === styleId;
+                      return (
+                        <button
+                          key={styleId}
+                          type="button"
+                          onClick={() => updateArena({ bossCutsceneStyle: styleId })}
+                          className={`px-2 py-1 rounded-sm border font-display uppercase tracking-wider text-[10px] cursor-pointer transition ${
+                            active
+                              ? 'border-[#F4D98B] bg-[#551414] text-[#FFFDF7]'
+                              : 'border-[#3C332B] bg-[#120E0E] text-[#D9D2C5]/75 hover:border-[#C9A66B]'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <label className="space-y-1">
+                      <div className="flex justify-between text-[10px] font-mono text-[#FECDD3]">
+                        <span>Skala Boss (OTS)</span>
+                        <span>{(activeArena.bossOtsBossScale ?? 1.6).toFixed(2)}×</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={1.15}
+                        max={2.2}
+                        step={0.05}
+                        value={activeArena.bossOtsBossScale ?? 1.6}
+                        onChange={(e) =>
+                          updateArena({ bossOtsBossScale: parseFloat(e.target.value) })
+                        }
+                        className="w-full accent-[#F43F5E]"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <div className="flex justify-between text-[10px] font-mono text-[#F4D98B]">
+                        <span>Skala Hero Depan (OTS)</span>
+                        <span>{(activeArena.bossOtsHeroScale ?? 1.24).toFixed(2)}×</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0.9}
+                        max={1.7}
+                        step={0.04}
+                        value={activeArena.bossOtsHeroScale ?? 1.24}
+                        onChange={(e) =>
+                          updateArena({ bossOtsHeroScale: parseFloat(e.target.value) })
+                        }
+                        className="w-full accent-[#F4D98B]"
+                      />
+                    </label>
+                  </div>
+                </div>
 
                 {/* Controls Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

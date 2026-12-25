@@ -50,7 +50,13 @@ export const BattleArena25DStage = memo(function BattleArena25DStage({
     };
   }, [arena, fallbackBgUrl]);
 
-  const parallaxStrength = lowQuality ? 0 : (cfg.parallaxStrength ?? 35);
+  const isTouchMobile = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      (window.innerWidth <= 900 || window.matchMedia?.('(pointer: coarse)').matches),
+    []
+  );
+  const parallaxStrength = lowQuality || isTouchMobile ? 0 : (cfg.parallaxStrength ?? 35);
   const pAmp = (parallaxStrength / 100) * (previewMode ? 22 : 30);
 
   // Update CSS variables directly via rAF (ZERO React re-renders on mouse move!)
@@ -297,10 +303,10 @@ export const BattleArena25DStage = memo(function BattleArena25DStage({
         />
       </div>
 
-      {/* 4. Lightweight Atmospheric Particles (auto-disabled on Low Quality) */}
+      {/* 4. Lightweight Atmospheric Particles (auto-disabled on Low Quality, 4 max on mobile) */}
       {!lowQuality && cfg.atmosphere !== 'none' && (
         <div className="absolute inset-0 overflow-hidden">
-          {PARTICLE_SEEDS.map((p) => {
+          {(isTouchMobile ? PARTICLE_SEEDS.slice(0, 4) : PARTICLE_SEEDS).map((p) => {
             const color =
               cfg.atmosphere === 'snow'
                 ? '#E0F2FE'

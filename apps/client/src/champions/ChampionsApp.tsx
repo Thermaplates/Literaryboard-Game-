@@ -2,10 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, WifiOff } from 'lucide-react';
 import {
   setCustomEquipmentCatalog,
+  type ChampionBattlePingEvent,
+  type ChampionBattlePingKind,
+  type ChampionBossPhaseEvent,
   type ChampionEmoteBroadcast,
   type ChampionEncounter,
   type ChampionItemId,
   type ChampionRoomState,
+  type ChampionUltimateCinematicEvent,
   type ChampionsSoloSaveSnapshot,
   type DungeonEncounterPull,
   type DungeonTickPayload,
@@ -59,6 +63,12 @@ export function ChampionsApp({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [latestEmote, setLatestEmote] = useState<ChampionEmoteBroadcast | null>(null);
+  const [ultimateCinematic, setUltimateCinematic] =
+    useState<ChampionUltimateCinematicEvent | null>(null);
+  const [bossPhaseEvent, setBossPhaseEvent] = useState<ChampionBossPhaseEvent | null>(null);
+  const [battlePing, setBattlePing] = useState<ChampionBattlePingEvent | null>(null);
+  const bossPhaseTimerRef = useRef<number | null>(null);
+  const battlePingTimerRef = useRef<number | null>(null);
   const [pingMs, setPingMs] = useState<number | null>(null);
   const [profile, setProfile] = useState<ChampionsProfile>(() => loadChampionsProfile());
   const [soloSave, setSoloSave] = useState<ChampionsSoloSaveSnapshot | null>(() =>
@@ -141,6 +151,25 @@ export function ChampionsApp({
       },
       onDungeonEncounterPull: (pull: DungeonEncounterPull) => {
         setDungeonPull(pull);
+      },
+      onUltimateCinematic: (ev: ChampionUltimateCinematicEvent) => {
+        setUltimateCinematic(ev);
+      },
+      onBossPhaseChange: (ev: ChampionBossPhaseEvent) => {
+        setBossPhaseEvent(ev);
+        if (bossPhaseTimerRef.current) window.clearTimeout(bossPhaseTimerRef.current);
+        bossPhaseTimerRef.current = window.setTimeout(() => {
+          setBossPhaseEvent(null);
+          bossPhaseTimerRef.current = null;
+        }, 1800);
+      },
+      onBattlePing: (ev: ChampionBattlePingEvent) => {
+        setBattlePing(ev);
+        if (battlePingTimerRef.current) window.clearTimeout(battlePingTimerRef.current);
+        battlePingTimerRef.current = window.setTimeout(() => {
+          setBattlePing(null);
+          battlePingTimerRef.current = null;
+        }, 3500);
       },
       onPing: (ms: number) => setPingMs(ms),
       onError: (msg: string) => showError(msg),
@@ -607,6 +636,17 @@ export function ChampionsApp({
           onPlayCard={(handIndex, targetId) =>
             championsClient.send('PLAY_CARD', { handIndex, targetId })
           }
+          onCastRageUltimate={(targetId) =>
+            championsClient.send('CAST_RAGE_ULTIMATE', { targetId })
+          }
+          onCastTeamSynthesis={() => championsClient.send('CAST_TEAM_SYNTHESIS')}
+          onSendBattlePing={(kind: ChampionBattlePingKind) =>
+            championsClient.send('BATTLE_PING', { kind })
+          }
+          bossPhaseEvent={bossPhaseEvent}
+          battlePing={battlePing}
+          ultimateCinematic={ultimateCinematic}
+          onDismissUltimateCinematic={() => setUltimateCinematic(null)}
           onEndTurn={() => championsClient.send('END_TURN')}
           onRestartBattle={() => championsClient.send('RESTART_BATTLE')}
           onReturnToLobby={() => championsClient.send('RETURN_TO_LOBBY')}

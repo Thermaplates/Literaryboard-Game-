@@ -245,11 +245,19 @@ export function ChampionsActiveVfxOverlay({
     .reverse()
     .find((a) => a.event.isUltimate || a.event.kind === 'ultimate');
 
+  const isMobileTouch = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      (window.innerWidth <= 900 || window.matchMedia?.('(pointer: coarse)').matches),
+    []
+  );
+  const effectiveGfxQuality = isMobileTouch ? 'low' : graphicsQuality;
+
   return (
     <>
       <UnifiedVfxStage
         bursts={bursts}
-        graphicsQuality={graphicsQuality}
+        graphicsQuality={effectiveGfxQuality}
         containerMode="fixed"
         className="z-[45]"
         clearKey={clearKey}
