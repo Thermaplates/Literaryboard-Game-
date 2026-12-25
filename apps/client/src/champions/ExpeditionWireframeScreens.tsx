@@ -348,7 +348,7 @@ export const ExpeditionWireframeScreens: React.FC<ExpeditionWireframeScreensProp
                   {(
                     [
                       ['all', 'Semua'],
-                      ['ready_craft', `★ Siap Craft (${readySmithCraftIds.size})`],
+                      ['ready_craft', `Siap Craft (${readySmithCraftIds.size})`],
                       ['attack', 'Attack'],
                       ['magic', 'Magic'],
                       ['defense', 'Defense'],
@@ -363,7 +363,7 @@ export const ExpeditionWireframeScreens: React.FC<ExpeditionWireframeScreensProp
                         smithCat === id
                           ? 'border-[#F4D98B] bg-[#302016] text-[#FFFDF7]'
                           : id === 'ready_craft' && readySmithCraftIds.size > 0
-                            ? 'border-[#4ADE80] bg-[#132C1E] text-[#86EFAC]'
+                            ? 'border-[#7DA87B] bg-[#1A2B20] text-[#CFE3CC]'
                             : 'border-[#4A3E33] bg-[#181311] text-[#A89E8E] hover:text-[#FFFDF7]'
                       }`}
                     >
@@ -534,7 +534,7 @@ export const ExpeditionWireframeScreens: React.FC<ExpeditionWireframeScreensProp
                             style={{ borderColor: isSel ? '#FFFDF7' : `${eq.color}99` }}
                             className={`relative aspect-square rounded-[2px] border bg-[#191412] flex flex-col items-center justify-center p-1 cursor-pointer transition ${
                               isSel
-                                ? 'border-2 shadow-[0_0_10px_rgba(244,217,139,0.5)]'
+                                ? 'border-2 shadow-[2px_2px_0_#000]'
                                 : 'hover:brightness-125'
                             }`}
                           >
@@ -543,12 +543,12 @@ export const ExpeditionWireframeScreens: React.FC<ExpeditionWireframeScreensProp
                               {effectiveCost}G
                             </span>
                             {readySmithCraftIds.has(eq.id) ? (
-                              <span className="absolute top-0.5 left-0.5 px-1 rounded-[1px] bg-[#14532D] border border-[#4ADE80] font-mono text-[7px] font-bold text-[#DCFCE7]">
+                              <span className="absolute top-0.5 left-0.5 px-1 rounded-[1px] bg-[#1D3326] border border-[#7DA87B] font-mono text-[7px] font-bold text-[#DCECD9]">
                                 CRAFT
                               </span>
                             ) : eq.tier === 'legendary' ? (
-                              <span className="absolute top-0.5 right-0.5 text-[8px] font-mono text-[#FACC15]">
-                                ★
+                              <span className="absolute top-0.5 right-0.5 px-0.5 bg-[#2A1D0D] border border-[#C9A66B] text-[7px] font-mono font-bold text-[#F4D98B]">
+                                LEG
                               </span>
                             ) : null}
                           </button>
@@ -639,7 +639,7 @@ export const ExpeditionWireframeScreens: React.FC<ExpeditionWireframeScreensProp
                             style={{ borderColor: isSel ? '#FFFDF7' : `${color}AA` }}
                             className={`aspect-square rounded-[2px] border bg-[#191412] flex flex-col items-center justify-center p-1 cursor-pointer transition ${
                               sold ? 'opacity-40 grayscale' : 'hover:brightness-125'
-                            } ${isSel ? 'border-2 shadow-[0_0_10px_rgba(244,217,139,0.5)]' : ''}`}
+                            } ${isSel ? 'border-2 shadow-[2px_2px_0_#000]' : ''}`}
                           >
                             <Sparkles className="w-5 h-5" style={{ color }} />
                             <span className="mt-0.5 font-condensed font-bold text-[8.5px] uppercase text-[#FFFDF7] truncate w-full text-center">
@@ -1003,7 +1003,7 @@ export const ExpeditionWireframeScreens: React.FC<ExpeditionWireframeScreensProp
                       style={{ borderColor: isSel ? '#FFFDF7' : rm ? rm.color : '#4A3E33' }}
                       className={`w-16 h-16 sm:w-20 sm:h-20 rotate-45 rounded-[2px] border-2 bg-[#1A1320] flex items-center justify-center cursor-pointer transition ${
                         isSel
-                          ? 'scale-110 shadow-[0_0_20px_rgba(244,217,139,0.55)]'
+                          ? 'scale-110 shadow-[3px_3px_0_#000]'
                           : 'hover:brightness-125'
                       } ${alreadyForged ? 'opacity-50' : ''}`}
                     >
@@ -1031,7 +1031,7 @@ export const ExpeditionWireframeScreens: React.FC<ExpeditionWireframeScreensProp
                       style={{ borderColor: isSel ? '#FFFDF7' : rm ? rm.color : '#4A3E33' }}
                       className={`w-16 h-16 sm:w-20 sm:h-20 rotate-45 rounded-[2px] border-2 bg-[#14100E] flex items-center justify-center cursor-pointer transition ${
                         isSel
-                          ? 'scale-110 shadow-[0_0_20px_rgba(192,132,252,0.5)]'
+                          ? 'scale-110 shadow-[3px_3px_0_#000]'
                           : 'hover:brightness-125'
                       }`}
                     >
@@ -1291,7 +1291,7 @@ export const ExpeditionWireframeScreens: React.FC<ExpeditionWireframeScreensProp
                   type="button"
                   disabled={consumableDone || isSpectator}
                   onClick={() => onCampfireAction('take_consumable')}
-                  className="px-6 py-2.5 rounded-[2px] border border-[#86EFAC] bg-[#14532D] hover:bg-[#166534] disabled:opacity-40 font-condensed font-extrabold text-sm uppercase tracking-wider text-[#DCFCE7] cursor-pointer"
+                  className="px-6 py-2.5 rounded-[2px] border border-[#7DA87B] bg-[#1D3326] hover:bg-[#264232] disabled:opacity-40 font-condensed font-extrabold text-sm uppercase tracking-wider text-[#DCECD9] cursor-pointer shadow-[2px_2px_0_#000]"
                 >
                   {consumableDone ? '✓ Consumable Sudah Diambil' : 'Ambil ke Tas (Gratis)'}
                 </button>
@@ -1603,7 +1603,7 @@ export const ExpeditionWireframeScreens: React.FC<ExpeditionWireframeScreensProp
                     onClick={() => onClaimRewardCard(cid)}
                     className={`group text-left rounded-[2px] border-2 bg-[#161210] overflow-hidden flex flex-col transition cursor-pointer disabled:cursor-default ${
                       picked
-                        ? 'border-[#4ADE80] shadow-[0_0_24px_rgba(74,222,128,0.45)]'
+                        ? 'border-[#7DA87B] shadow-[4px_4px_0_#000]'
                         : myClaimedCard
                           ? 'border-[#3A3129] opacity-45'
                           : 'border-[#C9A66B]/80 hover:border-[#FFFDF7] hover:-translate-y-1 shadow-[4px_4px_0_#000]'
@@ -1620,8 +1620,8 @@ export const ExpeditionWireframeScreens: React.FC<ExpeditionWireframeScreensProp
                         {getEffectiveCardCost(card)} EN
                       </span>
                       {picked && (
-                        <span className="absolute top-2 right-2 px-2 py-0.5 rounded-[2px] bg-[#14532D] border border-[#4ADE80] font-mono text-[10px] text-[#86EFAC]">
-                          ✓ DIAMBIL
+                        <span className="absolute top-2 right-2 px-2 py-0.5 rounded-[2px] bg-[#1D3326] border border-[#7DA87B] font-mono text-[10px] text-[#DCECD9]">
+                          DIAMBIL
                         </span>
                       )}
                     </div>

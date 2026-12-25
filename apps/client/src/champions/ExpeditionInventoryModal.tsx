@@ -738,7 +738,7 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                     style={{ borderColor: isSelected ? '#FFFDF7' : eq ? eq.color : undefined }}
                     className={`w-11 h-11 sm:w-14 sm:h-14 [@media(max-height:540px)]:w-9 [@media(max-height:540px)]:h-9 rounded-[2px] border flex items-center justify-center cursor-pointer transition ${
                       isSelected
-                        ? 'border-2 bg-[#2C2017] shadow-[0_0_12px_rgba(244,217,139,0.55)]'
+                        ? 'border-2 bg-[#2C2017] shadow-[2px_2px_0_#000]'
                         : eq
                           ? 'bg-[#1B1513] hover:brightness-125'
                           : 'border-[#5A4B3C]/65 bg-[#14100E]/90 text-[#6E6256]'
@@ -936,8 +936,8 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                       }}
                       className={`px-2 py-0.5 rounded-[2px] border text-[10px] font-condensed font-bold uppercase tracking-wider cursor-pointer transition ${
                         runeCombineMode && !showRecipeBook
-                          ? 'border-[#D946EF] bg-[#2D1433] text-[#F5D0FE]'
-                          : 'border-[#5B3B66] bg-[#17111A] text-[#D8B4FE] hover:border-[#D946EF]'
+                          ? 'border-[#C9A66B] bg-[#5C1515] text-[#FFFDF7] shadow-[2px_2px_0_#000]'
+                          : 'border-[#5C3A36] bg-[#1B1212] text-[#E6C9A2] hover:border-[#C9A66B]'
                       }`}
                     >
                       Combine
@@ -948,13 +948,13 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                     onClick={() => setShowRecipeBook((v) => !v)}
                     className={`px-2 py-0.5 rounded-[2px] border text-[10px] font-condensed font-bold uppercase tracking-wider cursor-pointer transition ${
                       showRecipeBook
-                        ? 'border-[#FACC15] bg-[#2C220D] text-[#FDE047]'
+                        ? 'border-[#F4D98B] bg-[#2C220D] text-[#F4D98B] shadow-[2px_2px_0_#000]'
                         : readyCraftableCount > 0
-                          ? 'border-[#4ADE80] bg-[#132C1E] text-[#86EFAC]'
+                          ? 'border-[#7DA87B] bg-[#1A2B20] text-[#CFE3CC]'
                           : 'border-[#4A3E33] bg-[#14100E] text-[#C9A66B] hover:border-[#F4D98B]'
                     }`}
                   >
-                    {readyCraftableCount > 0 ? `★ Siap Craft (${readyCraftableCount})` : 'Resep'}
+                    {readyCraftableCount > 0 ? `Siap Craft (${readyCraftableCount})` : 'Resep'}
                   </button>
                 </div>
               </div>
@@ -973,7 +973,7 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                         key={rec.id}
                         className={`rounded-[2px] border p-2 transition ${
                           canCraft
-                            ? 'border-[#4ADE80]/70 bg-[#122219]'
+                            ? 'border-[#7DA87B]/80 bg-[#18241C]'
                             : 'border-[#3E342B] bg-[#171311]'
                         }`}
                       >
@@ -1009,7 +1009,7 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                                   setRuneCombineMode(true);
                                   setShowRecipeBook(false);
                                 }}
-                                className="px-1.5 py-0.5 rounded-[2px] border border-[#4ADE80] bg-[#14532D] hover:bg-[#166534] font-condensed font-bold text-[10px] uppercase text-[#DCFCE7] cursor-pointer"
+                                className="px-1.5 py-0.5 rounded-[2px] border border-[#7DA87B] bg-[#1D3326] hover:bg-[#264232] font-condensed font-bold text-[10px] uppercase text-[#DCECD9] cursor-pointer"
                               >
                                 Pilih
                               </button>
@@ -1027,7 +1027,7 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                                 key={`${rec.id}-ing-${idx}`}
                                 className={`text-[9px] font-mono px-1.5 py-0.5 rounded-[2px] border ${
                                   owned
-                                    ? 'border-[#4ADE80]/50 bg-[#0F2418] text-[#86EFAC]'
+                                    ? 'border-[#7DA87B]/65 bg-[#16241B] text-[#CFE3CC]'
                                     : 'border-[#3B322A] bg-[#100D0C] text-[#A89E8E]'
                                 }`}
                               >
@@ -1085,13 +1085,13 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                                 : rm.name
                             }
                             style={{ borderColor: selected ? '#FFFDF7' : `${rm.color}AA` }}
-                            className={`relative aspect-square rounded-[2px] border bg-[#191420] flex flex-col items-center justify-center transition ${
+                            className={`relative aspect-square rounded-[2px] border bg-[#191413] flex flex-col items-center justify-center transition ${
                               runeCombineMode && isCrafted
                                 ? 'opacity-35 cursor-not-allowed'
                                 : 'cursor-pointer'
                             } ${
                               selected
-                                ? 'border-2 shadow-[0_0_12px_rgba(192,132,252,0.55)] scale-105'
+                                ? 'border-2 shadow-[2px_2px_0_#000] scale-105'
                                 : 'hover:brightness-125'
                             }`}
                           >
@@ -1100,10 +1100,10 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                               className="font-mono text-[8px] font-bold leading-none mt-0.5"
                               style={{ color: rm.color }}
                             >
-                              {isCrafted ? `★T${getRuneTier(rId)}` : `T${getRuneTier(rId)}`}
+                              {isCrafted ? `C·T${getRuneTier(rId)}` : `T${getRuneTier(rId)}`}
                             </span>
                             {inCombine && (
-                              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#D946EF] text-[#FFFDF7] font-mono text-[9px] font-bold flex items-center justify-center shadow">
+                              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-[2px] bg-[#8B1A1A] border border-[#F4D98B] text-[#FFFDF7] font-mono text-[9px] font-bold flex items-center justify-center shadow-[1px_1px_0_#000]">
                                 {combineSlotNum + 1}
                               </span>
                             )}
@@ -1115,9 +1115,9 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
 
                   {/* Combine Craft Tray when Combine Mode is active */}
                   {runeCombineMode && onCombineRunes && (
-                    <div className="shrink-0 rounded-[2px] border border-[#D946EF]/60 bg-[#1B1120]/95 p-2 space-y-1.5">
+                    <div className="shrink-0 rounded-[2px] border border-[#C9A66B]/75 bg-[#1B1211]/95 p-2 space-y-1.5 shadow-[2px_2px_0_#000]">
                       <div className="flex items-center justify-between text-[10px] font-condensed uppercase tracking-wider">
-                        <span className="text-[#F5D0FE] font-bold">
+                        <span className="text-[#F4D98B] font-bold">
                           Combine Craft ({validCombineIndices.length}/3 Rune)
                         </span>
                         {validCombineIndices.length > 0 && (
@@ -1142,8 +1142,8 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                               style={{ borderColor: rm ? rm.color : undefined }}
                               className={`flex-1 min-w-0 px-1.5 py-1 rounded-[2px] border text-center ${
                                 rm
-                                  ? 'bg-[#26182E]'
-                                  : 'border-[#3A2D42] bg-[#120D16] text-[#7A6B82]'
+                                  ? 'bg-[#261816]'
+                                  : 'border-[#3E332B] bg-[#120E0D] text-[#7A6F64]'
                               }`}
                             >
                               <div
@@ -1158,13 +1158,13 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                       </div>
 
                       {matchedCraftMeta ? (
-                        <div className="rounded-[2px] border border-[#FACC15]/70 bg-[#261C0D] p-1.5 flex items-center justify-between gap-2">
+                        <div className="rounded-[2px] border border-[#C9A66B] bg-[#261C0D] p-1.5 flex items-center justify-between gap-2">
                           <div className="min-w-0">
                             <div
                               className="font-condensed font-extrabold text-xs uppercase truncate"
                               style={{ color: matchedCraftMeta.color }}
                             >
-                              ★ {matchedCraftMeta.name}
+                              {matchedCraftMeta.name}
                             </div>
                             <div className="text-[9.5px] text-[#EFE6D5]/80 line-clamp-1">
                               {matchedCraftMeta.description}
@@ -1176,13 +1176,13 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                               onCombineRunes(validCombineIndices);
                               setCombineIndices([]);
                             }}
-                            className="px-2.5 py-1.5 rounded-[2px] border border-[#FACC15] bg-[#8B1A1A] hover:bg-[#A62121] font-condensed font-extrabold text-[11px] uppercase tracking-wider text-[#FFFDF7] cursor-pointer shrink-0"
+                            className="px-2.5 py-1.5 rounded-[2px] border border-[#F4D98B] bg-[#7E1E1C] hover:bg-[#992523] font-condensed font-extrabold text-[11px] uppercase tracking-wider text-[#FFFDF7] cursor-pointer shrink-0 shadow-[2px_2px_0_#000]"
                           >
                             Craft!
                           </button>
                         </div>
                       ) : (
-                        <div className="text-[10px] text-[#C4B5FD]/80 font-quill italic">
+                        <div className="text-[10px] text-[#C9A66B]/85 font-quill italic">
                           Pilih 2 atau 3 Rune yang cocok — atau buka tab <strong className="text-[#FDE047] not-italic">Resep</strong> untuk lihat kombinasi Craft-Only.
                         </div>
                       )}
@@ -1368,7 +1368,7 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                             !unlocked
                               ? 'border-[#3A3129] bg-[#0F0C0B] opacity-45 cursor-not-allowed'
                               : isSel
-                                ? 'border-2 bg-[#2B1D16] shadow-[0_0_14px_rgba(244,217,139,0.5)] cursor-pointer scale-110'
+                                ? 'border-2 bg-[#2B1D16] shadow-[2px_2px_0_#000] cursor-pointer scale-110'
                                 : 'border-[#C9A66B]/75 bg-[#1A1412] hover:border-[#F4D98B] cursor-pointer'
                           }`}
                         >
@@ -1530,7 +1530,7 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                       onClick={() => setSelectedDeckIndex(idx)}
                       className={`w-full text-left px-3 py-2.5 rounded-[2px] border flex items-center justify-between gap-2.5 cursor-pointer transition ${
                         active
-                          ? 'border-[#F4D98B] bg-[#291C16] shadow-[0_0_14px_rgba(244,217,139,0.2)]'
+                          ? 'border-[#F4D98B] bg-[#291C16] shadow-[2px_2px_0_#000]'
                           : 'border-[#4A3E33]/75 bg-[#181311] hover:border-[#C9A66B]'
                       }`}
                     >
@@ -1569,7 +1569,7 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                       onClick={() => setSelectedDeckIndex(idx)}
                       className={`w-full text-left px-3 py-2.5 rounded-[2px] border flex items-center justify-between gap-2.5 cursor-pointer transition ${
                         active
-                          ? 'border-[#F4D98B] bg-[#291C16] shadow-[0_0_14px_rgba(244,217,139,0.2)]'
+                          ? 'border-[#F4D98B] bg-[#291C16] shadow-[2px_2px_0_#000]'
                           : 'border-[#4A3E33]/75 bg-[#181311] hover:border-[#C9A66B]'
                       }`}
                     >

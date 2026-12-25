@@ -68,9 +68,9 @@ export const UltimateCinematicOverlay: React.FC<UltimateCinematicOverlayProps> =
               : 'opacity-0 scale-y-110 translate-x-16'
         }`}
         style={{
-          borderColor: '#F4D98B',
-          background: `linear-gradient(90deg, rgba(10,7,8,0.96) 0%, ${accent}55 38%, rgba(16,9,11,0.96) 68%, rgba(10,7,8,0.96) 100%)`,
-          boxShadow: `0 0 55px ${accent}88`,
+          borderColor: '#C9A66B',
+          background: `linear-gradient(90deg, rgba(11,9,8,0.98) 0%, ${accent}44 38%, rgba(18,11,11,0.98) 68%, rgba(11,9,8,0.98) 100%)`,
+          boxShadow: '0 6px 0 #000',
         }}
       >
         {/* Hero Art Cut-In (Single or 2-Hero Duet Synthesis!) */}
@@ -101,7 +101,7 @@ export const UltimateCinematicOverlay: React.FC<UltimateCinematicOverlayProps> =
             <h2
               className="mt-1.5 font-condensed font-black text-2xl sm:text-4xl uppercase tracking-wider text-[#FFFDF7] leading-none truncate"
               style={{
-                textShadow: `0 0 24px ${accent}, 3px 3px 0 #000`,
+                textShadow: '3px 3px 0 #000',
               }}
             >
               {event.ultimateName}

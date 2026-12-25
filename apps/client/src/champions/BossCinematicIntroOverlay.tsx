@@ -166,7 +166,7 @@ export const BossCinematicIntroOverlay: React.FC<BossCinematicIntroOverlayProps>
           <h2
             className="font-gothic text-2xl sm:text-5xl text-[#F7E7C4] tracking-[0.14em] uppercase leading-tight"
             style={{
-              textShadow: '0 0 28px rgba(244,217,139,0.45), 0 3px 10px rgba(0,0,0,0.95)',
+              textShadow: '0 3px 0 #000, 0 6px 14px rgba(0,0,0,0.95)',
             }}
           >
             {bossName}
@@ -192,7 +192,7 @@ export const BossCinematicIntroOverlay: React.FC<BossCinematicIntroOverlayProps>
                 <span className="font-mono text-[#FCA5A5]">{bossMaxHp.toLocaleString('id-ID')}</span>
               ) : null}
             </div>
-            <div className="h-2 w-full bg-[#120A0A] border border-[#8C6D3F]/80 overflow-hidden shadow-[0_0_14px_rgba(0,0,0,0.9)]">
+            <div className="h-2 w-full bg-[#120A0A] border border-[#8C6D3F]/80 overflow-hidden shadow-[2px_2px_0_#000]">
               <div
                 className="h-full bg-gradient-to-r from-[#5C0D12] via-[#A91B24] to-[#DC2626] transition-all duration-[1100ms] ease-out"
                 style={{ width: phase === 'focus' ? '100%' : '0%' }}
@@ -261,22 +261,22 @@ export const BossCinematicIntroOverlay: React.FC<BossCinematicIntroOverlayProps>
           }}
         />
 
-        {/* HD-2D Bokeh Golden Light Motes */}
+        {/* Crisp Golden Diamond Motes (No AI blur/bokeh) */}
         <div
           className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${
             phase === 'focus' ? 'opacity-100' : 'opacity-0'
           }`}
         >
           {[
-            { top: '24%', left: '28%', size: 10 },
-            { top: '34%', left: '68%', size: 14 },
-            { top: '58%', left: '22%', size: 8 },
-            { top: '64%', left: '74%', size: 12 },
-            { top: '42%', left: '52%', size: 6 },
+            { top: '24%', left: '28%', size: 6 },
+            { top: '34%', left: '68%', size: 8 },
+            { top: '58%', left: '22%', size: 5 },
+            { top: '64%', left: '74%', size: 7 },
+            { top: '42%', left: '52%', size: 5 },
           ].map((m, i) => (
             <span
               key={i}
-              className="absolute rounded-full bg-[#FEF08A]/55 blur-[2px] animate-pulse"
+              className="absolute rotate-45 bg-[#F4D98B]/65 border border-[#0B0908]"
               style={{ top: m.top, left: m.left, width: m.size, height: m.size }}
             />
           ))}
@@ -284,7 +284,7 @@ export const BossCinematicIntroOverlay: React.FC<BossCinematicIntroOverlayProps>
 
         {/* Ornate Octopath Double-Bordered Gold & Obsidian Plaque */}
         <div
-          className={`relative z-20 px-5 sm:px-10 py-4 sm:py-5 max-w-[90%] rounded-[2px] border-2 border-[#D4AF37] bg-[#120F14]/92 shadow-[0_0_45px_rgba(212,175,55,0.32),inset_0_0_0_3px_#120F14,inset_0_0_0_4px_rgba(244,217,139,0.55)] transition-all duration-500 ease-out flex items-center gap-4 ${
+          className={`relative z-20 px-5 sm:px-10 py-4 sm:py-5 max-w-[90%] rounded-[2px] border-2 border-[#C9A66B] bg-[#120F0E]/95 shadow-[5px_5px_0_#000,inset_0_0_0_3px_#120F0E,inset_0_0_0_4px_rgba(201,166,107,0.65)] transition-all duration-500 ease-out flex items-center gap-4 ${
             phase === 'focus'
               ? 'opacity-100 scale-100 translate-y-0'
               : phase === 'enter'
@@ -380,10 +380,10 @@ export const BossCinematicIntroOverlay: React.FC<BossCinematicIntroOverlayProps>
         }`}
         style={{
           background:
-            'linear-gradient(90deg, transparent 0%, rgba(139,26,26,0.92) 18%, rgba(20,10,12,0.96) 52%, rgba(185,28,28,0.88) 84%, transparent 100%)',
-          borderTop: '2px solid rgba(244,217,139,0.85)',
-          borderBottom: '2px solid rgba(244,217,139,0.85)',
-          boxShadow: '0 0 40px rgba(220,38,38,0.55)',
+            'linear-gradient(90deg, transparent 0%, rgba(126,30,28,0.95) 18%, rgba(16,10,11,0.98) 52%, rgba(153,27,27,0.92) 84%, transparent 100%)',
+          borderTop: '2px solid #C9A66B',
+          borderBottom: '2px solid #C9A66B',
+          boxShadow: '0 6px 0 #000',
         }}
       />
 

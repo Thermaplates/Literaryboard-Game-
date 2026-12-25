@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   Backpack,
   CheckCircle2,
@@ -1931,11 +1932,7 @@ export function ChampionsBattleStage({
                 ? 'w-[92px] h-[92px] sm:w-[126px] sm:h-[126px] xl:w-[144px] xl:h-[144px]'
                 : 'w-[104px] h-[104px] sm:w-[142px] sm:h-[142px] xl:w-[162px] xl:h-[162px]'
             } flex items-end justify-center overflow-visible ${
-              targetableAlly
-                ? isLowGfx
-                  ? 'ring-2 ring-[#34D399]/80 rounded-sm'
-                  : 'drop-shadow-[0_0_16px_rgba(52,211,153,0.85)] animate-pulse'
-                : ''
+              targetableAlly ? 'ring-2 ring-[#86A87E] rounded-[2px]' : ''
             }`}
           >
             <BattlePixelUnitCanvas
@@ -1973,13 +1970,13 @@ export function ChampionsBattleStage({
                     ? '#F4D98B'
                     : rarityColor,
           }}
-          className={`relative ${getHeroCardSizeClass(laneCount)} rounded-sm border-2 bg-[#141313] overflow-hidden shadow-[0_12px_28px_rgba(0,0,0,0.85)] ${
+          className={`relative ${getHeroCardSizeClass(laneCount)} rounded-[2px] border-2 bg-[#141313] overflow-hidden shadow-[3px_3px_0_#000] ${
             targetableAlly
-              ? 'ring-2 ring-[#34D399] shadow-[0_0_24px_rgba(52,211,153,0.45)] animate-pulse'
+              ? 'ring-2 ring-[#86A87E]'
               : isShieldedStatus
-                ? 'shadow-[0_0_18px_rgba(56,189,248,0.35)]'
+                ? 'ring-1 ring-[#8BB4CE]'
                 : isBlessedStatus
-                  ? 'shadow-[0_0_18px_rgba(250,204,21,0.3)]'
+                  ? 'ring-1 ring-[#F4D98B]'
                   : ''
           }`}
         >
@@ -2270,13 +2267,9 @@ export function ChampionsBattleStage({
                       : 'w-[104px] h-[104px] sm:w-[142px] sm:h-[142px] xl:w-[162px] xl:h-[162px]'
                 } flex items-end justify-center overflow-visible ${
                   dragTargeted
-                    ? isLowGfx
-                      ? 'ring-2 ring-[#FACC15] rounded-sm'
-                      : 'drop-shadow-[0_0_20px_rgba(250,204,21,0.9)] animate-pulse'
+                    ? 'ring-2 ring-[#F4D98B] rounded-[2px]'
                     : canTarget
-                      ? isLowGfx
-                        ? 'ring-2 ring-[#F43F5E]/85 rounded-sm'
-                        : 'drop-shadow-[0_0_16px_rgba(244,63,94,0.85)]'
+                      ? 'ring-2 ring-[#991B1B] rounded-[2px]'
                       : ''
                 }`}
               >
@@ -2298,19 +2291,19 @@ export function ChampionsBattleStage({
           }
           return (
         <div
-          className={`relative ${getEnemyCardSizeClass(laneCount)} rounded-sm border-2 bg-[#141313] overflow-hidden shadow-[0_14px_30px_rgba(0,0,0,0.85)] ${
+          className={`relative ${getEnemyCardSizeClass(laneCount)} rounded-[2px] border-2 bg-[#141313] overflow-hidden shadow-[3px_3px_0_#000] ${
             dragTargeted
-              ? 'border-[#FACC15] ring-2 ring-[#FACC15] shadow-[0_0_26px_rgba(250,204,21,0.55)] animate-pulse'
+              ? 'border-[#F4D98B] ring-2 ring-[#F4D98B]'
               : canTarget
-                ? 'border-[#FFFDF7] ring-2 ring-[#F43F5E] animate-pulse'
+                ? 'border-[#FFFDF7] ring-2 ring-[#991B1B]'
                 : hasBurning
-                  ? 'border-[#F97316] shadow-[0_0_18px_rgba(249,115,22,0.4)]'
+                  ? 'border-[#C2592B]'
                   : hasFrozen
-                    ? 'border-[#38BDF8] shadow-[0_0_18px_rgba(56,189,248,0.4)]'
+                    ? 'border-[#6E9BB8]'
                     : hasStunned
-                      ? 'border-[#FACC15]'
+                      ? 'border-[#C9A66B]'
                       : en.isBoss
-                        ? 'border-[#F43F5E]'
+                        ? 'border-[#991B1B]'
                         : 'border-[#7E2422]'
           }`}
         >
@@ -2637,8 +2630,8 @@ export function ChampionsBattleStage({
             {/* Boss Phase Transition Banner */}
             {bossPhaseEvent && (
               <div className="pointer-events-none fixed inset-x-0 top-1/3 z-[65] flex items-center justify-center px-4">
-                <div className="px-6 py-2.5 rounded-[2px] border-y-2 border-[#F4D98B] bg-[#2D080D]/95 shadow-[0_0_32px_rgba(220,38,38,0.65)] -skew-x-6 text-center">
-                  <div className="font-condensed font-black text-[10px] sm:text-xs uppercase tracking-[0.28em] text-[#FDE047]">
+                <div className="px-6 py-2.5 rounded-[2px] border-2 border-[#C9A66B] bg-[#1E090B]/95 shadow-[4px_4px_0_#000] -skew-x-6 text-center">
+                  <div className="font-condensed font-black text-[10px] sm:text-xs uppercase tracking-[0.28em] text-[#F4D98B]">
                     FASE {bossPhaseEvent.phase}/{bossPhaseEvent.maxPhases} · MURKA BANGKIT
                   </div>
                   <div className="font-gothic text-lg sm:text-2xl text-[#FFFDF7] uppercase tracking-wider">
@@ -2705,7 +2698,7 @@ export function ChampionsBattleStage({
                 }}
                 className="absolute inset-0 z-40 flex items-center justify-center bg-gradient-to-b from-transparent via-[#FEF08A]/10 to-transparent cursor-pointer"
               >
-                <div className="grimoire-dialog px-6 py-3 border-[#F4D98B] text-center shadow-[0_0_40px_rgba(250,204,21,0.35)]">
+                <div className="grimoire-dialog px-6 py-3 border-2 border-[#C9A66B] text-center shadow-[4px_4px_0_#000]">
                   <div className="text-[10px] font-display uppercase tracking-[0.26em] text-[#F4D98B]">
                     Stage {dissolveSnapshot.stage} Cleared
                   </div>
@@ -2778,7 +2771,7 @@ export function ChampionsBattleStage({
                     {/* Shield Overlay */}
                     {b.block > 0 && (
                       <div
-                        className="absolute inset-y-0 left-0 bg-sky-400/65 border-r-2 border-sky-200 transition-all duration-200"
+                        className="absolute inset-y-0 left-0 bg-[#5E83A1]/75 border-r-2 border-[#B8D4E8] transition-all duration-200"
                         style={{ width: `${shieldPct.toFixed(1)}%` }}
                       />
                     )}
@@ -2789,21 +2782,25 @@ export function ChampionsBattleStage({
                     <div className="flex flex-wrap items-center gap-1">
                       {(b.maxBreakShield ?? 0) > 0 && (
                         (b.brokenRounds ?? 0) > 0 ? (
-                          <span className="px-1.5 py-0.5 rounded-[2px] bg-[#422006] border border-[#FACC15] font-condensed font-black uppercase text-[#FEF08A]">
-                            ✦ BROKEN! +50% DMG
+                          <span className="px-1.5 py-0.5 rounded-[2px] bg-[#361D0A] border border-[#F4D98B] font-condensed font-black uppercase text-[#F4D98B] shadow-[2px_2px_0_#000]">
+                            BROKEN · +50% DMG
                           </span>
                         ) : (
                           <span
                             title={`Hancurkan Break Shield (${b.breakShield}/${b.maxBreakShield}) dengan serangan ${(b.breakWeaknesses ?? []).map((w) => w.toUpperCase()).join('/')}`}
-                            className="px-1.5 py-0.5 rounded-[2px] bg-[#1E1B2E] border border-[#818CF8]/75 font-mono text-[8.5px] font-bold uppercase text-[#C7D2FE]"
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] bg-[#1A1410] border border-[#C9A66B]/80 font-mono text-[8.5px] font-bold uppercase text-[#EFE6D5] shadow-[1px_1px_0_#000]"
                           >
-                            🛡 BP {b.breakShield}/{b.maxBreakShield} ({(b.breakWeaknesses ?? []).map((w) => w.slice(0, 3)).join('/')})
+                            <Shield className="w-2.5 h-2.5 text-[#C9A66B] shrink-0" />
+                            <span>
+                              BP {b.breakShield}/{b.maxBreakShield} ({(b.breakWeaknesses ?? []).map((w) => w.slice(0, 3)).join('/')})
+                            </span>
                           </span>
                         )
                       )}
                       {b.chargingSkill && (
-                        <span className="px-1.5 py-0.5 rounded-[2px] bg-[#5C0D12] border border-[#FACC15] font-condensed font-extrabold uppercase text-[#FEF08A]">
-                          ⚠ CHARGING: {b.chargingSkill.name}
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] bg-[#470E11] border border-[#F4D98B] font-condensed font-extrabold uppercase text-[#F4D98B] shadow-[2px_2px_0_#000]">
+                          <AlertTriangle className="w-2.5 h-2.5 text-[#F4D98B] shrink-0" />
+                          <span>CHARGING: {b.chargingSkill.name}</span>
                         </span>
                       )}
                       {b.statuses.slice(0, 6).map((st, idx) => (
@@ -2815,9 +2812,16 @@ export function ChampionsBattleStage({
                         </span>
                       ))}
                     </div>
-                    <span className="px-2 py-0.5 rounded-[2px] bg-[#240B0E]/90 border border-[#F43F5E]/65 font-condensed font-bold uppercase text-[#FECDD3] shrink-0">
-                      {b.intent.kind === 'defend' ? '🛡' : '⚔'} {b.intent.label}{' '}
-                      {b.intent.value > 0 ? b.intent.value.toLocaleString('id-ID') : ''}
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] bg-[#240B0E]/95 border border-[#991B1B] font-condensed font-bold uppercase text-[#EFE6D5] shrink-0 shadow-[2px_2px_0_#000]">
+                      {b.intent.kind === 'defend' ? (
+                        <Shield className="w-2.5 h-2.5 text-[#8BB4CE] shrink-0" />
+                      ) : (
+                        <Swords className="w-2.5 h-2.5 text-[#E06D6B] shrink-0" />
+                      )}
+                      <span>
+                        {b.intent.label}{' '}
+                        {b.intent.value > 0 ? b.intent.value.toLocaleString('id-ID') : ''}
+                      </span>
                     </span>
                   </div>
                 </div>
@@ -2954,7 +2958,7 @@ export function ChampionsBattleStage({
                         />
                         {p.block > 0 && (
                           <div
-                            className="absolute inset-y-0 left-0 bg-sky-400/75"
+                            className="absolute inset-y-0 left-0 bg-[#5E83A1]/80"
                             style={{ width: `${blkPct.toFixed(1)}%` }}
                           />
                         )}
