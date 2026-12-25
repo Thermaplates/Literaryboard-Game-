@@ -118,7 +118,9 @@ export const ExpeditionWireframeScreens: React.FC<ExpeditionWireframeScreensProp
 
   // === MERCHANT & SMITH STATE ===
   const [shopTab, setShopTab] = useState<'merchant' | 'smith'>('merchant');
-  const [smithCat, setSmithCat] = useState<'all' | ChampionEquipmentCategory | 'legendary'>('all');
+  const [smithCat, setSmithCat] = useState<
+    'all' | 'ready_craft' | ChampionEquipmentCategory | 'legendary'
+  >('all');
   const [smithSellTab, setSmithSellTab] = useState<'item' | 'rune'>('item');
   const [selectedShopDetail, setSelectedShopDetail] = useState<
     | { kind: 'equip'; equipmentId: string; equippedSlotIdx?: number }
@@ -149,14 +151,32 @@ export const ExpeditionWireframeScreens: React.FC<ExpeditionWireframeScreensProp
   const readyCount = players.filter((p) => readyMap[p.seatId]).length;
   const amReady = Boolean(readyMap[me.seatId]);
 
+  const ownedAllGearIds = useMemo(
+    () => [...(me.equippedGearIds ?? []), ...(me.gearInventoryIds ?? [])],
+    [me.equippedGearIds, me.gearInventoryIds]
+  );
+
+  const readySmithCraftIds = useMemo(() => {
+    const hasDisc = me.runPassiveIds.includes('merchant_greed');
+    const ready = new Set<string>();
+    for (const item of getAllEquipmentCatalog()) {
+      const plan = getEquipmentCraftingPlan(item.id, ownedAllGearIds, hasDisc);
+      if (plan.isCraftOnly && plan.allComponentsOwned) {
+        ready.add(item.id);
+      }
+    }
+    return ready;
+  }, [ownedAllGearIds, me.runPassiveIds]);
+
   const smithEquipmentList = useMemo(() => {
     const all = getAllEquipmentCatalog();
     return all.filter((item) => {
+      if (smithCat === 'ready_craft') return readySmithCraftIds.has(item.id);
       if (smithCat === 'legendary') return item.tier === 'legendary';
       if (smithCat !== 'all' && item.category !== smithCat) return false;
       return true;
     });
-  }, [smithCat]);
+  }, [smithCat, readySmithCraftIds]);
 
   const renderProceedButton = (label: string) => {
     if (isDungeonPoi) {
@@ -328,10 +348,11 @@ export const ExpeditionWireframeScreens: React.FC<ExpeditionWireframeScreensProp
                   {(
                     [
                       ['all', 'Semua'],
+                      ['ready_craft', `★ Siap Craft (${readySmithCraftIds.size})`],
                       ['attack', 'Attack'],
                       ['magic', 'Magic'],
                       ['defense', 'Defense'],
-                      ['legendary', 'Craft Legendary'],
+                      ['legendary', 'Legendary'],
                     ] as const
                   ).map(([id, label]) => (
                     <button
@@ -341,7 +362,9 @@ export const ExpeditionWireframeScreens: React.FC<ExpeditionWireframeScreensProp
                       className={`px-2.5 py-1 rounded-[2px] border font-condensed font-bold text-[10.5px] sm:text-xs uppercase tracking-wider cursor-pointer transition ${
                         smithCat === id
                           ? 'border-[#F4D98B] bg-[#302016] text-[#FFFDF7]'
-                          : 'border-[#4A3E33] bg-[#181311] text-[#A89E8E] hover:text-[#FFFDF7]'
+                          : id === 'ready_craft' && readySmithCraftIds.size > 0
+                            ? 'border-[#4ADE80] bg-[#132C1E] text-[#86EFAC]'
+                            : 'border-[#4A3E33] bg-[#181311] text-[#A89E8E] hover:text-[#FFFDF7]'
                       }`}
                     >
                       {label}
@@ -519,11 +542,15 @@ export const ExpeditionWireframeScreens: React.FC<ExpeditionWireframeScreensProp
                             <span className="mt-0.5 font-mono text-[8.5px] text-[#FACC15] font-bold">
                               {effectiveCost}G
                             </span>
-                            {eq.tier === 'legendary' && (
+                            {readySmithCraftIds.has(eq.id) ? (
+                              <span className="absolute top-0.5 left-0.5 px-1 rounded-[1px] bg-[#14532D] border border-[#4ADE80] font-mono text-[7px] font-bold text-[#DCFCE7]">
+                                CRAFT
+                              </span>
+                            ) : eq.tier === 'legendary' ? (
                               <span className="absolute top-0.5 right-0.5 text-[8px] font-mono text-[#FACC15]">
                                 ★
                               </span>
-                            )}
+                            ) : null}
                           </button>
                         );
                       })}

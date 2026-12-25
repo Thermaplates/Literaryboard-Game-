@@ -366,11 +366,19 @@ export class ChampionsRoom extends Room {
         }
         for (const en of this.roomState.enemies) {
           if (!en.defeated) {
-            addOrExtendStatus(en.statuses, 'vulnerable', 1);
+            addOrExtendStatus(en.statuses, 'vulnerable', pull.dualBackstab ? 2 : 1);
+            if (pull.dualBackstab) {
+              addOrExtendStatus(en.statuses, 'marked', 2);
+              if ((en.breakShield ?? 0) > 1) {
+                en.breakShield = Math.max(1, (en.breakShield ?? 0) - 2);
+              }
+            }
           }
         }
         this.pushLog(
-          `AMBUSH! ${pull.caughtPlayerName} menyergap ${pull.enemyName} dari belakang — Party mendapat +1 Energy & musuh terkena Vulnerable!`,
+          pull.dualBackstab
+            ? `✦ DUAL BACKSTAB! ${pull.caughtPlayerName} & rekan stealth menyergap ${pull.enemyName} (+1 Energy, -2 Break Shield, Vulnerable & Marked)!`
+            : `AMBUSH! ${pull.caughtPlayerName} menyergap ${pull.enemyName} dari belakang — Party mendapat +1 Energy & musuh terkena Vulnerable!`,
           'wave'
         );
       } else if (pull.mode === 'caught') {
@@ -6641,6 +6649,76 @@ export class ChampionsRoom extends Room {
           `MATA AIR SUCI · ${player.championName} pulih +${healAmt.toLocaleString('id-ID')} HP & status negatif dibersihkan!`,
           'action'
         );
+        this.broadcastState();
+        return;
+      }
+
+      if (res.kind === 'cursed_shrine_blessed') {
+        const hpCost = Math.round(player.maxHp * 0.18);
+        player.hp = Math.max(1, player.hp - hpCost);
+        const roll = crypto.randomInt(0, 3);
+        let blessText = '';
+        if (roll === 0) {
+          player.attackBonusPct = (player.attackBonusPct || 0) + 22;
+          blessText = '+22% Attack/Magic permanen';
+        } else if (roll === 1) {
+          player.critChancePct = (player.critChancePct || 0) + 25;
+          blessText = '+25% Crit Chance permanen';
+        } else {
+          player.maxEnergy = Math.min(10, player.maxEnergy + 1);
+          player.energy = Math.min(player.maxEnergy, player.energy + 1);
+          blessText = '+1 Max Mana permanen';
+        }
+        this.pushLog(
+          `KUIL TERKUTUK · ${player.championName} mengorbankan -${hpCost.toLocaleString('id-ID')} HP demi berkah ${blessText}!`,
+          'wave'
+        );
+        this.broadcastState();
+        return;
+      }
+
+      if (res.kind === 'anvil_reforged') {
+        const cost = 90;
+        if (player.gold < cost) {
+          this.sendError(client, `Butuh ${cost} Gold untuk menempa di Paron Pengembara.`);
+          return;
+        }
+        player.gold -= cost;
+        const bag = player.gearInventoryIds ?? [];
+        const tierOrder: ChampionEquipmentTier[] = ['common', 'rare', 'epic', 'legendary'];
+        const upgradeableIdx = bag.findIndex((gid) => {
+          const item = getEquipmentItem(gid);
+          return item && item.tier !== 'legendary';
+        });
+        if (upgradeableIdx >= 0) {
+          const oldItem = getEquipmentItem(bag[upgradeableIdx])!;
+          const nextTier = tierOrder[Math.min(3, tierOrder.indexOf(oldItem.tier) + 1)];
+          const candidates = CHAMPION_EQUIPMENT_CATALOG.filter(
+            (it) => it.tier === nextTier && it.category === oldItem.category
+          );
+          const upgraded =
+            candidates[crypto.randomInt(0, candidates.length)] ??
+            CHAMPION_EQUIPMENT_CATALOG.find((it) => it.tier === nextTier);
+          if (upgraded) {
+            bag[upgradeableIdx] = upgraded.id;
+            player.gearInventoryIds = bag;
+            this.pushLog(
+              `PARON PENGEMBARA · ${player.championName} menempa [${oldItem.name}] → [${upgraded.name}] (${nextTier.toUpperCase()}) seharga ${cost}G!`,
+              'wave'
+            );
+          }
+        } else {
+          const rares = CHAMPION_EQUIPMENT_CATALOG.filter((it) => it.tier === 'rare');
+          const forged = rares[crypto.randomInt(0, rares.length)];
+          if (forged) {
+            if (!player.gearInventoryIds) player.gearInventoryIds = [];
+            player.gearInventoryIds.push(forged.id);
+            this.pushLog(
+              `PARON PENGEMBARA · ${player.championName} menempa Equipment baru [${forged.name}] (RARE) ke Tas seharga ${cost}G!`,
+              'wave'
+            );
+          }
+        }
         this.broadcastState();
         return;
       }

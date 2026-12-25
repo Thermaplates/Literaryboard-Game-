@@ -38,6 +38,8 @@ export interface DungeonInteractResult {
     | 'chest_looted'
     | 'secret_vault_open'
     | 'fountain_healed'
+    | 'cursed_shrine_blessed'
+    | 'anvil_reforged'
     | 'portal_ready'
     | 'portal_advance'
     | 'ambush'
@@ -517,12 +519,26 @@ export class DungeonManager {
       }
     }
     if (closestPack) {
-      this.triggerEncounterPull(
+      const mode = closestPack.isBoss ? 'boss' : avatar.sneaking ? 'ambush' : 'normal';
+      // Dual Backstab Combo: check if another sneaking teammate is within 4.5 tiles!
+      const hasSneakPartner =
+        avatar.sneaking &&
+        Object.values(this.floor.players).some(
+          (other) =>
+            other.seatId !== seatId &&
+            other.sneaking &&
+            !other.activePoiId &&
+            Math.hypot(other.x - avatar.x, other.y - avatar.y) <= 4.5
+        );
+      const pull = this.triggerEncounterPull(
         closestPack,
         seatId,
         avatar.playerName,
-        closestPack.isBoss ? 'boss' : avatar.sneaking ? 'ambush' : 'normal'
+        mode
       );
+      if (hasSneakPartner) {
+        pull.dualBackstab = true;
+      }
       return {
         kind: closestPack.isBoss ? 'boss_pull' : 'ambush',
         pack: closestPack,
@@ -589,6 +605,32 @@ export class DungeonManager {
         kind: 'fountain_healed',
         poiId: closestPoi.id,
         poiKind: 'healing_fountain',
+      };
+    }
+
+    if (closestPoi.kind === 'cursed_shrine') {
+      if (closestPoi.openedBySeats?.[seatId]) {
+        return { kind: 'none', message: 'Anda sudah menerima berkah Kuil Terkutuk ini.' };
+      }
+      if (!closestPoi.openedBySeats) closestPoi.openedBySeats = {};
+      closestPoi.openedBySeats[seatId] = true;
+      return {
+        kind: 'cursed_shrine_blessed',
+        poiId: closestPoi.id,
+        poiKind: 'cursed_shrine',
+      };
+    }
+
+    if (closestPoi.kind === 'wandering_anvil') {
+      if (closestPoi.openedBySeats?.[seatId]) {
+        return { kind: 'none', message: 'Anda sudah menempa di Paron Pengembara lantai ini.' };
+      }
+      if (!closestPoi.openedBySeats) closestPoi.openedBySeats = {};
+      closestPoi.openedBySeats[seatId] = true;
+      return {
+        kind: 'anvil_reforged',
+        poiId: closestPoi.id,
+        poiKind: 'wandering_anvil',
       };
     }
 

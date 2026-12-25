@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Biohazard,
   EyeOff,
@@ -6,6 +6,7 @@ import {
   Flame,
   Heart,
   Megaphone,
+  RotateCw,
   Shield,
   Snowflake,
   Sparkles,
@@ -100,33 +101,67 @@ export const SpatialGridPanel: React.FC<SpatialGridPanelProps> = ({
   onSelect,
   emptyLabel,
 }) => {
+  const [rotatedKeys, setRotatedKeys] = useState<Record<string, boolean>>({});
+
+  const toggleRotateSelected = () => {
+    if (!selectedKey) return;
+    setRotatedKeys((prev) => ({ ...prev, [selectedKey]: !prev[selectedKey] }));
+  };
+
+  // Keyboard shortcut 'R' rotates currently selected spatial item (Resident Evil 4 / Tarkov style)
+  useEffect(() => {
+    if (!selectedKey) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'r') {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        setRotatedKeys((prev) => ({ ...prev, [selectedKey]: !prev[selectedKey] }));
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedKey]);
+
   const packed = useMemo(() => {
     const entries = items.map((item) => {
-      if (item.kind === 'gear') {
-        const meta = resolveEquipmentItem(item.equipmentId);
-        return {
-          item,
-          size: getEquipmentGridSize(meta),
-        };
+      let size =
+        item.kind === 'gear'
+          ? getEquipmentGridSize(resolveEquipmentItem(item.equipmentId))
+          : item.kind === 'item'
+            ? getConsumableGridSize(item.itemId)
+            : getRuneGridSize();
+      if (rotatedKeys[item.key] && size.w !== size.h) {
+        size = { w: size.h, h: size.w };
       }
-      if (item.kind === 'item') {
-        return {
-          item,
-          size: getConsumableGridSize(item.itemId),
-        };
-      }
-      return {
-        item,
-        size: getRuneGridSize(),
-      };
+      return { item, size };
     });
     return packSpatialGrid<SpatialBagItem>(entries, cols, minRows);
-  }, [items, cols, minRows]);
+  }, [items, cols, minRows, rotatedKeys]);
+
+  const selectedPlacement = selectedKey
+    ? packed.placements.find((p) => p.item.key === selectedKey)
+    : null;
+  const canRotateSelected = Boolean(
+    selectedPlacement && selectedPlacement.w !== selectedPlacement.h
+  );
 
   const totalBgCells = cols * packed.rows;
 
   return (
-    <div className="relative w-full">
+    <div className="relative w-full space-y-1.5">
+      {canRotateSelected && (
+        <div className="flex items-center justify-end">
+          <button
+            type="button"
+            onClick={toggleRotateSelected}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] border border-[#C9A66B]/70 bg-[#211915] hover:border-[#F4D98B] font-condensed font-bold text-[10px] uppercase tracking-wider text-[#F4D98B] cursor-pointer"
+          >
+            <RotateCw className="w-3 h-3" />
+            Putar 90° (R)
+          </button>
+        </div>
+      )}
+      <div className="relative w-full">
       {/* Underlying empty grid cells */}
       <div
         className="grid gap-1"
@@ -286,6 +321,7 @@ export const SpatialGridPanel: React.FC<SpatialGridPanelProps> = ({
           </span>
         </div>
       )}
+      </div>
     </div>
   );
 };

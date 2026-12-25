@@ -498,6 +498,25 @@ export function drawProceduralPoiSprite(
       g.fillRect(3, 8, 10, 3);
       g.fillStyle = pulse === 0 ? '#7DD3FC' : '#E0F2FE';
       g.fillRect(6, pulse === 0 ? 3 : 4, 4, 5);
+    } else if (kind === 'cursed_shrine') {
+      // Dark obsidian altar with pulsing crimson-violet eye
+      g.fillStyle = '#27112B';
+      g.fillRect(3, 4, 10, 10);
+      g.fillStyle = '#581C87';
+      g.fillRect(4, 3, 8, 3);
+      g.fillStyle = pulse === 0 ? '#F43F5E' : '#E879F9';
+      g.fillRect(6, 7, 4, 4);
+      g.fillStyle = '#FFFDF7';
+      g.fillRect(7, 8, 2, 2);
+    } else if (kind === 'wandering_anvil') {
+      // Iron blacksmith anvil with glowing ember spark
+      g.fillStyle = '#475569';
+      g.fillRect(2, 7, 12, 3);
+      g.fillRect(5, 10, 6, 4);
+      g.fillStyle = '#94A3B8';
+      g.fillRect(2, 6, 11, 2);
+      g.fillStyle = pulse === 0 ? '#FB923C' : '#FACC15';
+      g.fillRect(7, 4, 2, 2);
     } else if (kind === 'boss_altar') {
       g.fillStyle = '#450A0A';
       g.fillRect(2, 4, 12, 10);

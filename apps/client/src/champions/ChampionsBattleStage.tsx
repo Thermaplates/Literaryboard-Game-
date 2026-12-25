@@ -1677,8 +1677,41 @@ export function ChampionsBattleStage({
   // Cinematic Boss Intro + 3D Camera Choreography state (triggers strictly once per boss encounter!)
   const [bossIntroOpen, setBossIntroOpen] = useState(false);
   const [bossCamPhase, setBossCamPhase] = useState<'settled' | BossCutscenePhase>('settled');
+  const [impactShakeKey, setImpactShakeKey] = useState(0);
+  const [impactFlash, setImpactFlash] = useState(false);
   const bossIntroPlayedKeyRef = useRef<string>('');
   const bossInstanceKey = primaryBossEnemy?.instanceId ?? '';
+
+  // Dynamic BGM context switching (Boss -> goblin/intense, Normal Battle -> battle, Victory -> victory)
+  useEffect(() => {
+    if (state.phase === 'victory') {
+      sfx.setBgmContext('victory');
+    } else if (state.phase === 'battle') {
+      sfx.setBgmContext(isBossBattleNow ? 'goblin' : 'battle');
+    } else if (state.phase === 'campfire' || state.phase === 'merchant' || state.phase === 'event') {
+      sfx.setBgmContext('council');
+    }
+  }, [state.phase, isBossBattleNow]);
+
+  // Trigger brief GPU screen shake + 90ms impact flash on Rage Ultimate, Boss Phase Change, or Boss BREAK!
+  const triggerImpactFeel = () => {
+    setImpactShakeKey((k) => k + 1);
+    setImpactFlash(true);
+    window.setTimeout(() => setImpactFlash(false), 95);
+  };
+  useEffect(() => {
+    if (ultimateCinematic?.seq) {
+      const tid = window.setTimeout(triggerImpactFeel, 1120);
+      return () => window.clearTimeout(tid);
+    }
+  }, [ultimateCinematic?.seq]);
+  useEffect(() => {
+    if (bossPhaseEvent?.seq) triggerImpactFeel();
+  }, [bossPhaseEvent?.seq]);
+  const primaryBossBroken = (primaryBossEnemy?.brokenRounds ?? 0) > 0;
+  useEffect(() => {
+    if (primaryBossBroken) triggerImpactFeel();
+  }, [primaryBossBroken]);
 
   useEffect(() => {
     if (
@@ -2586,9 +2619,15 @@ export function ChampionsBattleStage({
         <>
           {/* CENTER FORMATION STAGE (Side 2.5D OR Boss Over-the-Shoulder Behind-Player Camera) */}
           <div
+            key={`stage-shake-${impactShakeKey}`}
             ref={stageRef}
-            className="champ-ls-stage relative z-10 flex-1 min-h-0 overflow-visible safe-x-pad px-1.5 sm:px-4 pt-12 sm:pt-16 [@media(max-height:540px)]:pt-10 pb-1 sm:pb-2 flex flex-col items-center justify-center"
+            className={`champ-ls-stage relative z-10 flex-1 min-h-0 overflow-visible safe-x-pad px-1.5 sm:px-4 pt-12 sm:pt-16 [@media(max-height:540px)]:pt-10 pb-1 sm:pb-2 flex flex-col items-center justify-center ${
+              impactShakeKey > 0 ? 'animate-champ-impact-shake' : ''
+            }`}
           >
+            {impactFlash && (
+              <div className="pointer-events-none fixed inset-0 z-[68] bg-white/35" />
+            )}
             {ultimateCinematic && onDismissUltimateCinematic && (
               <UltimateCinematicOverlay
                 event={ultimateCinematic}

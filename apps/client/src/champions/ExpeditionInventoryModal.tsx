@@ -885,7 +885,7 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
           ? resolveRuneMeta(matchedCombineRecipe.resultRuneId)
           : null;
 
-        // Helper: find matching bag indices for a recipe (for 1-click auto-pick)
+        // Helper: find matching bag indices for a recipe (for 1-click auto-pick & 1-click direct craft!)
         const findBagIndicesForRecipe = (ingredients: ChampionRuneId[]): number[] | null => {
           const picked: number[] = [];
           const used = new Set<number>();
@@ -899,6 +899,10 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
           }
           return picked;
         };
+
+        const readyCraftableCount = CHAMPION_RUNE_RECIPES.filter((rec) =>
+          Boolean(findBagIndicesForRecipe(rec.ingredients))
+        ).length;
 
         return (
           <main className="relative z-10 flex-1 min-h-0 w-full max-w-[1440px] mx-auto safe-x-pad safe-bottom-pad p-2.5 sm:p-5 [@media(max-height:540px)]:p-2 grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-4 overflow-hidden">
@@ -945,10 +949,12 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                     className={`px-2 py-0.5 rounded-[2px] border text-[10px] font-condensed font-bold uppercase tracking-wider cursor-pointer transition ${
                       showRecipeBook
                         ? 'border-[#FACC15] bg-[#2C220D] text-[#FDE047]'
-                        : 'border-[#4A3E33] bg-[#14100E] text-[#C9A66B] hover:border-[#F4D98B]'
+                        : readyCraftableCount > 0
+                          ? 'border-[#4ADE80] bg-[#132C1E] text-[#86EFAC]'
+                          : 'border-[#4A3E33] bg-[#14100E] text-[#C9A66B] hover:border-[#F4D98B]'
                     }`}
                   >
-                    Resep
+                    {readyCraftableCount > 0 ? `★ Siap Craft (${readyCraftableCount})` : 'Resep'}
                   </button>
                 </div>
               </div>
@@ -985,17 +991,29 @@ export const ExpeditionInventoryModal: React.FC<ExpeditionInventoryModalProps> =
                             </span>
                           </div>
                           {canCraft && autoIndices && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setCombineIndices(autoIndices);
-                                setRuneCombineMode(true);
-                                setShowRecipeBook(false);
-                              }}
-                              className="px-2 py-0.5 rounded-[2px] border border-[#4ADE80] bg-[#14532D] hover:bg-[#166534] font-condensed font-bold text-[10px] uppercase text-[#DCFCE7] cursor-pointer shrink-0"
-                            >
-                              Pilih
-                            </button>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onCombineRunes?.(autoIndices);
+                                  setCombineIndices([]);
+                                }}
+                                className="px-2 py-0.5 rounded-[2px] border border-[#FACC15] bg-[#7E1E1C] hover:bg-[#992523] font-condensed font-extrabold text-[10px] uppercase text-[#FEF08A] cursor-pointer"
+                              >
+                                Craft!
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCombineIndices(autoIndices);
+                                  setRuneCombineMode(true);
+                                  setShowRecipeBook(false);
+                                }}
+                                className="px-1.5 py-0.5 rounded-[2px] border border-[#4ADE80] bg-[#14532D] hover:bg-[#166534] font-condensed font-bold text-[10px] uppercase text-[#DCFCE7] cursor-pointer"
+                              >
+                                Pilih
+                              </button>
+                            </div>
                           )}
                         </div>
                         <div className="flex flex-wrap items-center gap-1 mt-1">

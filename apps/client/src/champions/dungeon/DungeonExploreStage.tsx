@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { sfx } from '../../audio/sfx';
 import type {
   ChampionEmoteBroadcast,
   ChampionItemId,
@@ -121,6 +122,11 @@ export function DungeonExploreStage({
   const joystickVecRef = useRef<{ vx: number; vy: number }>({ vx: 0, vy: 0 });
   const revealedSetRef = useRef<Uint8Array>(new Uint8Array(0));
   const lastFloorKeyRef = useRef<string>('');
+
+  // Calm/mysterious BGM while exploring the dungeon
+  useEffect(() => {
+    sfx.setBgmContext('council');
+  }, [floor?.floorNumber]);
 
   // Sync revealed fog-of-war buffer when floor initializes or updates
   useEffect(() => {

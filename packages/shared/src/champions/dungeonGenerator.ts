@@ -441,6 +441,8 @@ export function generateDungeonLayout(
     { kind: 'rune_forge', label: 'Tungku Rune' },
     { kind: 'event', label: 'Altar Misterius' },
     { kind: 'healing_fountain', label: 'Mata Air Suci' },
+    { kind: 'cursed_shrine', label: 'Kuil Terkutuk (+Stat Permanen / -18% HP)' },
+    { kind: 'wandering_anvil', label: 'Paron Pengembara (Reforge Equip 90G)' },
   ];
 
   const poiRoomCount = Math.min(middleRooms.length, Math.max(3, Math.floor(middleRooms.length * 0.52)));

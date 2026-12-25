@@ -896,6 +896,8 @@ export type DungeonPoiKind =
   | 'chest'
   | 'secret_vault'
   | 'healing_fountain'
+  | 'cursed_shrine'
+  | 'wandering_anvil'
   | 'exit_portal'
   | 'boss_altar';
 
@@ -992,6 +994,8 @@ export interface DungeonEncounterPull {
   caughtPlayerName: string;
   mode: 'caught' | 'ambush' | 'normal' | 'boss';
   caughtReason?: 'behind' | 'lunge' | 'unseen';
+  /** True when 2+ sneaking teammates ambush together (-2 Boss Break Shield + Vulnerable & Marked!) */
+  dualBackstab?: boolean;
   triggeredAt: number;
 }
 
